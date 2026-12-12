@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "minecraft:book"
+    },
+    {
+      "item": "pyrion:raw_pyrion"
+    }
+  ],
+  "result": {
+    "id": "pyrion:workshop_guide"
+  }
+}

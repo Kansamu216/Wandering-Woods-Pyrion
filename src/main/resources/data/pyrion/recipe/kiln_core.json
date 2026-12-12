@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "BSB",
+    "BFB",
+    "WWW"
+  ],
+  "key": {
+    "B": {
+      "item": "minecraft:bricks"
+    },
+    "F": {
+      "item": "minecraft:furnace"
+    },
+    "S": {
+      "item": "minecraft:sandstone"
+    },
+    "W": {
+      "item": "pyrion:jadevein_planks"
+    }
+  },
+  "result": {
+    "id": "pyrion:kiln_core"
+  }
+}

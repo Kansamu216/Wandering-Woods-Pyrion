@@ -1,0 +1,68 @@
+{
+  "variants": {
+    "facing=north,lit=false,wide=false": {
+      "model": "pyrion:block/kiln_core",
+      "y": 180
+    },
+    "facing=north,lit=false,wide=true": {
+      "model": "pyrion:block/kiln_wide_0",
+      "y": 180
+    },
+    "facing=north,lit=true,wide=false": {
+      "model": "pyrion:block/kiln_core_lit",
+      "y": 180
+    },
+    "facing=north,lit=true,wide=true": {
+      "model": "pyrion:block/kiln_wide_0_lit",
+      "y": 180
+    },
+    "facing=east,lit=false,wide=false": {
+      "model": "pyrion:block/kiln_core",
+      "y": 270
+    },
+    "facing=east,lit=false,wide=true": {
+      "model": "pyrion:block/kiln_wide_0",
+      "y": 270
+    },
+    "facing=east,lit=true,wide=false": {
+      "model": "pyrion:block/kiln_core_lit",
+      "y": 270
+    },
+    "facing=east,lit=true,wide=true": {
+      "model": "pyrion:block/kiln_wide_0_lit",
+      "y": 270
+    },
+    "facing=south,lit=false,wide=false": {
+      "model": "pyrion:block/kiln_core",
+      "y": 0
+    },
+    "facing=south,lit=false,wide=true": {
+      "model": "pyrion:block/kiln_wide_0",
+      "y": 0
+    },
+    "facing=south,lit=true,wide=false": {
+      "model": "pyrion:block/kiln_core_lit",
+      "y": 0
+    },
+    "facing=south,lit=true,wide=true": {
+      "model": "pyrion:block/kiln_wide_0_lit",
+      "y": 0
+    },
+    "facing=west,lit=false,wide=false": {
+      "model": "pyrion:block/kiln_core",
+      "y": 90
+    },
+    "facing=west,lit=false,wide=true": {
+      "model": "pyrion:block/kiln_wide_0",
+      "y": 90
+    },
+    "facing=west,lit=true,wide=false": {
+      "model": "pyrion:block/kiln_core_lit",
+      "y": 90
+    },
+    "facing=west,lit=true,wide=true": {
+      "model": "pyrion:block/kiln_wide_0_lit",
+      "y": 90
+    }
+  }
+}

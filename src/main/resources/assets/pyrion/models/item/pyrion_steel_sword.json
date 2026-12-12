@@ -1,0 +1,27 @@
+{
+  "loader": "neoforge:separate_transforms",
+  "gui_light": "front",
+  "textures": {
+    "particle": "pyrion:item/pyrion_steel_sword"
+  },
+  "base": {
+    "parent": "minecraft:item/generated",
+    "textures": {
+      "layer0": "pyrion:item/pyrion_steel_sword"
+    }
+  },
+  "perspectives": {
+    "firstperson_righthand": {
+      "parent": "pyrion:item/pyrion_steel_sword_held"
+    },
+    "firstperson_lefthand": {
+      "parent": "pyrion:item/pyrion_steel_sword_held"
+    },
+    "thirdperson_righthand": {
+      "parent": "pyrion:item/pyrion_steel_sword_held"
+    },
+    "thirdperson_lefthand": {
+      "parent": "pyrion:item/pyrion_steel_sword_held"
+    }
+  }
+}

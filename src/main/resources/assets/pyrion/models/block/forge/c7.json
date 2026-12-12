@@ -1,0 +1,214 @@
+{
+  "textures": {
+    "particle": "pyrion:block/forge/basalt",
+    "wood": "pyrion:block/forge/wood",
+    "steel_edge": "pyrion:block/forge/steel_edge",
+    "hide": "pyrion:block/forge/hide"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        14,
+        13
+      ],
+      "to": [
+        2,
+        16,
+        16
+      ],
+      "faces": {
+        "north": {
+          "texture": "#wood",
+          "uv": [
+            0,
+            0,
+            2,
+            2
+          ]
+        },
+        "south": {
+          "texture": "#wood",
+          "uv": [
+            0,
+            0,
+            2,
+            2
+          ]
+        },
+        "east": {
+          "texture": "#wood",
+          "uv": [
+            13,
+            0,
+            16,
+            2
+          ]
+        },
+        "west": {
+          "texture": "#wood",
+          "uv": [
+            13,
+            0,
+            16,
+            2
+          ]
+        },
+        "up": {
+          "texture": "#wood",
+          "uv": [
+            0,
+            13,
+            2,
+            16
+          ]
+        },
+        "down": {
+          "texture": "#wood",
+          "uv": [
+            0,
+            13,
+            2,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        2,
+        15,
+        10
+      ],
+      "to": [
+        14,
+        16,
+        16
+      ],
+      "faces": {
+        "north": {
+          "texture": "#steel_edge",
+          "uv": [
+            2,
+            0,
+            14,
+            1
+          ]
+        },
+        "south": {
+          "texture": "#steel_edge",
+          "uv": [
+            2,
+            0,
+            14,
+            1
+          ]
+        },
+        "east": {
+          "texture": "#steel_edge",
+          "uv": [
+            10,
+            0,
+            16,
+            1
+          ]
+        },
+        "west": {
+          "texture": "#steel_edge",
+          "uv": [
+            10,
+            0,
+            16,
+            1
+          ]
+        },
+        "up": {
+          "texture": "#steel_edge",
+          "uv": [
+            2,
+            10,
+            14,
+            16
+          ]
+        },
+        "down": {
+          "texture": "#steel_edge",
+          "uv": [
+            2,
+            10,
+            14,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        15.5,
+        2,
+        11
+      ],
+      "to": [
+        16,
+        4,
+        16
+      ],
+      "faces": {
+        "north": {
+          "texture": "#hide",
+          "uv": [
+            15.5,
+            12,
+            16,
+            14
+          ]
+        },
+        "south": {
+          "texture": "#hide",
+          "uv": [
+            15.5,
+            12,
+            16,
+            14
+          ]
+        },
+        "east": {
+          "texture": "#hide",
+          "uv": [
+            11,
+            12,
+            16,
+            14
+          ]
+        },
+        "west": {
+          "texture": "#hide",
+          "uv": [
+            11,
+            12,
+            16,
+            14
+          ]
+        },
+        "up": {
+          "texture": "#hide",
+          "uv": [
+            15.5,
+            11,
+            16,
+            16
+          ]
+        },
+        "down": {
+          "texture": "#hide",
+          "uv": [
+            15.5,
+            11,
+            16,
+            16
+          ]
+        }
+      }
+    }
+  ]
+}

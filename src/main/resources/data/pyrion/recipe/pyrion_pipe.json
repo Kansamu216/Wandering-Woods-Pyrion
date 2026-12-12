@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "CPC"
+  ],
+  "key": {
+    "C": {
+      "item": "minecraft:copper_ingot"
+    },
+    "P": {
+      "item": "pyrion:pyrion_crystal"
+    }
+  },
+  "result": {
+    "id": "pyrion:pyrion_pipe",
+    "count": 6
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "type": "pyrion:boatyard",
+  "biomes": [
+    "pyrion:highwood",
+    "pyrion:fig_bank"
+  ],
+  "spawn_overrides": {},
+  "step": "surface_structures",
+  "terrain_adaptation": "none"
+}

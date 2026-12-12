@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:interpolated",
+  "argument": {
+    "type": "minecraft:mul",
+    "argument1": 0.125,
+    "argument2": {
+      "type": "minecraft:add",
+      "argument1": {
+        "type": "minecraft:flat_cache",
+        "argument": {
+          "type": "pyrion:forest_relief",
+          "noise": "pyrion:woodland"
+        }
+      },
+      "argument2": {
+        "type": "minecraft:y_clamped_gradient",
+        "from_y": -64,
+        "to_y": 320,
+        "from_value": 64,
+        "to_value": -320
+      }
+    }
+  }
+}

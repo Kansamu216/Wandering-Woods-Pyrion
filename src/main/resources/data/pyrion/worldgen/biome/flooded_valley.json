@@ -1,0 +1,102 @@
+{
+  "has_precipitation": true,
+  "temperature": 0.7,
+  "downfall": 0.98,
+  "effects": {
+    "water_color": 4418450,
+    "water_fog_color": 2177360,
+    "sky_color": 11323883,
+    "fog_color": 13359071,
+    "grass_color": 9871980,
+    "foliage_color": 6650199
+  },
+  "spawners": {
+    "creature": [
+      {
+        "type": "pyrion:shell_crab",
+        "weight": 24,
+        "minCount": 2,
+        "maxCount": 3
+      }
+    ],
+    "monster": [
+      {
+        "type": "minecraft:spider",
+        "weight": 80,
+        "minCount": 1,
+        "maxCount": 2
+      },
+      {
+        "type": "minecraft:zombie",
+        "weight": 60,
+        "minCount": 1,
+        "maxCount": 2
+      },
+      {
+        "type": "minecraft:skeleton",
+        "weight": 40,
+        "minCount": 1,
+        "maxCount": 2
+      }
+    ],
+    "ambient": [
+      {
+        "type": "minecraft:bat",
+        "weight": 10,
+        "minCount": 3,
+        "maxCount": 5
+      }
+    ],
+    "water_ambient": [
+      {
+        "type": "minecraft:salmon",
+        "weight": 12,
+        "minCount": 2,
+        "maxCount": 5
+      }
+    ]
+  },
+  "spawn_costs": {},
+  "carvers": {
+    "air": [
+      "minecraft:cave",
+      "minecraft:cave_extra_underground",
+      "minecraft:canyon"
+    ]
+  },
+  "features": [
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [
+      "minecraft:ore_coal_upper",
+      "minecraft:ore_coal_lower",
+      "minecraft:ore_iron_upper",
+      "minecraft:ore_iron_middle",
+      "minecraft:ore_iron_small",
+      "minecraft:ore_copper",
+      "minecraft:ore_diamond",
+      "pyrion:pyrion_ore",
+      "pyrion:rich_pyrion_ore"
+    ],
+    [],
+    [
+      "minecraft:spring_water"
+    ],
+    [
+      "pyrion:highwood_jadevein",
+      "minecraft:patch_grass_forest",
+      "minecraft:patch_large_fern",
+      "minecraft:patch_sugar_cane_swamp",
+      "minecraft:patch_waterlily",
+      "minecraft:seagrass_swamp",
+      "pyrion:ferry_trail"
+    ],
+    [
+      "minecraft:freeze_top_layer"
+    ]
+  ]
+}

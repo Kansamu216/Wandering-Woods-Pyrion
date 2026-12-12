@@ -1,0 +1,22 @@
+{
+  "fig_cicada.call": {
+    "subtitle": "subtitles.pyrion.fig_cicada.call",
+    "sounds": [
+      "pyrion:highwood/cicada_1",
+      "pyrion:highwood/cicada_2",
+      "pyrion:highwood/cicada_3"
+    ]
+  },
+  "ferry_crab.windup": {
+    "subtitle": "subtitles.pyrion.ferry_crab.windup",
+    "sounds": [
+      "pyrion:highwood/echo_windup"
+    ]
+  },
+  "ferry_crab.echo": {
+    "subtitle": "subtitles.pyrion.ferry_crab.echo",
+    "sounds": [
+      "pyrion:highwood/echo_strike"
+    ]
+  }
+}

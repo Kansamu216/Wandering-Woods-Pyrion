@@ -1,0 +1,16 @@
+{
+  "replace": false,
+  "values": [
+    "pyrion:redheart_log",
+    "pyrion:redheart_planks",
+    "pyrion:jadevein_log",
+    "pyrion:jadevein_planks",
+    "pyrion:bannerfig_log",
+    "pyrion:bannerfig_planks",
+    "pyrion:copperpine_log",
+    "pyrion:copperpine_planks",
+    "pyrion:honeyplum_log",
+    "pyrion:honeyplum_planks",
+    "pyrion:grove_sill"
+  ]
+}

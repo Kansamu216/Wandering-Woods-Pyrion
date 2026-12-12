@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:overworld",
+  "generator": {
+    "type": "minecraft:noise",
+    "settings": "pyrion:woodland",
+    "biome_source": {
+      "type": "pyrion:woodland",
+      "forest": "pyrion:highwood",
+      "bank": "pyrion:fig_bank",
+      "valley": "pyrion:flooded_valley"
+    }
+  }
+}

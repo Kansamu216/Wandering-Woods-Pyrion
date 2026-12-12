@@ -1,0 +1,12 @@
+{
+  "replace": false,
+  "values": [
+    "pyrion:pyrion_ore",
+    "pyrion:rich_pyrion_ore",
+    "pyrion:kiln_base",
+    "pyrion:kiln_chimney",
+    "pyrion:pyrion_blast_furnace",
+    "pyrion:pyrion_pipe",
+    "pyrion:ring_iron_ore"
+  ]
+}
