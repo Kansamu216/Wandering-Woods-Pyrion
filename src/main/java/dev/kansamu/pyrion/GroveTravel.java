@@ -1,0 +1,185 @@
+package dev.kansamu.pyrion;
+
+import java.util.Set;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+
+final class GroveTravel {
+    static final ResourceKey<Level> WOODS = ResourceKey.create(Registries.DIMENSION, Pyrion.id("wandering_woods"));
+    private static final String ORIGIN = "pyrion:grove_sill";
+    private static final int[] STEPS = {0, 2, -2, 5, -5, 10, -10, 18, -18};
+
+    private GroveTravel() {}
+
+    static void enter(ServerPlayer player, BlockPos sill) {
+        if (!ready(player)) return;
+        ServerLevel from = player.serverLevel();
+        if (from.dimension() != Level.OVERWORLD || !from.getBlockState(sill).is(Pyrion.GROVE_SILL.get())
+                || !GroveFrame.matches(from, sill)) {
+            message(player, "frame");
+            return;
+        }
+        ServerLevel to = from.getServer().getLevel(WOODS);
+        if (to == null) {
+            message(player, "missing");
+            return;
+        }
+        GroveArrival.begin(player, to, sill);
+    }
+
+    static boolean arrive(ServerPlayer player, ServerLevel woods, BlockPos sill, BlockPos spot, boolean trail) {
+        if (!move(player, woods, spot, trail)) return false;
+        player.getPersistentData().putLong(ORIGIN, sill.asLong());
+        message(player, "return");
+        return true;
+    }
+
+    static void home(ServerPlayer player) {
+        if (player.level().dimension() != WOODS || !ready(player)) return;
+        var data = player.getPersistentData();
+        ServerLevel to = player.serverLevel().getServer().overworld();
+        BlockPos origin = data.contains(ORIGIN) ? BlockPos.of(data.getLong(ORIGIN)) : to.getSharedSpawnPos();
+        BlockPos target = returnSpot(to, origin);
+        boolean fallback = target == null;
+        if (fallback) target = surface(to, origin);
+        if (target == null) target = surface(to, to.getSharedSpawnPos());
+        if (move(player, to, target, false)) {
+            data.remove(ORIGIN);
+            if (fallback) message(player, "fallback");
+        }
+    }
+
+    /** Search only loaded block sections which actually contain a double-band marker. */
+    static BlockPos nearbyTrail(ServerLevel level, BlockPos from) {
+        return nearbyTrail(level, from, 3);
+    }
+
+    static BlockPos nearbyTrail(ServerLevel level, BlockPos from, int radius) {
+        BlockPos best = null;
+        double distance = 48 * 48;
+        for (int cx = (from.getX() >> 4) - radius; cx <= (from.getX() >> 4) + radius; cx++) {
+            for (int cz = (from.getZ() >> 4) - radius; cz <= (from.getZ() >> 4) + radius; cz++) {
+                var chunk = level.getChunkSource().getChunkNow(cx, cz);
+                if (chunk == null) continue;
+                for (int section = 0; section < chunk.getSectionsCount(); section++) {
+                    int y0 = chunk.getSectionYFromSectionIndex(section) << 4;
+                    if (y0 > from.getY() + 24 || y0 + 15 < from.getY() - 24) continue;
+                    var cells = chunk.getSection(section);
+                    if (!cells.maybeHas(state -> state.is(Pyrion.TRAIL_POST.get()))) continue;
+                    for (int y = 0; y < 16; y++) for (int z = 0; z < 16; z++) for (int x = 0; x < 16; x++) {
+                        if (!cells.getBlockState(x, y, z).is(Pyrion.TRAIL_POST.get())) continue;
+                        var marker = new BlockPos((cx << 4) + x, y0 + y, (cz << 4) + z);
+                        var path = trailStart(level, marker);
+                        if (path != null && path.distSqr(from) < distance) {
+                            best = path;
+                            distance = path.distSqr(from);
+                        }
+                    }
+                }
+            }
+        }
+        return best;
+    }
+
+    private static BlockPos trailStart(ServerLevel level, BlockPos marker) {
+        var center = marker.offset(2, 0, 10);
+        if (!level.isLoaded(center) || !level.getBlockState(center.above(8)).is(WorkshopTrees.BANNERFIG.log.get())) return null;
+        for (int dy = -3; dy <= 3; dy++) {
+            var feet = marker.offset(2, dy, -3);
+            if (!level.isLoaded(feet)) continue;
+            var ground = level.getBlockState(feet.below());
+            if ((ground.is(Blocks.COARSE_DIRT) || ground.is(Blocks.ROOTED_DIRT)) && safe(level, feet)) return feet;
+        }
+        return null;
+    }
+
+    static BlockPos returnSpot(ServerLevel level, BlockPos sill) {
+        if (!level.getWorldBorder().isWithinBounds(sill) || level.isOutsideBuildHeight(sill)) return null;
+        if (!level.getBlockState(sill).is(Pyrion.GROVE_SILL.get())) return null;
+        // A return can load the frame's immediate neighbour even at a chunk seam.
+        level.getChunkAt(sill.offset(2, 0, 2));
+        level.getChunkAt(sill.offset(-2, 0, -2));
+        level.getChunkAt(sill.offset(-2, 0, 2));
+        level.getChunkAt(sill.offset(2, 0, -2));
+        return GroveFrame.matches(level, sill) && safe(level, sill.above()) ? sill.above() : null;
+    }
+
+    static BlockPos surface(ServerLevel level, BlockPos center) {
+        return surface(level, center, true);
+    }
+
+    static BlockPos loadedSurface(ServerLevel level, BlockPos center) {
+        return surface(level, center, false);
+    }
+
+    private static BlockPos surface(ServerLevel level, BlockPos center, boolean load) {
+        for (int dx : STEPS) {
+            for (int dz : STEPS) {
+                var column = center.offset(dx, 0, dz);
+                if (!level.getWorldBorder().isWithinBounds(column)) continue;
+                if (!load && !level.isLoaded(column)) continue;
+                if (load) level.getChunkAt(column);
+                var feet = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, column);
+                // Check the forest floor underneath branches, without entering caves.
+                for (int step = 0; step <= 44; step++) {
+                    var candidate = feet.below(step);
+                    var floor = level.getBlockState(candidate.below());
+                    if (floor.isAir() || floor.is(BlockTags.LOGS) || floor.is(BlockTags.LEAVES)) continue;
+                    if (safe(level, candidate)) return candidate;
+                    break;
+                }
+            }
+        }
+        return null;
+    }
+
+    static boolean safe(ServerLevel level, BlockPos feet) {
+        if (feet.getY() <= level.getMinBuildHeight() || level.isOutsideBuildHeight(feet.above())) return false;
+        var ground = level.getBlockState(feet.below());
+        if (!(ground.is(BlockTags.DIRT) || ground.is(BlockTags.BASE_STONE_OVERWORLD)
+                || ground.is(BlockTags.PLANKS) || ground.is(Blocks.COBBLESTONE) || ground.is(Blocks.SAND) || ground.is(Blocks.GRAVEL) || ground.is(Pyrion.GROVE_SILL.get()))) return false;
+        if (!ground.isCollisionShapeFullBlock(level, feet.below()) || !ground.getFluidState().isEmpty()) return false;
+        for (var pos : BlockPos.betweenClosed(feet, feet.above())) {
+            var state = level.getBlockState(pos);
+            if (!(state.isAir() || state.is(Blocks.SHORT_GRASS) || state.is(Blocks.TALL_GRASS) || state.is(Blocks.FERN) || state.is(Blocks.LARGE_FERN))) return false;
+        }
+        var box = new AABB(feet).expandTowards(0, 1, 0).deflate(0.01);
+        return level.getWorldBorder().isWithinBounds(box) && level.noCollision(box);
+    }
+
+    private static boolean ready(ServerPlayer player) {
+        if (player.isPassenger() || player.isVehicle()) {
+            message(player, "mount");
+            return false;
+        }
+        return player.isAlive() && !player.isSpectator() && !player.getCooldowns().isOnCooldown(Pyrion.TOTEM.get());
+    }
+
+    private static boolean move(ServerPlayer player, ServerLevel target, BlockPos feet, boolean faceTrail) {
+        if (feet == null) {
+            message(player, "unsafe");
+            return false;
+        }
+        Vec3 pos = Vec3.atBottomCenterOf(feet);
+        if (!player.teleportTo(target, pos.x, pos.y, pos.z, Set.of(), faceTrail ? 0 : player.getYRot(), faceTrail ? 0 : player.getXRot())
+                || player.level() != target) return false;
+        player.setDeltaMovement(Vec3.ZERO);
+        player.fallDistance = 0;
+        player.getCooldowns().addCooldown(Pyrion.TOTEM.get(), 40);
+        return true;
+    }
+
+    private static void message(ServerPlayer player, String id) {
+        player.displayClientMessage(Component.translatable("pyrion.gate." + id), true);
+    }
+}

@@ -1,0 +1,54 @@
+package dev.kansamu.pyrion;
+
+import net.minecraft.world.Container;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.*;
+import net.minecraft.world.item.ItemStack;
+
+final class KilnMenu extends AbstractContainerMenu {
+    private final Container machine;
+    private final ContainerData data;
+
+    KilnMenu(int id, Inventory player) {
+        this(id, player, new SimpleContainer(2), new SimpleContainerData(3));
+    }
+
+    KilnMenu(int id, Inventory player, Container machine, ContainerData data) {
+        super(Pyrion.KILN_MENU.get(), id);
+        this.machine = machine;
+        this.data = data;
+        addSlot(new Slot(machine, 0, 24, 39) {
+            @Override public boolean mayPlace(ItemStack stack) { return stack.is(Pyrion.CRYSTAL.get()); }
+        });
+        addSlot(new Slot(machine, 1, 52, 39) {
+            @Override public boolean mayPlace(ItemStack stack) { return Kiln.burnTime(stack) > 0; }
+        });
+        for (int row = 0; row < 3; row++) {
+            for (int col = 0; col < 9; col++) addSlot(new Slot(player, 9 + row * 9 + col, 8 + col * 18, 94 + row * 18));
+        }
+        for (int col = 0; col < 9; col++) addSlot(new Slot(player, col, 8 + col * 18, 152));
+        addDataSlots(data);
+    }
+
+    int progress() { return data.get(0); }
+    int status() { return data.get(1); }
+    int buffered() { return data.get(2); }
+
+    @Override public boolean stillValid(Player player) { return machine.stillValid(player); }
+
+    @Override public ItemStack quickMoveStack(Player player, int index) {
+        Slot slot = slots.get(index);
+        if (!slot.hasItem()) return ItemStack.EMPTY;
+        ItemStack stack = slot.getItem();
+        ItemStack original = stack.copy();
+        boolean moved = index < 2 ? moveItemStackTo(stack, 2, slots.size(), true)
+                : moveItemStackTo(stack, 0, 2, false);
+        if (!moved) return ItemStack.EMPTY;
+        if (stack.isEmpty()) slot.setByPlayer(ItemStack.EMPTY);
+        else slot.setChanged();
+        slot.onTake(player, stack);
+        return original;
+    }
+}
