@@ -1,0 +1,14 @@
+{
+  "parent": "pyrion:item/shield_frame",
+  "textures": {
+    "cover": "pyrion:item/pyrion_steel_shield"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "pyrion:blocking": 1
+      },
+      "model": "pyrion:item/pyrion_steel_shield_raised"
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "neoforge:conditions": [
+    { "type": "neoforge:mod_loaded", "modid": "kaleidoscope_cookery" },
+    { "type": "neoforge:item_exists", "item": "kaleidoscope_cookery:flower_tea" }
+  ],
+  "type": "kaleidoscope_cookery:teapot",
+  "tea_fluid": "minecraft:water",
+  "ingredient": [
+    { "item": "pyrion:peach_bell" },
+    { "item": "pyrion:cream_star" }
+  ],
+  "ingredient_count": 1,
+  "time": 240,
+  "result": {
+    "id": "kaleidoscope_cookery:flower_tea",
+    "count": 1
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "type": "pyrion:forging",
+  "operation": "fitting",
+  "inputs": [
+    {
+      "ingredient": {
+        "item": "pyrion:sail_hub"
+      }
+    },
+    {
+      "ingredient": {
+        "item": "pyrion:pyrion_drive_core"
+      }
+    },
+    {
+      "ingredient": {
+        "item": "minecraft:diamond"
+      }
+    },
+    {
+      "ingredient": {
+        "item": "pyrion:ring_resin"
+      }
+    }
+  ],
+  "pyrion": 500,
+  "ticks": 160,
+  "result": {
+    "id": "pyrion:precision_sail_hub",
+    "count": 1
+  },
+  "upgrade": true
+}

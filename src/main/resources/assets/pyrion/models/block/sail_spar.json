@@ -1,0 +1,150 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "pyrion:block/forge/mill_oak",
+    "mill_oak": "pyrion:block/forge/mill_oak",
+    "lashing": "pyrion:block/forge/lashing"
+  },
+  "elements": [
+    {
+      "from": [
+        6,
+        6,
+        0
+      ],
+      "to": [
+        10,
+        10,
+        16
+      ],
+      "faces": {
+        "north": {
+          "texture": "#mill_oak",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#mill_oak",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#mill_oak",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#mill_oak",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "up": {
+          "texture": "#mill_oak",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "down": {
+          "texture": "#mill_oak",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        5.5,
+        5.5,
+        7
+      ],
+      "to": [
+        10.5,
+        10.5,
+        9
+      ],
+      "faces": {
+        "north": {
+          "texture": "#lashing",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#lashing",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#lashing",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#lashing",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "up": {
+          "texture": "#lashing",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "down": {
+          "texture": "#lashing",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    },
+    {"name":"pyrion_relief","from":[5.33,6.15,7.26],"to":[5.5,9.85,7.74],"faces":{"west":{"texture":"#lashing"},"down":{"texture":"#lashing"},"up":{"texture":"#lashing"},"north":{"texture":"#lashing"},"south":{"texture":"#lashing"}}},
+    {"name":"pyrion_relief","from":[10.5,6.15,7.26],"to":[10.67,9.85,7.74],"faces":{"east":{"texture":"#lashing"},"down":{"texture":"#lashing"},"up":{"texture":"#lashing"},"north":{"texture":"#lashing"},"south":{"texture":"#lashing"}}},
+    {"name":"pyrion_relief","from":[6.15,5.33,7.26],"to":[9.85,5.5,7.74],"faces":{"west":{"texture":"#lashing"},"east":{"texture":"#lashing"},"down":{"texture":"#lashing"},"north":{"texture":"#lashing"},"south":{"texture":"#lashing"}}},
+    {"name":"pyrion_relief","from":[6.15,10.5,7.26],"to":[9.85,10.67,7.74],"faces":{"west":{"texture":"#lashing"},"east":{"texture":"#lashing"},"up":{"texture":"#lashing"},"north":{"texture":"#lashing"},"south":{"texture":"#lashing"}}}
+  ]
+}

@@ -806,6 +806,7 @@
           "texture": "#stone"
         }
       }
-    }
+    },
+    {"name":"pyrion_relief","from":[2.08,15.5,0.65],"to":[2.56,15.67,15.35],"faces":{"west":{"texture":"#rim"},"east":{"texture":"#rim"},"up":{"texture":"#rim"},"north":{"texture":"#rim"},"south":{"texture":"#rim"}}}
   ]
 }

@@ -11,7 +11,6 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.InteractionHand;
@@ -23,7 +22,6 @@ import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -64,9 +62,7 @@ final class RainCache extends Block {
             ResourceKey.create(Registries.LOOT_TABLE, Pyrion.id("chests/knot_cache"));
 
     private static final String SEALED = "pyrion.rain_cache.sealed";
-    private static final String UNLOCKED = "pyrion.rain_cache.unlocked";
     private static final String EMPTY_HAND = "pyrion.rain_cache.empty_hand";
-    private static final String OPENED = "pyrion.rain_cache.opened";
     private static final String OVERFLOW = "pyrion.rain_cache.overflow";
     private static final String EMPTY = "pyrion.rain_cache.empty";
 
@@ -79,7 +75,7 @@ final class RainCache extends Block {
         super(Properties.of()
                 .mapColor(MapColor.WOOD)
                 .strength(1.5F)
-                .sound(SoundType.WOOD)
+                .sound(PyrionSounds.WOOD)
                 .noOcclusion()
                 .pushReaction(PushReaction.BLOCK));
         registerDefaultState(defaultBlockState()
@@ -176,8 +172,7 @@ final class RainCache extends Block {
             level.sendParticles(ParticleTypes.WAX_ON,
                     pos.getX() + 0.5, pos.getY() + 0.75, pos.getZ() + 0.5,
                     8, 0.35, 0.25, 0.35, 0.0);
-            level.playSound(null, pos, SoundEvents.NOTE_BLOCK_CHIME.value(), SoundSource.BLOCKS, 0.75F, 1.2F);
-            hint(player, UNLOCKED);
+            level.playSound(null, pos, PyrionSounds.GROVE_SEAL.get(), SoundSource.BLOCKS, 0.75F, 1.2F);
             return true;
         }
     }
@@ -203,16 +198,14 @@ final class RainCache extends Block {
                 if (give(player, stack)) overflow = true;
             }
 
-            level.playSound(null, pos, SoundEvents.NOTE_BLOCK_XYLOPHONE.value(), SoundSource.BLOCKS, 0.55F, 0.8F);
-            level.playSound(null, pos, SoundEvents.NOTE_BLOCK_XYLOPHONE.value(), SoundSource.BLOCKS, 0.55F, 1.0F);
-            level.playSound(null, pos, SoundEvents.NOTE_BLOCK_XYLOPHONE.value(), SoundSource.BLOCKS, 0.55F, 1.2F);
+            level.playSound(null, pos, PyrionSounds.GROVE_CACHE.get(), SoundSource.BLOCKS, 0.55F, 1.0F);
             level.sendParticles(ParticleTypes.FLAME,
                     pos.getX() + 0.5, pos.getY() + 0.6, pos.getZ() + 0.5,
                     12, 0.35, 0.2, 0.35, 0.01);
             level.sendParticles(ParticleTypes.WAX_ON,
                     pos.getX() + 0.5, pos.getY() + 0.6, pos.getZ() + 0.5,
                     8, 0.3, 0.2, 0.3, 0.0);
-            hint(player, overflow ? OVERFLOW : OPENED);
+            if (overflow) hint(player, OVERFLOW);
             return true;
         }
     }
@@ -256,7 +249,7 @@ final class RainCache extends Block {
     }
 
     private static void hint(Player player, String key) {
-        player.displayClientMessage(Component.translatable(key), true);
+        WorkshopReading.note(player, Component.translatable(key));
     }
 
     /**

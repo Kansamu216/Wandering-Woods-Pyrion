@@ -1,6 +1,12 @@
 {
-  "parent": "minecraft:block/cube_all",
+  "parent": "minecraft:block/cube",
   "textures": {
-    "all": "pyrion:block/pyrion_ore"
+    "particle": "pyrion:block/pyrion_ore",
+    "up": "pyrion:block/pyrion_ore_2",
+    "down": "pyrion:block/pyrion_ore_1",
+    "north": "pyrion:block/pyrion_ore",
+    "east": "pyrion:block/pyrion_ore_1",
+    "south": "pyrion:block/pyrion_ore",
+    "west": "pyrion:block/pyrion_ore_1"
   }
 }

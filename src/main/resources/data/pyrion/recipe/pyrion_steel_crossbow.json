@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "SIS",
+    " H ",
+    " IT"
+  ],
+  "key": {
+    "S": {
+      "item": "pyrion:redheart_grip"
+    },
+    "I": {
+      "tag": "c:ingots/pyrion_steel"
+    },
+    "H": {
+      "item": "minecraft:tripwire_hook"
+    },
+    "T": {
+      "item": "pyrion:tough_thread"
+    }
+  },
+  "result": {
+    "id": "pyrion:pyrion_steel_crossbow"
+  }
+}

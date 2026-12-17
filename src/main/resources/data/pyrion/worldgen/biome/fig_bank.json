@@ -3,6 +3,7 @@
   "temperature": 0.76,
   "downfall": 0.91,
   "effects": {
+    "additions_sound": { "sound": "pyrion:ambient.fig_bank", "tick_chance": 0.0025 },
     "water_color": 4093315,
     "water_fog_color": 1915972,
     "sky_color": 10668522,
@@ -12,6 +13,24 @@
   },
   "spawners": {
     "creature": [
+      {
+        "type": "pyrion:bark_boar",
+        "weight": 5,
+        "minCount": 1,
+        "maxCount": 2
+      },
+      {
+        "type": "pyrion:silk_hare",
+        "weight": 12,
+        "minCount": 1,
+        "maxCount": 2
+      },
+      {
+        "type": "pyrion:pouch_glider",
+        "weight": 18,
+        "minCount": 1,
+        "maxCount": 2
+      },
       {
         "type": "pyrion:shell_crab",
         "weight": 24,
@@ -35,28 +54,15 @@
         "weight": 5,
         "minCount": 1,
         "maxCount": 2
-      }
-    ],
-    "monster": [
-      {
-        "type": "minecraft:spider",
-        "weight": 80,
-        "minCount": 1,
-        "maxCount": 2
       },
       {
-        "type": "minecraft:zombie",
-        "weight": 60,
+        "type": "pyrion:garden_tortoise",
+        "weight": 18,
         "minCount": 1,
-        "maxCount": 2
-      },
-      {
-        "type": "minecraft:skeleton",
-        "weight": 40,
-        "minCount": 1,
-        "maxCount": 2
+        "maxCount": 1
       }
     ],
+    "monster": [],
     "ambient": [
       {
         "type": "minecraft:bat",
@@ -82,34 +88,37 @@
     [],
     [],
     [
-      "minecraft:ore_coal_upper",
-      "minecraft:ore_coal_lower",
-      "minecraft:ore_iron_upper",
-      "minecraft:ore_iron_middle",
-      "minecraft:ore_iron_small",
-      "minecraft:ore_copper",
+      "pyrion:veyran_coal",
+      "pyrion:veyran_iron",
+      "pyrion:veyran_copper",
       "minecraft:ore_diamond",
-      "pyrion:pyrion_ore",
-      "pyrion:rich_pyrion_ore"
+      "pyrion:veyran_pyrion",
+      "pyrion:veyran_rich_pyrion"
     ],
-    [],
     [
-      "minecraft:spring_water"
+      "pyrion:undergrove"
+    ],
+    [
+      "minecraft:spring_water",
+      "pyrion:highwood_cloudcrown"
     ],
     [
       "pyrion:highwood_bannerfig",
       "pyrion:highwood_honeyplum",
+      "pyrion:highwood_silverwillow",
       "pyrion:highwood_jadevein",
-      "minecraft:patch_grass_forest",
-      "minecraft:patch_large_fern",
       "pyrion:rain_understory",
       "minecraft:patch_sugar_cane_swamp",
       "minecraft:patch_waterlily",
       "minecraft:seagrass_swamp",
-      "pyrion:ferry_trail"
+      "pyrion:ferry_trail",
+      "pyrion:creek_bank"
     ],
     [
-      "minecraft:freeze_top_layer"
+      "pyrion:forest_pockets",
+      "minecraft:freeze_top_layer",
+      "pyrion:crown_glade",
+      "pyrion:horizons"
     ]
   ]
 }

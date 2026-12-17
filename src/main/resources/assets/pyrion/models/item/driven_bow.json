@@ -1,0 +1,54 @@
+{
+  "parent": "pyrion:item/driven_bow_shape",
+  "overrides": [
+    {
+      "predicate": {
+        "pulling": 1
+      },
+      "model": "pyrion:item/driven_bow_pulling_0"
+    },
+    {
+      "predicate": {
+        "pulling": 1,
+        "pull": 0.58
+      },
+      "model": "pyrion:item/driven_bow_pulling_1"
+    },
+    {
+      "predicate": {
+        "pulling": 1,
+        "pull": 0.9
+      },
+      "model": "pyrion:item/driven_bow_pulling_2"
+    },
+    {
+      "predicate": {
+        "pyrion:depleted": 1
+      },
+      "model": "pyrion:item/driven_bow_cold"
+    },
+    {
+      "predicate": {
+        "pulling": 1,
+        "pyrion:depleted": 1
+      },
+      "model": "pyrion:item/driven_bow_pulling_0_cold"
+    },
+    {
+      "predicate": {
+        "pulling": 1,
+        "pull": 0.58,
+        "pyrion:depleted": 1
+      },
+      "model": "pyrion:item/driven_bow_pulling_1_cold"
+    },
+    {
+      "predicate": {
+        "pulling": 1,
+        "pull": 0.9,
+        "pyrion:depleted": 1
+      },
+      "model": "pyrion:item/driven_bow_pulling_2_cold"
+    }
+  ]
+}

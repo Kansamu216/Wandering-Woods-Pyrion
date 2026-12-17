@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "flush=false": {
+      "model": "pyrion:block/silverwillow_leaves"
+    },
+    "flush=true": {
+      "model": "pyrion:block/silverwillow_leaves_flush"
+    }
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "parent": "pyrion:item/pyrion_steel_hoe_held",
+  "textures": {
+    "layer0": "pyrion:item/driven_hoe",
+    "particle": "pyrion:item/driven_hoe"
+  }
+}

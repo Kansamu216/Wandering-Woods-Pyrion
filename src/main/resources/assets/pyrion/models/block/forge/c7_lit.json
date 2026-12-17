@@ -209,6 +209,8 @@
           ]
         }
       }
-    }
+    },
+    {"name":"pyrion_relief","from":[15.33,2.26,11.65],"to":[15.5,2.74,15.35],"faces":{"west":{"texture":"#steel_edge"},"down":{"texture":"#steel_edge"},"up":{"texture":"#steel_edge"},"north":{"texture":"#steel_edge"},"south":{"texture":"#steel_edge"}}},
+    {"name":"pyrion_relief","from":[2.65,14.83,10.78],"to":[13.35,15,11.26],"faces":{"west":{"texture":"#steel_edge"},"east":{"texture":"#steel_edge"},"down":{"texture":"#steel_edge"},"north":{"texture":"#steel_edge"},"south":{"texture":"#steel_edge"}}}
   ]
 }

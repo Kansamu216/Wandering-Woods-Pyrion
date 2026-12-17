@@ -19,18 +19,66 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder(Pyrion.ID)
 @PrefixGameTestTemplate(false)
 public final class KilnGameTest {
+    @GameTest(template = "root_walk_test")
+    public static void blockedSightGlass(GameTestHelper test) {
+        var level = test.getLevel();
+        var core = test.absolutePos(new BlockPos(5, 2, 5));
+        var block = Pyrion.CORE.get();
+        var state = block.defaultBlockState().setValue(KilnBlock.CELL, KilnBlock.CORE)
+                .setValue(KilnBlock.FACING, Direction.NORTH);
+        level.setBlockAndUpdate(core, state);
+        block.setPlacedBy(level, core, state, null, ItemStack.EMPTY);
+        var kiln = (Kiln) level.getBlockEntity(core);
+        var client = new Kiln(core, state);
+        level.setBlockAndUpdate(core.east(2), Pyrion.TANK.get().defaultBlockState());
+        var port = ((Tank) level.getBlockEntity(core.east(2))).port();
+        var execute = net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE;
+        var simulate = net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.SIMULATE;
+        port.fill(new net.neoforged.neoforge.fluids.FluidStack(Pyrion.SOURCE.get(), Tank.UNIT - 100), execute);
+        kiln.setItem(0, new ItemStack(Pyrion.CRYSTAL.get(), 2));
+        kiln.setItem(1, new ItemStack(Items.COAL));
+        var registry = level.registryAccess();
+        for (int i = 0; i <= Kiln.DURATION; i++) Kiln.tick(level, core, kiln.getBlockState(), kiln);
+        kiln.output.drain(50, simulate);
+        client.handleUpdateTag(kiln.getUpdateTag(registry), registry);
+        test.assertTrue(client.retainedFraction() == .6f && kiln.menuValue(1) == 4, "Missing 150 mB after blocked pour");
+        var save = kiln.saveWithoutMetadata(registry);
+        kiln.loadWithComponents(save, registry);
+        test.assertTrue(kiln.output.drain(50, execute).getAmount() == 50, "Pump failed after reload");
+        client.handleUpdateTag(kiln.getUpdateTag(registry), registry);
+        test.assertTrue(client.retainedFraction() == .4f, "Pump left stale glass");
+        port.drain(500, execute);
+        Kiln.tick(level, core, kiln.getBlockState(), kiln);
+        client.handleUpdateTag(kiln.getUpdateTag(registry), registry);
+        test.assertTrue(client.retainedFraction() == 0 && port.getFluidInTank(0).getAmount() == Tank.UNIT - 400
+                && kiln.menuValue(0) == 1 && kiln.getItem(0).getCount() == 1, "Pour did not settle before restart");
+        test.assertTrue(client.hasCrystal(), "Loaded retort missing crystal");
+        kiln.removeItem(0, 1);
+        Kiln.tick(level, core, kiln.getBlockState(), kiln);
+        client.handleUpdateTag(kiln.getUpdateTag(registry), registry);
+        test.assertTrue(!client.hasCrystal(), "Removed crystal still visible in paused retort");
+        test.succeed();
+    }
+
     @GameTest(template = "kiln_test")
     public static void raisedRims(GameTestHelper test) {
         var level = test.getLevel();
         var core = test.absolutePos(new BlockPos(3, 2, 3));
         for (Direction facing : Direction.Plane.HORIZONTAL) {
-            var state = Pyrion.CORE.get().defaultBlockState().setValue(KilnBlock.WIDE, true)
-                    .setValue(KilnBlock.FACING, facing);
-            var hood = core.relative(KilnBlock.partnerDirection(state));
-            var other = Pyrion.HOOD.get().defaultBlockState().setValue(KilnBlock.WIDE, true)
-                    .setValue(KilnBlock.FACING, facing);
-            checkFrontHit(test, core, state, facing, 11.75);
-            checkFrontHit(test, hood, other, facing, 14.5);
+            var block = Pyrion.CORE.get();
+            var state = block.defaultBlockState().setValue(KilnBlock.FACING, facing);
+            level.setBlockAndUpdate(core, state);
+            block.setPlacedBy(level, core, state, null, ItemStack.EMPTY);
+            for (int cell = 0; cell < SteelFurnaceBlock.CELLS; cell++) {
+                var pos = SteelFurnaceBlock.location(core, facing, cell);
+                var part = level.getBlockState(pos);
+                test.assertTrue(part.is(block) && part.getValue(KilnBlock.CELL) == cell
+                        && KilnBlock.root(pos, part).equals(core) && !part.getShape(level, pos).isEmpty(),
+                        "Missing selection volume for " + facing + " cell " + cell);
+            }
+            checkFrontHit(test, core, state, facing.getOpposite(), 11.75);
+            checkFrontHit(test, core, state, facing.getOpposite(), 14.5);
+            level.removeBlock(core, false);
         }
         test.succeed();
     }
@@ -45,7 +93,7 @@ public final class KilnGameTest {
                 "Raised kiln target must be clickable at " + height + " toward " + facing);
     }
 
-    @GameTest(template = "kiln_test", timeoutTicks = 160)
+    @GameTest(template = "root_walk_test", timeoutTicks = 160)
     public static void placeAndOutput(GameTestHelper test) {
         var level = test.getLevel();
         var base = new BlockPos(3, 1, 4);
@@ -63,28 +111,32 @@ public final class KilnGameTest {
         test.assertTrue(!item.place(placement).consumesAction(), "Blocked outlet must prevent placement");
         level.removeBlock(hood, false);
         test.assertTrue(item.place(placement).consumesAction(), "Kiln item should place");
-        test.assertTrue(level.getBlockState(hood).is(Pyrion.HOOD.get()), "Kiln must place both halves");
-        test.assertTrue(level.getBlockState(core).getValue(KilnBlock.WIDE), "New kiln must form a wide front");
         var kiln = (Kiln) level.getBlockEntity(core);
-        test.assertTrue(kiln.hasOutputFace(core, Direction.WEST) && kiln.hasOutputFace(hood, Direction.EAST)
-                && kiln.hasOutputFace(core, Direction.SOUTH) && kiln.hasOutputFace(hood, Direction.SOUTH)
-                && !kiln.hasOutputFace(core, Direction.NORTH) && !kiln.hasOutputFace(hood, Direction.NORTH)
-                && !kiln.hasOutputFace(core, Direction.EAST) && !kiln.hasOutputFace(hood, Direction.WEST),
-                "Only the rear and exterior ends of the wide kiln should expose fluid output");
+        for (int i = 0; i < 18; i++) {
+            var pos = SteelFurnaceBlock.location(core, Direction.NORTH, i);
+            test.assertTrue(KilnBlock.machine(level, pos, level.getBlockState(pos)) == kiln, "Wrong kiln cell " + i);
+        }
+        test.assertTrue(kiln.hasOutputFace(core.west(), Direction.WEST) && kiln.hasOutputFace(hood, Direction.EAST)
+                && kiln.hasOutputFace(core.south(), Direction.SOUTH) && !kiln.hasOutputFace(core, Direction.NORTH)
+                && !kiln.hasOutputFace(hood, Direction.WEST), "Kiln external ports");
         test.assertTrue(stack.isEmpty(), "One machine must consume one item");
         test.assertTrue(!kiln.canPlaceItem(0, new ItemStack(Items.DIRT)) && kiln.canPlaceItem(1, new ItemStack(Items.COAL)), "Automation must obey input filters");
         kiln.setItem(0, new ItemStack(Items.DIRT));
         kiln.setItem(1, new ItemStack(Items.COAL));
         test.runAfterDelay(10, () -> {
             test.assertTrue(kiln.menuValue(0) == 0, "Disconnected kiln must not progress");
-            level.setBlockAndUpdate(core.south(), Pyrion.TANK.get().defaultBlockState());
+            level.setBlockAndUpdate(core.south(2), Pyrion.TANK.get().defaultBlockState());
         });
         test.runAfterDelay(15, () -> {
             test.assertTrue(kiln.menuValue(0) == 0 && kiln.getItem(1).getCount() == 1, "Invalid saved input must not burn fuel or advance");
-            kiln.setItem(0, new ItemStack(Pyrion.CRYSTAL.get()));
+            var feed = level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK, core.above(2), Direction.UP);
+            kiln.setItem(0, ItemStack.EMPTY);
+            var crystal = new ItemStack(Pyrion.CRYSTAL.get());
+            test.assertTrue(feed != null && feed.insertItem(0, crystal, true).isEmpty() && kiln.getItem(0).isEmpty(), "Simulated feed changed the kiln");
+            test.assertTrue(feed.insertItem(0, crystal, false).isEmpty() && feed.extractItem(0, 1, false).isEmpty(), "Kiln hatch routing");
         });
         test.runAfterDelay(125, () -> {
-            var tank = (Tank) level.getBlockEntity(core.south());
+            var tank = (Tank) level.getBlockEntity(core.south(2));
             test.assertTrue(tank.port().getFluidInTank(0).getAmount() == Kiln.BATCH, "Connected tank must receive one batch");
             level.destroyBlock(hood, false);
             test.assertTrue(level.isEmptyBlock(core) && level.isEmptyBlock(hood), "Breaking outlet must remove the entire kiln");

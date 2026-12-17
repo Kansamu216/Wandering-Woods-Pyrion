@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "##",
+    "##"
+  ],
+  "key": {
+    "#": {
+      "item": "pyrion:cloudcrown_log"
+    }
+  },
+  "result": {
+    "id": "pyrion:cloudcrown_wood",
+    "count": 3
+  }
+}

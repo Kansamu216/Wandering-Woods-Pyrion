@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "pyrion:block/cloudcrown_log_lichen",
+    "side": "pyrion:block/cloudcrown_log_lichen"
+  }
+}

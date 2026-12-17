@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "minecraft:stick"
+    },
+    [
+      {
+        "item": "pyrion:ring_resin"
+      },
+      {
+        "item": "pyrion:pyrion_crystal"
+      }
+    ]
+  ],
+  "result": {
+    "id": "pyrion:pyrion_totem"
+  }
+}

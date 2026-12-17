@@ -1,0 +1,60 @@
+{
+  "type": "pyrion:research",
+  "study": "alchemy",
+  "finding": "control",
+  "cells": [
+    {
+      "forward": 0,
+      "ingredient": {
+        "item": "pyrion:crucible"
+      }
+    },
+    {
+      "forward": 1,
+      "ingredient": [
+        {
+          "item": "pyrion:jadevein_log"
+        },
+        {
+          "item": "pyrion:jadevein_planks"
+        },
+        {
+          "item": "pyrion:redheart_planks"
+        },
+        {
+          "item": "pyrion:jadevein_sapling"
+        },
+        {
+          "item": "pyrion:redheart_log"
+        },
+        {
+          "item": "pyrion:redheart_sapling"
+        }
+      ]
+    }
+  ],
+  "beats": [
+    {
+      "tick": 0,
+      "cell": 0,
+      "motion": "trace",
+      "duration": 44,
+      "sound": "pyrion:research.bloom",
+      "pitch": 1.1
+    },
+    {
+      "tick": 0,
+      "cell": 1,
+      "motion": "pulse",
+      "duration": 17
+    },
+    {
+      "tick": 18,
+      "cell": 1,
+      "motion": "inscribe",
+      "duration": 26,
+      "sound": "pyrion:research.quill",
+      "pitch": 1.1
+    }
+  ]
+}

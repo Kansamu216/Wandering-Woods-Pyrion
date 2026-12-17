@@ -9,8 +9,11 @@ import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
 
-/** A chunk-local final surface pass over the reserved forest-to-boatyard corridor. */
+/** A chunk-local final surface pass over the reserved woodland trail. */
 final class FerryTrail extends Feature<NoneFeatureConfiguration> {
+    // Keep the quarry fork legible and tighten the spacing as the road approaches the creek.
+    private static final int[] BEACON_ROWS = {98, 126, 159, 188, 222, 251, 277, 298};
+
     FerryTrail() { super(NoneFeatureConfiguration.CODEC); }
 
     @Override public boolean place(FeaturePlaceContext<NoneFeatureConfiguration> context) {
@@ -18,7 +21,7 @@ final class FerryTrail extends Feature<NoneFeatureConfiguration> {
         if (!level.getLevel().dimension().equals(GroveTravel.WOODS)) return false;
         var chunk = new ChunkPos(context.origin());
         int start = Math.max(chunk.getMinBlockZ(), HighwoodPlan.ARRIVAL.getZ() - 2);
-        int end = Math.min(chunk.getMaxBlockZ(), HighwoodPlan.NORTH - 1);
+        int end = Math.min(chunk.getMaxBlockZ(), HighwoodPlan.TRAIL_END - 1);
         boolean placed = false;
         for (int z = start; z <= end; z++) {
             int centre = HighwoodPlan.roadX(z);
@@ -31,9 +34,37 @@ final class FerryTrail extends Feature<NoneFeatureConfiguration> {
                 placed |= pave(level, new BlockPos(x, y, z), x - centre);
             }
         }
+        // A lamp can be in the adjacent chunk even when the road itself misses this chunk.
+        for (int row : BEACON_ROWS) {
+            if (row < start || row > end) continue;
+            placed |= placeBeacon(level, chunk, beacon(row));
+        }
         placed |= GroveArch.place(level, chunk);
         placed |= QuarryTrail.place(level, chunk);
         return ResinBend.place(level, chunk) || placed;
+    }
+
+    static BlockPos beacon(int z) {
+        int side = z < 150 || (z / 32 & 1) == 0 ? -1 : 1;
+        return new BlockPos(HighwoodPlan.roadX(z) + side * 4, HighwoodPlan.pathY(z), z);
+    }
+
+    static boolean placeBeacon(WorldGenLevel level, ChunkPos chunk, BlockPos foot) {
+        if (!chunk.equals(new ChunkPos(foot)) || !canPave(level, foot)) return false;
+        // Preflight the footing too. A cavern or deep water should not leave a floating post.
+        var support = foot.below(2);
+        while (!level.getBlockState(support).isCollisionShapeFullBlock(level, support)) {
+            if (foot.getY() - support.getY() > 5 || !level.ensureCanWrite(support)
+                    || !canClear(level, support) || !level.getFluidState(support).isEmpty()) return false;
+            support = support.below();
+        }
+        for (var pos = support.above(); pos.getY() < foot.getY(); pos = pos.above()) {
+            level.setBlock(pos, Blocks.TUFF.defaultBlockState(), 2);
+        }
+        level.setBlock(foot, WorkshopTrees.BANNERFIG.log.get().defaultBlockState(), 2);
+        level.setBlock(foot.above(), Pyrion.TRAIL_POST.get().defaultBlockState(), 2);
+        level.setBlock(foot.above(2), Blocks.LANTERN.defaultBlockState(), 2);
+        return true;
     }
 
     static boolean canClear(WorldGenLevel level, BlockPos pos) {

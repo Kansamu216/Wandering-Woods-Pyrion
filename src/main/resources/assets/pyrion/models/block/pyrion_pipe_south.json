@@ -277,6 +277,11 @@
           ]
         }
       }
-    }
+    },
+    {"name":"pyrion_relief","from":[5.83,6.65,14.075],"to":[6,9.35,14.555],"faces":{"west":{"texture":"#lashing"},"down":{"texture":"#lashing"},"up":{"texture":"#lashing"},"north":{"texture":"#lashing"},"south":{"texture":"#lashing"}}},
+    {"name":"pyrion_relief","from":[10,6.65,14.075],"to":[10.17,9.35,14.555],"faces":{"east":{"texture":"#lashing"},"down":{"texture":"#lashing"},"up":{"texture":"#lashing"},"north":{"texture":"#lashing"},"south":{"texture":"#lashing"}}},
+    {"name":"pyrion_relief","from":[6.65,5.83,14.075],"to":[9.35,6,14.555],"faces":{"west":{"texture":"#lashing"},"east":{"texture":"#lashing"},"down":{"texture":"#lashing"},"north":{"texture":"#lashing"},"south":{"texture":"#lashing"}}},
+    {"name":"pyrion_relief","from":[6.65,10,14.075],"to":[9.35,10.17,14.555],"faces":{"west":{"texture":"#lashing"},"east":{"texture":"#lashing"},"up":{"texture":"#lashing"},"north":{"texture":"#lashing"},"south":{"texture":"#lashing"}}},
+    {"name":"pyrion_relief","from":[7.1,6.4,10.83],"to":[7.58,9.6,11],"faces":{"west":{"texture":"#lashing"},"east":{"texture":"#lashing"},"down":{"texture":"#lashing"},"up":{"texture":"#lashing"},"north":{"texture":"#lashing"}}}
   ]
 }

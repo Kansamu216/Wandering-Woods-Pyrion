@@ -2,12 +2,11 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "pattern": [
-    "##",
-    "#S",
-    " S"
+    "II",
+    "IS"
   ],
   "key": {
-    "#": {
+    "I": {
       "tag": "c:ingots/pyrion_steel"
     },
     "S": {

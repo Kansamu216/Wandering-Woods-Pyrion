@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "pyrion:pond_star"
+    },
+    {
+      "item": "pyrion:moon_coral"
+    },
+    {
+      "item": "minecraft:apple"
+    }
+  ],
+  "result": {
+    "id": "pyrion:glowfruit",
+    "count": 1
+  }
+}

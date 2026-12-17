@@ -30,7 +30,8 @@ final class QuarryTrail {
     }
 
     static boolean near(int x, int z, int radius) {
-        if (Math.abs(x - X) <= 22 + radius && Math.abs(z - Z) <= 22 + radius) return true;
+        if (Math.hypot(x - X, z - Z) <= 13 + radius) return true;
+        if (x >= X - 19 - radius && x <= X - 13 + radius && z >= Z - 18 - radius && z <= Z - 11 + radius) return true;
         if (z < FORK - radius || z > MOUTH + radius || x > X + radius) return false;
         int row = Math.clamp(z, FORK, MOUTH);
         return x >= x(row) - radius && x <= x(row + 1) + radius;
@@ -38,14 +39,20 @@ final class QuarryTrail {
 
     static double grade(int x, int z, double surface) {
         if (z < FORK + 6 || z > Z + 54 || x < -25 || x > X + 54) return surface;
-        double rim = Math.max(Math.abs(x - X), Math.abs(z - Z));
+        double rim = Math.hypot(x - X, z - Z);
         if (z < MOUTH) {
-            double reach = 1 - WoodlandAtlas.fade(Math.abs(x - x(z)), 9, 34);
+            double reach = 1 - WoodlandAtlas.fade(Math.abs(x - x(z)), 9, 25 + 4 * Math.cos(z / 9.0));
             double start = WoodlandAtlas.fade(z, FORK + 6, FORK + 20);
             double clear = WoodlandAtlas.fade(Math.abs(x - HighwoodPlan.roadX(z)), 6, 18);
             surface = Mth.lerp(reach * start * clear, surface, y(z) - .5);
         }
-        return Mth.lerp(WoodlandAtlas.fade(rim, 26, 54), HEIGHT - .5, surface);
+        double shoulder = 43 + 5 * Math.sin(x * .09 + z * .14) + 4 * Math.cos(z * .13 - x * .06);
+        double approach = WoodlandAtlas.fade(Math.abs(x - X), 5, 15);
+        double ridge = 4.2 + 2.4 * Math.sin(.19 * x + .12 * z) + 1.6 * Math.cos(.29 * z - .08 * x);
+        double skirt = WoodlandAtlas.fade(rim, 16, 28) * ridge;
+        if (z < Z) skirt *= approach;
+        double blend = WoodlandAtlas.fade(rim, 22, shoulder);
+        return Mth.lerp(blend, HEIGHT - .5 + skirt, surface);
     }
 
     static BlockPos sign(int z) {

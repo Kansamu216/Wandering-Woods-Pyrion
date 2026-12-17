@@ -1,0 +1,7 @@
+{
+  "parent": "pyrion:block/forest_fan",
+  "textures": {
+    "leaf": "minecraft:block/lime_wool",
+    "petal": "minecraft:block/yellow_wool"
+  }
+}

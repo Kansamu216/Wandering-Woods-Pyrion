@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "neoforge:obj",
+  "model": "pyrion:models/block/workshop/mechanical_brew_pot.obj",
+  "automatic_culling": false,
+  "emissive_ambient": false,
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "pyrion:block/alchemy/ironblue"
+  },
+  "transform": {
+    "translation": [
+      0,
+      0.5,
+      0.5
+    ]
+  },
+  "visibility": {
+    "cell0": false,
+    "cell1": true,
+    "cell2": false,
+    "cell3": false,
+    "cell4": false,
+    "cell5": false,
+    "cell6": false,
+    "cell7": false,
+    "cell8": false,
+    "cell9": false,
+    "cell10": false,
+    "cell11": false
+  }
+}

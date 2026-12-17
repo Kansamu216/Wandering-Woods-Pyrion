@@ -1,5 +1,6 @@
 package dev.kansamu.pyrion;
 
+import dev.kansamu.fx.FxClip;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.Particle;
 import net.minecraft.client.particle.ParticleProvider;
@@ -23,9 +24,9 @@ final class GroveFirefly extends TextureSheetParticle {
         this.originZ = z;
         this.phase = this.random.nextFloat() * Mth.TWO_PI;
         this.blinkRate = 0.035F + this.random.nextFloat() * 0.025F;
-        this.setAlpha(0.2F + 0.8F * (0.5F + 0.5F * Mth.sin(this.phase)));
+        this.setAlpha(0);
         this.setLifetime(60 + this.random.nextInt(41));
-        this.quadSize = 0.09F;
+        this.quadSize = 0.135F;
         this.gravity = 0.0F;
         this.friction = 1.0F;
         this.setColor(1.0F, 0.94F, 0.78F);
@@ -45,7 +46,12 @@ final class GroveFirefly extends TextureSheetParticle {
     }
 
     @Override public void tick() {
-        this.setAlpha(0.2F + 0.8F * (0.5F + 0.5F * Mth.sin(this.age * this.blinkRate + this.phase)));
+        float cycle = age * blinkRate + phase;
+        float pulse = .17f + .83f * FxClip.ease(.32f + .68f * Mth.sin(cycle));
+        yd = .0023 * Mth.cos(cycle * 2);
+        quadSize = .094f + .07f * pulse;
+        setColor(1, .77f + .18f * pulse, .36f + .31f * pulse);
+        this.setAlpha(pulse * FxClip.envelope((age + 1f) / lifetime));
         super.tick();
         if (this.removed) return;
         double dx = this.x - this.originX;

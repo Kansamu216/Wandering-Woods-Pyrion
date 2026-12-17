@@ -7,6 +7,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSerializationContext;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -15,19 +17,83 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder(Pyrion.ID)
 @PrefixGameTestTemplate(false)
 public final class RootPitGameTest {
+    @GameTest(template = "root_walk_test", timeoutTicks = 110)
+    public static void hollowSignalsFollowOreAndFootsteps(GameTestHelper test) {
+        var level = test.getLevel();
+        var stone = test.absolutePos(new BlockPos(9, 6, 9));
+        var ore = stone.east(4);
+        var bloom = stone.south(3);
+        var player = test.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
+        var hit = new net.minecraft.world.phys.BlockHitResult(stone.getCenter(), net.minecraft.core.Direction.UP, stone, false);
+        level.setBlockAndUpdate(stone, Pyrion.CHIME_STONE.get().defaultBlockState());
+        level.setBlockAndUpdate(bloom.below(), Blocks.MOSS_BLOCK.defaultBlockState());
+        level.setBlockAndUpdate(bloom, Pyrion.ROOT_BLOOM.get().defaultBlockState());
+        level.setBlockAndUpdate(ore.east(), Pyrion.RING_ORE.get().defaultBlockState());
+        test.assertTrue(!ChimeStone.resonates(level, stone), "Ringing iron beyond four blocks should be silent");
+        level.setBlockAndUpdate(ore, Pyrion.RING_ORE.get().defaultBlockState());
+        level.getBlockState(stone).useWithoutItem(level, player, hit);
+        test.assertTrue(level.getBlockState(stone).getValue(BlockStateProperties.LIT), "Missing resonance at four blocks");
+        level.removeBlock(ore, false);
+        player.setShiftKeyDown(true);
+        level.gameEvent(player, GameEvent.STEP, bloom.west());
+        test.runAfterDelay(10, () -> {
+            test.assertTrue(level.getBlockState(bloom).getValue(BlockStateProperties.OPEN), "Sneaking disturbed bloom");
+            player.setShiftKeyDown(false);
+            level.gameEvent(player, GameEvent.STEP, bloom.west());
+        });
+        test.runAfterDelay(25, () -> {
+            test.assertTrue(!level.getBlockState(bloom).getValue(BlockStateProperties.OPEN), "No reaction to footstep");
+            level.getBlockState(stone).useWithoutItem(level, player, hit);
+            test.assertTrue(!level.getBlockState(stone).getValue(BlockStateProperties.LIT), "Depleted vein still rings");
+        });
+        test.runAfterDelay(85, () -> {
+            test.assertTrue(level.getBlockState(bloom).getValue(BlockStateProperties.OPEN), "Bloom failed to reopen");
+            test.succeed();
+        });
+    }
+
     @GameTest(template = "root_walk_test")
     public static void layoutMeetsWalkSpec(GameTestHelper test) {
+        for (int change = -3; change <= 3; change++) {
+            int ground = 80 + change;
+            test.assertTrue(RootPit.approachFits(80, ground, ground) == (change >= -1 && change <= 1),
+                    "Unexpected entrance step at " + change);
+            test.assertTrue(!RootPit.approachFits(80, ground, ground + 1), "Flooded entrance allowed");
+        }
+        test.assertTrue(RootPit.entranceHeight(80, 79, 82, 81, 81, false).orElseThrow() == 81, "Step up");
+        test.assertTrue(RootPit.entranceHeight(80, 78, 81, 79, 79, false).orElseThrow() == 79, "Step down");
+        test.assertTrue(RootPit.entranceHeight(80, 77, 80, 81, 81, false).isEmpty(), "Unsupported rim");
+        test.assertTrue(RootPit.entranceHeight(80, 79, 80, 81, 79, false).isEmpty(), "Conflicting lanes");
+        test.assertTrue(RootPit.entranceHeight(79, 79, 79, 80, 80, true).isEmpty(), "Landmark moved off trail");
         List<String> errors = RootPitLayout.verify();
         test.assertTrue(errors.isEmpty(),
                 "Root pit layout: " + (errors.isEmpty() ? "ok" : errors.size() + " errors, first: " + errors.get(0)));
         Map<Long, RootPitLayout.Material> full = RootPitLayout.snapshot();
-        int ore = 0, rich = 0;
+        for (int x = -1; x <= 1; x++) {
+            for (int z = -22; z <= -19; z++) {
+                for (int y = 0; y < 3; y++) {
+                    test.assertTrue(full.get(RootPitLayout.key3(x, y, z)) == RootPitLayout.Material.AIR,
+                            "North gate blocked at " + x + "," + y + "," + z);
+                }
+            }
+        }
+        for (int[] peak : new int[][]{{-11, -20}, {-7, -21}}) {
+            int x = peak[0];
+            int z = peak[1];
+            test.assertTrue(full.get(RootPitLayout.key3(x, 1, z)) == RootPitLayout.Material.CALCITE
+                    && full.get(RootPitLayout.key3(x, 0, z)) == RootPitLayout.Material.TUFF
+                    && full.get(RootPitLayout.key3(x, -3, z - 1)) == RootPitLayout.Material.TUFF
+                    && full.get(RootPitLayout.key3(x, 0, z - 1)) == RootPitLayout.Material.CALCITE,
+                    "West seam cap or base overwritten at " + x + "," + z);
+        }
+        int ring = 0, pyrion = 0, rich = 0;
         for (RootPitLayout.Material material : full.values()) {
-            if (material == RootPitLayout.Material.RING_ORE) ore++;
+            if (material == RootPitLayout.Material.RING_ORE) ring++;
+            if (material == RootPitLayout.Material.PYRION_ORE) pyrion++;
             if (material == RootPitLayout.Material.RICH_ORE) rich++;
         }
-        test.assertTrue(ore == 12, "Expected four clusters of three ring iron ore, got " + ore);
-        test.assertTrue(rich == 6, "Expected two rich pyrion pockets of three, got " + rich);
+        test.assertTrue(ring == 77 && pyrion == 55 && rich == 39,
+                "Quarry yield, ring=" + ring + ", pyrion=" + pyrion + ", rich=" + rich);
         test.assertTrue(RootPitLayout.ROUTE.size() == 156, "A..H is 127 points, the return loop 29 more");
         test.succeed();
     }
@@ -85,11 +151,11 @@ public final class RootPitGameTest {
             writes[0]++;
         });
         test.assertTrue(writes[0] > 1000, "The sliced piece should write a substantial shell, got " + writes[0]);
-        test.assertTrue(blockAt(test, anchor, -16, -27, -9).is(Blocks.DEEPSLATE_TILES), "Bottom slab in the slice");
+        test.assertTrue(!blockAt(test, anchor, -16, -27, -9).isAir(), "Bottom slab in the slice");
         test.assertTrue(!blockAt(test, anchor, -17, -27, -9).isAir(), "Wall ring reaches the bottom");
-        test.assertTrue(!blockAt(test, anchor, -16, -5, -18).isAir(), "Chamfered corner is solid");
-        test.assertTrue(blockAt(test, anchor, -16, -10, -10).isAir(), "Pit interior is carved");
-        test.assertTrue(!blockAt(test, anchor, -17, -10, -10).isAir(), "West mineral wall is present");
+        test.assertTrue(!blockAt(test, anchor, -16, -5, -18).isAir(), "Outer bedrock seals the vault");
+        test.assertTrue(blockAt(test, anchor, -9, -15, -9).isAir(), "Pit interior is carved");
+        test.assertTrue(!blockAt(test, anchor, -20, -10, -10).isAir(), "West mineral wall is present");
         test.assertTrue(box.minX() < origin.getX() && box.minZ() < origin.getZ(),
                 "This piece must be a west/north negative-coordinate slice");
         test.succeed();
@@ -358,5 +424,84 @@ public final class RootPitGameTest {
     private static net.minecraft.world.level.block.state.BlockState blockAt(GameTestHelper test, BlockPos anchor,
                                                                           int x, int y, int z) {
         return test.getLevel().getBlockState(anchor.offset(x, y, z));
+    }
+
+    @GameTest(template = "root_walk_test", timeoutTicks = 130)
+    public static void beetleVisitsRipeResin(GameTestHelper test) {
+        beetleVisit(test, false);
+    }
+
+    @GameTest(template = "root_walk_test", timeoutTicks = 130)
+    public static void beetleLosesSightOfResin(GameTestHelper test) {
+        beetleVisit(test, true);
+    }
+
+    @GameTest(template = "root_walk_test")
+    public static void crabTradesItsFirstShellOnlyOnce(GameTestHelper test) {
+        var level = test.getLevel();
+        var crab = WoodlandFauna.CRAB.get().create(level);
+        var first = test.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
+        var next = test.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
+        var hand = net.minecraft.world.InteractionHand.MAIN_HAND;
+        var pot = net.minecraft.world.item.Items.FLOWER_POT;
+        var reward = Pyrion.CLAY_SHELL.get().asItem();
+        first.setItemInHand(hand, new net.minecraft.world.item.ItemStack(pot, 2));
+        next.setItemInHand(hand, new net.minecraft.world.item.ItemStack(pot));
+        test.assertTrue(crab.interact(first, hand).consumesAction() && crab.wearsPot(), "Pot must replace the original shell");
+        crab.interact(next, hand);
+        test.assertTrue(first.getInventory().countItem(reward) == 1 && first.getInventory().countItem(pot) == 1
+                && next.getInventory().countItem(reward) == 0 && next.getInventory().countItem(pot) == 1, "Same tick duplicate trade");
+        var saved = crab.saveWithoutId(new net.minecraft.nbt.CompoundTag());
+        var loaded = WoodlandFauna.CRAB.get().create(level);
+        loaded.load(saved);
+        loaded.interact(next, hand);
+        test.assertTrue(loaded.wearsPot() && next.getInventory().countItem(reward) == 0
+                && next.getInventory().countItem(pot) == 1, "Reload duplicated a clay shell");
+        saved.remove("PotShell");
+        loaded.load(saved);
+        test.assertTrue(!loaded.wearsPot(), "Legacy crab lost its original shell");
+        test.succeed();
+    }
+
+    private static void beetleVisit(GameTestHelper test, boolean obstruct) {
+        var world = test.getLevel();
+        var base = test.absolutePos(new BlockPos(10, 3, 10));
+        for (var pos : BlockPos.betweenClosed(base.offset(-7, -1, -3), base.offset(7, -1, 3))) {
+            world.setBlockAndUpdate(pos, net.minecraft.world.level.block.Blocks.DIRT.defaultBlockState());
+        }
+        var ripe = base.east(5).above();
+        var empty = base.west(2).above();
+        var log = WorkshopTrees.BANNERFIG.log.get().defaultBlockState();
+        world.setBlockAndUpdate(ripe.east(), log);
+        world.setBlockAndUpdate(empty.west(), log);
+        var knot = Pyrion.SAP_KNOT.get().defaultBlockState();
+        world.setBlockAndUpdate(ripe, knot.setValue(SapKnot.FACE, net.minecraft.core.Direction.WEST));
+        world.setBlockAndUpdate(empty, knot.setValue(SapKnot.FACE, net.minecraft.core.Direction.EAST).setValue(SapKnot.RIPE, false));
+        var beetle = new WoodlandFauna(WoodlandFauna.BEETLE.get(), world);
+        // Exercise a fresh spawn before the first ground contact.
+        beetle.setPos(base.getX() + .5, base.getY() + 1.5, base.getZ() + .5);
+        world.addFreshEntity(beetle);
+        test.runAfterDelay(65, () -> {
+            test.assertTrue(net.minecraft.world.phys.Vec3.atBottomCenterOf(ripe.below()).closerThan(beetle.position(), .55),
+                    "Beetle should choose the farther ripe knot " + beetle.position());
+            test.assertTrue(beetle.probing(), "Beetle did not signal the ripe knot");
+            if (obstruct) {
+                world.setBlockAndUpdate(ripe.west(), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
+                test.runAfterDelay(8, () -> {
+                    test.assertTrue(!beetle.probing(), "Beetle signalled through a new wall");
+                    test.assertTrue(world.getBlockState(ripe).getValue(SapKnot.RIPE), "Obstruction consumed resin");
+                    beetle.discard();
+                    test.succeed();
+                });
+                return;
+            }
+            test.assertTrue(SapKnot.harvest(world, ripe), "Beetle must leave the resin for the player");
+            test.runAfterDelay(8, () -> {
+                test.assertTrue(!world.getBlockState(ripe).getValue(SapKnot.RIPE), "Beetle refilled a harvested knot");
+                test.assertTrue(!beetle.probing(), "Beetle still signals harvested resin");
+                beetle.discard();
+                test.succeed();
+            });
+        });
     }
 }

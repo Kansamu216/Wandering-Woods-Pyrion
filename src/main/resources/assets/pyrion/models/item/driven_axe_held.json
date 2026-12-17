@@ -1,0 +1,7 @@
+{
+  "parent": "pyrion:item/pyrion_steel_axe_held",
+  "textures": {
+    "layer0": "pyrion:item/driven_axe",
+    "particle": "pyrion:item/driven_axe"
+  }
+}

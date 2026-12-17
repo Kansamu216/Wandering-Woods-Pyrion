@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "side": "pyrion:block/brinewood_inlay",
+    "end": "pyrion:block/brinewood_planks"
+  }
+}

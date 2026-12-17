@@ -1,0 +1,77 @@
+{
+  "has_precipitation": false,
+  "temperature": 0.76,
+  "downfall": 0.78,
+  "effects": {
+    "additions_sound": { "sound": "pyrion:ambient.underriver", "tick_chance": 0.0025 },
+    "water_color": 2453889,
+    "water_fog_color": 1323060,
+    "sky_color": 9947625,
+    "fog_color": 2375505,
+    "grass_color": 6532688,
+    "foliage_color": 5278567
+  },
+  "spawners": {
+    "creature": [
+      {
+        "type": "pyrion:shell_crab",
+        "weight": 20,
+        "minCount": 1,
+        "maxCount": 2
+      }
+    ],
+    "monster": [
+      {
+        "type": "pyrion:split_shell",
+        "weight": 75,
+        "minCount": 1,
+        "maxCount": 2
+      },
+      {
+        "type": "pyrion:sporecap",
+        "weight": 25,
+        "minCount": 1,
+        "maxCount": 1
+      },
+      {
+        "type": "pyrion:thorntongue",
+        "weight": 48,
+        "minCount": 1,
+        "maxCount": 1
+      }
+    ],
+    "ambient": [
+      {
+        "type": "minecraft:bat",
+        "weight": 10,
+        "minCount": 3,
+        "maxCount": 5
+      }
+    ],
+    "water_ambient": [
+      {
+        "type": "minecraft:salmon",
+        "weight": 10,
+        "minCount": 2,
+        "maxCount": 3
+      }
+    ]
+  },
+  "spawn_costs": {},
+  "carvers": {},
+  "features": [
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [
+      "pyrion:undergrove"
+    ],
+    [],
+    [],
+    []
+  ]
+}

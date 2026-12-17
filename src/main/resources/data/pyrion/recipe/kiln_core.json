@@ -2,22 +2,19 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "pattern": [
-    "BSB",
-    "BFB",
-    "WWW"
+    "BCB",
+    "CFC",
+    "BCB"
   ],
   "key": {
     "B": {
-      "item": "minecraft:bricks"
+      "item": "pyrion:firebrick"
+    },
+    "C": {
+      "item": "minecraft:copper_ingot"
     },
     "F": {
       "item": "minecraft:furnace"
-    },
-    "S": {
-      "item": "minecraft:sandstone"
-    },
-    "W": {
-      "item": "pyrion:jadevein_planks"
     }
   },
   "result": {

@@ -1,0 +1,7 @@
+{
+  "parent": "pyrion:block/forest_cup",
+  "textures": {
+    "leaf": "minecraft:block/lime_wool",
+    "petal": "minecraft:block/white_wool"
+  }
+}

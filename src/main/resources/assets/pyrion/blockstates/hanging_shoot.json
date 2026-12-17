@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "age=0": {
+      "model": "pyrion:block/hanging_shoot_0"
+    },
+    "age=1": {
+      "model": "pyrion:block/hanging_shoot_1"
+    },
+    "age=2": {
+      "model": "pyrion:block/hanging_shoot_2"
+    }
+  }
+}

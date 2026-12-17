@@ -45,6 +45,7 @@ final class PyrionConcentration {
     static int at(ServerLevel level, BlockPos pos) {
         Objects.requireNonNull(level, "level");
         Objects.requireNonNull(pos, "pos");
+        pos = SableBridge.worldPosition(level, pos);
         return sample(level.getSeed(), level.dimension().location().toString(),
                 pos.getX() >> 4, pos.getZ() >> 4);
     }

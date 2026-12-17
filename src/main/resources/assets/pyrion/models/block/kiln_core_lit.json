@@ -1,6 +1,0 @@
-{
-  "parent": "pyrion:block/kiln_core",
-  "textures": {
-    "front": "pyrion:block/sandstone_kiln_front_lit"
-  }
-}

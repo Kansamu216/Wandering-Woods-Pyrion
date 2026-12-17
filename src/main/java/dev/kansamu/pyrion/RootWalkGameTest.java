@@ -12,6 +12,27 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @PrefixGameTestTemplate(false)
 public final class RootWalkGameTest {
     @GameTest(template = "root_walk_test")
+    public static void ferryBeaconStaysInItsOwnChunk(GameTestHelper test) {
+        var world = test.getLevel();
+        var foot = test.absolutePos(new BlockPos(12, 8, 12));
+        var chunk = new net.minecraft.world.level.ChunkPos(foot);
+        var neighbor = new net.minecraft.world.level.ChunkPos(chunk.x + 1, chunk.z);
+        for (int i = -6; i <= 2; i++) world.setBlockAndUpdate(foot.above(i), Blocks.AIR.defaultBlockState());
+        test.assertTrue(!FerryTrail.placeBeacon(world, chunk, foot), "Floating trail marker");
+        world.setBlockAndUpdate(foot.below(3), Blocks.STONE.defaultBlockState());
+        test.assertTrue(!FerryTrail.placeBeacon(world, neighbor, foot), "Neighbor wrote across chunk border");
+        world.setBlockAndUpdate(foot.above(2), Blocks.CHEST.defaultBlockState());
+        test.assertTrue(!FerryTrail.placeBeacon(world, chunk, foot) && world.isEmptyBlock(foot.below())
+                && world.getBlockState(foot.above(2)).is(Blocks.CHEST), "Partial post at protected block");
+        world.removeBlock(foot.above(2), false);
+        test.assertTrue(FerryTrail.placeBeacon(world, chunk, foot) && world.getBlockState(foot.below(2)).is(Blocks.TUFF)
+                && world.getBlockState(foot.above()).is(Pyrion.TRAIL_POST.get())
+                && world.getBlockState(foot.above(2)).is(Blocks.LANTERN), "Missing trail light");
+        test.assertTrue(!FerryTrail.placeBeacon(world, chunk, foot), "Duplicate pass rewrote marker");
+        test.succeed();
+    }
+
+    @GameTest(template = "root_walk_test")
     public static void archAndFork(GameTestHelper test) {
         var world = test.getLevel();
         var center = test.absolutePos(new BlockPos(15, 3, 15));

@@ -1,0 +1,55 @@
+{
+  "parent": "pyrion:block/water_wheel",
+  "display": {
+    "gui": {
+      "rotation": [
+        30,
+        60,
+        0
+      ],
+      "scale": [
+        0.31,
+        0.31,
+        0.31
+      ]
+    },
+    "firstperson_righthand": {
+      "rotation": [
+        0,
+        60,
+        0
+      ],
+      "scale": [
+        0.22,
+        0.22,
+        0.22
+      ]
+    },
+    "thirdperson_righthand": {
+      "rotation": [
+        75,
+        45,
+        0
+      ],
+      "scale": [
+        0.16,
+        0.16,
+        0.16
+      ]
+    },
+    "ground": {
+      "scale": [
+        0.13,
+        0.13,
+        0.13
+      ]
+    },
+    "fixed": {
+      "scale": [
+        0.31,
+        0.31,
+        0.31
+      ]
+    }
+  }
+}

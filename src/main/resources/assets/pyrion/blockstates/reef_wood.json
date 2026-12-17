@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=x": {
+      "model": "pyrion:block/reef_wood",
+      "x": 90,
+      "y": 90
+    },
+    "axis=y": {
+      "model": "pyrion:block/reef_wood"
+    },
+    "axis=z": {
+      "model": "pyrion:block/reef_wood",
+      "x": 90
+    }
+  }
+}

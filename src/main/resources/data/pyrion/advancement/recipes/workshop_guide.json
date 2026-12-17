@@ -1,0 +1,21 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "material": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          { "items": ["minecraft:book", "pyrion:pyrion_crystal"] }
+        ]
+      }
+    },
+    "unlocked": {
+      "trigger": "minecraft:recipe_unlocked",
+      "conditions": { "recipe": "pyrion:workshop_guide" }
+    }
+  },
+  "requirements": [["material", "unlocked"]],
+  "rewards": {
+    "recipes": ["pyrion:workshop_guide"]
+  }
+}

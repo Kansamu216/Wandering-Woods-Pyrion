@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "lit=false": {
+      "model": "pyrion:block/chime_stone"
+    },
+    "lit=true": {
+      "model": "pyrion:block/chime_stone_lit"
+    }
+  }
+}

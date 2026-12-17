@@ -847,6 +847,12 @@
           "texture": "#ivory"
         }
       }
-    }
+    },
+    {"name":"pyrion_relief","from":[1.5,1.5,1.7],"to":[2.5,2.35,2],"faces":{"west":{"texture":"#gild"},"east":{"texture":"#gild"},"down":{"texture":"#gild"},"up":{"texture":"#gild"},"north":{"texture":"#gild"}}},
+    {"name":"pyrion_relief","from":[1.5,5.7,1.7],"to":[2.5,6.55,2],"faces":{"west":{"texture":"#gild"},"east":{"texture":"#gild"},"down":{"texture":"#gild"},"up":{"texture":"#gild"},"north":{"texture":"#gild"}}},
+    {"name":"pyrion_relief","from":[1.5,4.3,14],"to":[2.5,6.6,14.3],"faces":{"west":{"texture":"#frame"},"east":{"texture":"#frame"},"down":{"texture":"#frame"},"up":{"texture":"#frame"},"south":{"texture":"#frame"}}},
+    {"name":"pyrion_relief","from":[13.5,1.5,1.7],"to":[14.5,2.35,2],"faces":{"west":{"texture":"#gild"},"east":{"texture":"#gild"},"down":{"texture":"#gild"},"up":{"texture":"#gild"},"north":{"texture":"#gild"}}},
+    {"name":"pyrion_relief","from":[13.5,5.7,1.7],"to":[14.5,6.55,2],"faces":{"west":{"texture":"#gild"},"east":{"texture":"#gild"},"down":{"texture":"#gild"},"up":{"texture":"#gild"},"north":{"texture":"#gild"}}},
+    {"name":"pyrion_relief","from":[13.5,4.3,14],"to":[14.5,6.6,14.3],"faces":{"west":{"texture":"#frame"},"east":{"texture":"#frame"},"down":{"texture":"#frame"},"up":{"texture":"#frame"},"south":{"texture":"#frame"}}}
   ]
 }

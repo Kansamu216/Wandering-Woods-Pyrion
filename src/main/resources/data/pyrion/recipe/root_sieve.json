@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "S S",
+    "VRV",
+    " S "
+  ],
+  "key": {
+    "V": {
+      "item": "minecraft:string"
+    },
+    "R": {
+      "item": "minecraft:hanging_roots"
+    },
+    "S": {
+      "item": "minecraft:stick"
+    }
+  },
+  "result": {
+    "id": "pyrion:root_sieve",
+    "count": 1
+  }
+}

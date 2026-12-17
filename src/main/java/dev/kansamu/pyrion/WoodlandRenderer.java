@@ -2,83 +2,148 @@ package dev.kansamu.pyrion;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.model.geom.PartPose;
+import net.minecraft.client.model.geom.builders.CubeListBuilder;
+import net.minecraft.client.model.geom.builders.LayerDefinition;
+import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.block.BlockRenderDispatcher;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.inventory.InventoryMenu;
-import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.Blocks;
+import net.minecraft.util.Mth;
 
+/** Six walking legs share a gait. Head and forelimbs have separate local pivots. */
 final class WoodlandRenderer extends EntityRenderer<WoodlandFauna> {
-    private final BlockRenderDispatcher blocks;
+    private static final ResourceLocation SKIN = Pyrion.id("textures/entity/woodland_fauna.png");
+    private final ModelPart crab = model(true);
+    private final ModelPart beetle = model(false);
 
     WoodlandRenderer(EntityRendererProvider.Context context) {
         super(context);
-        blocks = context.getBlockRenderDispatcher();
-        shadowRadius = .26f;
+        shadowRadius = .24f;
     }
 
     @Override public ResourceLocation getTextureLocation(WoodlandFauna animal) {
-        return InventoryMenu.BLOCK_ATLAS;
+        return SKIN;
+    }
+
+    private static ModelPart model(boolean crab) {
+        var mesh = new MeshDefinition();
+        var root = mesh.getRoot();
+        var shell = CubeListBuilder.create();
+        if (crab) {
+            shell.texOffs(0, 0).addBox(-4, -4, -3, 8, 3, 7)
+                    .texOffs(0,0).addBox(-4.35f,-3.4f,-2,8.7f,1.4f,5);
+        } else {
+            shell.texOffs(32, 0).addBox(-3.5f, -4, -3, 7, 3, 7)
+                    .texOffs(32, 12).addBox(-3, -5, -2, 6, 1, 6)
+                    .texOffs(32,12).addBox(-2.4f,-5.5f,-1,2.1f,.5f,4).texOffs(32,12).addBox(.3f,-5.5f,-1,2.1f,.5f,4);
+        }
+        var body = root.addOrReplaceChild("body", shell, PartPose.ZERO);
+        if (crab) {
+            body.addOrReplaceChild("clay", CubeListBuilder.create()
+                    .texOffs(0, 12).addBox(-3.5f, -6, -2, 7, 2, 6)
+                    .texOffs(0, 22).addBox(-4, -7, -2.5f, 8, 1, 7)
+                    .texOffs(0, 32).addBox(-3, -7.3f, -1.5f, 6, .3f, 5)
+                    .texOffs(32, 48).addBox(-1, -8.3f, 0, 2, 1, 2), PartPose.ZERO);
+            // Upside-down pot, with a flared rim resting on the shoulders.
+            body.addOrReplaceChild("pot", CubeListBuilder.create()
+                    .texOffs(0, 22).addBox(-4, -5, -2.5f, 8, 1, 7)
+                    .texOffs(0, 0).addBox(-3, -8, -2, 6, 3, 6)
+                    .texOffs(0, 12).addBox(-2.5f, -9, -1.5f, 5, 1, 5)
+                    .texOffs(8, 44).addBox(-.5f, -9.1f, .5f, 1, .1f, 1), PartPose.ZERO);
+        }
+        var face = CubeListBuilder.create();
+        if (!crab) face.texOffs(32, 22).addBox(-3, -2, -2.5f, 6, 3, 3);
+        for (int side = -1; side <= 1; side += 2) {
+            float eye = 2 * side - .5f;
+            if (crab) face.texOffs(0, 44).addBox(eye, -2, -.5f, 1, 2, 1);
+            face.texOffs(8, 44).addBox(eye, crab ? -3 : -1.5f, crab ? -.6f : -3, 1, 1, 1);
+            if (crab) {
+                int width = side > 0 ? 3 : 2;
+                body.addOrReplaceChild("arm" + side, CubeListBuilder.create()
+                        .texOffs(0, 50).addBox(-1, -.5f, -2, 2, 1, 3)
+                        .texOffs(12, 50).addBox(-width * .5f, -1.5f, -3.5f, width, 3, 2)
+                        .texOffs(0, 44).addBox(-.5f, -1.5f, -4.5f, 1, 1, 1)
+                        .texOffs(0, 44).addBox(-.5f, .5f, -4.5f, 1, 1, 1),
+                        PartPose.offset(side * 4, -2.5f, -2));
+            } else {
+                body.addOrReplaceChild("wing" + side, CubeListBuilder.create()
+                        .texOffs(32, 32).mirror(side < 0).addBox(-1.5f, -1, 0, 3, 2, 6),
+                        PartPose.offset(side * 1.6f, -5, -1.5f));
+            }
+            for (int pair = 0; pair < 3; pair++) {
+                root.addOrReplaceChild("leg" + side + pair, CubeListBuilder.create()
+                        .texOffs(crab ? 0 : 32, 56).addBox(side < 0 ? -3 : 0, -.5f, -.5f, 3, 1, 1)
+                        .texOffs(crab ? 10 : 42, 56).addBox(side * 2.5f - .5f, .5f, -.5f, 1, 1, 1),
+                        PartPose.offset(side * 3, -1.5f, (pair - 1) * 2));
+            }
+        }
+        var head = body.addOrReplaceChild("head", face, PartPose.offset(0, -3, -3));
+        if (!crab) for (int side = -1; side <= 1; side += 2) {
+            head.addOrReplaceChild("feeler" + side, CubeListBuilder.create()
+                    .texOffs(32, 56).addBox(-.3f, -.3f, -2.5f, .6f, .6f, 2.5f)
+                    .texOffs(32, 48).addBox(-.5f, -.5f, -3.5f, 1, 1, 1),
+                    PartPose.offset(side * 1.3f, -1.7f, -2));
+        }
+        return LayerDefinition.create(mesh, 64, 64).bakeRoot();
     }
 
     @Override public void render(WoodlandFauna animal, float yaw, float partialTick, PoseStack pose,
                                  MultiBufferSource buffers, int light) {
-        boolean crab = animal.getType() == WoodlandFauna.CRAB.get();
-        float scale = (crab ? 1f : .74f) / 16;
-        float gait = (float) Math.sin(animal.walkAnimation.position(partialTick) * 3) * animal.walkAnimation.speed(partialTick);
-        pose.pushPose();
-        pose.mulPose(Axis.YP.rotationDegrees(180 - yaw));
-        pose.scale(scale, scale, scale);
-        var body = new Body(pose, buffers, light);
-        Block feet = crab ? Blocks.RED_TERRACOTTA : Blocks.BLACK_TERRACOTTA;
-        for (int side : new int[]{-1, 1}) {
-            for (int j = -1; j <= 1; j++) {
-                float lift = Math.max(0, gait * side * (j == 0 ? 1 : -1));
-                body.box(feet, 4 * side, lift, j * 2, 3, 2, 1);
+        boolean carryingShell = animal.getType() == WoodlandFauna.CRAB.get();
+        ModelPart root = carryingShell ? crab : beetle;
+        var body = root.getChild("body");
+        if (carryingShell) {
+            body.getChild("clay").visible = !animal.wearsPot() && !animal.wearsFruit();
+            body.getChild("pot").visible = animal.wearsPot();
+        }
+        var head = body.getChild("head");
+        float time = animal.tickCount + partialTick + animal.getId() * .73f;
+        float stride = animal.walkAnimation.position(partialTick) * 3;
+        float speed = animal.walkAnimation.speed(partialTick);
+        float gait = Mth.sin(stride) * speed;
+        float facing = Mth.rotLerp(partialTick, animal.yBodyRotO, animal.yBodyRot);
+        float look = Mth.rotLerp(partialTick, animal.yHeadRotO, animal.yHeadRot);
+        head.yRot = Mth.clamp(Mth.wrapDegrees(look - facing), -40, 40) * Mth.DEG_TO_RAD;
+        head.xRot = animal.probing() ? -.46f + .13f * Mth.sin(time * .55f) : 0;
+        body.y = -.32f * Math.abs(gait) - .09f * (1 + Mth.sin(time * .1f));
+        for (int side = -1; side <= 1; side += 2) {
+            for (int pair = 0; pair < 3; pair++) {
+                var leg = root.getChild("leg" + side + pair);
+                int tripod = pair == 1 ? -side : side;
+                leg.y = -1.5f - Math.max(0, gait * tripod);
+                leg.yRot = side * ((1 - pair) * .28f + Mth.cos(stride) * speed * tripod * .35f);
             }
-        }
-        pose.translate(0, Math.abs(gait) * .4, 0);
-        body.box(feet, 0, 1, 0, 8, 3, 7);
-        if (crab) {
-            body.box(Blocks.TERRACOTTA, 0, 4, -1, 7, 3, 6);
-            body.box(Blocks.RED_TERRACOTTA, 0, 7, -1, 8, 1, 7);
-            body.box(Blocks.BROWN_TERRACOTTA, 0, 8, -1, 6, .3f, 5);
-        } else {
-            body.box(Blocks.BROWN_TERRACOTTA, 0, 3, 0, 7, 2, 8);
-        }
-        for (int side : new int[]{-1, 1}) {
-            if (crab) {
-                body.box(Blocks.ORANGE_TERRACOTTA, side * 4, 2, 4, side > 0 ? 4 : 3, 2, 3);
-                body.box(Blocks.BONE_BLOCK, side * 2, 3, 3, 1, 2, 1);
+            if (carryingShell) {
+                body.getChild("arm" + side).xRot = .12f * side * gait - .12f + .08f * Mth.sin(time * .12f + side);
             } else {
-                body.box(Blocks.YELLOW_TERRACOTTA, side * 1.8f, 5, -1, 3, 1, 6);
-                body.box(Blocks.BLACK_TERRACOTTA, side * 3, 4, 4, 1, 2, 1);
+                var feeler = head.getChild("feeler" + side);
+                feeler.yRot = -side * (.43f + .19f * Mth.sin(time * (animal.probing() ? .41f : .1f)));
+                feeler.xRot = -.4f + .19f * Mth.sin(time * .21f + side);
+                body.getChild("wing" + side).yRot = animal.probing() ? side * (.11f + .06f * Mth.sin(time * .48f)) : 0;
             }
-            body.box(Blocks.BLACK_CONCRETE, side * 2, crab ? 5 : 3, 3.5f, 1, 1, 1);
         }
-        pose.popPose();
-        super.render(animal, yaw, partialTick, pose, buffers, light);
-    }
-
-    private final class Body {
-        final PoseStack pose;
-        final MultiBufferSource buffers;
-        final int light;
-        Body(PoseStack pose, MultiBufferSource buffers, int light) {
-            this.pose = pose;
-            this.buffers = buffers;
-            this.light = light;
-        }
-        void box(Block material, float x, float y, float z, float width, float height, float depth) {
+        pose.pushPose();
+        pose.mulPose(Axis.YP.rotationDegrees(180 - facing));
+        float scale = carryingShell ? 1 : .74f;
+        if (carryingShell && animal.wearsFruit()) {
             pose.pushPose();
-            pose.translate(x - width / 2, y, z - depth / 2);
-            pose.scale(width, height, depth);
-            blocks.renderSingleBlock(material.defaultBlockState(), pose, buffers, light, OverlayTexture.NO_OVERLAY);
+            pose.translate(0, .25f - body.y / 16f, .065f);
+            pose.mulPose(Axis.ZP.rotationDegrees(gait * 3));
+            pose.scale(.77f, .78f, .72f);
+            pose.translate(-.5, 0, -.5);
+            net.minecraft.client.Minecraft.getInstance().getBlockRenderer().renderSingleBlock(
+                    Pyrion.FRUIT_HUSK.get().defaultBlockState(), pose, buffers, light, OverlayTexture.NO_OVERLAY);
             pose.popPose();
         }
+        ForestEffects.forage(animal, partialTick, facing, head.yRot, -body.y / 16, pose, buffers);
+        pose.scale(-scale, -scale, scale);
+        root.render(pose, buffers.getBuffer(RenderType.entityCutout(SKIN)), light, OverlayTexture.NO_OVERLAY);
+        pose.popPose();
+        super.render(animal, yaw, partialTick, pose, buffers, light);
     }
 }

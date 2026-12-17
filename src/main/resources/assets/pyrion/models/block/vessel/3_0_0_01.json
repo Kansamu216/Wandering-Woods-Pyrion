@@ -1,10 +1,10 @@
 {
   "textures": {
-    "particle": "pyrion:block/forge/fired",
+    "particle": "pyrion:block/forge/vessel_glaze",
     "hearth": "pyrion:block/forge/hearth",
     "wood": "pyrion:block/forge/wood",
     "bark": "pyrion:block/forge/bark",
-    "fired": "pyrion:block/forge/fired",
+    "fired": "pyrion:block/forge/vessel_glaze",
     "hide": "pyrion:block/forge/hide"
   },
   "elements": [
@@ -2611,6 +2611,9 @@
           ]
         }
       }
-    }
+    },
+    {"name":"pyrion_relief","from":[1.5,3.65,8.17],"to":[1.72,15.35,8.65],"faces":{"east":{"texture":"#hide"},"down":{"texture":"#hide"},"up":{"texture":"#hide"},"north":{"texture":"#hide"},"south":{"texture":"#hide"}}},
+    {"name":"pyrion_relief","from":[6.65,1.78,2.26],"to":[15.35,2,2.74],"faces":{"west":{"texture":"#hide"},"east":{"texture":"#hide"},"down":{"texture":"#hide"},"north":{"texture":"#hide"},"south":{"texture":"#hide"}}},
+    {"name":"pyrion_relief","from":[8.17,3.65,1.5],"to":[8.65,15.35,1.72],"faces":{"west":{"texture":"#hide"},"east":{"texture":"#hide"},"down":{"texture":"#hide"},"up":{"texture":"#hide"},"south":{"texture":"#hide"}}}
   ]
 }

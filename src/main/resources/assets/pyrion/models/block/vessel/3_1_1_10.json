@@ -1,8 +1,8 @@
 {
   "textures": {
-    "particle": "pyrion:block/forge/fired",
+    "particle": "pyrion:block/forge/vessel_glaze",
     "hide": "pyrion:block/forge/hide",
-    "fired": "pyrion:block/forge/fired",
+    "fired": "pyrion:block/forge/vessel_glaze",
     "bark": "pyrion:block/forge/bark",
     "wood": "pyrion:block/forge/wood",
     "lashing": "pyrion:block/forge/lashing"
@@ -403,6 +403,7 @@
           ]
         }
       }
-    }
+    },
+    {"name":"pyrion_relief","from":[2.08,11.78,0.65],"to":[2.56,12,15.35],"faces":{"west":{"texture":"#hide"},"east":{"texture":"#hide"},"down":{"texture":"#hide"},"north":{"texture":"#hide"},"south":{"texture":"#hide"}}}
   ]
 }

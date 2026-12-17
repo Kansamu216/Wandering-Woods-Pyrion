@@ -1,0 +1,148 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "pyrion:block/forge/willow_beam",
+    "willow_beam": "pyrion:block/forge/willow_beam",
+    "mill_wine": "pyrion:block/forge/mill_wine"
+  },
+  "elements": [
+    {
+      "from": [
+        6,
+        6,
+        0
+      ],
+      "to": [
+        10,
+        10,
+        3
+      ],
+      "faces": {
+        "north": {
+          "texture": "#willow_beam",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#willow_beam",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#willow_beam",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#willow_beam",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "up": {
+          "texture": "#willow_beam",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "down": {
+          "texture": "#willow_beam",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        5.625,
+        5.625,
+        3
+      ],
+      "to": [
+        10.375,
+        10.375,
+        5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#mill_wine",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#mill_wine",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#mill_wine",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#mill_wine",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "up": {
+          "texture": "#mill_wine",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "down": {
+          "texture": "#mill_wine",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    },
+    {"name":"pyrion_relief","from":[6,10.375,3.64],"to":[10,10.625,4.36],"faces":{"west":{"texture":"#mill_wine","uv":[0,0,8,2]},"east":{"texture":"#mill_wine","uv":[0,0,8,2]},"up":{"texture":"#mill_wine","uv":[0,0,8,2]},"north":{"texture":"#mill_wine","uv":[0,0,8,2]},"south":{"texture":"#mill_wine","uv":[0,0,8,2]}}},
+    {"name":"pyrion_relief","from":[6,5.375,3.64],"to":[10,5.625,4.36],"faces":{"west":{"texture":"#mill_wine","uv":[0,0,8,2]},"east":{"texture":"#mill_wine","uv":[0,0,8,2]},"down":{"texture":"#mill_wine","uv":[0,0,8,2]},"north":{"texture":"#mill_wine","uv":[0,0,8,2]},"south":{"texture":"#mill_wine","uv":[0,0,8,2]}}}
+  ]
+}

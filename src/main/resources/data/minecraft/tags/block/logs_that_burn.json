@@ -4,7 +4,15 @@
     "pyrion:redheart_log",
     "pyrion:jadevein_log",
     "pyrion:bannerfig_log",
+    "pyrion:cloudcrown_log",
+    "pyrion:cloudcrown_wood",
     "pyrion:copperpine_log",
-    "pyrion:honeyplum_log"
+    "pyrion:honeyplum_log",
+    "pyrion:silverwillow_log",
+    "pyrion:inkplume_log",
+    "pyrion:windplum_log",
+    "pyrion:snowcedar_log",
+    "pyrion:brinewood_log",
+    "pyrion:emberthorn_log"
   ]
 }

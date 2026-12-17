@@ -1,0 +1,7 @@
+{
+  "parent": "pyrion:item/driven_bow_pulling_1_shape",
+  "textures": {
+    "layer0": "pyrion:item/driven_bow_pulling_1_cold",
+    "particle": "#layer0"
+  }
+}

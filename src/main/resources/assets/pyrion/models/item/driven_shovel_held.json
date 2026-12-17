@@ -1,0 +1,7 @@
+{
+  "parent": "pyrion:item/pyrion_steel_shovel_held",
+  "textures": {
+    "layer0": "pyrion:item/driven_shovel",
+    "particle": "pyrion:item/driven_shovel"
+  }
+}

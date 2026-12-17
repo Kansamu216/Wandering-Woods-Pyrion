@@ -1,9 +1,14 @@
 {
   "type": "minecraft:smelting",
   "category": "misc",
-  "ingredient": {
-    "tag": "c:raw_materials/pyrion"
-  },
+  "ingredient": [
+    {
+      "tag": "c:raw_materials/pyrion"
+    },
+    {
+      "item": "pyrion:crushed_raw_pyrion"
+    }
+  ],
   "result": {
     "id": "pyrion:pyrion_crystal"
   },

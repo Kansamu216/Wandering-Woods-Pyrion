@@ -2,14 +2,14 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "pattern": [
-    "CPC"
+    "CAC"
   ],
   "key": {
     "C": {
       "item": "minecraft:copper_ingot"
     },
-    "P": {
-      "item": "pyrion:pyrion_crystal"
+    "A": {
+      "item": "pyrion:amber_glue"
     }
   },
   "result": {

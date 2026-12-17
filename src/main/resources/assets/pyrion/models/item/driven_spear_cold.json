@@ -1,0 +1,7 @@
+{
+  "parent": "pyrion:item/driven_spear_shape",
+  "textures": {
+    "layer0": "pyrion:item/driven_spear_cold",
+    "particle": "#layer0"
+  }
+}
