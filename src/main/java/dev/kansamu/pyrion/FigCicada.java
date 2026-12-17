@@ -28,9 +28,32 @@ final class FigCicada extends Block {
     private static final VoxelShape WEST = box(12, 3, 4, 16, 13, 12);
     private long lastCall = -100;
 
-    FigCicada() {
-        super(Properties.of().noCollission().noOcclusion().instabreak().noLootTable());
+    private final boolean shell;
+
+    FigCicada(boolean shell) {
+        super(propertiesFor(shell));
+        this.shell = shell;
         registerDefaultState(defaultBlockState().setValue(FACE, Direction.NORTH));
+    }
+
+    private static Properties propertiesFor(boolean shell) {
+        var properties = Properties.of().noCollission().noOcclusion().instabreak();
+        return shell ? properties.sound(PyrionSounds.LEAF) : properties.noLootTable();
+    }
+
+    @Override public BlockState getStateForPlacement(net.minecraft.world.item.context.BlockPlaceContext context) {
+        var face = context.getClickedFace();
+        if (!face.getAxis().isHorizontal()) return null;
+        var state = defaultBlockState().setValue(FACE, face);
+        return state.canSurvive(context.getLevel(), context.getClickedPos()) ? state : null;
+    }
+
+    @Override protected BlockState rotate(BlockState state, net.minecraft.world.level.block.Rotation rotation) {
+        return state.setValue(FACE, rotation.rotate(state.getValue(FACE)));
+    }
+
+    @Override protected BlockState mirror(BlockState state, net.minecraft.world.level.block.Mirror mirror) {
+        return state.setValue(FACE, mirror.mirror(state.getValue(FACE)));
     }
 
     @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
@@ -47,7 +70,10 @@ final class FigCicada extends Block {
     }
 
     @Override protected boolean canSurvive(BlockState state, LevelReader world, BlockPos pos) {
-        return world.getBlockState(pos.relative(state.getValue(FACE).getOpposite())).is(WorkshopTrees.BANNERFIG.log.get());
+        var face = state.getValue(FACE);
+        var support = pos.relative(face.getOpposite());
+        var backing = world.getBlockState(support);
+        return shell ? backing.isFaceSturdy(world, support, face) : backing.is(WorkshopTrees.BANNERFIG.log.get());
     }
 
     @Override protected BlockState updateShape(BlockState state, Direction side, BlockState neighbor,
@@ -66,7 +92,22 @@ final class FigCicada extends Block {
             if ((pos.getX() >> 4) != (foot.getX() >> 4) || (pos.getZ() >> 4) != (foot.getZ() >> 4)) continue;
             if (!world.ensureCanWrite(pos) || !world.isEmptyBlock(pos)) continue;
             var state = Pyrion.FIG_CICADA.get().defaultBlockState().setValue(FACE, face);
-            if (state.canSurvive(world, pos) && world.setBlock(pos, state, 2)) return;
+            if (!state.canSurvive(world, pos) || !world.setBlock(pos, state, 2)) continue;
+            if ((pattern & 2L) == 0) placeShell(world, foot, face.getOpposite(), ancient);
+            return;
+        }
+    }
+
+    // Keep the shell on the same tree and within its generating chunk.
+    private static void placeShell(WorldGenLevel world, BlockPos foot, Direction face, boolean ancient) {
+        int radius = ancient ? 3 : 1;
+        for (int height = 1; height <= (ancient ? 4 : 2); height++) {
+            var pos = foot.above(height).relative(face, radius);
+            if ((pos.getX() >> 4) != (foot.getX() >> 4) || (pos.getZ() >> 4) != (foot.getZ() >> 4)) return;
+            if (!world.ensureCanWrite(pos) || !world.isEmptyBlock(pos)) continue;
+            if (!world.getBlockState(pos.relative(face.getOpposite())).is(WorkshopTrees.BANNERFIG.log.get())) continue;
+            var shell = Pyrion.CICADA_SHELL.get().defaultBlockState().setValue(FACE, face);
+            if (shell.canSurvive(world, pos) && world.setBlock(pos, shell, 2)) return;
         }
     }
 
@@ -76,13 +117,13 @@ final class FigCicada extends Block {
     }
 
     @Override public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
-        if (level.dimension() != GroveTravel.WOODS || !callingHours(level.getDayTime(), level.isRaining())) return;
+        if (shell || level.dimension() != GroveTravel.WOODS || !callingHours(level.getDayTime(), level.isRaining())) return;
         long now = level.getGameTime();
         // Spread neighbouring calls out and cap the whole local chorus, even in dense groves.
         if (now >= lastCall && now - lastCall < 80) return;
         if (Math.floorMod(now + Mth.getSeed(pos), 320) >= 22 || !level.isEmptyBlock(pos.relative(state.getValue(FACE)))) return;
         lastCall = now;
         level.playLocalSound(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5,
-                Pyrion.CICADA_CALL.get(), SoundSource.AMBIENT, 0.47F, 0.94F + random.nextFloat() * 0.12F, false);
+                PyrionSounds.CICADA.get(), SoundSource.AMBIENT, 0.47F, 0.94F + random.nextFloat() * 0.12F, false);
     }
 }

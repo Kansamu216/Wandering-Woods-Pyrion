@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "pyrion:glowfruit"
+    },
+    {
+      "item": "pyrion:ring_resin"
+    }
+  ],
+  "result": {
+    "id": "pyrion:resonant_fruit",
+    "count": 2
+  }
+}

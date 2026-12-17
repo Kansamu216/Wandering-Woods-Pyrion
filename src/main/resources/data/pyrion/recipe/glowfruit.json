@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "pyrion:glow_amber"
+    },
+    {
+      "item": "pyrion:stranded_fruit"
+    }
+  ],
+  "result": {
+    "id": "pyrion:glowfruit",
+    "count": 2
+  }
+}

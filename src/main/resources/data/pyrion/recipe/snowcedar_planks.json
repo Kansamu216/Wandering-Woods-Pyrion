@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "ingredients": [
+    {
+      "item": "pyrion:snowcedar_log"
+    }
+  ],
+  "result": {
+    "id": "pyrion:snowcedar_planks",
+    "count": 4
+  }
+}

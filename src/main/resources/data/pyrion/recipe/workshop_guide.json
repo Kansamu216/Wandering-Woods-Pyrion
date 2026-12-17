@@ -1,12 +1,8 @@
 {
   "type": "minecraft:crafting_shapeless",
   "ingredients": [
-    {
-      "item": "minecraft:book"
-    },
-    {
-      "item": "pyrion:raw_pyrion"
-    }
+    { "item": "minecraft:book" },
+    { "item": "pyrion:pyrion_crystal" }
   ],
   "result": {
     "id": "pyrion:workshop_guide"

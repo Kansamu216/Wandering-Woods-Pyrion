@@ -20,48 +20,71 @@ final class KilnBlock extends BaseEntityBlock {
     static final MapCodec<KilnBlock> CODEC = simpleCodec(properties -> new KilnBlock());
     static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
     static final BooleanProperty LIT = BlockStateProperties.LIT;
-    static final BooleanProperty WIDE = BooleanProperty.create("wide");
 
-    static net.minecraft.core.Direction partnerDirection(BlockState state) {
-        var direction = state.getValue(FACING);
-        return state.getValue(WIDE) ? direction.getCounterClockWise() : direction;
+    static final IntegerProperty CELL = SteelFurnaceBlock.CELL;
+    static final int CORE = SteelFurnaceBlock.CORE;
+
+    static BlockPos root(BlockPos pos, BlockState state) {
+        return SteelFurnaceBlock.controller(pos, state);
+    }
+
+    static Kiln machine(Level level, BlockPos pos, BlockState state) {
+        var root = root(pos, state);
+        if (!level.isLoaded(root) || !(level.getBlockEntity(root) instanceof Kiln kiln)) return null;
+        var core = kiln.getBlockState();
+        return core.getValue(CELL) == CORE && core.getValue(FACING) == state.getValue(FACING) ? kiln : null;
     }
 
     KilnBlock() {
-        super(Properties.of().strength(3).noOcclusion().pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK).lightLevel(state -> state.getValue(LIT) ? 12 : 0));
-        registerDefaultState(defaultBlockState().setValue(LIT, false).setValue(WIDE, false));
+        super(Properties.of().strength(3).sound(PyrionSounds.CLAY).noOcclusion().pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK).lightLevel(state -> state.getValue(LIT) ? 12 : 0));
+        registerDefaultState(defaultBlockState().setValue(LIT, false).setValue(FACING, net.minecraft.core.Direction.NORTH).setValue(CELL, CORE));
     }
     @Override protected MapCodec<KilnBlock> codec() { return CODEC; }
     @Override protected RenderShape getRenderShape(BlockState state) { return RenderShape.MODEL; }
     @Override protected net.minecraft.world.phys.shapes.VoxelShape getShape(BlockState state,
             net.minecraft.world.level.BlockGetter level, BlockPos pos, net.minecraft.world.phys.shapes.CollisionContext context) {
-        if (!state.getValue(KilnBlock.WIDE)) return net.minecraft.world.phys.shapes.Shapes.block();
-        return KilnShapes.shape(0, state.getValue(FACING).getOpposite());
+        return RetortShapes.shape(state.getValue(CELL), state.getValue(FACING));
     }
-    @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) { builder.add(FACING, LIT, WIDE); }
-    @Override public BlockState getStateForPlacement(BlockPlaceContext ctx) { var facing = ctx.getHorizontalDirection();
-        var next = ctx.getClickedPos().relative(facing.getCounterClockWise());
-        if (!ctx.getLevel().isLoaded(next) || !ctx.getLevel().getWorldBorder().isWithinBounds(next)
-                || !ctx.getLevel().getBlockState(next).canBeReplaced()) return null;
-        return defaultBlockState().setValue(FACING, facing).setValue(WIDE, true); }
+    @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) { builder.add(FACING, LIT, CELL); }
+    @Override public BlockState getStateForPlacement(BlockPlaceContext context) {
+        var front = context.getHorizontalDirection().getOpposite();
+        var level = context.getLevel();
+        var core = defaultBlockState().setValue(FACING, front).setValue(CELL, CORE);
+        for (int i = 0; i < SteelFurnaceBlock.CELLS; i++) {
+            var pos = SteelFurnaceBlock.location(context.getClickedPos(), front, i);
+            if (!level.isLoaded(pos) || level.isOutsideBuildHeight(pos) || !level.getWorldBorder().isWithinBounds(pos)
+                    || !level.getBlockState(pos).canBeReplaced(context)
+                    || !level.isUnobstructed(core.setValue(CELL, i), pos, net.minecraft.world.phys.shapes.CollisionContext.empty())) return null;
+        }
+        return core;
+    }
     @Override public void setPlacedBy(Level level, BlockPos pos, BlockState state, net.minecraft.world.entity.LivingEntity placer, ItemStack stack) {
-        if (!level.isClientSide) {
-            var facing = state.getValue(FACING);
-            level.setBlock(pos.relative(partnerDirection(state)), Pyrion.HOOD.get().defaultBlockState().setValue(OutletBlock.FACING, facing).setValue(WIDE, state.getValue(WIDE)), Block.UPDATE_ALL);
+        if (!level.isClientSide && state.getValue(CELL) == CORE) {
+            for (int i = 0; i < SteelFurnaceBlock.CELLS; i++) {
+                if (i == CORE) continue;
+                var part = SteelFurnaceBlock.location(pos, state.getValue(FACING), i);
+                level.setBlock(part, state.setValue(CELL, i), Block.UPDATE_ALL);
+            }
         }
     }
 
-    @Override public BlockEntity newBlockEntity(BlockPos pos, BlockState state) { return new Kiln(pos, state); }
+    @Override public BlockEntity newBlockEntity(BlockPos pos, BlockState state) { return state.getValue(CELL) == CORE ? new Kiln(pos, state) : WorkshopPort.create(pos, state); }
     @Override public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
         return level.isClientSide ? null : createTickerHelper(type, Pyrion.KILN_BE.get(), Kiln::tick);
     }
     @Override protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState next, boolean moving) {
-        if (!level.isClientSide && !state.is(next.getBlock())) {
-            var facing = state.getValue(FACING);
-            var hood = pos.relative(partnerDirection(state));
-            var part = level.getBlockState(hood);
-            if (part.is(Pyrion.HOOD.get()) && part.getValue(OutletBlock.FACING) == facing && part.getValue(WIDE).equals(state.getValue(WIDE))) level.removeBlock(hood, false);
-            if (level.getBlockEntity(pos) instanceof Kiln kiln) kiln.removeContents();
+        if (!moving && !level.isClientSide && !state.is(next.getBlock())) {
+            var center = root(pos, state);
+            var front = state.getValue(FACING);
+            if (center.equals(pos)) {
+                if (level.getBlockEntity(pos) instanceof Kiln kiln) kiln.removeContents();
+                for (int i = 0; i < SteelFurnaceBlock.CELLS; i++) {
+                    if (i == CORE) continue;
+                    var part = SteelFurnaceBlock.location(pos, front, i);
+                    var other = level.getBlockState(part);
+                    if (other.is(this) && other.getValue(CELL) == i && other.getValue(FACING) == front) level.removeBlock(part, false);
+                }
+            } else if (machine(level, pos, state) != null) level.removeBlock(center, false);
         }
         super.onRemove(state, level, pos, next, moving);
     }
@@ -78,37 +101,15 @@ final class KilnBlock extends BaseEntityBlock {
     }
 
     @Override protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-        if (level.getBlockState(pos.relative(partnerDirection(state))).is(Pyrion.HOOD.get())) return openMenu(level, pos, player);
-        if (!level.isClientSide && level.getBlockEntity(pos) instanceof Kiln kiln) player.displayClientMessage(kiln.status(), true);
-        return InteractionResult.sidedSuccess(level.isClientSide);
-    }
-
-    @Override protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-        if (level.getBlockState(pos.relative(partnerDirection(state))).is(Pyrion.HOOD.get())) {
-            openMenu(level, pos, player);
-            return ItemInteractionResult.sidedSuccess(level.isClientSide);
-        }
-        if (!stack.is(Pyrion.TOTEM.get()) && !stack.is(Pyrion.CRYSTAL.get()) && Kiln.burnTime(stack) <= 0) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
-        if (!level.isClientSide && level.getBlockEntity(pos) instanceof Kiln kiln) {
-            if (stack.is(Pyrion.TOTEM.get())) kiln.activate(player);
-            else kiln.insert(player, stack);
-        }
-        return ItemInteractionResult.sidedSuccess(level.isClientSide);
+        return openMenu(level, root(pos, state), player);
     }
 
     @Override public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
         if (!state.getValue(LIT)) return;
-        if (state.getValue(WIDE)) {
-            var pot = pos.relative(partnerDirection(state));
-            if (random.nextInt(3) == 0 && level.getBlockState(pot.above()).isAir()) {
-                level.addParticle(ParticleTypes.SMOKE, pot.getX() + .5, pot.getY() + 1.02, pot.getZ() + .5, 0, .04, 0);
-            }
-            return;
+        if (state.getValue(CELL) == CORE && random.nextInt(3) == 0) {
+            var front = state.getValue(FACING);
+            var vent = pos.getCenter().relative(front.getCounterClockWise(), .75).relative(front.getOpposite(), .875);
+            level.addParticle(ParticleTypes.SMOKE, vent.x, pos.getY()+3, vent.z, 0, .055, 0);
         }
-        var front = state.getValue(FACING).getOpposite();
-        var mouth = net.minecraft.world.phys.Vec3.atCenterOf(pos).add(front.getStepX()*0.51, -0.17, front.getStepZ()*0.51);
-
-        level.addParticle(ParticleTypes.FLAME, mouth.x, mouth.y, mouth.z, 0, 0.015, 0);
-        if (random.nextInt(3) == 0) level.addParticle(ParticleTypes.SMOKE, pos.getX()+0.5, pos.getY()+1.05, pos.getZ()+0.5, 0, 0.04, 0);
     }
 }

@@ -1,611 +1,579 @@
 {
   "variants": {
     "cell=0,facing=north,lit=false": {
-      "model": "pyrion:block/forge/c0",
-      "y": 0
-    },
-    "cell=0,facing=north,lit=true": {
-      "model": "pyrion:block/forge/c0_lit",
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_0",
       "y": 0
     },
     "cell=0,facing=east,lit=false": {
-      "model": "pyrion:block/forge/c0",
-      "y": 90
-    },
-    "cell=0,facing=east,lit=true": {
-      "model": "pyrion:block/forge/c0_lit",
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_0",
       "y": 90
     },
     "cell=0,facing=south,lit=false": {
-      "model": "pyrion:block/forge/c0",
-      "y": 180
-    },
-    "cell=0,facing=south,lit=true": {
-      "model": "pyrion:block/forge/c0_lit",
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_0",
       "y": 180
     },
     "cell=0,facing=west,lit=false": {
-      "model": "pyrion:block/forge/c0",
-      "y": 270
-    },
-    "cell=0,facing=west,lit=true": {
-      "model": "pyrion:block/forge/c0_lit",
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_0",
       "y": 270
     },
     "cell=1,facing=north,lit=false": {
-      "model": "pyrion:block/forge/c1",
-      "y": 0
-    },
-    "cell=1,facing=north,lit=true": {
-      "model": "pyrion:block/forge/c1_lit",
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_1",
       "y": 0
     },
     "cell=1,facing=east,lit=false": {
-      "model": "pyrion:block/forge/c1",
-      "y": 90
-    },
-    "cell=1,facing=east,lit=true": {
-      "model": "pyrion:block/forge/c1_lit",
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_1",
       "y": 90
     },
     "cell=1,facing=south,lit=false": {
-      "model": "pyrion:block/forge/c1",
-      "y": 180
-    },
-    "cell=1,facing=south,lit=true": {
-      "model": "pyrion:block/forge/c1_lit",
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_1",
       "y": 180
     },
     "cell=1,facing=west,lit=false": {
-      "model": "pyrion:block/forge/c1",
-      "y": 270
-    },
-    "cell=1,facing=west,lit=true": {
-      "model": "pyrion:block/forge/c1_lit",
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_1",
       "y": 270
     },
     "cell=2,facing=north,lit=false": {
-      "model": "pyrion:block/forge/c2",
-      "y": 0
-    },
-    "cell=2,facing=north,lit=true": {
-      "model": "pyrion:block/forge/c2_lit",
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_2",
       "y": 0
     },
     "cell=2,facing=east,lit=false": {
-      "model": "pyrion:block/forge/c2",
-      "y": 90
-    },
-    "cell=2,facing=east,lit=true": {
-      "model": "pyrion:block/forge/c2_lit",
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_2",
       "y": 90
     },
     "cell=2,facing=south,lit=false": {
-      "model": "pyrion:block/forge/c2",
-      "y": 180
-    },
-    "cell=2,facing=south,lit=true": {
-      "model": "pyrion:block/forge/c2_lit",
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_2",
       "y": 180
     },
     "cell=2,facing=west,lit=false": {
-      "model": "pyrion:block/forge/c2",
-      "y": 270
-    },
-    "cell=2,facing=west,lit=true": {
-      "model": "pyrion:block/forge/c2_lit",
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_2",
       "y": 270
     },
     "cell=3,facing=north,lit=false": {
-      "model": "pyrion:block/forge/c3",
-      "y": 0
-    },
-    "cell=3,facing=north,lit=true": {
-      "model": "pyrion:block/forge/c3_lit",
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_3",
       "y": 0
     },
     "cell=3,facing=east,lit=false": {
-      "model": "pyrion:block/forge/c3",
-      "y": 90
-    },
-    "cell=3,facing=east,lit=true": {
-      "model": "pyrion:block/forge/c3_lit",
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_3",
       "y": 90
     },
     "cell=3,facing=south,lit=false": {
-      "model": "pyrion:block/forge/c3",
-      "y": 180
-    },
-    "cell=3,facing=south,lit=true": {
-      "model": "pyrion:block/forge/c3_lit",
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_3",
       "y": 180
     },
     "cell=3,facing=west,lit=false": {
-      "model": "pyrion:block/forge/c3",
-      "y": 270
-    },
-    "cell=3,facing=west,lit=true": {
-      "model": "pyrion:block/forge/c3_lit",
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_3",
       "y": 270
     },
     "cell=4,facing=north,lit=false": {
-      "model": "pyrion:block/forge/c4",
-      "y": 0
-    },
-    "cell=4,facing=north,lit=true": {
-      "model": "pyrion:block/forge/c4_lit",
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_4",
       "y": 0
     },
     "cell=4,facing=east,lit=false": {
-      "model": "pyrion:block/forge/c4",
-      "y": 90
-    },
-    "cell=4,facing=east,lit=true": {
-      "model": "pyrion:block/forge/c4_lit",
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_4",
       "y": 90
     },
     "cell=4,facing=south,lit=false": {
-      "model": "pyrion:block/forge/c4",
-      "y": 180
-    },
-    "cell=4,facing=south,lit=true": {
-      "model": "pyrion:block/forge/c4_lit",
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_4",
       "y": 180
     },
     "cell=4,facing=west,lit=false": {
-      "model": "pyrion:block/forge/c4",
-      "y": 270
-    },
-    "cell=4,facing=west,lit=true": {
-      "model": "pyrion:block/forge/c4_lit",
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_4",
       "y": 270
     },
     "cell=5,facing=north,lit=false": {
-      "model": "pyrion:block/forge/c5",
-      "y": 0
-    },
-    "cell=5,facing=north,lit=true": {
-      "model": "pyrion:block/forge/c5_lit",
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_5",
       "y": 0
     },
     "cell=5,facing=east,lit=false": {
-      "model": "pyrion:block/forge/c5",
-      "y": 90
-    },
-    "cell=5,facing=east,lit=true": {
-      "model": "pyrion:block/forge/c5_lit",
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_5",
       "y": 90
     },
     "cell=5,facing=south,lit=false": {
-      "model": "pyrion:block/forge/c5",
-      "y": 180
-    },
-    "cell=5,facing=south,lit=true": {
-      "model": "pyrion:block/forge/c5_lit",
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_5",
       "y": 180
     },
     "cell=5,facing=west,lit=false": {
-      "model": "pyrion:block/forge/c5",
-      "y": 270
-    },
-    "cell=5,facing=west,lit=true": {
-      "model": "pyrion:block/forge/c5_lit",
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_5",
       "y": 270
     },
     "cell=6,facing=north,lit=false": {
-      "model": "pyrion:block/forge/c6",
-      "y": 0
-    },
-    "cell=6,facing=north,lit=true": {
-      "model": "pyrion:block/forge/c6_lit",
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_6",
       "y": 0
     },
     "cell=6,facing=east,lit=false": {
-      "model": "pyrion:block/forge/c6",
-      "y": 90
-    },
-    "cell=6,facing=east,lit=true": {
-      "model": "pyrion:block/forge/c6_lit",
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_6",
       "y": 90
     },
     "cell=6,facing=south,lit=false": {
-      "model": "pyrion:block/forge/c6",
-      "y": 180
-    },
-    "cell=6,facing=south,lit=true": {
-      "model": "pyrion:block/forge/c6_lit",
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_6",
       "y": 180
     },
     "cell=6,facing=west,lit=false": {
-      "model": "pyrion:block/forge/c6",
-      "y": 270
-    },
-    "cell=6,facing=west,lit=true": {
-      "model": "pyrion:block/forge/c6_lit",
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_6",
       "y": 270
     },
     "cell=7,facing=north,lit=false": {
-      "model": "pyrion:block/forge/c7",
-      "y": 0
-    },
-    "cell=7,facing=north,lit=true": {
-      "model": "pyrion:block/forge/c7_lit",
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_7",
       "y": 0
     },
     "cell=7,facing=east,lit=false": {
-      "model": "pyrion:block/forge/c7",
-      "y": 90
-    },
-    "cell=7,facing=east,lit=true": {
-      "model": "pyrion:block/forge/c7_lit",
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_7",
       "y": 90
     },
     "cell=7,facing=south,lit=false": {
-      "model": "pyrion:block/forge/c7",
-      "y": 180
-    },
-    "cell=7,facing=south,lit=true": {
-      "model": "pyrion:block/forge/c7_lit",
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_7",
       "y": 180
     },
     "cell=7,facing=west,lit=false": {
-      "model": "pyrion:block/forge/c7",
-      "y": 270
-    },
-    "cell=7,facing=west,lit=true": {
-      "model": "pyrion:block/forge/c7_lit",
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_7",
       "y": 270
     },
     "cell=8,facing=north,lit=false": {
-      "model": "pyrion:block/forge/c8",
-      "y": 0
-    },
-    "cell=8,facing=north,lit=true": {
-      "model": "pyrion:block/forge/c8_lit",
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_8",
       "y": 0
     },
     "cell=8,facing=east,lit=false": {
-      "model": "pyrion:block/forge/c8",
-      "y": 90
-    },
-    "cell=8,facing=east,lit=true": {
-      "model": "pyrion:block/forge/c8_lit",
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_8",
       "y": 90
     },
     "cell=8,facing=south,lit=false": {
-      "model": "pyrion:block/forge/c8",
-      "y": 180
-    },
-    "cell=8,facing=south,lit=true": {
-      "model": "pyrion:block/forge/c8_lit",
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_8",
       "y": 180
     },
     "cell=8,facing=west,lit=false": {
-      "model": "pyrion:block/forge/c8",
-      "y": 270
-    },
-    "cell=8,facing=west,lit=true": {
-      "model": "pyrion:block/forge/c8_lit",
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_8",
       "y": 270
     },
     "cell=9,facing=north,lit=false": {
-      "model": "pyrion:block/forge/c9",
-      "y": 0
-    },
-    "cell=9,facing=north,lit=true": {
-      "model": "pyrion:block/forge/c9_lit",
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_9",
       "y": 0
     },
     "cell=9,facing=east,lit=false": {
-      "model": "pyrion:block/forge/c9",
-      "y": 90
-    },
-    "cell=9,facing=east,lit=true": {
-      "model": "pyrion:block/forge/c9_lit",
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_9",
       "y": 90
     },
     "cell=9,facing=south,lit=false": {
-      "model": "pyrion:block/forge/c9",
-      "y": 180
-    },
-    "cell=9,facing=south,lit=true": {
-      "model": "pyrion:block/forge/c9_lit",
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_9",
       "y": 180
     },
     "cell=9,facing=west,lit=false": {
-      "model": "pyrion:block/forge/c9",
-      "y": 270
-    },
-    "cell=9,facing=west,lit=true": {
-      "model": "pyrion:block/forge/c9_lit",
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_9",
       "y": 270
     },
     "cell=10,facing=north,lit=false": {
-      "model": "pyrion:block/forge/c10",
-      "y": 0
-    },
-    "cell=10,facing=north,lit=true": {
-      "model": "pyrion:block/forge/c10_lit",
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_10",
       "y": 0
     },
     "cell=10,facing=east,lit=false": {
-      "model": "pyrion:block/forge/c10",
-      "y": 90
-    },
-    "cell=10,facing=east,lit=true": {
-      "model": "pyrion:block/forge/c10_lit",
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_10",
       "y": 90
     },
     "cell=10,facing=south,lit=false": {
-      "model": "pyrion:block/forge/c10",
-      "y": 180
-    },
-    "cell=10,facing=south,lit=true": {
-      "model": "pyrion:block/forge/c10_lit",
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_10",
       "y": 180
     },
     "cell=10,facing=west,lit=false": {
-      "model": "pyrion:block/forge/c10",
-      "y": 270
-    },
-    "cell=10,facing=west,lit=true": {
-      "model": "pyrion:block/forge/c10_lit",
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_10",
       "y": 270
     },
     "cell=11,facing=north,lit=false": {
-      "model": "pyrion:block/forge/c11",
-      "y": 0
-    },
-    "cell=11,facing=north,lit=true": {
-      "model": "pyrion:block/forge/c11_lit",
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_11",
       "y": 0
     },
     "cell=11,facing=east,lit=false": {
-      "model": "pyrion:block/forge/c11",
-      "y": 90
-    },
-    "cell=11,facing=east,lit=true": {
-      "model": "pyrion:block/forge/c11_lit",
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_11",
       "y": 90
     },
     "cell=11,facing=south,lit=false": {
-      "model": "pyrion:block/forge/c11",
-      "y": 180
-    },
-    "cell=11,facing=south,lit=true": {
-      "model": "pyrion:block/forge/c11_lit",
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_11",
       "y": 180
     },
     "cell=11,facing=west,lit=false": {
-      "model": "pyrion:block/forge/c11",
-      "y": 270
-    },
-    "cell=11,facing=west,lit=true": {
-      "model": "pyrion:block/forge/c11_lit",
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_11",
       "y": 270
     },
     "cell=12,facing=north,lit=false": {
-      "model": "pyrion:block/forge/c12",
-      "y": 0
-    },
-    "cell=12,facing=north,lit=true": {
-      "model": "pyrion:block/forge/c12_lit",
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_12",
       "y": 0
     },
     "cell=12,facing=east,lit=false": {
-      "model": "pyrion:block/forge/c12",
-      "y": 90
-    },
-    "cell=12,facing=east,lit=true": {
-      "model": "pyrion:block/forge/c12_lit",
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_12",
       "y": 90
     },
     "cell=12,facing=south,lit=false": {
-      "model": "pyrion:block/forge/c12",
-      "y": 180
-    },
-    "cell=12,facing=south,lit=true": {
-      "model": "pyrion:block/forge/c12_lit",
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_12",
       "y": 180
     },
     "cell=12,facing=west,lit=false": {
-      "model": "pyrion:block/forge/c12",
-      "y": 270
-    },
-    "cell=12,facing=west,lit=true": {
-      "model": "pyrion:block/forge/c12_lit",
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_12",
       "y": 270
     },
     "cell=13,facing=north,lit=false": {
-      "model": "pyrion:block/forge/c13",
-      "y": 0
-    },
-    "cell=13,facing=north,lit=true": {
-      "model": "pyrion:block/forge/c13_lit",
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_13",
       "y": 0
     },
     "cell=13,facing=east,lit=false": {
-      "model": "pyrion:block/forge/c13",
-      "y": 90
-    },
-    "cell=13,facing=east,lit=true": {
-      "model": "pyrion:block/forge/c13_lit",
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_13",
       "y": 90
     },
     "cell=13,facing=south,lit=false": {
-      "model": "pyrion:block/forge/c13",
-      "y": 180
-    },
-    "cell=13,facing=south,lit=true": {
-      "model": "pyrion:block/forge/c13_lit",
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_13",
       "y": 180
     },
     "cell=13,facing=west,lit=false": {
-      "model": "pyrion:block/forge/c13",
-      "y": 270
-    },
-    "cell=13,facing=west,lit=true": {
-      "model": "pyrion:block/forge/c13_lit",
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_13",
       "y": 270
     },
     "cell=14,facing=north,lit=false": {
-      "model": "pyrion:block/forge/c14",
-      "y": 0
-    },
-    "cell=14,facing=north,lit=true": {
-      "model": "pyrion:block/forge/c14_lit",
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_14",
       "y": 0
     },
     "cell=14,facing=east,lit=false": {
-      "model": "pyrion:block/forge/c14",
-      "y": 90
-    },
-    "cell=14,facing=east,lit=true": {
-      "model": "pyrion:block/forge/c14_lit",
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_14",
       "y": 90
     },
     "cell=14,facing=south,lit=false": {
-      "model": "pyrion:block/forge/c14",
-      "y": 180
-    },
-    "cell=14,facing=south,lit=true": {
-      "model": "pyrion:block/forge/c14_lit",
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_14",
       "y": 180
     },
     "cell=14,facing=west,lit=false": {
-      "model": "pyrion:block/forge/c14",
-      "y": 270
-    },
-    "cell=14,facing=west,lit=true": {
-      "model": "pyrion:block/forge/c14_lit",
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_14",
       "y": 270
     },
     "cell=15,facing=north,lit=false": {
-      "model": "pyrion:block/forge/c15",
-      "y": 0
-    },
-    "cell=15,facing=north,lit=true": {
-      "model": "pyrion:block/forge/c15_lit",
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_15",
       "y": 0
     },
     "cell=15,facing=east,lit=false": {
-      "model": "pyrion:block/forge/c15",
-      "y": 90
-    },
-    "cell=15,facing=east,lit=true": {
-      "model": "pyrion:block/forge/c15_lit",
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_15",
       "y": 90
     },
     "cell=15,facing=south,lit=false": {
-      "model": "pyrion:block/forge/c15",
-      "y": 180
-    },
-    "cell=15,facing=south,lit=true": {
-      "model": "pyrion:block/forge/c15_lit",
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_15",
       "y": 180
     },
     "cell=15,facing=west,lit=false": {
-      "model": "pyrion:block/forge/c15",
-      "y": 270
-    },
-    "cell=15,facing=west,lit=true": {
-      "model": "pyrion:block/forge/c15_lit",
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_15",
       "y": 270
     },
     "cell=16,facing=north,lit=false": {
-      "model": "pyrion:block/forge/c16",
-      "y": 0
-    },
-    "cell=16,facing=north,lit=true": {
-      "model": "pyrion:block/forge/c16_lit",
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_16",
       "y": 0
     },
     "cell=16,facing=east,lit=false": {
-      "model": "pyrion:block/forge/c16",
-      "y": 90
-    },
-    "cell=16,facing=east,lit=true": {
-      "model": "pyrion:block/forge/c16_lit",
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_16",
       "y": 90
     },
     "cell=16,facing=south,lit=false": {
-      "model": "pyrion:block/forge/c16",
-      "y": 180
-    },
-    "cell=16,facing=south,lit=true": {
-      "model": "pyrion:block/forge/c16_lit",
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_16",
       "y": 180
     },
     "cell=16,facing=west,lit=false": {
-      "model": "pyrion:block/forge/c16",
-      "y": 270
-    },
-    "cell=16,facing=west,lit=true": {
-      "model": "pyrion:block/forge/c16_lit",
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_16",
       "y": 270
     },
     "cell=17,facing=north,lit=false": {
-      "model": "pyrion:block/forge/c17",
-      "y": 0
-    },
-    "cell=17,facing=north,lit=true": {
-      "model": "pyrion:block/forge/c17_lit",
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_17",
       "y": 0
     },
     "cell=17,facing=east,lit=false": {
-      "model": "pyrion:block/forge/c17",
-      "y": 90
-    },
-    "cell=17,facing=east,lit=true": {
-      "model": "pyrion:block/forge/c17_lit",
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_17",
       "y": 90
     },
     "cell=17,facing=south,lit=false": {
-      "model": "pyrion:block/forge/c17",
-      "y": 180
-    },
-    "cell=17,facing=south,lit=true": {
-      "model": "pyrion:block/forge/c17_lit",
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_17",
       "y": 180
     },
     "cell=17,facing=west,lit=false": {
-      "model": "pyrion:block/forge/c17",
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_17",
       "y": 270
+    },
+    "cell=0,facing=north,lit=true": {
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_0_lit",
+      "y": 0
+    },
+    "cell=0,facing=east,lit=true": {
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_0_lit",
+      "y": 90
+    },
+    "cell=0,facing=south,lit=true": {
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_0_lit",
+      "y": 180
+    },
+    "cell=0,facing=west,lit=true": {
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_0_lit",
+      "y": 270
+    },
+    "cell=1,facing=north,lit=true": {
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_1_lit",
+      "y": 0
+    },
+    "cell=1,facing=east,lit=true": {
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_1_lit",
+      "y": 90
+    },
+    "cell=1,facing=south,lit=true": {
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_1_lit",
+      "y": 180
+    },
+    "cell=1,facing=west,lit=true": {
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_1_lit",
+      "y": 270
+    },
+    "cell=2,facing=north,lit=true": {
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_2_lit",
+      "y": 0
+    },
+    "cell=2,facing=east,lit=true": {
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_2_lit",
+      "y": 90
+    },
+    "cell=2,facing=south,lit=true": {
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_2_lit",
+      "y": 180
+    },
+    "cell=2,facing=west,lit=true": {
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_2_lit",
+      "y": 270
+    },
+    "cell=3,facing=north,lit=true": {
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_3_lit",
+      "y": 0
+    },
+    "cell=3,facing=east,lit=true": {
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_3_lit",
+      "y": 90
+    },
+    "cell=3,facing=south,lit=true": {
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_3_lit",
+      "y": 180
+    },
+    "cell=3,facing=west,lit=true": {
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_3_lit",
+      "y": 270
+    },
+    "cell=4,facing=north,lit=true": {
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_4_lit",
+      "y": 0
+    },
+    "cell=4,facing=east,lit=true": {
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_4_lit",
+      "y": 90
+    },
+    "cell=4,facing=south,lit=true": {
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_4_lit",
+      "y": 180
+    },
+    "cell=4,facing=west,lit=true": {
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_4_lit",
+      "y": 270
+    },
+    "cell=5,facing=north,lit=true": {
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_5_lit",
+      "y": 0
+    },
+    "cell=5,facing=east,lit=true": {
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_5_lit",
+      "y": 90
+    },
+    "cell=5,facing=south,lit=true": {
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_5_lit",
+      "y": 180
+    },
+    "cell=5,facing=west,lit=true": {
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_5_lit",
+      "y": 270
+    },
+    "cell=6,facing=north,lit=true": {
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_6_lit",
+      "y": 0
+    },
+    "cell=6,facing=east,lit=true": {
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_6_lit",
+      "y": 90
+    },
+    "cell=6,facing=south,lit=true": {
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_6_lit",
+      "y": 180
+    },
+    "cell=6,facing=west,lit=true": {
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_6_lit",
+      "y": 270
+    },
+    "cell=7,facing=north,lit=true": {
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_7_lit",
+      "y": 0
+    },
+    "cell=7,facing=east,lit=true": {
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_7_lit",
+      "y": 90
+    },
+    "cell=7,facing=south,lit=true": {
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_7_lit",
+      "y": 180
+    },
+    "cell=7,facing=west,lit=true": {
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_7_lit",
+      "y": 270
+    },
+    "cell=8,facing=north,lit=true": {
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_8_lit",
+      "y": 0
+    },
+    "cell=8,facing=east,lit=true": {
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_8_lit",
+      "y": 90
+    },
+    "cell=8,facing=south,lit=true": {
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_8_lit",
+      "y": 180
+    },
+    "cell=8,facing=west,lit=true": {
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_8_lit",
+      "y": 270
+    },
+    "cell=9,facing=north,lit=true": {
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_9_lit",
+      "y": 0
+    },
+    "cell=9,facing=east,lit=true": {
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_9_lit",
+      "y": 90
+    },
+    "cell=9,facing=south,lit=true": {
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_9_lit",
+      "y": 180
+    },
+    "cell=9,facing=west,lit=true": {
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_9_lit",
+      "y": 270
+    },
+    "cell=10,facing=north,lit=true": {
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_10_lit",
+      "y": 0
+    },
+    "cell=10,facing=east,lit=true": {
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_10_lit",
+      "y": 90
+    },
+    "cell=10,facing=south,lit=true": {
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_10_lit",
+      "y": 180
+    },
+    "cell=10,facing=west,lit=true": {
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_10_lit",
+      "y": 270
+    },
+    "cell=11,facing=north,lit=true": {
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_11_lit",
+      "y": 0
+    },
+    "cell=11,facing=east,lit=true": {
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_11_lit",
+      "y": 90
+    },
+    "cell=11,facing=south,lit=true": {
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_11_lit",
+      "y": 180
+    },
+    "cell=11,facing=west,lit=true": {
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_11_lit",
+      "y": 270
+    },
+    "cell=12,facing=north,lit=true": {
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_12_lit",
+      "y": 0
+    },
+    "cell=12,facing=east,lit=true": {
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_12_lit",
+      "y": 90
+    },
+    "cell=12,facing=south,lit=true": {
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_12_lit",
+      "y": 180
+    },
+    "cell=12,facing=west,lit=true": {
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_12_lit",
+      "y": 270
+    },
+    "cell=13,facing=north,lit=true": {
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_13_lit",
+      "y": 0
+    },
+    "cell=13,facing=east,lit=true": {
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_13_lit",
+      "y": 90
+    },
+    "cell=13,facing=south,lit=true": {
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_13_lit",
+      "y": 180
+    },
+    "cell=13,facing=west,lit=true": {
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_13_lit",
+      "y": 270
+    },
+    "cell=14,facing=north,lit=true": {
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_14_lit",
+      "y": 0
+    },
+    "cell=14,facing=east,lit=true": {
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_14_lit",
+      "y": 90
+    },
+    "cell=14,facing=south,lit=true": {
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_14_lit",
+      "y": 180
+    },
+    "cell=14,facing=west,lit=true": {
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_14_lit",
+      "y": 270
+    },
+    "cell=15,facing=north,lit=true": {
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_15_lit",
+      "y": 0
+    },
+    "cell=15,facing=east,lit=true": {
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_15_lit",
+      "y": 90
+    },
+    "cell=15,facing=south,lit=true": {
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_15_lit",
+      "y": 180
+    },
+    "cell=15,facing=west,lit=true": {
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_15_lit",
+      "y": 270
+    },
+    "cell=16,facing=north,lit=true": {
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_16_lit",
+      "y": 0
+    },
+    "cell=16,facing=east,lit=true": {
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_16_lit",
+      "y": 90
+    },
+    "cell=16,facing=south,lit=true": {
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_16_lit",
+      "y": 180
+    },
+    "cell=16,facing=west,lit=true": {
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_16_lit",
+      "y": 270
+    },
+    "cell=17,facing=north,lit=true": {
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_17_lit",
+      "y": 0
+    },
+    "cell=17,facing=east,lit=true": {
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_17_lit",
+      "y": 90
+    },
+    "cell=17,facing=south,lit=true": {
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_17_lit",
+      "y": 180
     },
     "cell=17,facing=west,lit=true": {
-      "model": "pyrion:block/forge/c17_lit",
-      "y": 270
-    },
-    "cell=18,facing=north,lit=false": {
-      "model": "pyrion:block/pyrion_blast_furnace",
-      "y": 0
-    },
-    "cell=18,facing=north,lit=true": {
-      "model": "pyrion:block/pyrion_blast_furnace_lit",
-      "y": 0
-    },
-    "cell=18,facing=east,lit=false": {
-      "model": "pyrion:block/pyrion_blast_furnace",
-      "y": 90
-    },
-    "cell=18,facing=east,lit=true": {
-      "model": "pyrion:block/pyrion_blast_furnace_lit",
-      "y": 90
-    },
-    "cell=18,facing=south,lit=false": {
-      "model": "pyrion:block/pyrion_blast_furnace",
-      "y": 180
-    },
-    "cell=18,facing=south,lit=true": {
-      "model": "pyrion:block/pyrion_blast_furnace_lit",
-      "y": 180
-    },
-    "cell=18,facing=west,lit=false": {
-      "model": "pyrion:block/pyrion_blast_furnace",
-      "y": 270
-    },
-    "cell=18,facing=west,lit=true": {
-      "model": "pyrion:block/pyrion_blast_furnace_lit",
+      "model": "pyrion:block/workshop/pyrion_blast_furnace_17_lit",
       "y": 270
     }
   }

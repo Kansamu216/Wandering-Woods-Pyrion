@@ -1,0 +1,4 @@
+{
+  "parent": "pyrion:item/trophy",
+  "textures": { "particle": "pyrion:block/forge/indigo" }
+}

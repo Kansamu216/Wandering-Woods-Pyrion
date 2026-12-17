@@ -19,6 +19,65 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder(Pyrion.ID)
 @PrefixGameTestTemplate(false)
 public final class WorkshopTreeGameTest {
+    @GameTest(template = "kiln_test")
+    public static void carriedLantern(GameTestHelper test) {
+        var player = test.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
+        var lantern = new ItemStack(Pyrion.LANTERN.get());
+        var belt = top.theillusivec4.curios.api.CuriosApi.getCuriosInventory(player).orElseThrow()
+                .getStacksHandler("belt").orElseThrow().getStacks();
+        test.assertTrue(belt.getSlots() >= 1 && belt.isItemValid(0, lantern), "Missing lantern belt slot");
+        belt.setStackInSlot(0, lantern);
+        test.assertTrue(PyrionLantern.carriedLight(player) == 5, "Belt illumination");
+        player.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, lantern.copy());
+        test.assertTrue(PyrionLantern.carriedLight(player) == 10, "Carried lights stacked");
+        var state = Pyrion.LANTERN.get().defaultBlockState();
+        test.assertTrue(state.getLightEmission(test.getLevel(), test.absolutePos(BlockPos.ZERO)) == 15, "Block illumination");
+        test.succeed();
+    }
+
+    @GameTest(template = "kiln_test")
+    public static void smithingByHand(GameTestHelper test) {
+        var level = test.getLevel();
+        var player = test.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
+        var hand = net.minecraft.world.InteractionHand.MAIN_HAND;
+        var pos = test.absolutePos(new BlockPos(3, 2, 3));
+        var anvil = Pyrion.ANVIL.get();
+        var state = anvil.defaultBlockState();
+        level.setBlockAndUpdate(pos, state);
+        var work = (BenchAnvil.Work) level.getBlockEntity(pos);
+        var hit = new net.minecraft.world.phys.BlockHitResult(pos.getCenter(), net.minecraft.core.Direction.UP, pos, false);
+        player.setPos(pos.getX() + .5, pos.getY() + 1, pos.getZ() + .5);
+        player.setXRot(90);
+        var ingots = new ItemStack(Items.IRON_INGOT, 2);
+        player.setItemInHand(hand, ingots);
+        anvil.useItemOn(ingots, state, level, pos, player, hand, hit);
+        test.assertTrue(ingots.getCount() == 1 && work.workable(), "Insert exactly one ingot");
+        var hammer = new ItemStack(Pyrion.HAMMER.get());
+        hammer.setDamageValue(253);
+        player.setItemInHand(hand, hammer);
+        var context = new net.minecraft.world.item.context.UseOnContext(player, hand, hit);
+        var tool = hammer.getItem();
+        tool.useOn(context);
+        Runnable blow = () -> tool.onUseTick(level, player, hammer, tool.getUseDuration(hammer, player) - SmithingHammer.IMPACT);
+        blow.run();
+        blow.run();
+        test.assertTrue(hammer.getDamageValue() == 254 && work.fraction() == 1f / 3, "Double-counted a strike");
+        work.loadWithComponents(work.saveWithoutMetadata(level.registryAccess()), level.registryAccess());
+        player.stopUsingItem();
+        test.runAfterDelay(3, () -> {
+            tool.useOn(context);
+            blow.run();
+            test.assertTrue(hammer.getDamageValue() == 255 && work.fraction() == 2f / 3, "Interrupted work lost");
+        });
+        test.runAfterDelay(15, () -> {
+            blow.run();
+            test.assertTrue(hammer.isEmpty() && work.piece().is(Pyrion.IRON_PLATE.get()), "Last hit did not finish plate");
+            anvil.useWithoutItem(state, level, pos, player, hit);
+            test.assertTrue(work.piece().isEmpty() && player.getMainHandItem().is(Pyrion.IRON_PLATE.get()), "Plate collection");
+            test.succeed();
+        });
+    }
+
     @GameTest(template = "tree_test")
     public static void growRedheart(GameTestHelper test) {
         grow(test, WorkshopTrees.REDHEART);
@@ -27,6 +86,47 @@ public final class WorkshopTreeGameTest {
     @GameTest(template = "tree_test")
     public static void growJadevein(GameTestHelper test) {
         grow(test, WorkshopTrees.JADEVEIN);
+    }
+
+    @GameTest(template = "tree_test")
+    public static void growSilverWillow(GameTestHelper test) {
+        grow(test, WorkshopTrees.SILVERWILLOW);
+    }
+
+    @GameTest(template = "tree_test")
+    public static void growInkplume(GameTestHelper test) {
+        grow(test, WorkshopTrees.INKPLUME);
+    }
+
+    @GameTest(template = "tree_test")
+    public static void horizonWoods(GameTestHelper test) {
+        var level = test.getLevel();
+        var random = RandomSource.create(815);
+        for (var tree : HorizonTrees.Species.values()) {
+            int i = tree.ordinal();
+            var pos = test.absolutePos(new BlockPos(5 + 8 * (i % 2), 2, 5 + 8 * (i / 2)));
+            level.setBlockAndUpdate(pos.below(), Blocks.DIRT.defaultBlockState());
+            var sapling = tree.sapling.get();
+            level.setBlockAndUpdate(pos, sapling.defaultBlockState());
+            sapling.performBonemeal(level, random, pos, level.getBlockState(pos));
+            sapling.performBonemeal(level, random, pos, level.getBlockState(pos));
+            test.assertTrue(level.getBlockState(pos).is(tree.log.get()), "No trunk for " + tree.id);
+            boolean leaves = BlockPos.betweenClosedStream(pos.offset(-3,1,-3),pos.offset(3,14,3))
+                    .anyMatch(p -> level.getBlockState(p).is(tree.leaves.get()));
+            test.assertTrue(leaves, "No crown for " + tree.id);
+            var boards = craft(test, 1, new ItemStack(tree.log.get()));
+            test.assertTrue(boards.is(tree.planks.get().asItem()) && boards.getCount() == 4, "Boards " + tree.id);
+            var accent = switch (tree) {
+                case WINDPLUM -> Pyrion.WIND_FLOSS.get();
+                case SNOWCEDAR -> Pyrion.FROST_RESIN.get();
+                case BRINEWOOD -> Pyrion.TIDE_PEARL.get();
+                case EMBERTHORN -> HorizonMaterials.SULFUR.get();
+            };
+            var panel = craft(test, 2, boards, boards.copy(), new ItemStack(Pyrion.GLOW_AMBER.get()), new ItemStack(accent));
+            test.assertTrue(panel.getCount() == 2 && panel.is(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(
+                    Pyrion.id(tree.id + "_inlay"))), "Inlay " + tree.id);
+        }
+        test.succeed();
     }
 
     private static void grow(GameTestHelper test, WorkshopTrees tree) {
@@ -57,7 +157,7 @@ public final class WorkshopTreeGameTest {
                 curved = true;
             }
             test.assertTrue(curved, "Wind eye bends in the direction of the crown");
-        } else {
+        } else if (tree == WorkshopTrees.JADEVEIN) {
             var lights = BlockPos.betweenClosedStream(pos.offset(-3, 1, -3), pos.offset(3, 11, 3))
                     .filter(p -> level.getBlockState(p).is(WorkshopTrees.TASSEL.get())).map(BlockPos::immutable).toList();
             test.assertTrue(lights.size() == 3, "Three amber tassels");
@@ -76,7 +176,7 @@ public final class WorkshopTreeGameTest {
 
     @GameTest(template = "tree_test")
     public static void timberRecipes(GameTestHelper test) {
-        for (var tree : List.of(WorkshopTrees.REDHEART, WorkshopTrees.JADEVEIN)) {
+        for (var tree : List.of(WorkshopTrees.REDHEART, WorkshopTrees.JADEVEIN, WorkshopTrees.SILVERWILLOW, WorkshopTrees.INKPLUME)) {
             var planks = craft(test, 1, new ItemStack(tree.log.get()));
             test.assertTrue(planks.is(tree.planks.get().asItem()) && planks.getCount() == 4, "Log yields four matching planks");
         }
@@ -86,14 +186,49 @@ public final class WorkshopTreeGameTest {
         test.assertTrue(craft(test, 1, board, board.copy()).is(Items.STICK), "Two planks still make sticks");
         var jade = new ItemStack(WorkshopTrees.JADEVEIN.planks.get());
         var glass = new ItemStack(Blocks.GLASS);
-        test.assertTrue(craft(test, 3, jade, jade, jade, glass, ItemStack.EMPTY, glass, jade, jade, jade)
-                .is(Pyrion.TANK.get().asItem()), "Jadevein tank");
-        var brick = new ItemStack(Blocks.BRICKS);
-        test.assertTrue(craft(test, 3, brick, new ItemStack(Blocks.SANDSTONE), brick, brick,
-                new ItemStack(Blocks.FURNACE), brick, jade, jade, jade).is(Pyrion.CORE.get().asItem()), "Jadevein kiln");
+        var none = ItemStack.EMPTY;
+        var stick = new ItemStack(Items.STICK);
+        var iron = new ItemStack(Items.IRON_INGOT);
+        var copper = new ItemStack(Items.COPPER_INGOT);
+        var anvil = craft(test, 3, iron, iron, iron, none, new ItemStack(Blocks.OAK_LOG), none);
+        var hammer = craft(test, 3, iron, stick, iron, none, stick, none);
+        test.assertTrue(anvil.is(Pyrion.ANVIL.get().asItem()) && hammer.is(Pyrion.HAMMER.get())
+                && hammer.getMaxDamage() == 256, "Starter tools");
+        var frame = craft(test, 3, jade, none, jade, stick, none, stick, jade, none, jade);
+        var sheet = new ItemStack(Pyrion.COPPER_PLATE.get());
+        var band = craft(test, 3, sheet, none, sheet, none, sheet, none);
+        test.assertTrue(frame.is(Pyrion.FRAME.get()) && frame.getCount() == 2 && band.is(Pyrion.COPPER_BAND.get())
+                && band.getCount() == 2, "Paired components");
+        var glue = new ItemStack(WorkshopMaterials.GLUE.get());
+        var tank = craft(test, 3, frame, band, frame, glass, glue, glass, none, band, none);
+        test.assertTrue(tank.is(Pyrion.TANK.get().asItem()) && tank.getCount() == 1, "Single tank");
+        var pipes = craft(test, 3, copper, glue, copper);
+        test.assertTrue(pipes.is(Pyrion.PIPE.get().asItem()) && pipes.getCount() == 6, "Six sealed pipes");
+        var thread = new ItemStack(WorkshopMaterials.THREAD.get());
+        var canvas = craft(test, 3, stick, new ItemStack(Items.WHITE_WOOL), stick, stick, thread, stick);
+        var silk = craft(test, 3, stick, thread, stick, stick, new ItemStack(Pyrion.LOOM_SILK.get()), stick);
+        test.assertTrue(canvas.is(Pyrion.CANVAS.get().asItem()) && canvas.getCount() == 4
+                && silk.is(Pyrion.CANVAS.get().asItem()) && silk.getCount() == 6, "Stitched canvas yields");
+        var clay = new ItemStack(Items.CLAY_BALL);
+        var sand = new ItemStack(Blocks.SAND);
+        var raw = craft(test, 2, clay, sand, sand, clay);
+        test.assertTrue(raw.is(Pyrion.GREEN_BRICK.get()) && raw.getCount() == 4, "Four green bricks");
+        var input = new net.minecraft.world.item.crafting.SingleRecipeInput(raw);
+        var level = test.getLevel();
+        var brick = level.getRecipeManager().getRecipeFor(RecipeType.SMELTING, input, level)
+                .orElseThrow().value().assemble(input, level.registryAccess());
+        test.assertTrue(brick.is(Pyrion.FIREBRICK.get()) && brick.getCount() == 1, "One firebrick");
+        var plate = new ItemStack(Pyrion.IRON_PLATE.get());
+        test.assertTrue(craft(test, 3, brick, frame, brick, none, new ItemStack(Blocks.FURNACE), none,
+                brick, plate, brick).is(Pyrion.CORE.get().asItem()), "Kiln");
         var crystal = new ItemStack(Pyrion.CRYSTAL.get());
-        test.assertTrue(craft(test, 3, crystal, brick, crystal, brick, new ItemStack(Blocks.BLAST_FURNACE),
-                brick, jade, jade, jade).is(Pyrion.STEEL_FURNACE.get().asItem()), "Jadevein steel furnace");
+        test.assertTrue(craft(test, 3, brick, frame, brick, crystal, new ItemStack(Blocks.BLAST_FURNACE),
+                crystal, brick, plate, brick).is(Pyrion.STEEL_FURNACE.get().asItem()), "Steel furnace");
+        var hub = craft(test, 3, none, board, none, board, copper, board, none, board, none);
+        test.assertTrue(hub.is(Pyrion.WHEEL_HUB.get()) && craft(test, 3, board, band, board, plate, hub,
+                plate, board, band, board).is(Pyrion.WHEEL.get().asItem()), "Windeye wheel");
+        test.assertTrue(craft(test, 3, none, jade, none, glass, crystal, glass, copper, jade, copper)
+                .is(Pyrion.LANTERN.get().asItem()), "Early lantern");
         test.succeed();
     }
 

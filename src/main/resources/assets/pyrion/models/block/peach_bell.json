@@ -1,0 +1,7 @@
+{
+  "parent": "pyrion:block/forest_spike",
+  "textures": {
+    "leaf": "minecraft:block/lime_wool",
+    "petal": "minecraft:block/pink_wool"
+  }
+}

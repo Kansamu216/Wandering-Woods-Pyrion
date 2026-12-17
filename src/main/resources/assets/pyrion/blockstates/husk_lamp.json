@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "open=false": {
+      "model": "pyrion:block/husk_lamp"
+    },
+    "open=true": {
+      "model": "pyrion:block/husk_lamp_open"
+    }
+  }
+}

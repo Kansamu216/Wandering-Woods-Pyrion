@@ -1,0 +1,21 @@
+{
+  "multipart": [
+    {"apply":{"model":"pyrion:block/research_table"}},
+    {"when":{"north":"false"},"apply":{"model":"pyrion:block/research_table_rim","y":0}},
+    {"when":{"north":"false","west":"false"},"apply":{"model":"pyrion:block/research_table_leg","y":0}},
+    {"when":{"north":"false","west":"true"},"apply":{"model":"pyrion:block/research_table_left","y":0}},
+    {"when":{"north":"false","east":"true"},"apply":{"model":"pyrion:block/research_table_right","y":0}},
+    {"when":{"east":"false"},"apply":{"model":"pyrion:block/research_table_rim","y":90}},
+    {"when":{"east":"false","north":"false"},"apply":{"model":"pyrion:block/research_table_leg","y":90}},
+    {"when":{"east":"false","north":"true"},"apply":{"model":"pyrion:block/research_table_left","y":90}},
+    {"when":{"east":"false","south":"true"},"apply":{"model":"pyrion:block/research_table_right","y":90}},
+    {"when":{"south":"false"},"apply":{"model":"pyrion:block/research_table_rim","y":180}},
+    {"when":{"south":"false","east":"false"},"apply":{"model":"pyrion:block/research_table_leg","y":180}},
+    {"when":{"south":"false","east":"true"},"apply":{"model":"pyrion:block/research_table_left","y":180}},
+    {"when":{"south":"false","west":"true"},"apply":{"model":"pyrion:block/research_table_right","y":180}},
+    {"when":{"west":"false"},"apply":{"model":"pyrion:block/research_table_rim","y":270}},
+    {"when":{"west":"false","south":"false"},"apply":{"model":"pyrion:block/research_table_leg","y":270}},
+    {"when":{"west":"false","south":"true"},"apply":{"model":"pyrion:block/research_table_left","y":270}},
+    {"when":{"west":"false","north":"true"},"apply":{"model":"pyrion:block/research_table_right","y":270}}
+  ]
+}

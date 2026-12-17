@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "pyrion:block/inkplume_log_top",
+    "side": "pyrion:block/inkplume_log"
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "IRI",
+    "L L",
+    " S "
+  ],
+  "key": {
+    "I": {
+      "item": "pyrion:ring_iron_ingot"
+    },
+    "R": {
+      "item": "pyrion:ring_spring"
+    },
+    "L": {
+      "item": "minecraft:leather"
+    },
+    "S": {
+      "item": "pyrion:pyrion_steel_ingot"
+    }
+  },
+  "result": {
+    "id": "pyrion:ring_iron_cuff",
+    "count": 1
+  }
+}

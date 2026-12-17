@@ -1,0 +1,4 @@
+[
+  {"kind": "burst", "sprite": "pyrion:block/fx/leaf", "color": "#ddc465", "size": 0.39, "end_size": 0.18, "radius": 3.55, "rise": 1.32, "y": 0.14, "turns": 0.039, "count": 10},
+  {"kind": "burst", "sprite": "pyrion:block/fx/star", "color": "#ffe390", "size": 0.25, "end_size": 0.12, "radius": 2.35, "rise": 0.78, "y": 0.09, "end": 0.75, "count": 6}
+]

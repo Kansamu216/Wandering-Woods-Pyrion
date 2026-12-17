@@ -2,25 +2,26 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "pattern": [
-    "BSB",
     "BFB",
-    "WWW"
+    " K ",
+    "BIB"
   ],
   "key": {
     "B": {
-      "item": "minecraft:bricks"
+      "item": "pyrion:firebrick"
     },
     "F": {
+      "item": "pyrion:wooden_frame"
+    },
+    "I": {
+      "tag": "c:plates/iron"
+    },
+    "K": {
       "item": "minecraft:furnace"
-    },
-    "S": {
-      "item": "minecraft:sandstone"
-    },
-    "W": {
-      "item": "pyrion:jadevein_planks"
     }
   },
   "result": {
-    "id": "pyrion:kiln_core"
+    "id": "pyrion:kiln_core",
+    "count": 1
   }
 }

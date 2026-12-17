@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "pyrion:pyrion_steel_sword"
+    "pyrion:pyrion_steel_sword",
+    "pyrion:driven_sword"
   ]
 }

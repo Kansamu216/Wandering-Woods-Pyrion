@@ -30,7 +30,7 @@ final class RootWalk extends Feature<NoneFeatureConfiguration> {
         if (!TrailGrade.soil(world, center.below())) return false;
         int side = random.nextBoolean() ? 1 : -1;
         var fig = new GroveFeature.Plan(WorkshopTrees.BANNERFIG, center, Direction.EAST);
-        if (!HighwoodFeature.oldFig(fig, world, random, Direction.EAST) || !fig.fits(world)) return false;
+        if (!HighwoodFeature.oldFig(fig, world, random, Direction.EAST, true) || !fig.fits(world)) return false;
         int reach = 8 + random.nextInt(2);
         return layout(world, center, fig, random, side, reach, arch)
                 || layout(world, center, fig, random, -side, reach, arch);

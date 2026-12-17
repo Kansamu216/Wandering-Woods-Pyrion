@@ -1,5 +1,5 @@
 {
-  "type": "minecraft:overworld",
+  "type": "pyrion:wandering_woods",
   "generator": {
     "type": "minecraft:noise",
     "settings": "pyrion:woodland",
@@ -7,7 +7,22 @@
       "type": "pyrion:woodland",
       "forest": "pyrion:highwood",
       "bank": "pyrion:fig_bank",
-      "valley": "pyrion:flooded_valley"
+      "valley": "pyrion:flooded_valley",
+      "banyan_grove": "pyrion:banyan_grove",
+      "plum_glade": "pyrion:plum_glade",
+      "firefly_wood": "pyrion:firefly_wood",
+      "glowroot_grotto": "pyrion:glowroot_grotto",
+      "hanging_forest": "pyrion:hanging_forest",
+      "underriver": "pyrion:underriver",
+      "elan": "pyrion:elan",
+      "sova": "pyrion:sova",
+      "lossa": "pyrion:lossa",
+      "outer": "pyrion:outer_sea",
+      "elan_heights": "pyrion:elan_heights",
+      "sova_glacier": "pyrion:sova_glacier",
+      "lossa_rift": "pyrion:lossa_rift",
+      "geothermal_canyon": "pyrion:geothermal_canyon",
+      "sinter_springs": "pyrion:sinter_springs"
     }
   }
 }

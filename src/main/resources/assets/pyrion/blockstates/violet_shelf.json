@@ -1,0 +1,22 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "pyrion:block/violet_shelf",
+        "y": 0
+      },
+      {
+        "model": "pyrion:block/violet_shelf",
+        "y": 90
+      },
+      {
+        "model": "pyrion:block/violet_shelf",
+        "y": 180
+      },
+      {
+        "model": "pyrion:block/violet_shelf",
+        "y": 270
+      }
+    ]
+  }
+}

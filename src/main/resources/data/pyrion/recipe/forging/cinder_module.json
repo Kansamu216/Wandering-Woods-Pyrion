@@ -1,0 +1,26 @@
+{
+  "type": "pyrion:forging",
+  "operation": "inlay",
+  "inputs": [
+    {
+      "ingredient": {
+        "item": "pyrion:cinder_plate"
+      }
+    },
+    {
+      "ingredient": {
+        "item": "pyrion:copper_plate"
+      }
+    },
+    {
+      "ingredient": {
+        "item": "pyrion:ring_iron_ingot"
+      }
+    }
+  ],
+  "pyrion": 100,
+  "ticks": 100,
+  "result": {
+    "id": "pyrion:cinder_module"
+  }
+}

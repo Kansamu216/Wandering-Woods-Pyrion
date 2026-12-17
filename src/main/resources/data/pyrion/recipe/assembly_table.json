@@ -1,0 +1,33 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "STS",
+    "ICI",
+    "FBF"
+  ],
+  "key": {
+    "S": {
+      "item": "pyrion:pyrion_steel_plate"
+    },
+    "T": {
+      "item": "pyrion:precision_transmission"
+    },
+    "I": {
+      "item": "pyrion:ring_iron_ingot"
+    },
+    "C": {
+      "item": "minecraft:crafting_table"
+    },
+    "F": {
+      "item": "pyrion:wooden_frame"
+    },
+    "B": {
+      "item": "pyrion:pyrion_tank"
+    }
+  },
+  "result": {
+    "id": "pyrion:assembly_table",
+    "count": 1
+  }
+}

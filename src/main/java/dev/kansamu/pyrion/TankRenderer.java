@@ -3,7 +3,6 @@ package dev.kansamu.pyrion;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
@@ -30,21 +29,23 @@ final class TankRenderer implements BlockEntityRenderer<Tank> {
         var atlas = Minecraft.getInstance().getTextureAtlas(TextureAtlas.LOCATION_BLOCKS);
         var flow = atlas.apply(PyrionClient.FLOWING_TEXTURE);
         var vertices = buffers.getBuffer(RenderType.entityCutoutNoCull(TextureAtlas.LOCATION_BLOCKS));
-        int fluidLight = LightTexture.pack(Math.max(LightTexture.block(light), 7), LightTexture.sky(light));
+        int fluidLight = WorkshopGlow.light(light, 7);
+        // A full lower cell joins the cell above without a second illuminated horizon.
+        int surfaceLight = ratio >= 1 && state.getValue(TankBlock.ABOVE) ? fluidLight : WorkshopGlow.light(light, 11);
         var vertex = pose.last();
         // Draw only the four inset windows. The beveled corners have no fluid faces.
         float inset = .875f / 16f;
         if (gaugeX && (!north || !south)) {
             float left = start(west, east);
             float right = 1 - start(east, west);
-            if (!north) side(vertices, vertex, flow, Direction.NORTH, right, inset, left, inset, bottom, top, fluidLight, overlay);
-            if (!south) side(vertices, vertex, flow, Direction.SOUTH, left, 1-inset, right, 1-inset, bottom, top, fluidLight, overlay);
+            if (!north) side(vertices, vertex, flow, Direction.NORTH, right, inset, left, inset, bottom, top, fluidLight, surfaceLight, overlay);
+            if (!south) side(vertices, vertex, flow, Direction.SOUTH, left, 1-inset, right, 1-inset, bottom, top, fluidLight, surfaceLight, overlay);
         }
         if (gaugeZ && (!west || !east)) {
             float front = start(north, south);
             float back = 1 - start(south, north);
-            if (!west) side(vertices, vertex, flow, Direction.WEST, inset, front, inset, back, bottom, top, fluidLight, overlay);
-            if (!east) side(vertices, vertex, flow, Direction.EAST, 1-inset, back, 1-inset, front, bottom, top, fluidLight, overlay);
+            if (!west) side(vertices, vertex, flow, Direction.WEST, inset, front, inset, back, bottom, top, fluidLight, surfaceLight, overlay);
+            if (!east) side(vertices, vertex, flow, Direction.EAST, 1-inset, back, 1-inset, front, bottom, top, fluidLight, surfaceLight, overlay);
         }
     }
 
@@ -56,13 +57,18 @@ final class TankRenderer implements BlockEntityRenderer<Tank> {
     }
 
     private static void side(VertexConsumer out, PoseStack.Pose pose, TextureAtlasSprite sprite, Direction normal,
-                             float x1, float z1, float x2, float z2, float bottom, float top, int light, int overlay) {
+                             float x1, float z1, float x2, float z2, float bottom, float top, int light, int surfaceLight, int overlay) {
         float u1 = normal.getAxis() == Direction.Axis.X ? z1 : x1;
         float u2 = normal.getAxis() == Direction.Axis.X ? z2 : x2;
+        float rim = Math.max(bottom, top - .8f / 16);
+        if (surfaceLight != light && rim > bottom) {
+            side(out, pose, sprite, normal, x1, z1, x2, z2, bottom, rim, light, light, overlay);
+            bottom = rim;
+        }
         add(out, pose, sprite, normal, x1, bottom, z1, u1, 1 - bottom, light, overlay);
         add(out, pose, sprite, normal, x2, bottom, z2, u2, 1 - bottom, light, overlay);
-        add(out, pose, sprite, normal, x2, top, z2, u2, 1 - top, light, overlay);
-        add(out, pose, sprite, normal, x1, top, z1, u1, 1 - top, light, overlay);
+        add(out, pose, sprite, normal, x2, top, z2, u2, 1 - top, surfaceLight, overlay);
+        add(out, pose, sprite, normal, x1, top, z1, u1, 1 - top, surfaceLight, overlay);
     }
 
     private static void add(VertexConsumer out, PoseStack.Pose pose, TextureAtlasSprite sprite, Direction normal,

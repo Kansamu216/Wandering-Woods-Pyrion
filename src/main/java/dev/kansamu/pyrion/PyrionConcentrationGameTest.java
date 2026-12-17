@@ -4,6 +4,11 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.CraftingInput;
+import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.level.ChunkPos;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -16,6 +21,43 @@ public final class PyrionConcentrationGameTest {
     private static final int GRID = 9;
     private static final int SPAN = 21;
     private static final long OTHER_SEED = 4242424242L;
+
+    @GameTest(template = "root_walk_test")
+    public static void compassFindsRichAirOrALocalPeak(GameTestHelper test) {
+        var level = test.getLevel();
+        var input = CraftingInput.of(3, 3, java.util.List.of(
+                ItemStack.EMPTY, new ItemStack(Items.COPPER_INGOT), ItemStack.EMPTY,
+                new ItemStack(WorkshopTrees.REDHEART.planks.get()), new ItemStack(Pyrion.CRYSTAL.get()),
+                new ItemStack(WorkshopTrees.REDHEART.planks.get()),
+                ItemStack.EMPTY, new ItemStack(Items.COPPER_INGOT), ItemStack.EMPTY));
+        var recipe = level.getRecipeManager().getRecipeFor(RecipeType.CRAFTING, input, level);
+        test.assertTrue(recipe.isPresent() && recipe.get().value().assemble(input, level.registryAccess())
+                .is(Pyrion.COMPASS.get()), "Missing early compass recipe");
+
+        String dimension = level.dimension().location().toString();
+        int radius = PyrionCompass.RADIUS;
+        for (int i = -4; i <= 4; i++) {
+            var origin = new ChunkPos(i * 13, -i * 7 - 1);
+            var fix = PyrionCompass.survey(level, origin);
+            var target = fix.target();
+            int distance = origin.distanceSquared(target);
+            int value = PyrionConcentration.sample(level.getSeed(), dimension, target.x, target.z);
+            test.assertTrue(distance <= radius * radius && fix.rich() == (value >= PyrionCompass.RICH),
+                    "Invalid compass reading at " + origin);
+            for (int x = -radius; x <= radius; x++) {
+                for (int z = -radius; z <= radius; z++) {
+                    int d = x * x + z * z;
+                    if (d > radius * radius) continue;
+                    int nearby = PyrionConcentration.sample(level.getSeed(), dimension, origin.x + x, origin.z + z);
+                    if (fix.rich() && nearby < PyrionCompass.RICH) continue;
+                    test.assertTrue(fix.rich() ? d >= distance : nearby <= value,
+                            "Compass overlooked a better destination near " + origin);
+                }
+            }
+            if (fix.rich()) test.assertTrue(PyrionCompass.survey(level, target).arrived(), "Rich air must stop the needle");
+        }
+        test.succeed();
+    }
 
     @GameTest(template = "root_walk_test")
     public static void totemReadsWithoutConsumingOrTravelling(GameTestHelper test) {

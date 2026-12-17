@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "side": "pyrion:block/windplum_inlay",
+    "end": "pyrion:block/windplum_planks"
+  }
+}

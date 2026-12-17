@@ -1,0 +1,7 @@
+{
+  "parent": "pyrion:item/driven_crossbow_pulling_2_shape",
+  "textures": {
+    "layer0": "pyrion:item/driven_crossbow_pulling_2_cold",
+    "particle": "#layer0"
+  }
+}

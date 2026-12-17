@@ -1,0 +1,15 @@
+plugins {
+    id 'java-library'
+}
+
+group = 'dev.kansamu.boss'
+version = '0.1.0-alpha.1'
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(21)
+    withSourcesJar()
+}
+
+tasks.named('jar') {
+    from('LICENSE')
+}

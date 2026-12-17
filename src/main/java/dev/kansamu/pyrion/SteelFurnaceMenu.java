@@ -20,19 +20,19 @@ final class SteelFurnaceMenu extends AbstractContainerMenu {
         super(Pyrion.STEEL_FURNACE_MENU.get(), id);
         this.machine = machine;
         this.data = data;
-        addSlot(new Slot(machine, SteelFurnace.IRON, 17, 37) {
+        addSlot(new Slot(machine, SteelFurnace.IRON, 28, 53) {
             @Override public boolean mayPlace(ItemStack stack) { return stack.is(Items.IRON_INGOT); }
         });
-        addSlot(new Slot(machine, SteelFurnace.COAL, 47, 37) {
+        addSlot(new Slot(machine, SteelFurnace.COAL, 70, 53) {
             @Override public boolean mayPlace(ItemStack stack) { return stack.is(Items.COAL); }
         });
-        addSlot(new Slot(machine, SteelFurnace.OUTPUT, 143, 37) {
+        addSlot(new Slot(machine, SteelFurnace.OUTPUT, 159, 53) {
             @Override public boolean mayPlace(ItemStack stack) { return false; }
         });
         for (int row = 0; row < 3; row++) {
-            for (int col = 0; col < 9; col++) addSlot(new Slot(player, 9 + row * 9 + col, 8 + col * 18, 94 + row * 18));
+            for (int col = 0; col < 9; col++) addSlot(new Slot(player, 9 + row * 9 + col, 22 + col * 18, 133 + row * 18));
         }
-        for (int col = 0; col < 9; col++) addSlot(new Slot(player, col, 8 + col * 18, 152));
+        for (int col = 0; col < 9; col++) addSlot(new Slot(player, col, 22 + col * 18, 191));
         addDataSlots(data);
     }
 

@@ -1,0 +1,12 @@
+{
+  "sources": [
+    {
+      "type": "minecraft:single",
+      "resource": "pyrion:particle/veil_moth_1"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "pyrion:entity/woodland_fauna"
+    }
+  ]
+}

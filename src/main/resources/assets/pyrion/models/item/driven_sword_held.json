@@ -1,0 +1,7 @@
+{
+  "parent": "pyrion:item/pyrion_steel_sword_held",
+  "textures": {
+    "layer0": "pyrion:item/driven_sword",
+    "particle": "pyrion:item/driven_sword"
+  }
+}

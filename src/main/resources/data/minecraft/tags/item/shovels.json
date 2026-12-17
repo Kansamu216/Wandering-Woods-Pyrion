@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "pyrion:pyrion_steel_shovel"
+    "pyrion:pyrion_steel_shovel",
+    "pyrion:driven_shovel"
   ]
 }

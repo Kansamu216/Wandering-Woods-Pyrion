@@ -1,6 +1,6 @@
 {
   "textures": {
-    "particle": "pyrion:block/forge/fired"
+    "particle": "pyrion:block/forge/vessel_glaze"
   },
   "elements": []
 }

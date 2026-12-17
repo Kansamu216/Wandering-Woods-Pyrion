@@ -1,0 +1,22 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "pyrion:block/fig_orchid",
+        "y": 0
+      },
+      {
+        "model": "pyrion:block/fig_orchid",
+        "y": 90
+      },
+      {
+        "model": "pyrion:block/fig_orchid",
+        "y": 180
+      },
+      {
+        "model": "pyrion:block/fig_orchid",
+        "y": 270
+      }
+    ]
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "parent": "pyrion:block/forest_coral",
+  "textures": {
+    "leaf": "minecraft:block/black_wool",
+    "petal": "minecraft:block/orange_wool"
+  }
+}

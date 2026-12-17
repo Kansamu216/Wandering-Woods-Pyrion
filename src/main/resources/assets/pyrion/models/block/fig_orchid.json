@@ -1,0 +1,7 @@
+{
+  "parent": "pyrion:block/forest_orchid",
+  "textures": {
+    "leaf": "minecraft:block/green_wool",
+    "petal": "minecraft:block/pink_wool"
+  }
+}

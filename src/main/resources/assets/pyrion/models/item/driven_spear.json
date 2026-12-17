@@ -1,0 +1,11 @@
+{
+  "parent": "pyrion:item/driven_spear_shape",
+  "overrides": [
+    {
+      "predicate": {
+        "pyrion:depleted": 1
+      },
+      "model": "pyrion:item/driven_spear_cold"
+    }
+  ]
+}

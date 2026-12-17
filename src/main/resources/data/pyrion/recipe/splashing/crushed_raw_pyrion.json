@@ -1,0 +1,13 @@
+{
+  "neoforge:conditions": [
+    { "type": "neoforge:mod_loaded", "modid": "create" }
+  ],
+  "type": "create:splashing",
+  "ingredients": [
+    { "item": "pyrion:crushed_raw_pyrion" }
+  ],
+  "results": [
+    { "id": "pyrion:pyrion_crystal" },
+    { "id": "pyrion:pyrion_crystal", "chance": 0.25 }
+  ]
+}

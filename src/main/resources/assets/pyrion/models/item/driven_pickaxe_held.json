@@ -1,0 +1,7 @@
+{
+  "parent": "pyrion:item/pyrion_steel_pickaxe_held",
+  "textures": {
+    "layer0": "pyrion:item/driven_pickaxe",
+    "particle": "pyrion:item/driven_pickaxe"
+  }
+}

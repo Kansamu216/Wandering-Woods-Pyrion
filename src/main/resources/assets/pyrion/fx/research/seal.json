@@ -1,0 +1,4 @@
+[
+  {"kind": "light", "sprite": "pyrion:block/fx/star", "color": "#fff7d0", "size": 2.9, "end_size": 0.7, "start": 0.849, "turns": 0.18, "y": 0.32},
+  {"kind": "light", "sprite": "pyrion:block/fx/bloom", "color": "#ff9e4c", "size": 4.9, "end_size": 3, "start": 0.83, "y": 0.58, "alpha": 0.8}
+]

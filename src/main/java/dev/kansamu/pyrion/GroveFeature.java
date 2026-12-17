@@ -20,15 +20,24 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 final class GroveFeature extends Feature<NoneFeatureConfiguration> {
     static final DeferredRegister<Feature<?>> TYPES = DeferredRegister.create(Registries.FEATURE, Pyrion.ID);
     static {
+        TYPES.register("undergrove", UndergroveFeature::new);
+        TYPES.register("forest_pockets", ForestPockets::new);
+        TYPES.register("horizons", Horizons::new);
+        TYPES.register("crown_glade", CrownGlade::new);
         TYPES.register("ferry_trail", FerryTrail::new);
         TYPES.register("root_walk", RootWalk::new);
         TYPES.register("old_fig", () -> new HighwoodFeature(WorkshopTrees.BANNERFIG, true));
         TYPES.register("bannerfig", () -> new HighwoodFeature(WorkshopTrees.BANNERFIG, false));
+        TYPES.register("cloudcrown", () -> new HighwoodFeature(WorkshopTrees.CLOUDCROWN, false));
         TYPES.register("copperpine", () -> new HighwoodFeature(WorkshopTrees.COPPERPINE, false));
+        TYPES.register("silverwillow", () -> new HighwoodFeature(WorkshopTrees.SILVERWILLOW, false));
+        TYPES.register("inkplume", () -> new HighwoodFeature(WorkshopTrees.INKPLUME, false));
         TYPES.register("honeyplum", () -> new HighwoodFeature(WorkshopTrees.HONEYPLUM, false));
         TYPES.register("windeye", () -> new GroveFeature(true));
         TYPES.register("lamplimb", () -> new GroveFeature(false));
+        TYPES.register("wind_lantern_grove", WindLanternGrove::new);
         TYPES.register("rain_understory", RainUnderstory::new);
+        TYPES.register("creek_bank", CreekBank::new);
     }
 
     private final boolean windeye;
@@ -43,6 +52,8 @@ final class GroveFeature extends Feature<NoneFeatureConfiguration> {
         var base = context.origin();
         var random = context.random();
         var tree = windeye ? WorkshopTrees.REDHEART : WorkshopTrees.JADEVEIN;
+        if (world instanceof net.minecraft.server.level.WorldGenRegion && world.getLevel().dimension() == GroveTravel.WOODS
+                && !ForestFloor.grows(world.getSeed(), base.getX(), base.getZ(), tree)) return false;
         if (!tree.sapling.get().defaultBlockState().canSurvive(world, base)) return false;
         var plan = new Plan(tree, base, Direction.Plane.HORIZONTAL.getRandomDirection(random));
         if (windeye) plan.arch(random);
@@ -69,6 +80,10 @@ final class GroveFeature extends Feature<NoneFeatureConfiguration> {
 
         void log(int x, int y, int z, Direction.Axis axis) {
             parts.put(at(x, y, z), tree.log.get().defaultBlockState().setValue(RotatedPillarBlock.AXIS, axis));
+        }
+
+        void leaf(int x, int y, int z) {
+            parts.putIfAbsent(at(x, y, z), tree.leaves.get().defaultBlockState());
         }
 
         void spray(int x, int y, int z, int rx, int rz) {
@@ -135,7 +150,14 @@ final class GroveFeature extends Feature<NoneFeatureConfiguration> {
 
         boolean occupies(BlockPos pos) { return parts.containsKey(pos); }
 
-        boolean intersects(Plan other) { return other.parts.keySet().stream().anyMatch(parts::containsKey); }
+        boolean canPlant(java.util.function.Predicate<BlockPos> allowed) {
+            return parts.keySet().stream().allMatch(allowed);
+        }
+
+        boolean intersects(Plan other) {
+            return other.parts.keySet().stream().anyMatch(p -> parts.containsKey(p) || windPassage.contains(p))
+                    || other.windPassage.stream().anyMatch(parts::containsKey);
+        }
 
         boolean place(WorldGenLevel world) {
             if (world instanceof net.minecraft.server.level.WorldGenRegion) {
@@ -158,16 +180,23 @@ final class GroveFeature extends Feature<NoneFeatureConfiguration> {
             return true;
         }
 
-        private boolean sameChunk(BlockPos p) {
+        boolean sameChunk(BlockPos p) {
             return (p.getX() >> 4) == (base.getX() >> 4) && (p.getZ() >> 4) == (base.getZ() >> 4);
         }
 
         boolean fits(WorldGenLevel world) {
-            if (WoodlandClearance.reserved(world, base)) return false;
+            return fits(world, true);
+        }
+
+        boolean fits(WorldGenLevel world, boolean checkForestLandmarks) {
+            if (checkForestLandmarks && WoodlandClearance.reserved(world, base)) return false;
             for (var pos : parts.keySet()) {
                 if (world.isOutsideBuildHeight(pos) || !world.ensureCanWrite(pos)) return false;
-                if (world instanceof net.minecraft.server.level.WorldGenRegion) {
+                if (checkForestLandmarks && world instanceof net.minecraft.server.level.WorldGenRegion) {
                     int x = pos.getX(), z = pos.getZ();
+                    if (ForestSanctuary.near(x, z, 1) || CrownStone.within(x, z, 26)) return false;
+                    // Only optional leaf tips extend beyond an ordinary cloudcrown's owned skeleton.
+                    if (tree == WorkshopTrees.CLOUDCROWN && !sameChunk(pos)) continue;
                     if (Math.abs(z - GroveArch.Z) <= 3 && x >= GroveArch.X - 4 && x <= GroveArch.X + 7
                             && pos.getY() <= GroveArch.Y + 9) return false;
                     if (QuarryTrail.near(x, z, 4) && pos.getY() < QuarryTrail.HEIGHT + 8) return false;
@@ -213,10 +242,11 @@ final class GroveFeature extends Feature<NoneFeatureConfiguration> {
 
         void apply(WorldGenLevel world) {
             leafDistances();
+            long crownKey = RootWalk.siteKey(world.getSeed(), base.getX(), base.getZ());
             if (world.getBlockState(base.below()).is(Blocks.GRASS_BLOCK)) world.setBlock(base.below(), Blocks.DIRT.defaultBlockState(), 19);
             parts.forEach((pos, state) -> {
                 if (!state.is(tree.leaves.get()) || state.getValue(LeavesBlock.DISTANCE) < 7) {
-                    world.setBlock(pos, state, 19);
+                    world.setBlock(pos, CrownLeaves.tint(state, base, pos, crownKey), 19);
                 }
             });
         }

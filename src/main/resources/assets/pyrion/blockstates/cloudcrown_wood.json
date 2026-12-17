@@ -1,0 +1,85 @@
+{
+  "variants": {
+    "axis=x": [
+      {
+        "model": "pyrion:block/cloudcrown_wood",
+        "x": 90,
+        "y": 90,
+        "weight": 5
+      },
+      {
+        "model": "pyrion:block/cloudcrown_wood_furrow",
+        "x": 90,
+        "y": 90,
+        "weight": 4
+      },
+      {
+        "model": "pyrion:block/cloudcrown_wood_ridge",
+        "x": 90,
+        "y": 90,
+        "weight": 4
+      },
+      {
+        "model": "pyrion:block/cloudcrown_wood_split",
+        "x": 90,
+        "y": 90,
+        "weight": 3
+      },
+      {
+        "model": "pyrion:block/cloudcrown_wood_lichen",
+        "x": 90,
+        "y": 90,
+        "weight": 3
+      }
+    ],
+    "axis=y": [
+      {
+        "model": "pyrion:block/cloudcrown_wood",
+        "weight": 5
+      },
+      {
+        "model": "pyrion:block/cloudcrown_wood_furrow",
+        "weight": 4
+      },
+      {
+        "model": "pyrion:block/cloudcrown_wood_ridge",
+        "weight": 4
+      },
+      {
+        "model": "pyrion:block/cloudcrown_wood_split",
+        "weight": 3
+      },
+      {
+        "model": "pyrion:block/cloudcrown_wood_lichen",
+        "weight": 3
+      }
+    ],
+    "axis=z": [
+      {
+        "model": "pyrion:block/cloudcrown_wood",
+        "x": 90,
+        "weight": 5
+      },
+      {
+        "model": "pyrion:block/cloudcrown_wood_furrow",
+        "x": 90,
+        "weight": 4
+      },
+      {
+        "model": "pyrion:block/cloudcrown_wood_ridge",
+        "x": 90,
+        "weight": 4
+      },
+      {
+        "model": "pyrion:block/cloudcrown_wood_split",
+        "x": 90,
+        "weight": 3
+      },
+      {
+        "model": "pyrion:block/cloudcrown_wood_lichen",
+        "x": 90,
+        "weight": 3
+      }
+    ]
+  }
+}

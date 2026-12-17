@@ -1,0 +1,76 @@
+{
+  "parent": "pyrion:item/shield_drive_frame",
+  "textures": {
+    "cover": "pyrion:item/driven_shield"
+  },
+  "display": {
+    "firstperson_righthand": {
+      "rotation": [
+        6,
+        172,
+        0
+      ],
+      "translation": [
+        -5.2,
+        2.3,
+        -3
+      ],
+      "scale": [
+        0.82,
+        0.82,
+        0.82
+      ]
+    },
+    "firstperson_lefthand": {
+      "rotation": [
+        6,
+        172,
+        0
+      ],
+      "translation": [
+        -5.2,
+        2.3,
+        -3
+      ],
+      "scale": [
+        0.82,
+        0.82,
+        0.82
+      ]
+    },
+    "thirdperson_righthand": {
+      "rotation": [
+        36,
+        150,
+        0
+      ],
+      "translation": [
+        1.2,
+        3.3,
+        0
+      ],
+      "scale": [
+        1.04,
+        1.04,
+        1.04
+      ]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [
+        36,
+        150,
+        0
+      ],
+      "translation": [
+        1.2,
+        3.3,
+        0
+      ],
+      "scale": [
+        1.04,
+        1.04,
+        1.04
+      ]
+    }
+  }
+}

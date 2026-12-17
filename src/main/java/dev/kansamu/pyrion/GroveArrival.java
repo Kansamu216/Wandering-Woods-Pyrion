@@ -55,12 +55,21 @@ final class GroveArrival {
     static void begin(ServerPlayer player, ServerLevel woods, BlockPos sill) {
         if (JOBS.containsKey(player.getUUID())) return;
         JOBS.put(player.getUUID(), new GroveArrival(woods, sill, new BlockPos(player.getId(), 0, 0)));
-        player.displayClientMessage(Component.translatable("pyrion.gate.search"), true);
     }
 
     static void stop(ServerStoppedEvent event) { JOBS.clear(); }
 
     static void tick(ServerTickEvent.Post event) {
+        // Players already in a pre-gate forest can walk back to the landing without re-entering.
+        if (event.getServer().getTickCount() % 80 == 0) {
+            var woods = event.getServer().getLevel(GroveTravel.WOODS);
+            if (woods != null && !woods.players().isEmpty()) {
+                var landing = GroveLanding.get(woods);
+                if (landing.anchor() != null && landing.exit() == null && woods.isLoaded(landing.anchor())) {
+                    landing.establish(woods, landing.anchor());
+                }
+            }
+        }
         if (JOBS.isEmpty()) return;
         var server = event.getServer();
         for (var id : java.util.List.copyOf(JOBS.keySet())) {
@@ -69,16 +78,19 @@ final class GroveArrival {
             if (player == null || !job.valid(player)) {
                 JOBS.remove(id);
                 job.release();
-                if (player != null) player.displayClientMessage(Component.translatable("pyrion.gate.cancel"), true);
+                if (player != null) WorkshopReading.note(player, Component.translatable("pyrion.gate.cancel"));
                 continue;
             }
-            if (!job.advance()) continue;
+            if (!job.advance()) {
+                if (job.age == 40) WorkshopReading.note(player, Component.translatable("pyrion.gate.search"));
+                continue;
+            }
             JOBS.remove(id);
             try {
                 var spot = job.result();
                 if (spot != null && (!job.woods.isLoaded(spot) || !GroveTravel.safe(job.woods, spot))) spot = null;
                 if (spot == null) {
-                    player.displayClientMessage(Component.translatable("pyrion.gate.blocked"), true);
+                    GroveTravel.unsafe(player);
                 } else if (GroveTravel.arrive(player, job.woods, job.sill, spot, job.onTrail)) {
                     player.getPersistentData().remove("pyrion:highwood_landing");
                 }
@@ -132,6 +144,9 @@ final class GroveArrival {
             focus = landing.anchor();
             if (!woods.getWorldBorder().isWithinBounds(focus) || woods.isOutsideBuildHeight(focus)) return true;
             pending.add(new ChunkPos(focus));
+            if (landing.exit() != null && !new ChunkPos(focus).equals(new ChunkPos(landing.exit()))) {
+                pending.add(new ChunkPos(landing.exit()));
+            }
         }
         var cache = woods.getChunkSource();
         if (pending.isEmpty() && active.isEmpty()) return age >= SEARCH_LIMIT || !chooseSite();
@@ -151,8 +166,7 @@ final class GroveArrival {
         if (destination == null && loading && age < SEARCH_LIMIT) return false;
         if (destination == null) destination = GroveTravel.loadedSurface(woods, focus);
         if (destination != null && woods.isLoaded(destination) && woods.getBiome(destination).is(HIGHWOOD)
-                && GroveTravel.safe(woods, destination)) {
-            landing.claim(destination);
+                && GroveTravel.safe(woods, destination) && landing.establish(woods, destination)) {
             return true;
         }
         destination = null;
@@ -162,9 +176,9 @@ final class GroveArrival {
 
     private boolean checkLanding(boolean loading) {
         if (loading) return age >= SEARCH_LIMIT;
-        if (!checkingNeighbors && !GroveTravel.safe(woods, focus)) {
+        if (!checkingNeighbors && (landing.exit() == null || !GroveTravel.safe(woods, focus))) {
             checkingNeighbors = true;
-            int radius = GroveLanding.RADIUS;
+            int radius = landing.exit() == null ? 12 : GroveLanding.RADIUS;
             for (int x = (focus.getX() - radius) >> 4; x <= (focus.getX() + radius) >> 4; x++) {
                 for (int z = (focus.getZ() - radius) >> 4; z <= (focus.getZ() + radius) >> 4; z++) {
                     var chunk = new ChunkPos(x, z);
@@ -173,7 +187,7 @@ final class GroveArrival {
             }
             if (!pending.isEmpty()) return false;
         }
-        destination = landing.nearby(woods);
+        destination = landing.establish(woods, focus) ? landing.nearby(woods) : null;
         onTrail = destination != null && paved(destination);
         return true;
     }

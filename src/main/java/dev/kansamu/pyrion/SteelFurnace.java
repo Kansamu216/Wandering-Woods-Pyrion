@@ -19,53 +19,99 @@ import net.neoforged.neoforge.fluids.FluidUtil;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
 
-final class SteelFurnace extends BlockEntity {
+final class SteelFurnace extends WorkshopMachine {
     static final int FLUID_COST = 250;
     static final int CAPACITY = 4000;
     static final int TICKS = 120;
     static final int IRON = 0, COAL = 1, OUTPUT = 2;
 
     final SimpleContainer inventory = new SimpleContainer(3) {
+        @Override public boolean canPlaceItem(int slot, ItemStack stack) {
+            return slot == IRON && stack.is(Items.IRON_INGOT) || slot == COAL && stack.is(Items.COAL);
+        }
         @Override public boolean stillValid(Player player) {
             return !isRemoved() && net.minecraft.world.Container.stillValidBlockEntity(SteelFurnace.this, player);
         }
     };
+    final WorkshopItems automation = new WorkshopItems(this, inventory, OUTPUT);
+    private long lastBatchReceived = Long.MIN_VALUE;
     private final FluidTank fuel = new FluidTank(CAPACITY, Tank::isPyrion) {
         @Override protected void onContentsChanged() { setChanged(); }
     };
+    private boolean inletReady() {
+        return level != null && !isRemoved() && level.isLoaded(worldPosition)
+                && frameReady(level, worldPosition, getBlockState());
+    }
+
     private final IFluidHandler inlet = new IFluidHandler() {
         @Override public int getTanks() { return 1; }
-        @Override public FluidStack getFluidInTank(int tank) { return tank == 0 ? fuel.getFluid().copy() : FluidStack.EMPTY; }
+        @Override public FluidStack getFluidInTank(int tank) { return tank == 0 && inletReady() ? fuel.getFluid().copy() : FluidStack.EMPTY; }
         @Override public int getTankCapacity(int tank) { return tank == 0 ? CAPACITY : 0; }
-        @Override public boolean isFluidValid(int tank, FluidStack stack) { return tank == 0 && Tank.isPyrion(stack); }
-        @Override public int fill(FluidStack stack, FluidAction action) { return isRemoved() ? 0 : fuel.fill(stack, action); }
+        @Override public boolean isFluidValid(int tank, FluidStack stack) { return tank == 0 && Tank.isPyrion(stack) && inletReady(); }
+        @Override public int fill(FluidStack stack, FluidAction action) {
+            if (!inletReady()) return 0;
+            int before = fuel.getFluidAmount() / FLUID_COST;
+            int accepted = fuel.fill(stack, action);
+            if (action.execute() && fuel.getFluidAmount() / FLUID_COST > before) {
+                lastBatchReceived = level.getGameTime();
+            }
+            return accepted;
+        }
         @Override public FluidStack drain(FluidStack stack, FluidAction action) { return FluidStack.EMPTY; }
         @Override public FluidStack drain(int amount, FluidAction action) { return FluidStack.EMPTY; }
     };
-    private int progress;
-    private long animationStart;
+    private int status;
+    private int trayLayers;
+    private boolean ironPresent;
 
-    float animationPhase(float partialTick) {
-        return Math.clamp((level.getGameTime() - animationStart + partialTick) / TICKS, 0f, 1f);
+    boolean hasIron() { return ironPresent; }
+
+    boolean hasFinishedIngot() { return trayLayers > 0; }
+    int trayLayers() { return trayLayers; }
+
+    private int visibleLayers() {
+        var stack = inventory.getItem(OUTPUT);
+        return stack.is(SteelGear.INGOT.get()) ? Math.min(2, stack.getCount()) : 0;
     }
 
     @Override public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
-        CompoundTag tag = new CompoundTag();
-        tag.putLong("CycleStart", level.getGameTime() - progress);
+        var tag = super.getUpdateTag(registries);
+        tag.putBoolean("IronPresent", inventory.getItem(IRON).is(Items.IRON_INGOT));
+        tag.putInt("TrayLayers", visibleLayers());
         return tag;
     }
 
-    @Override public net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket getUpdatePacket() {
-        return net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket.create(this);
+    @Override public void handleUpdateTag(CompoundTag tag, HolderLookup.Provider registries) {
+        super.handleUpdateTag(tag, registries);
+        ironPresent = tag.getBoolean("IronPresent");
+        trayLayers = Math.clamp(tag.getInt("TrayLayers"), 0, 2);
     }
-    private int status;
 
     SteelFurnace(BlockPos position, BlockState state) {
         super(Pyrion.STEEL_FURNACE_BE.get(), position, state);
-        inventory.addListener(container -> setChanged());
+        inventory.addListener(container -> {
+            setChanged();
+            if (level == null || level.isClientSide || isRemoved()) return;
+            int ready = visibleLayers();
+            boolean loaded = inventory.getItem(IRON).is(Items.IRON_INGOT);
+            if (ready == trayLayers && loaded == ironPresent) return;
+            ironPresent = loaded;
+            trayLayers = ready;
+            var current = getBlockState();
+            level.sendBlockUpdated(worldPosition, current, current, Block.UPDATE_CLIENTS);
+        });
     }
 
     IFluidHandler inlet() { return inlet; }
+
+    // Finish a partial batch first. When both furnaces run dry, take turns even on a slow feed.
+    boolean needsSupplyBefore(SteelFurnace other) {
+        int here = fuel.getFluidAmount();
+        int there = other.fuel.getFluidAmount();
+        if (here / FLUID_COST != there / FLUID_COST) return here / FLUID_COST < there / FLUID_COST;
+        if (here != there) return here > there;
+        return lastBatchReceived < other.lastBatchReceived;
+    }
 
     final ContainerData data = new ContainerData() {
         @Override public int get(int index) {
@@ -80,48 +126,86 @@ final class SteelFurnace extends BlockEntity {
         @Override public int getCount() { return 3; }
     };
 
+    static final int WAITING_FOR_FRAME = 6;
+    private boolean refreshShell = true;
+
+    // The four footprint corners cover all chunks touched by a 3 x 2 furnace.
+    // The inlet must still belong to this controller after a rotation or chunk reload.
+    private static boolean frameReady(Level level, BlockPos root, BlockState state) {
+        Direction front = state.getValue(SteelFurnaceBlock.FACING);
+        var port = SteelFurnaceBlock.location(root, front, SteelFurnaceBlock.PORT);
+        if (!level.isLoaded(port) || !level.isLoaded(SteelFurnaceBlock.location(root, front, 0))
+                || !level.isLoaded(SteelFurnaceBlock.location(root, front, 2))
+                || !level.isLoaded(SteelFurnaceBlock.location(root, front, 3))) return false;
+        var inlet = level.getBlockState(port);
+        return inlet.is(state.getBlock()) && inlet.getValue(SteelFurnaceBlock.CELL) == SteelFurnaceBlock.PORT
+                && inlet.getValue(SteelFurnaceBlock.FACING) == front;
+    }
+
     static void tick(Level level, BlockPos pos, BlockState state, SteelFurnace furnace) {
-        if (level.getGameTime() % 10 == 0) furnace.pullFromTank(level, pos, state.getValue(SteelFurnaceBlock.FACING));
-        boolean firing = furnace.process();
-        if (state.getValue(SteelFurnaceBlock.LIT) != firing || (firing && furnace.progress == 0)) {
-            level.sendBlockUpdated(pos, state, state, net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
+        boolean ready = frameReady(level, pos, state);
+        if (!ready) furnace.status = WAITING_FOR_FRAME;
+        if (ready && level.getGameTime() % 10 == 0) {
+            furnace.pullFromTank(level, pos, state.getValue(SteelFurnaceBlock.FACING));
         }
-        if (state.getValue(SteelFurnaceBlock.LIT) != firing) {
-            level.setBlock(pos, state.setValue(SteelFurnaceBlock.LIT, firing), Block.UPDATE_CLIENTS);
+        boolean firing = ready && furnace.process();
+        furnace.publish(TICKS, firing ? 1 : 0);
+        boolean changed = state.getValue(SteelFurnaceBlock.LIT) != firing;
+        if (changed || (ready && furnace.refreshShell)) {
+            if (changed) level.setBlock(pos, state.setValue(SteelFurnaceBlock.LIT, firing), Block.UPDATE_CLIENTS);
             if (state.getValue(SteelFurnaceBlock.CELL) == SteelFurnaceBlock.CORE) {
-                for (int i : new int[]{0, 2, 3, 4, 5, 8, 11, 14, 17}) {
-                    var part = SteelFurnaceBlock.location(pos, state.getValue(SteelFurnaceBlock.FACING), i);
+                Direction front = state.getValue(SteelFurnaceBlock.FACING);
+                for (int i = 0; i < SteelFurnaceBlock.CELLS; i++) {
+                    if (i == SteelFurnaceBlock.CORE) continue;
+                    var part = SteelFurnaceBlock.location(pos, front, i);
+                    if (!level.isLoaded(part)) continue;
                     var shell = level.getBlockState(part);
-                    if (shell.is(state.getBlock()) && shell.getValue(SteelFurnaceBlock.CELL) == i) level.setBlock(part, shell.setValue(SteelFurnaceBlock.LIT, firing), Block.UPDATE_CLIENTS);
+                    if (shell.is(state.getBlock()) && shell.getValue(SteelFurnaceBlock.CELL) == i
+                            && shell.getValue(SteelFurnaceBlock.FACING) == front && shell.getValue(SteelFurnaceBlock.LIT) != firing) {
+                        level.setBlock(part, shell.setValue(SteelFurnaceBlock.LIT, firing), Block.UPDATE_CLIENTS);
+                    }
                 }
             }
         }
+        furnace.refreshShell = !ready;
+    }
+
+    int requestedDose() {
+        if (fuel.getFluidAmount() >= FLUID_COST || !inventory.getItem(IRON).is(Items.IRON_INGOT)
+                || !inventory.getItem(COAL).is(Items.COAL) || outputBlocked() || !inletReady()) return 0;
+        return FLUID_COST - fuel.getFluidAmount();
+    }
+
+    boolean pullDose(IFluidHandler source) {
+        int missing = requestedDose();
+        if (missing <= 0) return false;
+        return !FluidUtil.tryFluidTransfer(inlet, source, new FluidStack(Pyrion.SOURCE.get(), missing), true).isEmpty();
     }
 
     private void pullFromTank(Level level, BlockPos pos, Direction front) {
-        if (!inventory.getItem(IRON).is(Items.IRON_INGOT) || !inventory.getItem(COAL).is(Items.COAL)
-                || outputBlocked()) return;
+        if (requestedDose() == 0) return;
         boolean large = getBlockState().getValue(SteelFurnaceBlock.CELL) == SteelFurnaceBlock.CORE;
         if (large) pos = SteelFurnaceBlock.location(pos, front, SteelFurnaceBlock.PORT);
         for (Direction side : Direction.values()) {
-            if (large && side != front.getClockWise()) continue;
-            int missing = FLUID_COST - fuel.getFluidAmount();
-            if (missing <= 0) break;
-            if (side == front) continue;
+            if (large && side != front.getClockWise() || side == front) continue;
+            if (fuel.getFluidAmount() >= FLUID_COST) break;
             BlockPos neighbor = pos.relative(side);
             if (!level.isLoaded(neighbor)) continue;
             var state = level.getBlockState(neighbor);
-            if (!state.is(Pyrion.TANK.get()) && !state.is(Pyrion.PIPE.get())) continue;
-            var source = level.getCapability(Capabilities.FluidHandler.BLOCK, neighbor, side.getOpposite());
-            if (source != null) {
-                FluidUtil.tryFluidTransfer(inlet, source, new FluidStack(Pyrion.SOURCE.get(), missing), true);
+            if (state.is(Pyrion.PIPE.get())) {
+                var source = level.getCapability(Capabilities.FluidHandler.BLOCK, neighbor, side.getOpposite());
+                if (source instanceof PyrionPipe pipe) pipe.supplyFurnace(this);
+                else if (source != null) pullDose(source);
+            } else if (state.is(Pyrion.TANK.get()) && level.getBlockEntity(neighbor) instanceof Tank tank) {
+                PyrionPipe.supplyFromTank(level, tank, this);
             }
         }
     }
 
     private boolean outputBlocked() {
         ItemStack result = inventory.getItem(OUTPUT);
-        return !result.isEmpty() && (!result.is(SteelGear.INGOT.get()) || result.getCount() >= result.getMaxStackSize());
+        return !result.isEmpty() && (result.getCount() >= result.getMaxStackSize()
+                || !ItemStack.isSameItemSameComponents(result, new ItemStack(SteelGear.INGOT.get())));
     }
 
     private boolean process() {
@@ -129,11 +213,8 @@ final class SteelFurnace extends BlockEntity {
         ItemStack coal = inventory.getItem(COAL);
         ItemStack result = inventory.getItem(OUTPUT);
         if (!iron.is(Items.IRON_INGOT) || !coal.is(Items.COAL)) {
+            // This furnace has a single recipe. Keep its work while either stack is being moved.
             status = 0;
-            if (progress != 0) {
-                progress = 0;
-                setChanged();
-            }
             return false;
         }
         if (outputBlocked()) {
@@ -144,15 +225,18 @@ final class SteelFurnace extends BlockEntity {
             status = 1;
             return false;
         }
+        var drive = MechanicalDrive.input(this, 4);
+        if (!drive.running()) {
+            status = drive.overloaded() ? 5 : 4;
+            return false;
+        }
         status = 3;
-        if (++progress >= TICKS) {
+        if (advance(1, TICKS)) {
             inventory.removeItem(IRON, 1);
             inventory.removeItem(COAL, 1);
             fuel.drain(FLUID_COST, IFluidHandler.FluidAction.EXECUTE);
             inventory.setItem(OUTPUT, result.isEmpty() ? new ItemStack(SteelGear.INGOT.get()) : result.copyWithCount(result.getCount() + 1));
-            progress = 0;
         }
-        setChanged();
         return true;
     }
 
@@ -162,19 +246,20 @@ final class SteelFurnace extends BlockEntity {
             tag.put("Slot" + slot, inventory.getItem(slot).saveOptional(registries));
         }
         tag.put("Pyrion", fuel.writeToNBT(registries, new CompoundTag()));
+        if (lastBatchReceived != Long.MIN_VALUE) tag.putLong("LastSupplyTick", lastBatchReceived);
         tag.putInt("Progress", progress);
     }
 
     @Override protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        if (tag.contains("CycleStart")) {
-            animationStart = tag.getLong("CycleStart");
-            return;
-        }
         super.loadAdditional(tag, registries);
         for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
             inventory.setItem(slot, ItemStack.parseOptional(registries, tag.getCompound("Slot" + slot)));
         }
+        ironPresent = inventory.getItem(IRON).is(Items.IRON_INGOT);
+        trayLayers = visibleLayers();
         fuel.readFromNBT(registries, tag.getCompound("Pyrion"));
+        lastBatchReceived = tag.contains("LastSupplyTick", net.minecraft.nbt.Tag.TAG_LONG)
+                ? tag.getLong("LastSupplyTick") : Long.MIN_VALUE;
         progress = Math.clamp(tag.getInt("Progress"), 0, TICKS - 1);
     }
 }

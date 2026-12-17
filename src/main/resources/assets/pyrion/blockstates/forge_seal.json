@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "lit=false": {
+      "model": "pyrion:block/forge_seal"
+    },
+    "lit=true": {
+      "model": "pyrion:block/forge_seal_lit"
+    }
+  }
+}

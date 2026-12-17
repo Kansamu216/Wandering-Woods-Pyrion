@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": ["PIP", "IGI", " P "],
+  "key": {
+    "P": { "item": "pyrion:redheart_planks" },
+    "I": { "tag": "c:ingots/pyrion_steel" },
+    "G": { "item": "pyrion:redheart_grip" }
+  },
+  "result": { "id": "pyrion:pyrion_steel_shield" }
+}

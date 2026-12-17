@@ -73,14 +73,45 @@ final class RootPitPiece extends StructurePiece {
         return switch (material) {
             case AIR -> Blocks.AIR.defaultBlockState();
             case DEEPSLATE -> Blocks.DEEPSLATE.defaultBlockState();
-            case TILES -> Blocks.DEEPSLATE_TILES.defaultBlockState();
-            case BRICKS -> Blocks.DEEPSLATE_BRICKS.defaultBlockState();
+            case STONE -> Blocks.STONE.defaultBlockState();
+            case ANDESITE -> Blocks.ANDESITE.defaultBlockState();
+            case MOSS -> Blocks.MOSS_BLOCK.defaultBlockState();
+            case MOSSY_ROCK -> Blocks.MOSSY_COBBLESTONE.defaultBlockState();
+            case ROOTED -> Blocks.ROOTED_DIRT.defaultBlockState();
+            case WATER -> Blocks.WATER.defaultBlockState();
+            case LEAF -> WorkshopTrees.CLOUDCROWN.leaves.get().defaultBlockState()
+                    .setValue(net.minecraft.world.level.block.LeavesBlock.PERSISTENT, true);
+            case AZALEA -> Blocks.AZALEA.defaultBlockState();
+            case FERN -> Blocks.FERN.defaultBlockState();
+            case CARPET -> Blocks.MOSS_CARPET.defaultBlockState();
+            case ROOT_X, ROOT_Y, ROOT_Z -> WorkshopTrees.CLOUDCROWN_WOOD.get().defaultBlockState()
+                    .setValue(RotatedPillarBlock.AXIS, switch (material) {
+                        case ROOT_X -> Direction.Axis.X;
+                        case ROOT_Z -> Direction.Axis.Z;
+                        default -> Direction.Axis.Y;
+                    });
+            case BLOOM -> WorkshopTrees.LEAFDROP.get().defaultBlockState()
+                    .setValue(LeafdropVine.TIP, true).setValue(LeafdropVine.BLOOM, true);
+            case FROND -> WorkshopTrees.FAN_FERN.get().defaultBlockState();
+            case CREEKSTONE -> Pyrion.CREEKSTONE.get().defaultBlockState();
+            case DUSK_SLATE -> Pyrion.DUSK_SLATE.get().defaultBlockState();
+            case CHIME_STONE -> Pyrion.CHIME_STONE.get().defaultBlockState();
+            case ROOT_LAMP -> Pyrion.HUSK_LAMP.get().defaultBlockState().setValue(HuskLamp.OPEN, true);
+            case ROOT_BLOOM -> Pyrion.ROOT_BLOOM.get().defaultBlockState();
+            case RING_BLOOM, HANGING_RING_BLOOM -> Pyrion.RING_BLOOM.get().defaultBlockState()
+                    .setValue(net.minecraft.world.level.block.AmethystClusterBlock.FACING,
+                            material == RootPitLayout.Material.RING_BLOOM ? Direction.UP : Direction.DOWN);
+            case VINE -> Blocks.CAVE_VINES_PLANT.defaultBlockState();
+            case VINE_TIP, BERRIES -> Blocks.CAVE_VINES.defaultBlockState()
+                    .setValue(net.minecraft.world.level.block.CaveVines.BERRIES, material == RootPitLayout.Material.BERRIES)
+                    .setValue(net.minecraft.world.level.block.GrowingPlantHeadBlock.AGE, 25);
+            case SHROOMLIGHT -> Blocks.SHROOMLIGHT.defaultBlockState();
             case COBBLE -> Blocks.COBBLED_DEEPSLATE.defaultBlockState();
             case TUFF -> Blocks.TUFF.defaultBlockState();
             case POLISHED_DIORITE -> Blocks.POLISHED_DIORITE.defaultBlockState();
             case CALCITE -> Blocks.CALCITE.defaultBlockState();
             case COARSE_DIRT -> Blocks.COARSE_DIRT.defaultBlockState();
-            case PLANK -> Pyrion.GROVE_SILL.get().defaultBlockState();
+            case PLANK -> WorkshopTrees.COPPERPINE.planks.get().defaultBlockState();
             case DARK_PLANK -> Blocks.DARK_OAK_PLANKS.defaultBlockState();
             case DARK_LOG -> Blocks.DARK_OAK_LOG.defaultBlockState();
             case FENCE -> Blocks.DARK_OAK_FENCE.defaultBlockState();
@@ -92,7 +123,11 @@ final class RootPitPiece extends StructurePiece {
             case LOG_Z -> WorkshopTrees.BANNERFIG.log.get().defaultBlockState()
                     .setValue(RotatedPillarBlock.AXIS, Direction.Axis.Z);
             case RING_ORE -> Pyrion.RING_ORE.get().defaultBlockState();
+            case PYRION_ORE -> Pyrion.ORE.get().defaultBlockState();
             case RICH_ORE -> Pyrion.RICH.get().defaultBlockState();
+            case IRON -> Blocks.IRON_ORE.defaultBlockState();
+            case COPPER -> Blocks.COPPER_ORE.defaultBlockState();
+            case COAL -> Blocks.COAL_ORE.defaultBlockState();
             case TRAIL -> Pyrion.TRAIL_POST.get().defaultBlockState();
             case SPUR -> Pyrion.SPUR_POST.get().defaultBlockState();
             case ROOT_CACHE_EAST -> RainCache.state(Direction.EAST, 1, false);

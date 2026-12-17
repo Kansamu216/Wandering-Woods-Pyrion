@@ -19,21 +19,21 @@ import net.minecraft.world.level.material.PushReaction;
 import net.minecraft.world.phys.BlockHitResult;
 import net.neoforged.neoforge.fluids.FluidUtil;
 
-final class SteelFurnaceBlock extends BaseEntityBlock {
+class SteelFurnaceBlock extends BaseEntityBlock {
     static final MapCodec<SteelFurnaceBlock> CODEC = simpleCodec(SteelFurnaceBlock::new);
     static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
     static final BooleanProperty LIT = BlockStateProperties.LIT;
 
-    static final IntegerProperty CELL = IntegerProperty.create("cell", 0, 18);
-    static final int LEGACY = 18, CORE = 1, PORT = 5;
+    static final int CELLS = 3 * 2 * 3, CORE = 1, PORT = 5;
+    static final IntegerProperty CELL = IntegerProperty.create("cell", 0, CELLS - 1);
 
     SteelFurnaceBlock(Properties properties) {
         super(properties);
-        registerDefaultState(defaultBlockState().setValue(FACING, Direction.NORTH).setValue(LIT, false).setValue(CELL, LEGACY));
+        registerDefaultState(defaultBlockState().setValue(FACING, Direction.NORTH).setValue(LIT, false).setValue(CELL, CORE));
     }
 
     static Properties settings() {
-        return Properties.ofFullCopy(Blocks.BLAST_FURNACE).noOcclusion().pushReaction(PushReaction.BLOCK)
+        return Properties.ofFullCopy(Blocks.BLAST_FURNACE).sound(PyrionSounds.BRONZE).noOcclusion().pushReaction(PushReaction.BLOCK)
                 .lightLevel(state -> state.getValue(LIT) ? 11 : 0);
     }
 
@@ -44,7 +44,7 @@ final class SteelFurnaceBlock extends BaseEntityBlock {
         Direction front = context.getHorizontalDirection().getOpposite();
         Level level = context.getLevel();
         BlockPos origin = context.getClickedPos();
-        for (int i = 0; i < 18; i++) {
+        for (int i = 0; i < CELLS; i++) {
             BlockPos cell = location(origin, front, i);
             if (!level.isLoaded(cell) || level.isOutsideBuildHeight(cell) || !level.getWorldBorder().isWithinBounds(cell)
                     || !level.getBlockState(cell).canBeReplaced(context)) return null;
@@ -59,12 +59,12 @@ final class SteelFurnaceBlock extends BaseEntityBlock {
 
     static BlockPos controller(BlockPos pos, BlockState state) {
         int cell = state.getValue(CELL);
-        return cell == LEGACY ? pos : pos.subtract(location(BlockPos.ZERO, state.getValue(FACING), cell));
+        return pos.subtract(location(BlockPos.ZERO, state.getValue(FACING), cell));
     }
 
     @Override public void setPlacedBy(Level level, BlockPos pos, BlockState state, net.minecraft.world.entity.LivingEntity entity, ItemStack stack) {
         if (level.isClientSide || state.getValue(CELL) != CORE) return;
-        for (int i = 0; i < 18; i++) {
+        for (int i = 0; i < CELLS; i++) {
             if (i != CORE) level.setBlock(location(pos, state.getValue(FACING), i), state.setValue(CELL, i), Block.UPDATE_ALL);
         }
     }
@@ -74,7 +74,7 @@ final class SteelFurnaceBlock extends BaseEntityBlock {
     }
     @Override public BlockState rotate(BlockState state, Rotation rotation) { return state.setValue(FACING, rotation.rotate(state.getValue(FACING))); }
     @Override public BlockState mirror(BlockState state, Mirror mirror) { return state.rotate(mirror.getRotation(state.getValue(FACING))); }
-    @Override public BlockEntity newBlockEntity(BlockPos pos, BlockState state) { return state.getValue(CELL) == CORE || state.getValue(CELL) == LEGACY ? new SteelFurnace(pos, state) : null; }
+    @Override public BlockEntity newBlockEntity(BlockPos pos, BlockState state) { return state.getValue(CELL) == CORE ? new SteelFurnace(pos, state) : WorkshopPort.create(pos, state); }
     @Override public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
         return level.isClientSide ? null : createTickerHelper(type, Pyrion.STEEL_FURNACE_BE.get(), SteelFurnace::tick);
     }
@@ -82,7 +82,8 @@ final class SteelFurnaceBlock extends BaseEntityBlock {
     @Override protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level,
             BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         if (FluidUtil.getFluidHandler(stack).isPresent()) {
-            if (!level.isClientSide && level.getBlockEntity(controller(pos, state)) instanceof SteelFurnace furnace) {
+            if (!level.isClientSide && level.isLoaded(controller(pos, state))
+                && level.getBlockEntity(controller(pos, state)) instanceof SteelFurnace furnace) {
                 FluidUtil.interactWithFluidHandler(player, hand, furnace.inlet());
             }
             return ItemInteractionResult.sidedSuccess(level.isClientSide);
@@ -91,7 +92,8 @@ final class SteelFurnaceBlock extends BaseEntityBlock {
     }
 
     @Override protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-        if (!level.isClientSide && level.getBlockEntity(controller(pos, state)) instanceof SteelFurnace furnace) {
+        if (!level.isClientSide && level.isLoaded(controller(pos, state))
+                && level.getBlockEntity(controller(pos, state)) instanceof SteelFurnace furnace) {
             player.openMenu(new SimpleMenuProvider((id, inventory, owner) -> new SteelFurnaceMenu(id, inventory, furnace.inventory, furnace.data),
                     Component.translatable("block.pyrion.pyrion_blast_furnace")));
         }
@@ -99,19 +101,17 @@ final class SteelFurnaceBlock extends BaseEntityBlock {
     }
 
     @Override protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState next, boolean moving) {
-        if (!level.isClientSide && !state.is(next.getBlock())) {
+        if (!moving && !level.isClientSide && !state.is(next.getBlock())) {
             BlockPos root = controller(pos, state);
-            if (state.getValue(CELL) != LEGACY) {
-                BlockState core = level.getBlockState(root);
-                if (pos.equals(root)) {
-                    for (int i = 0; i < 18; i++) {
-                        if (i == CORE) continue;
-                        BlockPos part = location(root, state.getValue(FACING), i);
-                        BlockState other = level.getBlockState(part);
-                        if (other.is(this) && other.getValue(CELL) == i && other.getValue(FACING) == state.getValue(FACING)) level.removeBlock(part, false);
-                    }
-                } else if (core.is(this) && core.getValue(CELL) == CORE && core.getValue(FACING) == state.getValue(FACING)) level.removeBlock(root, false);
-            }
+            BlockState core = level.getBlockState(root);
+            if (pos.equals(root)) {
+                for (int i = 0; i < CELLS; i++) {
+                    if (i == CORE) continue;
+                    BlockPos part = location(root, state.getValue(FACING), i);
+                    BlockState other = level.getBlockState(part);
+                    if (other.is(this) && other.getValue(CELL) == i && other.getValue(FACING) == state.getValue(FACING)) level.removeBlock(part, false);
+                }
+            } else if (core.is(this) && core.getValue(CELL) == CORE && core.getValue(FACING) == state.getValue(FACING)) level.removeBlock(root, false);
         }
         if (!state.is(next.getBlock()) && level.getBlockEntity(pos) instanceof SteelFurnace furnace) {
             Containers.dropContents(level, pos, furnace.inventory);
@@ -120,7 +120,7 @@ final class SteelFurnaceBlock extends BaseEntityBlock {
     }
 
     @Override public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
-        if (!state.getValue(LIT) || (state.getValue(CELL) != CORE && state.getValue(CELL) != LEGACY)) return;
+        if (!state.getValue(LIT) || state.getValue(CELL) != CORE) return;
         if (state.getValue(CELL) == CORE) {
             Direction rear = state.getValue(FACING).getOpposite();
             level.addParticle(ParticleTypes.ELECTRIC_SPARK, pos.getX()+.5+rear.getStepX()*.5,

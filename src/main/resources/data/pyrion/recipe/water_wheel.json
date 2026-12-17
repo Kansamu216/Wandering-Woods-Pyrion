@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "WBW",
+    "IHI",
+    "WBW"
+  ],
+  "key": {
+    "W": {
+      "item": "pyrion:redheart_planks"
+    },
+    "B": {
+      "item": "pyrion:copper_band"
+    },
+    "I": {
+      "tag": "c:plates/iron"
+    },
+    "H": {
+      "item": "pyrion:wheel_hub"
+    }
+  },
+  "result": {
+    "id": "pyrion:water_wheel",
+    "count": 1
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "parent": "pyrion:block/forest_star",
+  "textures": {
+    "leaf": "minecraft:block/green_wool",
+    "petal": "minecraft:block/white_wool"
+  }
+}

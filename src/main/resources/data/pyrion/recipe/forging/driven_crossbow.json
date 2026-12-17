@@ -1,0 +1,13 @@
+{
+  "type": "pyrion:forging",
+  "operation": "fitting",
+  "inputs": [
+    { "ingredient": { "item": "pyrion:pyrion_steel_crossbow" } },
+    { "ingredient": { "item": "pyrion:pyrion_drive_core" } },
+    { "ingredient": { "item": "pyrion:glow_amber" } },
+    { "ingredient": { "item": "pyrion:ring_resin" } }
+  ],
+  "pyrion": 750,
+  "ticks": 160,
+  "result": { "id": "pyrion:driven_crossbow" }
+}

@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "pyrion:pyrion_steel_helmet"
+    "pyrion:pyrion_steel_helmet",
+    "pyrion:driven_helmet"
   ]
 }

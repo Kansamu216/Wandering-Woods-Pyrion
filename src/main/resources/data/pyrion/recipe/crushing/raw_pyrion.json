@@ -1,0 +1,13 @@
+{
+  "neoforge:conditions": [
+    { "type": "neoforge:mod_loaded", "modid": "create" }
+  ],
+  "type": "create:crushing",
+  "ingredients": [
+    { "tag": "c:raw_materials/pyrion" }
+  ],
+  "processing_time": 400,
+  "results": [
+    { "id": "pyrion:crushed_raw_pyrion" }
+  ]
+}
