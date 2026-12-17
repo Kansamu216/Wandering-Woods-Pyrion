@@ -21,16 +21,6 @@ final class WorkshopKnowledge {
         return Component.translatable("journal.pyrion.topic." + key);
     }
 
-    private static String region(Infusion signature) {
-        return switch (signature) {
-            case ECHO -> "echo";
-            case TIDE -> "tide";
-            case DRIFT -> "wind";
-            case RIME -> "warmth";
-            case CINDER -> "ward";
-        };
-    }
-
     static String required(Item result) {
         if (result == null) return null;
         if (result instanceof SampleVial vial && vial.essence != null) return vial.essence.key();
@@ -38,7 +28,7 @@ final class WorkshopKnowledge {
                 || result == Alchemy.GLASS.get().asItem()) return "light";
         if (result == Alchemy.SOIL.get().asItem()) return "growth";
         for (var signature : Infusion.values()) {
-            if (result == signature.vial.get()) return region(signature);
+            if (result == signature.vial.get()) return signature.essence().key();
         }
         if (result == WorkshopMaterials.SAND.get()) return "echo";
         if (result == AlchemyMaterials.LEATHER.get()) return "thread";
@@ -75,7 +65,7 @@ final class WorkshopKnowledge {
         var notes = FieldJournal.notes(player);
         notes.putBoolean(key, true);
         for (var study : FieldStudy.ALL) {
-            if (study.infusion != null && region(study.infusion).equals(key)) {
+            if (study.infusion != null && study.infusion.essence().key().equals(key)) {
                 FieldJournal.record(player, study, FieldStudy.OBSERVATION | FieldStudy.SAMPLE);
             }
         }
@@ -99,7 +89,7 @@ final class WorkshopKnowledge {
             return "light";
         }
         for (var signature : Infusion.values()) {
-            if (specimen.is(signature.sample.get().asItem()) || specimen.is(signature.vial.get())) return region(signature);
+            if (specimen.is(signature.sample.get().asItem()) || specimen.is(signature.vial.get())) return signature.essence().key();
         }
         for (var source : Alchemy.recipes().sources) {
             if (specimen.is(source.item())) return source.essence().key();

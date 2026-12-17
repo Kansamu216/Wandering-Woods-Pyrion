@@ -32,6 +32,17 @@ enum Infusion {
         vial = Pyrion.ITEMS.register(key + "_vial", () -> new SampleVial(this));
     }
 
+    // Extracted samples and drinkable vials have distinct uses at the kettle.
+    Alchemy.Essence essence() {
+        return switch (this) {
+            case ECHO -> Alchemy.Essence.ECHO;
+            case TIDE -> Alchemy.Essence.TIDE;
+            case DRIFT -> Alchemy.Essence.WIND;
+            case RIME -> Alchemy.Essence.WARMTH;
+            case CINDER -> Alchemy.Essence.WARD;
+        };
+    }
+
     boolean active(ItemStack gear) { return module.active(gear); }
 
     static Infusion of(ItemStack stack) {

@@ -22,6 +22,26 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 public final class AlchemyGameTest {
     private static final InteractionHand HAND = InteractionHand.MAIN_HAND;
 
+    @GameTest(template = "kiln_test")
+    public static void catalogueMatchesKettles(GameTestHelper test) {
+        var keys = new java.util.HashSet<String>();
+        var book = new JournalRecipes(test.getLevel(), GuideRoute.routes());
+        for (var batch : WorkshopMaterials.commonRecipes()) {
+            test.assertTrue(keys.add(batch.key()), "Duplicate reaction " + batch.key());
+            var receiver = batch.receiver() == Items.AIR ? ItemStack.EMPTY : new ItemStack(batch.receiver());
+            var output = Alchemy.recipes().product(new ItemStack(batch.source()), receiver, batch.tool());
+            test.assertTrue(output == batch.product(), "Recipe does not produce the advertised " + batch.key());
+            var pages = book.making(new ItemStack(output));
+            for (var pot : java.util.List.of(Pyrion.BREW_POT.get(), Pyrion.MECHANICAL_POT.get())) {
+                test.assertTrue(pages.stream().anyMatch(page -> page.station().is(pot.asItem())
+                        && page.result().getCount() == WorkshopMaterials.yieldCount(output)
+                        && page.cells().stream().anyMatch(cell -> cell.ingredient().test(new ItemStack(batch.source())))),
+                        "Missing recipe for " + batch.key() + " at " + pot);
+            }
+        }
+        test.succeed();
+    }
+
     private static BlockHitResult hit(BlockPos pos) {
         return new BlockHitResult(pos.getCenter(), Direction.UP, pos, false);
     }

@@ -292,7 +292,7 @@ final class Apothecary extends BaseEntityBlock {
         String journalPage() {
             var result = ready() ? items.get(RECEIVER).getItem() : product();
             var material = WorkshopMaterials.key(result);
-            if (material != null) return FieldJournal.topicPage(material.equals("leather") ? "thread" : material);
+            if (material != null) return FieldJournal.topicPage(material);
             var node = WorkshopKnowledge.required(result);
             if (node != null) return FieldJournal.topicPage(node);
             if (!ready()) {

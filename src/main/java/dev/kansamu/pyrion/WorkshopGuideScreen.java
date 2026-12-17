@@ -614,7 +614,7 @@ final class WorkshopGuideScreen extends Screen {
             entries.add(new Note(tool.getHoverName(), tool, font.split(materials, divider - left - 9), INK, null));
         }
         if (!recorded) return;
-        for (var receiver : JournalRecipes.CARRIERS) {
+        for (var receiver : WorkshopMaterials.CARRIERS) {
             var result = Alchemy.recipes().product(vial, new ItemStack(receiver), null);
             if (result == null) continue;
             entries.add(new Note(result.getDescription(), new ItemStack(result),

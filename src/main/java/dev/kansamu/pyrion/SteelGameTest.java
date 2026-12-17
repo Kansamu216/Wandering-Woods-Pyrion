@@ -505,10 +505,24 @@ public final class SteelGameTest {
         var topics = sections.stream().flatMap(section -> section.nodes().stream()).toList();
         var book = new JournalRecipes(test.getLevel(), sections);
         test.assertTrue(book.chapter("kettle").size() == 4, "Missing mechanical pot instructions");
+        var locked = new JournalRecipes(test.getLevel(), fresh);
         for (var study : FieldStudy.ALL) {
             var notes = topics.stream().filter(node -> node.study() == study).toList();
             test.assertTrue(notes.size() == 1, "Expected one journal entry for " + study);
             if (study.tabletop()) test.assertFalse(book.pagesFor(notes.getFirst()).isEmpty(), "Missing recipes for " + study);
+            if (study.infusion != null) {
+                var region = study.infusion;
+                var pages = book.pagesFor(notes.getFirst());
+                var sample = region.essence().vial.get();
+                test.assertTrue(study.illustration(1).is(sample) && pages.getFirst().result().is(sample)
+                        && pages.getFirst().layout() == JournalRecipes.Layout.EXTRACT
+                        && pages.stream().anyMatch(page -> page.result().is(region.module.get())
+                                && page.cells().getFirst().ingredient().test(new ItemStack(sample))),
+                        "Regional study must lead from extract to core for " + study);
+                test.assertTrue(locked.making(new ItemStack(sample)).isEmpty()
+                        && locked.making(new ItemStack(region.module.get())).isEmpty(),
+                        "Fresh journal revealed an unlearned reaction for " + study);
+            }
             test.assertTrue(keys.contains(study.reference), "Missing chapter for " + study);
             for (int i = 0; i < 3; i++) test.assertFalse(study.illustration(i).isEmpty(), "Missing specimen for " + study);
         }
@@ -551,6 +565,16 @@ public final class SteelGameTest {
         }
         test.assertTrue(book.chapter("steel").stream().anyMatch(page -> page.result().is(SteelGear.INGOT.get())
                 && page.fluid() == SteelFurnace.FLUID_COST), "Missing steel recipe or incorrect fluid cost");
+        var tools = book.chapter("tools");
+        for (var material : List.of(RegionalCraft.POWDER.get(), RegionalCraft.FLUX.get(), RegionalCraft.STEEL.get())) {
+            test.assertTrue(tools.stream().anyMatch(page -> page.result().is(material)),
+                    "Missing reinforcement step for " + material);
+        }
+        for (var gem : RegionalCraft.Gem.values()) {
+            var stone = new ItemStack(gem.item.get());
+            test.assertTrue(book.chapter("curios").stream().anyMatch(page -> page.cells().stream()
+                    .anyMatch(cell -> cell.ingredient().test(stone))), "Missing jewelry for " + gem);
+        }
         var kiln = book.chapter("kiln").getFirst();
         test.assertTrue(kiln.cells().size() == 9 && kiln.cells().get(4).ingredient().test(new ItemStack(Items.FURNACE))
                 && kiln.cells().get(7).ingredient().test(new ItemStack(Items.COPPER_INGOT)),

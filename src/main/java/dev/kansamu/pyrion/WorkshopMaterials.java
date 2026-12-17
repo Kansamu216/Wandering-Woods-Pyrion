@@ -1,5 +1,6 @@
 package dev.kansamu.pyrion;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
 import net.minecraft.world.item.Item;
@@ -17,6 +18,10 @@ final class WorkshopMaterials {
         Batch(String key, Item source, Item receiver, Item product) {
             this(key, source, receiver, product, Items.AIR, Apothecary.DOSE);
         }
+
+        Alchemy.Tool tool() {
+            return product instanceof SampleVial vial && vial.essence != null ? vial.essence.tool : null;
+        }
     }
 
     // Plank items are available only after the block and item registries have loaded.
@@ -29,6 +34,38 @@ final class WorkshopMaterials {
     }
 
     static List<Batch> batches() { return Holder.BATCHES; }
+
+    static final List<Item> CARRIERS = List.of(Items.STRING, Items.GLASS, Items.DIRT);
+
+    // Canonical examples for both the journal and JEI. Both kettles accept these reactions.
+    static List<Batch> commonRecipes() {
+        var recipes = new ArrayList<>(batches());
+        var vial = Pyrion.VIAL.get();
+        recipes.add(new Batch("ink", Items.INK_SAC, Items.AIR, AlchemyMaterials.INK.get()));
+        recipes.add(new Batch("glow", Items.GLOW_BERRIES, vial, Pyrion.GLOW_VIAL.get()));
+        for (var study : FieldStudy.ALL) {
+            var region = study.infusion;
+            if (region != null) {
+                recipes.add(new Batch(study.key, region.sample.get().asItem(), vial, region.vial.get()));
+            }
+        }
+        for (var source : Alchemy.recipes().sources) {
+            recipes.add(new Batch("extract/" + source.key(), source.item(), vial, source.essence().vial.get()));
+        }
+        for (var property : Alchemy.ESSENCES) {
+            var sample = property.vial.get();
+            if (property.first != null) {
+                recipes.add(new Batch("fusion/" + property.key(), property.first.vial.get(),
+                        property.second.vial.get(), sample));
+                continue;
+            }
+            for (var carrier : CARRIERS) {
+                var product = Alchemy.recipes().product(new ItemStack(sample), new ItemStack(carrier), null);
+                if (product != null) recipes.add(new Batch("apply/" + carrier.getDescriptionId(), sample, carrier, product));
+            }
+        }
+        return List.copyOf(recipes);
+    }
 
     static Item product(ItemStack source, ItemStack receiver) {
         for (var batch : batches()) {

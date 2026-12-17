@@ -55,12 +55,7 @@ public final class WorkshopJei implements IModPlugin {
         registration.addRecipes(WASHING, List.of(OreWash.PYRION));
         registration.addRecipes(MELTING, List.of(new Melting(fuels)));
         registration.addRecipes(STEEL, List.of(SteelFurnace.Recipe.STEEL, SteelFurnace.Recipe.RED));
-        var basic = new ArrayList<>(WorkshopMaterials.batches());
-        basic.add(new Batch("ink", Items.INK_SAC, Items.AIR, AlchemyMaterials.INK.get()));
-        for (var source : Alchemy.recipes().sources) {
-            var essence = source.essence();
-            basic.add(new Batch(essence.key(), source.item(), Pyrion.VIAL.get(), essence.vial.get()));
-        }
+        var basic = WorkshopMaterials.commonRecipes();
         registration.addRecipes(BREWING, basic);
         var powered = new ArrayList<>(basic);
         for (var recipe : AdvancedBrewing.recipes()) {
@@ -208,9 +203,9 @@ public final class WorkshopJei implements IModPlugin {
             }
             if (batch.base() != Items.AIR) {
                 layout.addInputSlot(85, 4).setStandardSlotBackground().addItemStack(new ItemStack(batch.base()));
-            } else if (batch.product() instanceof SampleVial vial && vial.essence != null && vial.essence.tool != null) {
+            } else if (batch.tool() != null) {
                 layout.addSlot(RecipeIngredientRole.CATALYST, 85, 4).setStandardSlotBackground()
-                        .addItemStack(new ItemStack(vial.essence.tool.item.get()));
+                        .addItemStack(new ItemStack(batch.tool().item.get()));
             }
             layout.addInputSlot(45, 4).setStandardSlotBackground()
                     .setFluidRenderer(Apothecary.WATER, false, 16, 16).addFluidStack(Fluids.WATER, Apothecary.WATER);

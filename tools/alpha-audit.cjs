@@ -39,8 +39,9 @@ if (![...entries].some(name => flywheel.test(name))) failed.add('Missing embedde
 for (const name of required) {
     if (!entries.has(name)) failed.add(`Missing from JAR ${name}`);
 }
+const localGenerators = ['tools/workshop-models.cjs', 'tools/sail-assets.cjs'].filter(file => fs.existsSync(file));
 for (const file of [...files('src/main/java'), ...files('src/effects-engine/src/main/java'),
-                    'tools/workshop-models.cjs','tools/sail-assets.cjs']) {
+                    ...files('src/boss-engine/src/main/java'), ...localGenerators]) {
     if (retired.test(file) || retired.test(read(file))) failed.add(`Retired reference ${file}`);
 }
 const documents = new Map();
@@ -95,6 +96,14 @@ function visit(node, callback) {
             if (typeof value === 'string' && value.startsWith('pyrion:')) callback(key, value.slice(7), node);
             else visit(value, callback);
         }
+    }
+}
+const sounds = documents.get(assets+'sounds.json');
+for (const [event, definition] of Object.entries(sounds)) {
+    if (definition.subtitle && !gameKeys.has(definition.subtitle)) failed.add('Missing subtitle '+event);
+    for (const sound of definition.sounds) {
+        const name = typeof sound === 'string' ? sound : sound.name;
+        if (sound.type !== 'event' && name.startsWith('pyrion:')) link(event, assets+'sounds/'+name.slice(7)+'.ogg');
     }
 }
 const models = under(assets+'models/');

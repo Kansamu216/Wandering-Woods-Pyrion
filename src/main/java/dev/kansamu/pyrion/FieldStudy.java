@@ -45,7 +45,7 @@ enum FieldStudy {
     FieldStudy(Infusion infusion) {
         this.infusion = infusion;
         reference = "gather";
-        illustrations = List.of(infusion.sample, Pyrion.CRUCIBLE, infusion.module);
+        illustrations = List.of(infusion.sample, () -> infusion.essence().vial.get(), infusion.module);
     }
 
     int tint() { return infusion == null ? 0xffcb73 : infusion.tint; }

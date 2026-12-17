@@ -123,7 +123,7 @@ final class FieldJournal {
             for (var study : ALL) {
                 var signature = study.infusion;
                 if (signature == null) continue;
-                add(study, OBSERVATION, signature.sample.get(), signature.vial.get());
+                add(study, OBSERVATION, signature.sample.get(), signature.vial.get(), signature.essence().vial.get());
                 add(study, OBSERVATION | SAMPLE, signature.plate.get());
                 add(study, OBSERVATION | APPLICATION, signature.module.get());
             }

@@ -22,7 +22,6 @@ import net.minecraft.world.level.Level;
 
 /** A reading order for the current world's recipes. Only non-recipe machine operations are defined here. */
 final class JournalRecipes {
-    static final List<Item> CARRIERS = List.of(Items.STRING, Items.GLASS, Items.DIRT);
     enum Layout { GRID, MIX, COOK, HAMMER, STEEL, FORGE, EQUIP, CRUSH, WASH, TABLE, EXTRACT }
 
     record Page(Layout layout, ItemStack station, List<Material> cells, ItemStack result, int fluid, Component note) {
@@ -52,9 +51,8 @@ final class JournalRecipes {
         add("hand_wash", new Page(Layout.WASH, new ItemStack(Items.CAULDRON), List.of(single(wash.input())),
                 new ItemStack(wash.result()), 0, Component.translatable("journal.pyrion.wash")
                 .append(" · " + wash.bonusPercent() + "% +1")));
-        add("steel_ingot", new Page(Layout.STEEL, new ItemStack(Pyrion.STEEL_FURNACE.get()),
-                List.of(single(Items.IRON_INGOT), single(Items.COAL)), new ItemStack(SteelGear.INGOT.get()),
-                SteelFurnace.FLUID_COST));
+        steel("steel_ingot", SteelFurnace.Recipe.STEEL);
+        steel("streak_steel_ingot", SteelFurnace.Recipe.RED);
         for (var route : routes) {
             for (var node : route.nodes()) {
                 if (node.study() != null || node.essence() != null || node.material()) continue;
@@ -68,33 +66,11 @@ final class JournalRecipes {
                 "alchemy_prism", "root_sieve", "alembic", "mechanical_brew_pot", "research/grove_page", "research/moth_page")) {
             if (!pages.containsKey(name)) read(level, Pyrion.id(name));
         }
-        add("brew/ink", new Page(Layout.TABLE, new ItemStack(Pyrion.BREW_POT.get()),
-                List.of(single(Pyrion.CRYSTAL.get()), single(Items.INK_SAC)),
-                new ItemStack(AlchemyMaterials.INK.get(), WorkshopMaterials.yieldCount(AlchemyMaterials.INK.get())),
-                0, Component.translatable("journal.pyrion.brew_water", Apothecary.WATER)));
-        brew("glow", Items.GLOW_BERRIES);
-        for (var batch : WorkshopMaterials.batches()) {
-            brew(batch.key(), batch.source(), batch.receiver(), null);
-        }
-        for (var source : Alchemy.recipes().sources) {
-            var property = source.essence();
-            brew("extract/" + source.key(), source.item(), Pyrion.VIAL.get(), property.tool);
-        }
-        for (var property : Alchemy.ESSENCES) {
-            if (property.first != null) {
-                brew("fusion/" + property.key(), property.first.vial.get(), property.second.vial.get(), null);
-                continue;
-            }
-            for (var receiver : CARRIERS) {
-                var vial = property.vial.get();
-                if (Alchemy.recipes().product(new ItemStack(vial), new ItemStack(receiver), null) != null) {
-                    brew("apply/" + receiver.getDescriptionId(), vial, receiver, null);
-                }
-            }
+        for (var batch : WorkshopMaterials.commonRecipes()) {
+            brew(batch);
         }
         for (var study : FieldStudy.ALL) {
             if (study.infusion == null) continue;
-            brew(study.key, study.infusion.sample.get().asItem());
             read(level, Pyrion.id("research/infuse_" + study.key));
             read(level, Pyrion.id("research/transfer_" + study.key));
         }
@@ -125,20 +101,25 @@ final class JournalRecipes {
         }
     }
 
-    private void brew(String key, Item sample) {
-        brew(key, sample, Pyrion.VIAL.get(), null);
+    private void brew(WorkshopMaterials.Batch batch) {
+        var result = new ItemStack(batch.product(), WorkshopMaterials.yieldCount(batch.product()));
+        var layout = batch.tool() == null ? Layout.TABLE : Layout.EXTRACT;
+        var inputs = new ArrayList<Material>();
+        inputs.add(single(batch.source()));
+        if (batch.receiver() != Items.AIR) inputs.add(single(batch.receiver()));
+        var manual = new ArrayList<>(inputs);
+        manual.addFirst(single(Pyrion.CRYSTAL.get()));
+        add("brew/" + batch.key(), new Page(layout, new ItemStack(Pyrion.BREW_POT.get()),
+                List.copyOf(manual), result, 0, Component.translatable("journal.pyrion.brew_water", Apothecary.WATER)));
+        add("mix/" + batch.key(), new Page(layout, new ItemStack(Pyrion.MECHANICAL_POT.get()),
+                List.copyOf(inputs), result.copy(), batch.dose(),
+                Component.translatable("journal.pyrion.brew_fluids", Apothecary.WATER, batch.dose())));
     }
 
-    private void brew(String key, Item sample, Item receiver, Alchemy.Tool tool) {
-        var result = Alchemy.recipes().product(new ItemStack(sample), new ItemStack(receiver), tool);
-        int count = WorkshopMaterials.yieldCount(result);
-        var layout = tool == null ? Layout.TABLE : Layout.EXTRACT;
-        add("brew/" + key, new Page(layout, new ItemStack(Pyrion.BREW_POT.get()),
-                List.of(single(Pyrion.CRYSTAL.get()), single(sample), single(receiver)), new ItemStack(result, count), 0,
-                Component.translatable("journal.pyrion.brew_water", Apothecary.WATER)));
-        add("mix/" + key, new Page(layout, new ItemStack(Pyrion.MECHANICAL_POT.get()),
-                List.of(single(sample), single(receiver)), new ItemStack(result, count), Apothecary.DOSE,
-                Component.translatable("journal.pyrion.brew_fluids", Apothecary.WATER, Apothecary.DOSE)));
+    private void steel(String key, SteelFurnace.Recipe recipe) {
+        add(key, new Page(Layout.STEEL, new ItemStack(Pyrion.STEEL_FURNACE.get()),
+                List.of(single(recipe.metal()), single(recipe.additive())), new ItemStack(recipe.product()),
+                SteelFurnace.FLUID_COST));
     }
 
     private static List<String> names(String chapter) {
@@ -161,7 +142,8 @@ final class JournalRecipes {
                     "pyrion_steel_shovel", "pyrion_steel_hoe", "pyrion_steel_shield", "pyrion_steel_helmet",
                     "pyrion_steel_chestplate", "pyrion_steel_leggings", "pyrion_steel_boots",
                     "pyrion_steel_spear", "pyrion_steel_bow", "pyrion_steel_crossbow");
-            case "curios" -> List.of("wind_pendant", "amber_bracelet", "antler_pendant", "ring_iron_cuff");
+            case "curios" -> List.of("wind_pendant", "amber_bracelet", "antler_pendant", "ring_iron_cuff",
+                    "jade_pendant", "tide_bracelet", "feather_belt", "ice_pendant", "garnet_bracer");
             case "automation", "create_drive" -> List.of("hand_crank", "drive_shaft", "gearbox", "water_wheel");
             case "trouble" -> List.of("water_wheel", "wheel_hub", "wrench");
             case "lantern" -> List.of("pyrion_lantern");
@@ -183,7 +165,8 @@ final class JournalRecipes {
             case "kettle" -> List.of("mechanical_brew_pot", "mix/glow", "pyrion_pipe", "drive_shaft");
             case "drive" -> List.of("forging/core", "forging/plate", "forging/focus");
             case "upgrade" -> List.of("forging/upgrade", "forging/core", "sail_hub");
-            case "tools" -> List.of("forging/driven_pickaxe", "forging/driven_axe", "forging/driven_shovel", "forging/driven_hoe");
+            case "tools" -> List.of("forging/driven_pickaxe", "forging/driven_axe", "forging/driven_shovel", "forging/driven_hoe",
+                    "streak_powder", "crushing/streak_heart", "advanced/streak_flux", "streak_steel_ingot");
             case "wave" -> List.of("forging/driven_sword");
             case "hunt" -> List.of("pyrion_steel_spear", "pyrion_steel_bow", "pyrion_steel_crossbow",
                     "forging/driven_spear", "forging/driven_bow", "forging/driven_crossbow");
@@ -220,7 +203,7 @@ final class JournalRecipes {
                         if (pages.containsKey(name)) result.add(pages.get(name));
                     }
                 }
-                for (var receiver : CARRIERS) {
+                for (var receiver : WorkshopMaterials.CARRIERS) {
                     var product = Alchemy.recipes().product(vial, new ItemStack(receiver), null);
                     if (product != null) result.addAll(making(new ItemStack(product)));
                 }
@@ -229,14 +212,28 @@ final class JournalRecipes {
             return chapter(node.key());
         }
         if (!study.tabletop()) return List.of();
+        if (study.infusion != null) {
+            // The unfiltered draught cannot substitute for an extract in a core.
+            var region = study.infusion;
+            var result = new ArrayList<>(making(new ItemStack(region.essence().vial.get())));
+            result.addAll(making(new ItemStack(region.module.get())));
+            if (!result.isEmpty()) {
+                var tool = region.essence().tool.item.get();
+                result.addAll(making(new ItemStack(tool)));
+                result.addAll(making(new ItemStack(Pyrion.VIAL.get())));
+            }
+            for (String key : List.of("crucible", "research_table", "brew/" + study.key, "mix/" + study.key,
+                    "research/infuse_" + study.key, "research/transfer_" + study.key)) {
+                if (pages.containsKey(key)) result.add(pages.get(key));
+            }
+            return result;
+        }
         var names = switch (study) {
-            case APPARITION -> List.of("research_table", "brew/ink", "research_note", "research/grove_page", "research/moth_page");
+            case APPARITION -> List.of("research_table", "brew/ink", "mix/ink", "research_note", "research/grove_page", "research/moth_page");
             case RESONANCE -> List.of("research_table", "forging/ring_spring", "ring_iron_smelting");
             case ALCHEMY -> List.of("brew_pot", "sealed_vial", "brew/glow", "research_table", "crucible",
                     "alchemy_prism", "root_sieve", "alembic", "vial_rack", "mechanical_brew_pot", "mix/glow");
-            default -> List.of("brew/" + study.key, "mix/" + study.key, "research/infuse_" + study.key,
-                    "research/transfer_" + study.key, "advanced/" + BuiltInRegistries.ITEM.getKey(study.infusion.module.get()).getPath(),
-                    "crucible", "research_table");
+            default -> List.<String>of();
         };
         return names.stream().filter(pages::containsKey).map(pages::get).toList();
     }
@@ -297,7 +294,8 @@ final class JournalRecipes {
             var station = recipe.getType() == RecipeType.BLASTING ? Items.BLAST_FURNACE : Items.FURNACE;
             add(key, new Page(Layout.COOK, new ItemStack(station),
                     List.of(new Material(recipe.getIngredients().getFirst(), 1)), result, 0));
-        } else if (Pyrion.withCreate() && (key.equals("crushing/raw_pyrion") || key.equals("splashing/crushed_raw_pyrion"))) {
+        } else if (Pyrion.withCreate() && (key.equals("crushing/raw_pyrion") || key.equals("crushing/streak_heart")
+                || key.equals("splashing/crushed_raw_pyrion"))) {
             var page = CreateProcessing.page(recipe, result, key.startsWith("splashing/"));
             if (page != null) add(key, page);
         } else if (recipe instanceof CraftingRecipe) {

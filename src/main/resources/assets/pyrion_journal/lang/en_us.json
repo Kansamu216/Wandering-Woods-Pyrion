@@ -77,7 +77,7 @@
   "journal.pyrion.start.jade": "Look for hanging lanterns in small Overworld groves. Take five Lamplimb Logs home.\n\nKeep one log for the research table. Saw the rest into planks and put one plank aside. A sapling also makes a fine specimen.",
   "journal.pyrion.start.frame": "Four planks at the corners, sticks in between. Make three batches for six frames.\n\nOne goes under the research table. Save the others for the tank and the two furnaces.",
   "journal.pyrion.start.study": "Place a copper crucible and a Lamplimb log or sapling on the table. Tap the quill with an empty hand. Only common specimens are consumed.",
-  "journal.pyrion.start.studied": "Lamplimb resin seals the seams of a tank. You'll need the crucible again.\n\nSneak and right-click it with an empty hand, then turn to Amber Glue.",
+  "journal.pyrion.start.studied": "Brew a Lamplimb plank with a clay ball for two portions of Amber Glue. Keep the crucible for your kettle.\n\nSneak and right-click it with an empty hand, then turn to Amber Glue.",
   "journal.pyrion.start.material/glue": "Heat the pot. Add water, a crystal, Lamplimb planks and clay. A bottle supplies one portion of water and a bucket supplies three. Use an empty hand to start up to three batches. After %3$s seconds per batch, take the glue.",
   "journal.pyrion.start.hammer": "Right-click to lay copper on the anvil. Hold use with the hammer. Lift the plate with an empty hand. Three copper plates make a pair of bands.",
   "journal.pyrion.start.kiln": "Use four firebricks in the corners, a furnace in the middle and four copper ingots on the sides. Add fuel and a crystal for %1$s mB of liquid Pyrion.",

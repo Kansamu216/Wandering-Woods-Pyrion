@@ -125,7 +125,7 @@ final class ResearchNoteScreen extends AbstractContainerScreen<ResearchNoteMenu>
                 description = Component.translatable("pyrion.essence." + key);
                 addProduct(key, Pyrion.GLOW_VIAL.get());
                 for (var region : Infusion.values()) addProduct(key, region.vial.get());
-                for (var carrier : JournalRecipes.CARRIERS) {
+                for (var carrier : WorkshopMaterials.CARRIERS) {
                     addProduct(key, Alchemy.recipes().product(sample, new ItemStack(carrier), null));
                 }
             }
