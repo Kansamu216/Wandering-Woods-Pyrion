@@ -207,6 +207,58 @@ public final class GroveFrameGameTest {
         test.succeed();
     }
 
+    @GameTest(template = "root_walk_test")
+    public static void forestGatePlacement(GameTestHelper test) {
+        var world = test.getLevel();
+        var anchor = new BlockPos(7, 2, 7);
+        var base = anchor.north(3);
+        clear(test, base, Direction.EAST);
+        for (int i = -1; i <= 2; i++) test.setBlock(base.east(i).below(), Blocks.DIRT);
+        test.setBlock(base.east(2).above(4), Blocks.STONE);
+        test.assertTrue(!GroveFrame.tryBuild(world, test.absolutePos(base), Direction.EAST)
+                && world.isEmptyBlock(test.absolutePos(base)), "A blocked corner must cancel the entire placement");
+        test.setBlock(base.east(2).above(4), Blocks.AIR);
+        var landing = new GroveLanding();
+        test.assertTrue(landing.establish(world, test.absolutePos(anchor))
+                && test.absolutePos(base).equals(landing.exit()) && GroveFrame.matches(world, landing.exit()),
+                "Use the same gate design at the forest entrance");
+        test.assertTrue(world.getBlockState(landing.exit().above(4)).getValue(net.minecraft.world.level.block.RotatedPillarBlock.AXIS)
+                == Direction.Axis.X, "Lintel grain should run across the opening");
+        test.assertTrue(landing.exit().equals(GroveFrame.threshold(world, landing.exit().east())),
+                "The joined threshold should work from its plank half");
+        test.setBlock(base, Blocks.AIR);
+        test.assertTrue(GroveFrame.threshold(world, landing.exit().east()) == null,
+                "An ordinary plank must not become a portal");
+        test.assertTrue(landing.establish(world, test.absolutePos(anchor)) && world.isEmptyBlock(landing.exit()),
+                "Later arrivals must not duplicate a removed threshold");
+        test.succeed();
+    }
+
+    @GameTest(template = "root_walk_test")
+    public static void separateReturnGates(GameTestHelper test) {
+        var world = test.getLevel();
+        var a = new BlockPos(4, 2, 4);
+        var b = new BlockPos(10, 2, 10);
+        build(test, a, Direction.NORTH);
+        build(test, b, Direction.SOUTH);
+        test.setBlock(a, Pyrion.GROVE_SILL.get());
+        test.setBlock(b, Pyrion.GROVE_SILL.get());
+        var first = test.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL).getPersistentData();
+        var second = test.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL).getPersistentData();
+        var left = test.absolutePos(a);
+        var right = test.absolutePos(b);
+        GroveTravel.rememberOrigin(first, left);
+        GroveTravel.rememberOrigin(second, right);
+        test.assertTrue(left.above().equals(GroveTravel.returnSpot(world, GroveTravel.origin(first, world)))
+                && right.above().equals(GroveTravel.returnSpot(world, GroveTravel.origin(second, world))),
+                "Independent return thresholds");
+        test.setBlock(a.above(), net.minecraft.world.level.block.Blocks.STONE);
+        test.assertTrue(GroveTravel.returnSpot(world, GroveTravel.origin(first, world)) == null
+                && right.above().equals(GroveTravel.returnSpot(world, GroveTravel.origin(second, world))),
+                "One blocked threshold must not change the other player's destination");
+        test.succeed();
+    }
+
     private static BlockPos cell(BlockPos sill, Direction facing, int i, int y) {
         return sill.relative(facing, i).above(y);
     }

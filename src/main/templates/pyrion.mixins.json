@@ -1,0 +1,9 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "dev.kansamu.pyrion.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": ["FrontierMixin"],
+  "client": ["LanternLightMixin"],
+  "injectors": { "defaultRequire": 1 }
+}

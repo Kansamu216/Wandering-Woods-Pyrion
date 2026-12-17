@@ -66,8 +66,7 @@ final class Tank extends BlockEntity {
     /** A shared surface height based on all loaded members. */
     float fillRatio() {
         List<Tank> group = members(this);
-        int amount = 0;
-        for (Tank member : group) amount += member.fluid.getAmount();
+        int amount = totalAmount(group);
         int baseY = group.getFirst().getBlockPos().getY();
         int layerSize = 0;
         for (Tank member : group) {
@@ -194,29 +193,34 @@ final class Tank extends BlockEntity {
     // A layout edit can affect other layers of a tall stack in the same tick.
     static void invalidateLayout() { LAYOUT_VERSION.incrementAndGet(); }
 
-    // ---------------------------------------------------------------- 库存变更
-
-    private void grow(int amount) {
-        if (amount <= 0) {
-            return;
-        }
-        if (fluid.isEmpty()) {
-            fluid = new FluidStack(Pyrion.SOURCE.get(), Math.min(amount, UNIT));
-        } else {
-            fluid.setAmount(Math.min(UNIT, fluid.getAmount() + amount));
-        }
-        markChanged();
+    @Override public void setRemoved() {
+        super.setRemoved();
+        cachedMembers = List.of(this);
+        invalidateLayout();
     }
 
-    private void shrink(int amount) {
-        if (amount <= 0 || fluid.isEmpty()) {
-            return;
-        }
-        fluid.shrink(Math.min(amount, fluid.getAmount()));
-        if (fluid.getAmount() <= 0) {
-            fluid = FluidStack.EMPTY;
-        }
-        markChanged();
+    @Override public void clearRemoved() {
+        super.clearRemoved();
+        invalidateLayout();
+    }
+
+    @Override public void onChunkUnloaded() {
+        super.onChunkUnloaded();
+        cachedMembers = List.of(this);
+        invalidateLayout();
+    }
+
+    // ---------------------------------------------------------------- 库存变更
+
+    private static int totalAmount(List<Tank> group) {
+        int amount = 0;
+        for (Tank member : group) amount += member.fluid.getAmount();
+        return amount;
+    }
+
+    // Reconcile old saves and newly joined layers even when no pipe is transferring fluid.
+    static void settle(List<Tank> group) {
+        if (group.size() > 1) redistribute(group, totalAmount(group));
     }
 
     /** Persist and sync exact amounts so the shared liquid line cannot lag. */
@@ -229,6 +233,8 @@ final class Tank extends BlockEntity {
     }
 
     private static void redistribute(List<Tank> group, int amount) {
+        // Publish updates only after every cell has its final share. At most 27 cells.
+        int changed = 0;
         int from = 0;
         while (from < group.size()) {
             int end = from + 1;
@@ -239,12 +245,18 @@ final class Tank extends BlockEntity {
             for (int i = from; i < end; i++) {
                 Tank part = group.get(i);
                 int target = share / cells + (i - from < share % cells ? 1 : 0);
-                int delta = target - part.fluid.getAmount();
-                if (delta > 0) part.grow(delta);
-                if (delta < 0) part.shrink(-delta);
+                if (target == part.fluid.getAmount()) continue;
+                if (target == 0) part.fluid = FluidStack.EMPTY;
+                else if (part.fluid.isEmpty()) part.fluid = new FluidStack(Pyrion.SOURCE.get(), target);
+                else part.fluid.setAmount(target);
+                changed |= 1 << i;
             }
             amount -= share;
             from = end;
+        }
+        while (changed != 0) {
+            group.get(Integer.numberOfTrailingZeros(changed)).markChanged();
+            changed &= changed - 1;
         }
     }
 
@@ -290,6 +302,12 @@ final class Tank extends BlockEntity {
      * 每一个方法都按当前形状重新取成员，因此放下/破坏相邻储罐后立即生效，无需失效缓存。
      */
     private final class Port implements IFluidHandler {
+        // During ticket removal the chunk may already be inaccessible before setRemoved runs.
+        private boolean available() {
+            return !isRemoved() && level != null && level.isLoaded(worldPosition)
+                    && level.getBlockEntity(worldPosition) == Tank.this;
+        }
+
         @Override
         public int getTanks() {
             return 1;
@@ -297,24 +315,21 @@ final class Tank extends BlockEntity {
 
         @Override
         public FluidStack getFluidInTank(int tank) {
-            if (tank != 0 || isRemoved()) {
+            if (tank != 0 || !available()) {
                 return FluidStack.EMPTY;
             }
-            int total = 0;
-            for (Tank member : members(Tank.this)) {
-                total += member.fluid.getAmount();
-            }
+            int total = totalAmount(members(Tank.this));
             return total <= 0 ? FluidStack.EMPTY : new FluidStack(Pyrion.SOURCE.get(), total);
         }
 
         @Override
         public int getTankCapacity(int tank) {
-            return tank == 0 && !isRemoved() ? members(Tank.this).size() * UNIT : 0;
+            return tank == 0 && available() ? members(Tank.this).size() * UNIT : 0;
         }
 
         @Override
         public boolean isFluidValid(int tank, FluidStack stack) {
-            return tank == 0 && !isRemoved() && isPyrion(stack);
+            return tank == 0 && available() && isPyrion(stack);
         }
 
         @Override
@@ -323,10 +338,7 @@ final class Tank extends BlockEntity {
                 return 0;
             }
             List<Tank> group = members(Tank.this);
-            int total = 0;
-            for (Tank member : group) {
-                total += member.fluid.getAmount();
-            }
+            int total = totalAmount(group);
             int moved = Math.min(group.size() * UNIT - total, resource.getAmount());
             if (moved <= 0 || action.simulate()) {
                 return Math.max(0, moved);
@@ -345,14 +357,11 @@ final class Tank extends BlockEntity {
 
         @Override
         public FluidStack drain(int maxDrain, FluidAction action) {
-            if (maxDrain <= 0 || isRemoved()) {
+            if (maxDrain <= 0 || !available()) {
                 return FluidStack.EMPTY;
             }
             List<Tank> group = members(Tank.this);
-            int total = 0;
-            for (Tank member : group) {
-                total += member.fluid.getAmount();
-            }
+            int total = totalAmount(group);
             int taking = Math.min(maxDrain, total);
             if (taking <= 0) {
                 return FluidStack.EMPTY;

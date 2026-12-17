@@ -19,16 +19,16 @@ final class KilnMenu extends AbstractContainerMenu {
         super(Pyrion.KILN_MENU.get(), id);
         this.machine = machine;
         this.data = data;
-        addSlot(new Slot(machine, 0, 24, 39) {
+        addSlot(new Slot(machine, 0, 28, 53) {
             @Override public boolean mayPlace(ItemStack stack) { return stack.is(Pyrion.CRYSTAL.get()); }
         });
-        addSlot(new Slot(machine, 1, 52, 39) {
+        addSlot(new Slot(machine, 1, 70, 53) {
             @Override public boolean mayPlace(ItemStack stack) { return Kiln.burnTime(stack) > 0; }
         });
         for (int row = 0; row < 3; row++) {
-            for (int col = 0; col < 9; col++) addSlot(new Slot(player, 9 + row * 9 + col, 8 + col * 18, 94 + row * 18));
+            for (int col = 0; col < 9; col++) addSlot(new Slot(player, 9 + row * 9 + col, 22 + col * 18, 133 + row * 18));
         }
-        for (int col = 0; col < 9; col++) addSlot(new Slot(player, col, 8 + col * 18, 152));
+        for (int col = 0; col < 9; col++) addSlot(new Slot(player, col, 22 + col * 18, 191));
         addDataSlots(data);
     }
 

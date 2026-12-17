@@ -8,19 +8,40 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.levelgen.Heightmap;
 
-/** One seeded grove in a 40-block cell. The two passes share the same owner and footprint. */
+/** Walks compete with adjacent sites. Other suitable sites can grow a solid, wild fig. */
 record FigSite(int x, int z, long seed) {
-    private static final int SIZE = 40;
+    private static final int SIZE = 64;
+    private static final int INSET = 18;
     private static final int SEARCH = 2;
+    static final BlockPos ARCH = new BlockPos(-280,86,232);
 
     static FigSite at(long seed, int x, int z) {
         int cx = Math.floorDiv(x, SIZE), cz = Math.floorDiv(z, SIZE);
+        if (cx == Math.floorDiv(ARCH.getX(),SIZE) && cz == Math.floorDiv(ARCH.getZ(),SIZE)) {
+            return new FigSite(ARCH.getX(),ARCH.getZ(),Long.MIN_VALUE);
+        }
         long key = RootWalk.siteKey(seed ^ 0x539EB1111A6F56DEL, cx, cz);
-        return new FigSite(SIZE * cx + 15 + Math.floorMod(key, 11),
-                SIZE * cz + 15 + Math.floorMod(key >>> 16, 11), key);
+        int span = SIZE - 2 * INSET + 1;
+        return new FigSite(SIZE * cx + INSET + Math.floorMod(key, span),
+                SIZE * cz + INSET + Math.floorMod(key >>> 16, span), key);
+    }
+
+    // Rank sites by the same seed in both generation passes, without loading neighbours.
+    boolean hasWalk(long worldSeed) {
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dz = -1; dz <= 1; dz++) {
+                if (dx == 0 && dz == 0) continue;
+                var other = at(worldSeed, x + dx * SIZE, z + dz * SIZE);
+                if (other.seed < seed && other.allowed()) return false;
+            }
+        }
+        return true;
     }
 
     private boolean allowed() {
+        if (CrownStone.within(x, z, 43) || ForestSanctuary.near(x,z,17) || RegionMap.interior(x, z) < 23) return false;
+        // The stream corridor is too narrow for the full old fig grove and its mineral walk.
+        if (WoodlandAtlas.gorgeWeight(x, z) > .35 && Math.abs(x - WoodlandAtlas.inletX(z)) < 54) return false;
         return !QuarryTrail.near(x, z, 24) && !HighwoodPlan.onRoad(x, z, 21 + SEARCH) && !ResinBend.near(x, z, 22 + SEARCH);
     }
 
@@ -59,8 +80,9 @@ record FigSite(int x, int z, long seed) {
         var chunk = new ChunkPos(origin);
         var site = at(world.getSeed(), chunk.getMiddleBlockX(), chunk.getMiddleBlockZ());
         if ((site.x >> 4) != chunk.x || (site.z >> 4) != chunk.z || !site.allowed()) return false;
+        if (grove && !site.hasWalk(world.getSeed())) return false;
         // A second pass can grow a lone ancient tree where a whole fork did not fit.
-        boolean arch = RootWalk.completeArch(world.getSeed(), chunk.x, chunk.z);
+        boolean arch = site.seed == Long.MIN_VALUE || RootWalk.completeArch(world.getSeed(), chunk.x, chunk.z);
         for (int radius = 0; radius <= SEARCH; radius++) {
             for (int dx = -radius; dx <= radius; dx++) {
                 for (int dz = -radius; dz <= radius; dz++) {
@@ -69,8 +91,10 @@ record FigSite(int x, int z, long seed) {
                     if ((x >> 4) != chunk.x || (z >> 4) != chunk.z) continue;
                     var foot = forestFloor(world, x, z);
                     if (!TrailGrade.soil(world, foot.below()) || !TrailGrade.clear(world, foot)) continue;
-                    if (!world.getBiome(foot).is(Pyrion.id("highwood"))) continue;
-                    var random = RandomSource.create(site.seed ^ BlockPos.asLong(dx, 0, dz));
+                    var biome = world.getBiome(foot);
+                    if (!biome.is(Pyrion.id("highwood")) && !biome.is(Pyrion.id("banyan_grove"))
+                            && !biome.is(Pyrion.id("firefly_wood"))) continue;
+                    var random = RandomSource.create(site.seed == Long.MIN_VALUE ? 31 : site.seed ^ BlockPos.asLong(dx, 0, dz));
                     if (grove) {
                         if (!RootWalk.build(world, foot, random, arch)) continue;
                     } else {

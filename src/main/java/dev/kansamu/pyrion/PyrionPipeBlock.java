@@ -6,7 +6,6 @@ import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -46,8 +45,12 @@ final class PyrionPipeBlock extends Block {
         }
     }
 
+    static VoxelShape connectedShape(int mask) {
+        return SHAPES[mask];
+    }
+
     PyrionPipeBlock() {
-        super(Properties.of().strength(1.5F).sound(SoundType.DECORATED_POT).noOcclusion());
+        super(Properties.of().strength(1.5F).sound(PyrionSounds.CLAY).noOcclusion());
         BlockState state = stateDefinition.any();
         for (BooleanProperty property : CONNECTIONS) state = state.setValue(property, false);
         registerDefaultState(state);
@@ -62,6 +65,9 @@ final class PyrionPipeBlock extends Block {
             BlockPos next = pos.relative(side);
             boolean connected = level.isLoaded(next) && (level.getBlockState(next).is(this)
                     || level.getCapability(Capabilities.FluidHandler.BLOCK, next, side.getOpposite()) != null);
+            if (connected && level.getBlockState(next).is(Pyrion.MECHANICAL_POT.get())) {
+                connected = WorkshopFace.at(level.getBlockState(next), side.getOpposite()) == WorkshopFace.FLUID_IN;
+            }
             state = state.setValue(CONNECTIONS[side.ordinal()], connected);
         }
         return state;
@@ -83,6 +89,22 @@ final class PyrionPipeBlock extends Block {
     @Override protected void tick(BlockState state, net.minecraft.server.level.ServerLevel level, BlockPos pos, net.minecraft.util.RandomSource random) {
         BlockState next = updateConnections(level, pos, state);
         if (next != state) level.setBlock(pos, next, Block.UPDATE_CLIENTS);
+    }
+
+    // Block events use two unsigned bytes. Encode both faces in one and the travel delay in the other.
+    static void pulse(net.minecraft.server.level.ServerLevel level, BlockPos pos, Direction from, Direction to, int delay) {
+        int faces = 1 + from.get3DDataValue() * 6 + to.get3DDataValue();
+        level.blockEvent(pos, Pyrion.PIPE.get(), faces, delay);
+    }
+
+    @Override public boolean triggerEvent(BlockState state, Level level, BlockPos pos, int id, int data) {
+        if (id < 1 || id > 36) return super.triggerEvent(state, level, pos, id, data);
+        if (level.isClientSide) {
+            if (data == 0) WorkshopAudio.accent(level, pos, PyrionSounds.WORKSHOP_PIPE.get(), .27f, 28);
+            level.addParticle(Pyrion.PIPE_GLINT.get(), pos.getX() + .5, pos.getY() + .5, pos.getZ() + .5,
+                    (id - 1) / 6, (id - 1) % 6, data);
+        }
+        return true;
     }
 
     @Override protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {

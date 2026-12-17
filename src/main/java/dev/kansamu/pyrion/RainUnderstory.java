@@ -22,10 +22,9 @@ import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
 
 /**
- * Layered wet understory for highwood: moss, ferns, large ferns, azaleas and a few hanging
+ * Layered wet understory for the forest: moss, ferns, large ferns, azaleas and a few hanging
  * vines. Everything is sampled around the feature origin only; no chunk is loaded and each
- * column is bounds-checked with {@link WorldGenLevel#ensureCanWrite} before use. The feature
- * is registered once and is listed only in the highwood biome.
+ * column is bounds-checked with {@link WorldGenLevel#ensureCanWrite} before use.
  */
 final class RainUnderstory extends Feature<NoneFeatureConfiguration> {
     private static final int RADIUS = 4;
@@ -45,10 +44,15 @@ final class RainUnderstory extends Feature<NoneFeatureConfiguration> {
     static boolean place(WorldGenLevel level, BlockPos origin, RandomSource random) {
         var sites = sites(level, origin);
         if (sites.isEmpty()) return false;
+        figFringe(level, sites);
+        orchardFringe(level, sites);
+        shoreline(level, sites);
         moss(level, sites, random);
         ferns(level, sites, random);
-        largeFern(level, sites, random);
-        azaleas(level, sites, random);
+        // A clipped patch or a second pass through an existing thicket may have
+        // only a handful of open sites. Keep those gaps low and passable.
+        if (sites.size() >= 12) largeFern(level, sites, random);
+        if (sites.size() >= 20) azaleas(level, sites, random);
         scatter(level, sites, random);
         boolean vine = vine(level, sites, random);
         for (var site : sites) if (site.used) return true;
@@ -84,7 +88,8 @@ final class RainUnderstory extends Feature<NoneFeatureConfiguration> {
                     if (!open(state)) break;
                     var ground = level.getBlockState(pos.below());
                     if (!soil(ground)) continue;
-                    if (level.ensureCanWrite(pos) && level.ensureCanWrite(pos.below()) && clear(level, pos)) {
+                    if (level.ensureCanWrite(pos) && level.ensureCanWrite(pos.below()) && clear(level, pos)
+                            && !resinAccess(level, pos)) {
                         sites.add(new Site(pos, shade(level, pos)));
                     }
                     break;
@@ -92,6 +97,94 @@ final class RainUnderstory extends Feature<NoneFeatureConfiguration> {
             }
         }
         return sites;
+    }
+
+    private static void orchardFringe(WorldGenLevel level, List<Site> sites) {
+        var plum = WorkshopTrees.HONEYPLUM.log.get();
+        var willow = WorkshopTrees.SILVERWILLOW.log.get();
+        for (var site : sites) {
+            if (site.used) continue;
+            var pos = site.pos;
+            for (var side : Direction.Plane.HORIZONTAL) {
+                var neighbor = pos.relative(side);
+                if ((neighbor.getX() >> 4) != (pos.getX() >> 4) || (neighbor.getZ() >> 4) != (pos.getZ() >> 4)) continue;
+                var trunk = level.getBlockState(neighbor);
+                if (trunk.is(willow) && openWaterBeside(level, pos)) {
+                    site.used = carpet(level, site);
+                    break;
+                }
+                if (trunk.is(plum)) {
+                    // Pick one golden accent per trunk. Leave the other sides to the surrounding forest.
+                    long seed = level.getSeed() ^ net.minecraft.util.Mth.getSeed(neighbor);
+                    if (side.getOpposite() == Direction.from2DDataValue((int) (seed & 3))) {
+                        plant(level, site, Blocks.DANDELION);
+                        break;
+                    }
+                }
+            }
+        }
+    }
+
+    // Work only inside the existing trail-, structure- and soil-checked candidate list.
+    private static void figFringe(WorldGenLevel level, List<Site> sites) {
+        var trunk = WorkshopTrees.BANNERFIG.log.get();
+        for (var site : sites) {
+            if (!site.shade) continue;
+            boolean besideRoot = false;
+            for (var side : Direction.Plane.HORIZONTAL) {
+                if (level.getBlockState(site.pos.relative(side)).is(trunk)) {
+                    besideRoot = true;
+                    break;
+                }
+            }
+            if (!besideRoot) continue;
+            // Nearby positions share a patch centre, with sparse gaps along its edge.
+            var patch = new BlockPos(site.pos.getX() >> 2, 0, site.pos.getZ() >> 2);
+            long seed = level.getSeed() ^ net.minecraft.util.Mth.getSeed(patch);
+            if ((seed & 3) == 0) continue;
+            long fleck = net.minecraft.util.Mth.getSeed(site.pos) ^ seed;
+            if ((fleck & 3) == 0) continue;
+            if ((fleck & 4) == 0) plant(level, site, Blocks.FERN);
+            else site.used = carpet(level, site);
+        }
+    }
+
+    // Select a short stretch of bank per patch. Only the existing screened sites are writable.
+    private static void shoreline(WorldGenLevel level, List<Site> sites) {
+        for (var site : sites) {
+            if (site.used) continue;
+            var pos = site.pos;
+            long patch = level.getSeed() ^ net.minecraft.util.Mth.getSeed(pos.getX() >> 2, 0, pos.getZ() >> 2);
+            if ((patch & 3) == 0 || ((net.minecraft.util.Mth.getSeed(pos) ^ patch) & 3) == 0) continue;
+            if (!openWaterBeside(level, pos)) continue;
+            if (site.shade) {
+                plant(level, site, Blocks.FERN);
+            } else if (!plant(level, site, Blocks.SUGAR_CANE)) {
+                site.used = carpet(level, site);
+            }
+        }
+    }
+
+    private static boolean openWaterBeside(WorldGenLevel level, BlockPos pos) {
+        for (var side : Direction.Plane.HORIZONTAL) {
+            var bank = pos.relative(side);
+            if ((bank.getX() >> 4) != (pos.getX() >> 4) || (bank.getZ() >> 4) != (pos.getZ() >> 4)) continue;
+            var water = level.getBlockState(bank.below());
+            if (water.is(Blocks.WATER) && water.getFluidState().isSource() && level.getBlockState(bank).isAir()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    static boolean resinAccess(WorldGenLevel level, BlockPos pos) {
+        var knot = Pyrion.SAP_KNOT.get();
+        if (level.getBlockState(pos.above()).is(knot)) return true;
+        for (var side : Direction.Plane.HORIZONTAL) {
+            var neighbor = pos.relative(side);
+            if (level.getBlockState(neighbor).is(knot) || level.getBlockState(neighbor.above()).is(knot)) return true;
+        }
+        return false;
     }
 
     private static boolean soil(BlockState state) {
@@ -139,7 +232,8 @@ final class RainUnderstory extends Feature<NoneFeatureConfiguration> {
     }
 
     private static void moss(WorldGenLevel level, List<Site> sites, RandomSource random) {
-        for (int blob = 0; blob < 2; blob++) {
+        int clusters = sites.size() < 24 ? 1 : 2;
+        for (int blob = 0; blob < clusters; blob++) {
             Site center = unused(sites, random, true);
             if (center == null) return;
             boolean first = true;
@@ -168,7 +262,8 @@ final class RainUnderstory extends Feature<NoneFeatureConfiguration> {
     }
 
     private static void ferns(WorldGenLevel level, List<Site> sites, RandomSource random) {
-        for (int blob = 0; blob < 2; blob++) {
+        int clusters = sites.size() < 24 ? 1 : 2;
+        for (int blob = 0; blob < clusters; blob++) {
             Site center = unused(sites, random, true);
             if (center == null) return;
             plant(level, center, Blocks.FERN);
@@ -247,9 +342,8 @@ final class RainUnderstory extends Feature<NoneFeatureConfiguration> {
     /** One strand per patch, always hanging from a bannerfig leaf or a bannerfig branch. */
     private static boolean vine(WorldGenLevel level, List<Site> sites, RandomSource random) {
         int start = random.nextInt(sites.size());
-        for (int i = 0; i < VINE_TRIES; i++) {
+        for (int i = 0; i < Math.min(VINE_TRIES, sites.size()); i++) {
             Site site = sites.get((start + i) % sites.size());
-            if (trail(level, site.pos, 1) || cache(level, site.pos)) continue;
             Anchor anchor = anchor(level, site.pos);
             if (anchor == null) continue;
             int floor = site.pos.getY() - 1;

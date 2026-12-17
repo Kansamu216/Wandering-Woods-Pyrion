@@ -19,32 +19,56 @@ import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
 import org.joml.Vector3f;
 
-final class Kiln extends BlockEntity implements net.minecraft.world.Container {
+final class Kiln extends WorkshopMachine implements net.minecraft.world.WorldlyContainer {
+    final WorkshopItems automation = new WorkshopItems(this, this, 1);
+
+    @Override public int[] getSlotsForFace(Direction side) {
+        return side == Direction.DOWN ? new int[]{1} : new int[]{0, 1};
+    }
+
+    @Override public boolean canPlaceItemThroughFace(int slot, ItemStack stack, Direction side) {
+        return side != Direction.DOWN && canPlaceItem(slot, stack);
+    }
+
+    @Override public boolean canTakeItemThroughFace(int slot, ItemStack stack, Direction side) {
+        return slot == 1 && !stack.isEmpty() && burnTime(stack) <= 0;
+    }
     static final int BATCH = 250;
     static final int DURATION = 100;
     private ItemStack crystals = ItemStack.EMPTY;
     private ItemStack fuel = ItemStack.EMPTY;
-    private int progress;
-    private long animationStart;
+    private int heat;
+    private String status = "inactive";
+    private int visibleBuffer;
+    private boolean crystalPresent;
 
-    float animationPhase(float partialTick) {
-        return Math.clamp((level.getGameTime() - animationStart + partialTick) / DURATION, 0f, 1f);
+    boolean hasCrystal() { return crystalPresent; }
+
+    float retainedFraction() {
+        return visibleBuffer / (float) BATCH;
     }
 
     @Override public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
-        CompoundTag tag = new CompoundTag();
-        tag.putLong("CycleStart", level.getGameTime() - progress);
+        var tag = super.getUpdateTag(registries);
+        tag.putInt("Retained", buffer.getFluidAmount());
+        tag.putBoolean("CrystalPresent", crystals.is(Pyrion.CRYSTAL.get()));
         return tag;
     }
 
-    @Override public net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket getUpdatePacket() {
-        return net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket.create(this);
+    @Override public void handleUpdateTag(CompoundTag tag, HolderLookup.Provider registries) {
+        super.handleUpdateTag(tag, registries);
+        crystalPresent = tag.getBoolean("CrystalPresent");
+        visibleBuffer = Math.clamp(tag.getInt("Retained"), 0, BATCH);
     }
-    private int heat;
-    private boolean activated;
-    private String status = "inactive";
+
     private final FluidTank buffer = new FluidTank(BATCH) {
-        @Override protected void onContentsChanged() { setChanged(); }
+        @Override protected void onContentsChanged() {
+            setChanged();
+            // Pumps can drain the last part of a batch while the work clock is stopped.
+            if (level == null || level.isClientSide || isRemoved()) return;
+            var state = getBlockState();
+            level.sendBlockUpdated(worldPosition, state, state, net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
+        }
     };
     final IFluidHandler output = new IFluidHandler() {
         @Override public int getTanks() { return 1; }
@@ -52,53 +76,83 @@ final class Kiln extends BlockEntity implements net.minecraft.world.Container {
         @Override public int getTankCapacity(int tank) { return tank == 0 ? BATCH : 0; }
         @Override public boolean isFluidValid(int tank, FluidStack stack) { return false; }
         @Override public int fill(FluidStack stack, FluidAction action) { return 0; }
-        @Override public FluidStack drain(FluidStack stack, FluidAction action) { return isRemoved() ? FluidStack.EMPTY : buffer.drain(stack, action); }
-        @Override public FluidStack drain(int amount, FluidAction action) { return isRemoved() ? FluidStack.EMPTY : buffer.drain(amount, action); }
+        @Override public FluidStack drain(FluidStack stack, FluidAction action) {
+            return isRemoved() || directSide() != null ? FluidStack.EMPTY : buffer.drain(stack, action);
+        }
+        @Override public FluidStack drain(int amount, FluidAction action) {
+            return isRemoved() || directSide() != null ? FluidStack.EMPTY : buffer.drain(amount, action);
+        }
     };
 
     Kiln(BlockPos pos, BlockState state) { super(Pyrion.KILN_BE.get(), pos, state); }
     static int burnTime(ItemStack stack) { return stack.getBurnTime(RecipeType.SMELTING); }
     private Direction front() { return getBlockState().getValue(KilnBlock.FACING); }
-    private BlockPos outlet() { return worldPosition.relative(KilnBlock.partnerDirection(getBlockState())); }
 
+    private java.util.List<Direction> outputSides() {
+        var front = front();
+        return java.util.List.of(front.getClockWise(), front.getOpposite(), front.getCounterClockWise());
+    }
 
     boolean hasOutputFace(BlockPos part, Direction side) {
         if (isRemoved() || level == null || !ready()) return false;
-        if (!level.getBlockState(outlet()).is(Pyrion.HOOD.get())) {
-            return part.equals(outlet()) && (side == null || side == front());
+        for (var direction : outputSides()) {
+            if (part.equals(worldPosition.relative(direction))) return side == null || side == direction;
         }
-        if (getBlockState().getValue(KilnBlock.WIDE)) {
-            Direction across = KilnBlock.partnerDirection(getBlockState());
-            if (part.equals(worldPosition)) return side == null || side == front() || side == across.getOpposite();
-            return part.equals(outlet()) && (side == null || side == front() || side == across);
-        }
-        if (part.equals(worldPosition)) {
-            return side == null || side == front().getClockWise() || side == front().getCounterClockWise();
-        }
-        return part.equals(outlet()) && (side == null || side.getAxis().isHorizontal() && side != front().getOpposite());
+        return false;
     }
 
     private record Receiver(BlockPos from, Direction side, IFluidHandler handler) {}
 
-    private java.util.List<Receiver> receivers() {
-        var result = new java.util.ArrayList<Receiver>();
-        for (BlockPos part : java.util.List.of(outlet(), worldPosition)) {
-            for (Direction side : Direction.Plane.HORIZONTAL) {
-                if (!hasOutputFace(part, side)) continue;
-                BlockPos receiver = part.relative(side);
-                if (!level.isLoaded(receiver)) continue;
-                IFluidHandler handler = level.getCapability(Capabilities.FluidHandler.BLOCK, receiver, side.getOpposite());
-                if (handler != null && handler != output) result.add(new Receiver(part, side, handler));
-            }
+    private record Outlets(java.util.List<Receiver> receivers, boolean extracting) {}
+
+    // The furnace has one inlet. Choose one matching face in the kiln's local order, even when full.
+    private Receiver directReceiver() {
+        for (var side : outputSides()) {
+            var part = worldPosition.relative(side);
+            var adjacent = part.relative(side);
+            if (!level.isLoaded(adjacent)) continue;
+            var state = level.getBlockState(adjacent);
+            if (!state.is(Pyrion.STEEL_FURNACE.get()) || state.getValue(SteelFurnaceBlock.CELL) != SteelFurnaceBlock.PORT
+                    || WorkshopFace.at(state, side.getOpposite()) != WorkshopFace.FLUID_IN) continue;
+            var root = SteelFurnaceBlock.controller(adjacent, state);
+            if (level.isLoaded(root) && level.getBlockEntity(root) instanceof SteelFurnace furnace
+                    && furnace.getBlockState().getValue(SteelFurnaceBlock.FACING) == state.getValue(SteelFurnaceBlock.FACING)
+                    && furnace.inletReady()) return new Receiver(part, side, furnace.inlet());
         }
-        return result;
+        return null;
+    }
+
+    Direction directSide() {
+        if (level == null || isRemoved() || !ready()) return null;
+        var direct = directReceiver();
+        return direct == null ? null : direct.side();
+    }
+
+    private Outlets outlets() {
+        var direct = directReceiver();
+        if (direct != null) return new Outlets(java.util.List.of(direct), false);
+        boolean extracting = false;
+        boolean withCreate = Pyrion.withCreate();
+        var result = new java.util.ArrayList<Receiver>();
+        for (var side : outputSides()) {
+            var part = worldPosition.relative(side);
+            var receiver = part.relative(side);
+            if (!level.isLoaded(receiver) || level.getBlockState(receiver).is(Pyrion.STEEL_FURNACE.get())) continue;
+            IFluidHandler handler = level.getCapability(Capabilities.FluidHandler.BLOCK, receiver, side.getOpposite());
+            if (handler != null && handler != output) result.add(new Receiver(part, side, handler));
+            if (withCreate && !extracting) extracting = CreateDrive.pulling(level, receiver, side.getOpposite());
+        }
+        return new Outlets(result, extracting);
     }
 
     private boolean ready() {
-        if (!level.isLoaded(outlet())) return false;
-        var part = level.getBlockState(outlet());
-        if (part.is(Pyrion.HOOD.get())) return part.getValue(OutletBlock.FACING) == front() && part.getValue(KilnBlock.WIDE).equals(getBlockState().getValue(KilnBlock.WIDE));
-        return activated && structureIssue() == null;
+        for (var side : outputSides()) {
+            var part = worldPosition.relative(side);
+            if (!level.isLoaded(part)) return false;
+            var state = level.getBlockState(part);
+            if (!state.is(Pyrion.CORE.get()) || KilnBlock.machine(level, part, state) != this) return false;
+        }
+        return true;
     }
 
     @Override public boolean canPlaceItem(int slot, ItemStack stack) {
@@ -146,89 +200,59 @@ final class Kiln extends BlockEntity implements net.minecraft.world.Container {
         };
     }
 
-    private String structureIssue() {
-        BlockPos mouth = outlet();
-        if (!level.isLoaded(mouth)) return "outlet";
-        BlockState state = level.getBlockState(mouth);
-        if (!state.is(Pyrion.OUTLET.get()) || state.getValue(OutletBlock.FACING) != front()) return "outlet";
-        BlockState chimney = level.getBlockState(worldPosition.above());
-        if (!chimney.is(Pyrion.CHIMNEY.get()) && !chimney.is(Blocks.BRICKS)) return "chimney";
-        BlockState base = level.getBlockState(worldPosition.below());
-        if (!base.is(Pyrion.BASE.get()) && !base.is(Blocks.BRICKS)) return "base";
-        return null;
-    }
-
-    void activate(Player player) {
-        String issue = structureIssue();
-        if (issue != null) {
-            player.displayClientMessage(Component.translatable("kiln.pyrion.structure." + issue), true);
-            return;
-        }
-        activated = true;
-        level.invalidateCapabilities(outlet());
-        setChanged();
-        player.displayClientMessage(Component.translatable("kiln.pyrion.activated"), true);
-    }
-
-    Component status() { return Component.translatable("kiln.pyrion." + status, crystals.getCount(), fuel.getCount(), progress, buffer.getFluidAmount()); }
-
-    void insert(Player player, ItemStack stack) {
-        boolean crystal = stack.is(Pyrion.CRYSTAL.get());
-        ItemStack current = crystal ? crystals : fuel;
-        int count = Math.min(stack.getCount(), stack.getMaxStackSize() - current.getCount());
-        if (count > 0 && (current.isEmpty() || ItemStack.isSameItemSameComponents(current, stack))) {
-            ItemStack combined = stack.copyWithCount(current.getCount() + count);
-            if (crystal) crystals = combined;
-            else fuel = combined;
-            if (!player.hasInfiniteMaterials()) stack.shrink(count);
-            setChanged();
-        }
-        player.displayClientMessage(status(), true);
-    }
-
     void removeContents() {
         if (level instanceof ServerLevel) {
             Containers.dropItemStack(level, worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(), crystals);
             Containers.dropItemStack(level, worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(), fuel);
-            level.invalidateCapabilities(outlet());
+            for (var side : outputSides()) level.invalidateCapabilities(worldPosition.relative(side));
         }
     }
 
     static void tick(Level level, BlockPos pos, BlockState state, Kiln kiln) {
         boolean lit = kiln.process();
-        if (state.getValue(KilnBlock.LIT) != lit || (lit && kiln.progress == 0)) {
+        kiln.publish(DURATION, lit ? 1 : 0);
+        boolean loaded = kiln.crystals.is(Pyrion.CRYSTAL.get());
+        if (loaded != kiln.crystalPresent) {
+            kiln.crystalPresent = loaded;
             level.sendBlockUpdated(pos, state, state, net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
         }
-        if (state.getValue(KilnBlock.LIT) != lit) level.setBlock(pos, state.setValue(KilnBlock.LIT, lit), 3);
-        if (state.getValue(KilnBlock.WIDE) && kiln.ready()) {
-            BlockPos other = kiln.outlet();
-            BlockState part = level.getBlockState(other);
-            if (part.getValue(KilnBlock.LIT) != lit) level.setBlock(other, part.setValue(KilnBlock.LIT, lit), 3);
+        if (state.getValue(KilnBlock.LIT) != lit) {
+            for (int i = 0; i < SteelFurnaceBlock.CELLS; i++) {
+                var part = SteelFurnaceBlock.location(pos, kiln.front(), i);
+                if (!level.isLoaded(part)) continue;
+                var other = level.getBlockState(part);
+                if (other.is(state.getBlock()) && other.getValue(KilnBlock.CELL) == i && other.getValue(KilnBlock.FACING) == kiln.front()) {
+                    level.setBlock(part, other.setValue(KilnBlock.LIT, lit), 2);
+                }
+            }
         }
     }
 
     private boolean process() {
         if (!ready()) { status = "inactive"; return false; }
-        var receivers = receivers();
-        if (receivers.isEmpty()) { status = "disconnected"; return false; }
+        var outlets = outlets();
+        var receivers = outlets.receivers();
+        boolean extracting = outlets.extracting();
+        if (receivers.isEmpty() && !extracting) { status = "disconnected"; return false; }
 
         for (Receiver target : receivers) {
             if (buffer.isEmpty()) break;
             int accepted = target.handler().fill(buffer.getFluid().copy(), IFluidHandler.FluidAction.EXECUTE);
             if (accepted <= 0) continue;
             buffer.drain(accepted, IFluidHandler.FluidAction.EXECUTE);
+            setChanged();
             if (level instanceof ServerLevel server) {
                 var direction = target.side();
                 var center = net.minecraft.world.phys.Vec3.atCenterOf(target.from())
                         .add(direction.getStepX() * 0.52, 0, direction.getStepZ() * 0.52);
-                server.sendParticles(new DustParticleOptions(new Vector3f(0.20f, 0.82f, 0.92f), 0.9f),
+                server.sendParticles(new DustParticleOptions(new Vector3f(1.0f, 0.52f, 0.23f), 0.9f),
                         center.x, center.y, center.z, 6, 0.06, 0.11, 0.06, 0);
             }
         }
         if (!buffer.isEmpty()) { status = "blocked"; return false; }
         if (!crystals.is(Pyrion.CRYSTAL.get())) { status = "crystal"; return false; }
         FluidStack batch = new FluidStack(Pyrion.SOURCE.get(), BATCH);
-        if (receivers.stream().noneMatch(receiver -> receiver.handler().fill(batch.copy(), IFluidHandler.FluidAction.SIMULATE) >= BATCH)) {
+        if (!extracting && receivers.stream().noneMatch(receiver -> receiver.handler().fill(batch.copy(), IFluidHandler.FluidAction.SIMULATE) > 0)) {
             status = "blocked";
             return false;
         }
@@ -243,13 +267,11 @@ final class Kiln extends BlockEntity implements net.minecraft.world.Container {
             }
         }
         heat--;
-        if (++progress >= DURATION) {
+        if (advance(1, DURATION)) {
             buffer.fill(batch, IFluidHandler.FluidAction.EXECUTE);
             crystals.shrink(1);
-            progress = 0;
         }
         status = "running";
-        setChanged();
         return true;
     }
 
@@ -260,19 +282,13 @@ final class Kiln extends BlockEntity implements net.minecraft.world.Container {
         tag.put("Buffer", buffer.writeToNBT(registries, new CompoundTag()));
         tag.putInt("Progress", progress);
         tag.putInt("Heat", heat);
-        tag.putBoolean("Activated", activated);
     }
     @Override protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        if (tag.contains("CycleStart")) {
-            animationStart = tag.getLong("CycleStart");
-            return;
-        }
         super.loadAdditional(tag, registries);
         crystals = ItemStack.parseOptional(registries, tag.getCompound("Crystals"));
         fuel = ItemStack.parseOptional(registries, tag.getCompound("Fuel"));
         buffer.readFromNBT(registries, tag.getCompound("Buffer"));
-        progress = tag.getInt("Progress");
+        progress = Math.clamp(tag.getInt("Progress"), 0, DURATION - 1);
         heat = tag.getInt("Heat");
-        activated = tag.getBoolean("Activated");
     }
 }

@@ -17,6 +17,84 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder(Pyrion.ID)
 @PrefixGameTestTemplate(false)
 public final class RainUnderstoryGameTest {
+    @GameTest(template = "root_walk_test")
+    public static void willowBankAndPlumBloom(GameTestHelper test) {
+        var level = test.getLevel();
+        var origin = test.absolutePos(new BlockPos(9, 6, 9));
+        // Keep both test banks within a single chunk wherever the test structure lands.
+        int dx = (origin.getX() & 15) < 8 ? 3 : -3;
+        int dz = (origin.getZ() & 15) < 8 ? 3 : -3;
+        var bank = origin.offset(dx, 0, dz);
+        var plum = bank.above(6);
+        level.setBlockAndUpdate(bank.below(), Blocks.GRASS_BLOCK.defaultBlockState());
+        level.setBlockAndUpdate(bank.west(), WorkshopTrees.SILVERWILLOW.log.get().defaultBlockState());
+        level.setBlock(bank.east().below(), Blocks.WATER.defaultBlockState(), 2);
+        RainUnderstory.place(level, bank, RandomSource.create(11));
+        test.assertTrue(level.getBlockState(bank).is(Blocks.MOSS_CARPET)
+                && level.getBlockState(bank.east().below()).is(Blocks.WATER), "Willow fringe lost its waterline");
+        level.setBlockAndUpdate(plum, WorkshopTrees.HONEYPLUM.log.get().defaultBlockState());
+        for (var side : net.minecraft.core.Direction.Plane.HORIZONTAL) {
+            level.setBlockAndUpdate(plum.relative(side).below(), Blocks.GRASS_BLOCK.defaultBlockState());
+        }
+        RainUnderstory.place(level, plum, RandomSource.create(19));
+        int flowers = 0;
+        for (var side : net.minecraft.core.Direction.Plane.HORIZONTAL) {
+            if (level.getBlockState(plum.relative(side)).is(Blocks.DANDELION)) flowers++;
+        }
+        test.assertTrue(flowers == 1, "Expected one golden accent around an unobstructed plum");
+        test.succeed();
+    }
+
+    @GameTest(template = "root_walk_test")
+    public static void resinAccessStaysOpen(GameTestHelper test) {
+        var level = test.getLevel();
+        var position = test.absolutePos(new BlockPos(10, 6, 10));
+        var support = position.south(2);
+        level.setBlockAndUpdate(position.below(), Blocks.GRASS_BLOCK.defaultBlockState());
+        level.setBlockAndUpdate(support, WorkshopTrees.BANNERFIG.log.get().defaultBlockState());
+        var knot = Pyrion.SAP_KNOT.get().defaultBlockState().setValue(SapKnot.FACE, net.minecraft.core.Direction.NORTH);
+        for (boolean ripe : new boolean[]{true, false}) {
+            level.setBlockAndUpdate(position.south(), knot.setValue(SapKnot.RIPE, ripe));
+            test.assertTrue(!RainUnderstory.place(level, position, RandomSource.create(109)),
+                    "A reserved column counted as a successful planting");
+            test.assertTrue(level.isEmptyBlock(position) && level.getBlockState(position.below()).is(Blocks.GRASS_BLOCK),
+                    "Understory obstructed resin access");
+        }
+        test.succeed();
+    }
+
+    @GameTest(template = "root_walk_test")
+    public static void shedShellOnWorkshopBeam(GameTestHelper test) {
+        var level = test.getLevel();
+        var beam = new BlockPos(5, 3, 5);
+        test.setBlock(beam, Blocks.OAK_LOG);
+        var shell = Pyrion.CICADA_SHELL.get();
+        for (var face : net.minecraft.core.Direction.Plane.HORIZONTAL) {
+            var pos = test.absolutePos(beam.relative(face));
+            var hit = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(test.absolutePos(beam)),
+                    face, test.absolutePos(beam), false);
+            var player = test.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
+            player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(shell));
+            var context = new net.minecraft.world.item.context.BlockPlaceContext(player, net.minecraft.world.InteractionHand.MAIN_HAND,
+                    player.getMainHandItem(), hit);
+            var item = (net.minecraft.world.item.BlockItem) shell.asItem();
+            test.assertTrue(item.place(context).consumesAction(), "Cannot rehang shell facing " + face);
+            var state = level.getBlockState(pos);
+            test.assertTrue(state.is(shell) && state.getValue(FigCicada.FACE) == face, "Shell faces into beam");
+            test.assertTrue(state.getCollisionShape(level, pos).isEmpty(), "Shell blocked movement");
+            var drops = net.minecraft.world.level.block.Block.getDrops(state, level, pos, null);
+            test.assertTrue(drops.size() == 1 && drops.getFirst().is(item) && drops.getFirst().getCount() == 1, "Wrong shell drops");
+        }
+        test.setBlock(beam, Blocks.AIR);
+        for (var face : net.minecraft.core.Direction.Plane.HORIZONTAL) {
+            test.assertTrue(level.isEmptyBlock(test.absolutePos(beam.relative(face))), "Shell floated without beam");
+        }
+        var drops = level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
+                new net.minecraft.world.phys.AABB(test.absolutePos(beam)).inflate(2), e -> e.getItem().is(shell.asItem()));
+        test.assertTrue(drops.stream().mapToInt(e -> e.getItem().getCount()).sum() == 4, "Lost shells when beam broke");
+        test.succeed();
+    }
+
     private static final int SIZE = 16;
 
     @GameTest(template = "tree_test")

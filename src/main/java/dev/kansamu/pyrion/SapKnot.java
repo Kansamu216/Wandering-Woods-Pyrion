@@ -3,7 +3,6 @@ package dev.kansamu.pyrion;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionResult;
@@ -76,7 +75,7 @@ final class SapKnot extends Block {
         if (level instanceof ServerLevel server && harvest(server, pos)) {
             ItemStack drop = new ItemStack(Pyrion.RING_RESIN.get());
             if (!player.addItem(drop)) player.drop(drop, false);
-            level.playSound(null, pos, SoundEvents.SWEET_BERRY_BUSH_PICK_BERRIES, SoundSource.BLOCKS, .8f, .85f);
+            level.playSound(null, pos, PyrionSounds.GROVE_RESIN.get(), SoundSource.BLOCKS, .8f, .85f);
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
     }
@@ -94,10 +93,21 @@ final class SapKnot extends Block {
     }
 
     @Override public void animateTick(BlockState state, Level world, BlockPos pos, RandomSource random) {
-        if (!state.getValue(RIPE) || !world.isNight() || world.isRaining()) return;
-        if (world.dimension() != GroveTravel.WOODS) return;
-        var front = pos.relative(state.getValue(FACE));
+        if (!state.getValue(RIPE) || world.dimension() != GroveTravel.WOODS || world.isRaining()) return;
+        var face = state.getValue(FACE);
+        var front = pos.relative(face);
         if (!world.isEmptyBlock(front)) return;
+        if (world.isDay()) {
+            // Start at the lower edge of the resin, including knots on rotated trunks.
+            var shape = state.getShape(world, pos);
+            if (shape.isEmpty()) return;
+            var bounds = shape.bounds();
+            var lip = bounds.getCenter().relative(face, (face.getAxis() == Direction.Axis.X ? bounds.getXsize() : bounds.getZsize()) * .5 + .025);
+            world.addParticle(net.minecraft.core.particles.ParticleTypes.DRIPPING_HONEY,
+                    pos.getX() + lip.x, pos.getY() + bounds.minY, pos.getZ() + lip.z, 0, 0, 0);
+            return;
+        }
+        if (!world.isNight()) return;
         int count = 2 + random.nextInt(2);
         for (int i = 0; i < count; i++) {
             world.addParticle(Pyrion.GROVE_FIREFLY.get(),

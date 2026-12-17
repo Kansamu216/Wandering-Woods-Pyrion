@@ -6,20 +6,21 @@ import net.minecraft.world.entity.player.Inventory;
 
 final class SteelFurnaceScreen extends WorkshopScreen<SteelFurnaceMenu> {
     SteelFurnaceScreen(SteelFurnaceMenu menu, Inventory player, Component title) {
-        super(menu, player, title, 176);
+        super(menu, player, title, SteelFurnace.OUTPUT);
     }
 
     @Override protected void renderLabels(GuiGraphics g, int x, int y) {
         super.renderLabels(g, x, y);
-        centered(g, Component.translatable("screen.pyrion.steel.iron"), 25, 24, 27, IVORY);
-        centered(g, Component.translatable("screen.pyrion.steel.coal"), 55, 24, 27, IVORY);
-        centered(g, Component.translatable("screen.pyrion.steel.output"), 151, 24, 27, IVORY);
-        int progress = menu.progress();
-        centered(g, Component.literal(progress * 100 / SteelFurnace.TICKS + "%"), 104, 25, 55, IVORY);
-        meter(g, 74, 41, 60, progress, SteelFurnace.TICKS, GARNET);
-        centered(g, Component.translatable("screen.pyrion.steel.status." + menu.status()),
-                88, 58, 156, menu.status() == 3 ? IVORY : AMBER);
-        centered(g, Component.translatable("screen.pyrion.steel.fluid", menu.fluid(), SteelFurnace.CAPACITY),
-                88, 69, 156, GARNET);
+        var metal = menu.getSlot(SteelFurnace.IRON).getItem();
+        var additive = menu.getSlot(SteelFurnace.COAL).getItem();
+        var red = SteelFurnace.Recipe.RED;
+        boolean refining = metal.is(red.metal()) || additive.is(red.additive())
+                || metal.isEmpty() && additive.isEmpty() && menu.getSlot(SteelFurnace.OUTPUT).getItem().is(red.product());
+        furnace(g, refining ? red.metal().getDescription() : Component.translatable("screen.pyrion.steel.iron"),
+                refining ? red.additive().getDescription() : Component.translatable("screen.pyrion.steel.coal"),
+                refining ? red.product().getDescription() : Component.translatable("screen.pyrion.steel.output"),
+                menu.progress(), SteelFurnace.TICKS);
+        reservoir(g, menu.fluid(), SteelFurnace.CAPACITY, Component.literal(menu.fluid() + " / " + SteelFurnace.CAPACITY + " mB"));
+        status(g, Component.translatable("screen.pyrion.steel.status." + menu.status()), menu.status() == 3);
     }
 }

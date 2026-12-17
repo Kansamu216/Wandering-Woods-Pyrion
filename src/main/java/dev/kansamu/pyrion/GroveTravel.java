@@ -4,10 +4,12 @@ import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -38,22 +40,45 @@ final class GroveTravel {
     }
 
     static boolean arrive(ServerPlayer player, ServerLevel woods, BlockPos sill, BlockPos spot, boolean trail) {
+        var landing = GroveLanding.get(woods);
+        if (landing.exit() == null) {
+            unsafe(player);
+            return false;
+        }
         if (!move(player, woods, spot, trail)) return false;
-        player.getPersistentData().putLong(ORIGIN, sill.asLong());
-        message(player, "return");
+        rememberOrigin(player.getPersistentData(), sill);
         return true;
     }
 
-    static void home(ServerPlayer player) {
-        if (player.level().dimension() != WOODS || !ready(player)) return;
+    static void rememberOrigin(CompoundTag data, BlockPos sill) {
+        var persisted = data.getCompound(Player.PERSISTED_NBT_TAG);
+        persisted.putLong(ORIGIN, sill.asLong());
+        data.put(Player.PERSISTED_NBT_TAG, persisted);
+        data.remove(ORIGIN);
+    }
+
+    static BlockPos origin(CompoundTag data, ServerLevel level) {
+        var persisted = data.getCompound(Player.PERSISTED_NBT_TAG);
+        if (persisted.contains(ORIGIN)) return BlockPos.of(persisted.getLong(ORIGIN));
+        return data.contains(ORIGIN) ? BlockPos.of(data.getLong(ORIGIN)) : level.getSharedSpawnPos();
+    }
+
+    static void home(ServerPlayer player, BlockPos exit) {
+        if (player.level().dimension() != WOODS || !ready(player) || !player.isHolding(Pyrion.TOTEM.get())
+                || !exit.closerToCenterThan(player.position(), 8)) return;
+        if (!player.level().getBlockState(exit).is(Pyrion.GROVE_SILL.get()) || !GroveFrame.matches(player.level(), exit)) {
+            message(player, "frame");
+            return;
+        }
         var data = player.getPersistentData();
         ServerLevel to = player.serverLevel().getServer().overworld();
-        BlockPos origin = data.contains(ORIGIN) ? BlockPos.of(data.getLong(ORIGIN)) : to.getSharedSpawnPos();
+        BlockPos origin = origin(data, to);
         BlockPos target = returnSpot(to, origin);
         boolean fallback = target == null;
         if (fallback) target = surface(to, origin);
         if (target == null) target = surface(to, to.getSharedSpawnPos());
         if (move(player, to, target, false)) {
+            data.getCompound(Player.PERSISTED_NBT_TAG).remove(ORIGIN);
             data.remove(ORIGIN);
             if (fallback) message(player, "fallback");
         }
@@ -167,7 +192,7 @@ final class GroveTravel {
 
     private static boolean move(ServerPlayer player, ServerLevel target, BlockPos feet, boolean faceTrail) {
         if (feet == null) {
-            message(player, "unsafe");
+            unsafe(player);
             return false;
         }
         Vec3 pos = Vec3.atBottomCenterOf(feet);
@@ -176,10 +201,19 @@ final class GroveTravel {
         player.setDeltaMovement(Vec3.ZERO);
         player.fallDistance = 0;
         player.getCooldowns().addCooldown(Pyrion.TOTEM.get(), 40);
+        var sound = target.dimension() == WOODS ? PyrionSounds.GROVE_ENTER : PyrionSounds.GROVE_RETURN;
+        player.playNotifySound(sound.get(), net.minecraft.sounds.SoundSource.PLAYERS, .74f, 1);
         return true;
     }
 
     private static void message(ServerPlayer player, String id) {
-        player.displayClientMessage(Component.translatable("pyrion.gate." + id), true);
+        WorkshopReading.note(player, Pyrion.TOTEM.get(), player.blockPosition(), Component.translatable("pyrion.gate." + id));
+    }
+
+    static void unsafe(ServerPlayer player) {
+        var sound = PyrionSounds.GEAR_LENS_MISS.get();
+        if (!PyrionSounds.ready(player, sound, 100)) return;
+        player.playNotifySound(sound, net.minecraft.sounds.SoundSource.PLAYERS, .4f, .85f);
+        player.displayClientMessage(Component.translatable("pyrion.gate.unsafe"), true);
     }
 }
