@@ -192,7 +192,8 @@ dependencies {
     if (localJei.exists()) {
         compileOnly files(localJei)
     } else {
-        compileOnly "mezz.jei:jei-1.21.1-neoforge:${jeiVersion}"
+        compileOnly("mezz.jei:jei-1.21.1-common-api:${jeiVersion}") { transitive = false }
+        compileOnly("mezz.jei:jei-1.21.1-neoforge-api:${jeiVersion}") { transitive = false }
     }
     // Example optional mod dependency with JEI
     // The JEI API is declared for compile time use, while the full JEI artifact is used at runtime
