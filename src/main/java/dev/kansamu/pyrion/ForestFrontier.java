@@ -31,15 +31,15 @@ public final class ForestFrontier {
 
     static Vec3 clip(double x, double z, Vec3 motion) {
         double nx = x + motion.x, nz = z + motion.z;
-        if (RegionMap.interior(nx, nz) >= .35) return motion;
-        if (RegionMap.interior(x, z) < .35) return motion;
+        if (RegionMap.outer(nx, nz) >= .35) return motion;
+        if (RegionMap.outer(x, z) < .35) return motion;
         // Slide along the free axis. Preserve gravity and never step beyond the terrain collision result.
-        if (motion.x != 0 && RegionMap.interior(nx, z) >= .35) return new Vec3(motion.x, motion.y, 0);
-        if (motion.z != 0 && RegionMap.interior(x, nz) >= .35) return new Vec3(0, motion.y, motion.z);
+        if (motion.x != 0 && RegionMap.outer(nx, z) >= .35) return new Vec3(motion.x, motion.y, 0);
+        if (motion.z != 0 && RegionMap.outer(x, nz) >= .35) return new Vec3(0, motion.y, motion.z);
         double lo = 0, hi = 1;
-        for (int i = 0; i < 12; i++) {
+        for (int i = 0; i < 16; i++) {
             double t = (lo + hi) / 2;
-            if (RegionMap.interior(x + t * motion.x, z + t * motion.z) >= .35) lo = t;
+            if (RegionMap.outer(x + t * motion.x, z + t * motion.z) >= .35) lo = t;
             else hi = t;
         }
         return new Vec3(motion.x * lo, motion.y, motion.z * lo);
@@ -53,7 +53,7 @@ public final class ForestFrontier {
             return;
         }
         var visit = VISITS.computeIfAbsent(player, key -> new Visit());
-        double distance = RegionMap.interior(player.getX(), player.getZ());
+        double distance = RegionMap.outer(player.getX(), player.getZ());
         if (distance > 14) visit.notified = false;
         if (distance <= 1.25 && !visit.notified) {
             player.displayClientMessage(Component.translatable("message.pyrion.frontier"), true);

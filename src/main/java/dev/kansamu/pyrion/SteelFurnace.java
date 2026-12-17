@@ -4,9 +4,11 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ContainerData;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
@@ -20,14 +22,47 @@ import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
 
 final class SteelFurnace extends WorkshopMachine {
-    static final int FLUID_COST = 250;
+    static final int FLUID_COST = 125;
     static final int CAPACITY = 4000;
     static final int TICKS = 120;
     static final int IRON = 0, COAL = 1, OUTPUT = 2;
 
+    record Recipe(Item metal, Item additive, Item product) {
+        static final Recipe STEEL = new Recipe(Items.IRON_INGOT, Items.COAL, SteelGear.INGOT.get());
+        static final Recipe RED = new Recipe(SteelGear.INGOT.get(), RegionalCraft.FLUX.get(), RegionalCraft.STEEL.get());
+
+        boolean matches(ItemStack input, ItemStack reagent) {
+            return input.is(metal) && reagent.is(additive);
+        }
+
+        boolean accepts(Container inventory, int slot, ItemStack stack) {
+            if (slot == IRON && stack.is(metal)) {
+                var reagent = inventory.getItem(COAL);
+                return reagent.isEmpty() || reagent.is(additive);
+            }
+            if (slot == COAL && stack.is(additive)) {
+                var input = inventory.getItem(IRON);
+                return input.isEmpty() || input.is(metal);
+            }
+            return false;
+        }
+    }
+
+    static boolean canFeed(Container inventory, int slot, ItemStack stack) {
+        return Recipe.STEEL.accepts(inventory, slot, stack) || Recipe.RED.accepts(inventory, slot, stack);
+    }
+
+    private Recipe recipe() {
+        var input = inventory.getItem(IRON);
+        var reagent = inventory.getItem(COAL);
+        if (Recipe.STEEL.matches(input, reagent)) return Recipe.STEEL;
+        if (Recipe.RED.matches(input, reagent)) return Recipe.RED;
+        return null;
+    }
+
     final SimpleContainer inventory = new SimpleContainer(3) {
         @Override public boolean canPlaceItem(int slot, ItemStack stack) {
-            return slot == IRON && stack.is(Items.IRON_INGOT) || slot == COAL && stack.is(Items.COAL);
+            return canFeed(this, slot, stack);
         }
         @Override public boolean stillValid(Player player) {
             return !isRemoved() && net.minecraft.world.Container.stillValidBlockEntity(SteelFurnace.this, player);
@@ -38,7 +73,7 @@ final class SteelFurnace extends WorkshopMachine {
     private final FluidTank fuel = new FluidTank(CAPACITY, Tank::isPyrion) {
         @Override protected void onContentsChanged() { setChanged(); }
     };
-    private boolean inletReady() {
+    boolean inletReady() {
         return level != null && !isRemoved() && level.isLoaded(worldPosition)
                 && frameReady(level, worldPosition, getBlockState());
     }
@@ -63,20 +98,24 @@ final class SteelFurnace extends WorkshopMachine {
     private int status;
     private int trayLayers;
     private boolean ironPresent;
+    private boolean redOutput;
+    private boolean refining;
 
     boolean hasIron() { return ironPresent; }
+    boolean redOutput() { return redOutput; }
 
     boolean hasFinishedIngot() { return trayLayers > 0; }
     int trayLayers() { return trayLayers; }
 
     private int visibleLayers() {
         var stack = inventory.getItem(OUTPUT);
-        return stack.is(SteelGear.INGOT.get()) ? Math.min(2, stack.getCount()) : 0;
+        return stack.is(Recipe.STEEL.product()) || stack.is(Recipe.RED.product()) ? Math.min(2, stack.getCount()) : 0;
     }
 
     @Override public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
         var tag = super.getUpdateTag(registries);
-        tag.putBoolean("IronPresent", inventory.getItem(IRON).is(Items.IRON_INGOT));
+        tag.putBoolean("IronPresent", !inventory.getItem(IRON).isEmpty());
+        tag.putBoolean("RedOutput", inventory.getItem(OUTPUT).is(Recipe.RED.product()));
         tag.putInt("TrayLayers", visibleLayers());
         return tag;
     }
@@ -84,6 +123,7 @@ final class SteelFurnace extends WorkshopMachine {
     @Override public void handleUpdateTag(CompoundTag tag, HolderLookup.Provider registries) {
         super.handleUpdateTag(tag, registries);
         ironPresent = tag.getBoolean("IronPresent");
+        redOutput = tag.getBoolean("RedOutput");
         trayLayers = Math.clamp(tag.getInt("TrayLayers"), 0, 2);
     }
 
@@ -93,8 +133,10 @@ final class SteelFurnace extends WorkshopMachine {
             setChanged();
             if (level == null || level.isClientSide || isRemoved()) return;
             int ready = visibleLayers();
-            boolean loaded = inventory.getItem(IRON).is(Items.IRON_INGOT);
-            if (ready == trayLayers && loaded == ironPresent) return;
+            boolean loaded = !inventory.getItem(IRON).isEmpty();
+            boolean red = inventory.getItem(OUTPUT).is(Recipe.RED.product());
+            if (ready == trayLayers && loaded == ironPresent && red == redOutput) return;
+            redOutput = red;
             ironPresent = loaded;
             trayLayers = ready;
             var current = getBlockState();
@@ -171,8 +213,8 @@ final class SteelFurnace extends WorkshopMachine {
     }
 
     int requestedDose() {
-        if (fuel.getFluidAmount() >= FLUID_COST || !inventory.getItem(IRON).is(Items.IRON_INGOT)
-                || !inventory.getItem(COAL).is(Items.COAL) || outputBlocked() || !inletReady()) return 0;
+        var recipe = recipe();
+        if (fuel.getFluidAmount() >= FLUID_COST || recipe == null || outputBlocked(recipe) || !inletReady()) return 0;
         return FLUID_COST - fuel.getFluidAmount();
     }
 
@@ -202,22 +244,25 @@ final class SteelFurnace extends WorkshopMachine {
         }
     }
 
-    private boolean outputBlocked() {
+    private boolean outputBlocked(Recipe recipe) {
         ItemStack result = inventory.getItem(OUTPUT);
         return !result.isEmpty() && (result.getCount() >= result.getMaxStackSize()
-                || !ItemStack.isSameItemSameComponents(result, new ItemStack(SteelGear.INGOT.get())));
+                || !ItemStack.isSameItemSameComponents(result, new ItemStack(recipe.product())));
     }
 
     private boolean process() {
-        ItemStack iron = inventory.getItem(IRON);
-        ItemStack coal = inventory.getItem(COAL);
-        ItemStack result = inventory.getItem(OUTPUT);
-        if (!iron.is(Items.IRON_INGOT) || !coal.is(Items.COAL)) {
-            // This furnace has a single recipe. Keep its work while either stack is being moved.
+        var recipe = recipe();
+        if (recipe == null) {
             status = 0;
             return false;
         }
-        if (outputBlocked()) {
+        // A paused batch survives missing items and lost power, but never transfers to another recipe.
+        if (refining != (recipe == Recipe.RED)) {
+            refining = recipe == Recipe.RED;
+            progress = 0;
+            setChanged();
+        }
+        if (outputBlocked(recipe)) {
             status = 2;
             return false;
         }
@@ -232,10 +277,11 @@ final class SteelFurnace extends WorkshopMachine {
         }
         status = 3;
         if (advance(1, TICKS)) {
+            var result = inventory.getItem(OUTPUT);
             inventory.removeItem(IRON, 1);
             inventory.removeItem(COAL, 1);
             fuel.drain(FLUID_COST, IFluidHandler.FluidAction.EXECUTE);
-            inventory.setItem(OUTPUT, result.isEmpty() ? new ItemStack(SteelGear.INGOT.get()) : result.copyWithCount(result.getCount() + 1));
+            inventory.setItem(OUTPUT, new ItemStack(recipe.product(), result.getCount() + 1));
         }
         return true;
     }
@@ -248,6 +294,7 @@ final class SteelFurnace extends WorkshopMachine {
         tag.put("Pyrion", fuel.writeToNBT(registries, new CompoundTag()));
         if (lastBatchReceived != Long.MIN_VALUE) tag.putLong("LastSupplyTick", lastBatchReceived);
         tag.putInt("Progress", progress);
+        tag.putBoolean("Refining", refining);
     }
 
     @Override protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
@@ -255,7 +302,9 @@ final class SteelFurnace extends WorkshopMachine {
         for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
             inventory.setItem(slot, ItemStack.parseOptional(registries, tag.getCompound("Slot" + slot)));
         }
-        ironPresent = inventory.getItem(IRON).is(Items.IRON_INGOT);
+        ironPresent = !inventory.getItem(IRON).isEmpty();
+        redOutput = inventory.getItem(OUTPUT).is(Recipe.RED.product());
+        refining = tag.getBoolean("Refining");
         trayLayers = visibleLayers();
         fuel.readFromNBT(registries, tag.getCompound("Pyrion"));
         lastBatchReceived = tag.contains("LastSupplyTick", net.minecraft.nbt.Tag.TAG_LONG)

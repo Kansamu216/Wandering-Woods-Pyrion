@@ -72,9 +72,13 @@ public class WatershedSurvey {
         level.getChunkAt(new BlockPos(-613,80,534));
         int snow = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE,-613,534);
         test.assertTrue(snow >= 63 && level.getBiome(new BlockPos(-613,80,534)).is(Pyrion.id("sova")), "Missing snow country");
-        for (var step : java.util.List.of(new Vec3(600,2,0),new Vec3(-650,2,0),new Vec3(0,2,-300),new Vec3(0,2,869))) {
+        for (var crossing : java.util.List.of(new Vec3(-650,2,0), new Vec3(0,2,869),
+                new Vec3(-1250,2,1300), new Vec3(-1500,2,2200))) {
+            test.assertTrue(ForestFrontier.clip(0,0,crossing).equals(crossing), "Internal border " + crossing);
+        }
+        for (var step : java.util.List.of(new Vec3(600,2,0),new Vec3(-2600,2,0),new Vec3(0,2,-300),new Vec3(0,2,2850))) {
             var clipped = ForestFrontier.clip(0,0,step);
-            double gap = RegionMap.interior(clipped.x,clipped.z);
+            double gap = RegionMap.outer(clipped.x,clipped.z);
             test.assertTrue(gap >= .35 && gap < .6 && clipped.y == 2, "Frontier crossing "+clipped);
         }
         var spring = ForestDetours.BACKWATER.center;

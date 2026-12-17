@@ -64,7 +64,7 @@ final class AssemblyMenu extends AbstractContainerMenu {
             @Override public boolean mayPlace(ItemStack stack) {
                 var item = stack.getItem();
                 boolean equipment = item instanceof ArmorItem || item instanceof TieredItem
-                        || item instanceof ShieldItem || item instanceof ProjectileWeaponItem;
+                        || item instanceof ShieldItem || item instanceof ProjectileWeaponItem || item instanceof HuntingGear.Spear;
                 return !locked() && (input == 0) == equipment && items.canPlaceItem(input, stack);
             }
             @Override public boolean mayPickup(Player player) { return !locked(); }

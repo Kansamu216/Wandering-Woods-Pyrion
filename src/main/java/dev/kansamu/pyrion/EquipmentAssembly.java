@@ -161,30 +161,32 @@ final class EquipmentAssembly {
         }
     }
 
-    boolean excessFuel() {
-        return GearCharge.accepts(items.get(EQUIPMENT)) && GearCharge.stored(items.get(EQUIPMENT)) > GearCharge.CAPACITY;
-    }
-
     static Operation operation(ItemStack input, ItemStack result) {
         if (!GearCharge.accepts(input) || result.isEmpty()) return Operation.ASSEMBLE;
+        if (!GearCharge.reinforced(input) && GearCharge.reinforced(result)) return Operation.ASSEMBLE;
         if (!result.has(Pyrion.MODULE.get())) return Operation.REMOVE;
         return input.has(Pyrion.MODULE.get()) ? Operation.SWAP : Operation.INSTALL;
     }
 
     private Match module(ItemStack base) {
         var previous = GearModule.installed(base);
-        if (excessFuel() || base.has(Pyrion.MODULE.get()) && !(previous.getItem() instanceof GearModule)) return null;
+        if (base.has(Pyrion.MODULE.get()) && !(previous.getItem() instanceof GearModule)) return null;
         var next = ItemStack.EMPTY;
         int[] usage = new int[OUTPUT];
         usage[EQUIPMENT] = 1;
         for (int slot = 1; slot < OUTPUT; slot++) {
             var stack = items.get(slot);
             if (stack.isEmpty()) continue;
-            if (!next.isEmpty() || !(stack.getItem() instanceof GearModule module) || !module.fits(base) || stack.getCount() != 1
-                    || stack.has(Pyrion.MODULE.get()) || stack.is(previous.getItem())) return null;
+            if (!next.isEmpty()) return null;
             next = stack;
             usage[slot] = 1;
         }
+        if (next.is(RegionalCraft.STEEL.get())) {
+            var product = GearCharge.reinforce(base);
+            return product.isEmpty() ? null : new Match(null, usage, Operation.ASSEMBLE, 0, product, ItemStack.EMPTY);
+        }
+        if (!next.isEmpty() && (!(next.getItem() instanceof GearModule core) || !core.fits(base) || next.getCount() != 1
+                || next.has(Pyrion.MODULE.get()) || next.is(previous.getItem()))) return null;
         if (next.isEmpty() && previous.isEmpty()) return null;
         var product = GearModule.with(base, next);
         return new Match(null, usage, operation(base, product), next.isEmpty() ? 0 : 100, product, previous.copy());

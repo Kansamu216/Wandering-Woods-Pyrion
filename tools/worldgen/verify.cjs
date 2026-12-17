@@ -66,7 +66,7 @@ for (const line of text.split(/\r?\n/)) {
 const evidence = ["TANK_EDGE drained=6007 restored=144000 cells=27", "TANK_CHECK retired=27", "TANK_CHECK cells=27 total=150007 after=144000", gather ? "EXPEDITION upgraded=1 bearing=precision" : "QUARRY reward=1", "QUARRY center=", "WILD columns=7680", "FIG brackets=4 roots=6", "ARCH visible", "BEND passed", "TRAIL cells=", "TRAIL lights=8", 'REGISTRY retired=7 precision=1', 'PLAN below=', 'HILLS seeds=12 distinct=', 'STREAM water=', 'FOREST retired_arena=', 'LANDING stage=0', 'WATERSHED z=', 'required tests passed', 'BUILD SUCCESSFUL'];
 evidence.push('VEYRA biomes=7 entrances=3 span=247 patches=5');
 evidence.push('ATLAS side=3072', 'REGIONS samples=4 drops=4');
-evidence.push('VEYRA forge=wake,arrows,thresholds,release victories=5 armor=4 bearing=250 table=1 modules=4');
+evidence.push('VEYRA forge=wake,arrows,thresholds,release victories=5 armor=4 bearing=250 table=1 armor_cores=4');
 if (reverse) evidence.push('ORDER south-to-north');
 if (trees) evidence.push('TREES matched=');
 if (groves) {

@@ -11,8 +11,15 @@ final class SteelFurnaceScreen extends WorkshopScreen<SteelFurnaceMenu> {
 
     @Override protected void renderLabels(GuiGraphics g, int x, int y) {
         super.renderLabels(g, x, y);
-        furnace(g, Component.translatable("screen.pyrion.steel.iron"), Component.translatable("screen.pyrion.steel.coal"),
-                Component.translatable("screen.pyrion.steel.output"), menu.progress(), SteelFurnace.TICKS);
+        var metal = menu.getSlot(SteelFurnace.IRON).getItem();
+        var additive = menu.getSlot(SteelFurnace.COAL).getItem();
+        var red = SteelFurnace.Recipe.RED;
+        boolean refining = metal.is(red.metal()) || additive.is(red.additive())
+                || metal.isEmpty() && additive.isEmpty() && menu.getSlot(SteelFurnace.OUTPUT).getItem().is(red.product());
+        furnace(g, refining ? red.metal().getDescription() : Component.translatable("screen.pyrion.steel.iron"),
+                refining ? red.additive().getDescription() : Component.translatable("screen.pyrion.steel.coal"),
+                refining ? red.product().getDescription() : Component.translatable("screen.pyrion.steel.output"),
+                menu.progress(), SteelFurnace.TICKS);
         reservoir(g, menu.fluid(), SteelFurnace.CAPACITY, Component.literal(menu.fluid() + " / " + SteelFurnace.CAPACITY + " mB"));
         status(g, Component.translatable("screen.pyrion.steel.status." + menu.status()), menu.status() == 3);
     }

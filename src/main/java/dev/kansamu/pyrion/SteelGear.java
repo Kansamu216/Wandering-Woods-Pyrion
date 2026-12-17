@@ -17,21 +17,21 @@ final class SteelGear {
     static final DeferredItem<Item> INGOT = Pyrion.ITEMS.registerSimpleItem("pyrion_steel_ingot");
     private static final DeferredRegister<ArmorMaterial> MATERIALS = DeferredRegister.create(Registries.ARMOR_MATERIAL, Pyrion.ID);
     static final Tier TIER = new Tier() {
-        @Override public int getUses() { return 500; }
-        @Override public float getSpeed() { return 7.0F; }
+        @Override public int getUses() { return 650; }
+        @Override public float getSpeed() { return 7.5F; }
         @Override public float getAttackDamageBonus() { return 2.5F; }
         @Override public TagKey<Block> getIncorrectBlocksForDrops() { return BlockTags.INCORRECT_FOR_DIAMOND_TOOL; }
-        @Override public int getEnchantmentValue() { return 14; }
+        @Override public int getEnchantmentValue() { return 16; }
         @Override public Ingredient getRepairIngredient() { return Ingredient.of(INGOT.get()); }
     };
-    private static final Holder<ArmorMaterial> MATERIAL = MATERIALS.register("pyrion_steel", () -> material(7, 0.5F));
-    private static final Holder<ArmorMaterial> DRIVEN_MATERIAL = MATERIALS.register("driven_steel", () -> material(8, 1.0F));
+    private static final Holder<ArmorMaterial> MATERIAL = MATERIALS.register("pyrion_steel", () -> material(7, 2, .75F));
+    private static final Holder<ArmorMaterial> DRIVEN_MATERIAL = MATERIALS.register("driven_steel", () -> material(8, 3, 2));
 
-    private static ArmorMaterial material(int chestDefense, float toughness) {
+    private static ArmorMaterial material(int chestDefense, int bootDefense, float toughness) {
         return new ArmorMaterial(
-                Map.of(ArmorItem.Type.HELMET, 2, ArmorItem.Type.CHESTPLATE, chestDefense,
-                        ArmorItem.Type.LEGGINGS, 6, ArmorItem.Type.BOOTS, 2),
-                14, PyrionSounds.GEAR_EQUIP, () -> Ingredient.of(INGOT.get()),
+                Map.of(ArmorItem.Type.HELMET, 3, ArmorItem.Type.CHESTPLATE, chestDefense,
+                        ArmorItem.Type.LEGGINGS, 6, ArmorItem.Type.BOOTS, bootDefense),
+                16, PyrionSounds.GEAR_EQUIP, () -> Ingredient.of(INGOT.get()),
                 List.of(new ArmorMaterial.Layer(Pyrion.id("pyrion_steel"))), toughness, 0.0F);
     }
 
@@ -40,11 +40,11 @@ final class SteelGear {
     }
 
     static final DeferredItem<SwordItem> SWORD = Pyrion.ITEMS.register("pyrion_steel_sword", () ->
-            new SwordItem(TIER, new Item.Properties().attributes(SwordItem.createAttributes(TIER, 3, -2.4F))));
+            new SwordItem(TIER, new Item.Properties().attributes(SwordItem.createAttributes(TIER, 3, -2.3F))));
     static final DeferredItem<PickaxeItem> PICKAXE = Pyrion.ITEMS.register("pyrion_steel_pickaxe", () ->
             new PickaxeItem(TIER, new Item.Properties().attributes(PickaxeItem.createAttributes(TIER, 1, -2.8F))));
     static final DeferredItem<AxeItem> AXE = Pyrion.ITEMS.register("pyrion_steel_axe", () ->
-            new AxeItem(TIER, new Item.Properties().attributes(AxeItem.createAttributes(TIER, 5.5F, -3.1F))));
+            new AxeItem(TIER, new Item.Properties().attributes(AxeItem.createAttributes(TIER, 5.5F, -3F))));
     static final DeferredItem<ShovelItem> SHOVEL = Pyrion.ITEMS.register("pyrion_steel_shovel", () ->
             new ShovelItem(TIER, new Item.Properties().attributes(ShovelItem.createAttributes(TIER, 1.5F, -3.0F))));
     static final DeferredItem<HoeItem> HOE = Pyrion.ITEMS.register("pyrion_steel_hoe", () ->
@@ -56,7 +56,7 @@ final class SteelGear {
 
     private static DeferredItem<ArmorItem> armor(String name, ArmorItem.Type type) {
         return Pyrion.ITEMS.register("pyrion_steel_" + name,
-                () -> new ArmorItem(MATERIAL, type, new Item.Properties().durability(type.getDurability(18))));
+                () -> new ArmorItem(MATERIAL, type, new Item.Properties().durability(type.getDurability(20))));
     }
 
     static final DeferredItem<PyrionArmor> DRIVEN_HELMET = driven("helmet", ArmorItem.Type.HELMET);

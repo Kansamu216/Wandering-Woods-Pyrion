@@ -205,11 +205,18 @@ final class ResearchSession {
                 WorkshopKnowledge.learn(researcher, "guide");
                 return;
             } else if ((plan.study() == FieldStudy.ALCHEMY || plan.study().infusion != null) && plan.result().isEmpty()) {
-                FieldJournal.studySample(researcher, origin.sample, pieces.getLast().sample);
+                var specimen = pieces.getLast();
+                if (WorkshopKnowledge.study(researcher, origin.sample, specimen.sample)
+                        && WorkshopKnowledge.consumeSpecimen(specimen.sample) && specimen.top.pieces.contains(specimen)) {
+                    specimen.top.remove(specimen);
+                }
                 if (recipe.id().equals(Pyrion.id("research/study_wood"))) return;
             }
-            if (plan.study().infusion != null && plan.result().isPresent()) {
+            var signature = plan.study().infusion;
+            if (signature != null && plan.result().isPresent() && plan.result().get().is(signature.plate.get())) {
                 FieldJournal.record(researcher, FieldStudy.ALCHEMY, FieldStudy.OBSERVATION | FieldStudy.APPLICATION);
+                FieldJournal.receive(researcher, plan.result().get());
+                return;
             }
             FieldJournal.record(researcher, plan.study(), FieldStudy.OBSERVATION | plan.finding().bit);
             return;

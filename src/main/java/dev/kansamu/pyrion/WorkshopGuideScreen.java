@@ -35,8 +35,8 @@ final class WorkshopGuideScreen extends Screen {
     private static final int GOLD = 0xffffd384, INK = 0xff40291e, MINT = 0xffa9e6bb, RUSSET = 0xff82492a;
 
     // Store identifiers and offsets, never recipe objects or references to a previous world.
-    private static final String[] CHAPTERS = {"basics", "exploration", "research", "alchemy", "mechanics"};
-    private static final int[] RIBBONS = {0xff894431, 0xff486044, 0xff3b5566, 0xff73475d, 0xff694937};
+    private static final String[] CHAPTERS = {"basics", "exploration", "alchemy", "mechanics"};
+    private static final int[] RIBBONS = {0xff894431, 0xff486044, 0xff73475d, 0xff694937};
     private static final ResourceLocation SKETCHES = Pyrion.id("textures/gui/journal_sketches.png");
     private static final List<String> DRAWINGS = List.of("tank", "gate", "ore", "study", "jade", "trail_home", "steel", "totem", "frame", "material/glue", "kiln", "ingot");
     private final JournalChapters chapters;
@@ -388,7 +388,7 @@ final class WorkshopGuideScreen extends Screen {
         }
         mark.visible = ponder.visible = reference.visible = previous.visible = next.visible = false;
         if (!reading) return;
-        pages = oreHint() || opening() && current().key().equals("jade") && chapters.article("frame") == null
+        pages = oreHint() || jadeHint()
                 ? List.of() : ingredient != null ? catalog.making(new ItemStack(ingredient))
                 : opening() ? catalog.opening(current().key()) : catalog.pagesFor(current());
         recipe = Mth.clamp(recipe, 0, Math.max(0, pages.size() - 1));
@@ -439,10 +439,14 @@ final class WorkshopGuideScreen extends Screen {
         return current().key().equals("ore") && !GuideRoute.knowsSmelting(achievements);
     }
 
+    private boolean jadeHint() {
+        return opening() && current().key().equals("jade") && !openingGuide.complete("jade");
+    }
+
     private Component openingText() {
         if (oreHint()) return Component.translatable("journal.pyrion.start.ore_hint");
         String key = current().key();
-        if (key.equals("jade") && chapters.article("frame") == null) key = "jade_hint";
+        if (jadeHint()) key = "jade_hint";
         if (key.equals("material/glue") && !openingGuide.crystal() && !openingGuide.complete(key)) key = "glue_wait";
         if (key.equals("study") && achievements.discoveries().contains("glue")) key = "studied";
         if (key.equals("steel") && GuideRoute.hasSteel(achievements)) key = "finished";
@@ -456,8 +460,8 @@ final class WorkshopGuideScreen extends Screen {
             return switch (current().key()) {
                 case "ore" -> "kiln";
                 case "stock" -> "study";
-                case "steel" -> "gear";
-                case "gear" -> openingGuide.complete("totem") ? "gate" : "totem";
+                case "steel" -> openingGuide.next("steel");
+                case "gear" -> openingGuide.complete("study") ? "stock" : "study";
                 default -> null;
             };
         }
@@ -538,7 +542,7 @@ final class WorkshopGuideScreen extends Screen {
             var batch = WorkshopMaterials.batches().stream().filter(b -> b.product() == result).findFirst().orElseThrow();
             brewNote(new ItemStack(batch.source()), new ItemStack(batch.receiver()), null);
             var text = Component.translatable("journal.pyrion.desk.collect", WorkshopMaterials.yieldCount(result),
-                    result.getDescription(), Apothecary.CAPACITY / Apothecary.WATER);
+                    result.getDescription(), Apothecary.BUCKET_WATER / Apothecary.WATER);
             entries.add(new Note(result.getDescription(), new ItemStack(result), font.split(text, divider - left - 9), INK, null));
         }
         var specimen = switch (key) {
@@ -956,7 +960,10 @@ final class WorkshopGuideScreen extends Screen {
     }
 
     private boolean workshopPlan() {
-        return !notebook() && (current().key().equals("steel") || current().key().equals("ingot"));
+        return !notebook() && switch (current().key()) {
+            case "steel", "ingot", "kiln", "crank" -> true;
+            default -> false;
+        };
     }
 
     private int contentHeight() {

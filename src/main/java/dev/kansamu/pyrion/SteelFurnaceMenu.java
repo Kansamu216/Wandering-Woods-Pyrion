@@ -6,7 +6,6 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.*;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 
 final class SteelFurnaceMenu extends AbstractContainerMenu {
     private final Container machine;
@@ -21,10 +20,10 @@ final class SteelFurnaceMenu extends AbstractContainerMenu {
         this.machine = machine;
         this.data = data;
         addSlot(new Slot(machine, SteelFurnace.IRON, 28, 53) {
-            @Override public boolean mayPlace(ItemStack stack) { return stack.is(Items.IRON_INGOT); }
+            @Override public boolean mayPlace(ItemStack stack) { return SteelFurnace.canFeed(machine, SteelFurnace.IRON, stack); }
         });
         addSlot(new Slot(machine, SteelFurnace.COAL, 70, 53) {
-            @Override public boolean mayPlace(ItemStack stack) { return stack.is(Items.COAL); }
+            @Override public boolean mayPlace(ItemStack stack) { return SteelFurnace.canFeed(machine, SteelFurnace.COAL, stack); }
         });
         addSlot(new Slot(machine, SteelFurnace.OUTPUT, 159, 53) {
             @Override public boolean mayPlace(ItemStack stack) { return false; }

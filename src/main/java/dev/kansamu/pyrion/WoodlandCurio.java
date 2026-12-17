@@ -41,8 +41,9 @@ final class WoodlandCurio extends Item implements ICurioItem {
 
     WoodlandCurio() { super(new Item.Properties().stacksTo(1)); }
 
-    private static boolean wearing(Player player, Item curio) {
-        return CuriosApi.getCuriosInventory(player).filter(slots -> slots.isEquipped(curio)).isPresent();
+    static boolean wearing(Player player, Item curio) {
+        // Item lookups cache misses for the whole tick, even across an equipment change.
+        return CuriosApi.getCuriosInventory(player).filter(slots -> slots.isEquipped(stack -> stack.is(curio))).isPresent();
     }
 
     @Override public boolean canEquipFromUse(SlotContext slot, ItemStack stack) { return true; }

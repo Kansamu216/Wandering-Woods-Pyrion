@@ -180,7 +180,7 @@ final class WorkshopRenderer<T extends BlockEntity> implements BlockEntityRender
             if (active) parts.hearth(phase, true);
             if (furnace.hasIron()) parts.infuse(phase, active, layers);
             for (int layer = 0; layer < layers; layer++) {
-                parts.billet(12 + layer * 1.75f, 2, 1, 1);
+                parts.billet(12 + layer * 1.75f, 2, 1, 1, furnace.redOutput());
             }
             if (active) WorkshopEffects.hearth(furnace, phase, partialTick, furnace.hasIron(), pose, buffers);
         } else if (entity instanceof ForgingTable table) {
@@ -208,6 +208,8 @@ final class WorkshopRenderer<T extends BlockEntity> implements BlockEntityRender
                 pose.popPose();
             }
         } else if (entity instanceof Kiln kiln) {
+            var outlet = kiln.directSide();
+            if (outlet != null) drawShortPipe(pose, parts, front, outlet);
             float phase = kiln.animationPhase(partialTick);
             if (active) parts.hearth(phase, false);
             float retained = kiln.retainedFraction();
@@ -215,6 +217,26 @@ final class WorkshopRenderer<T extends BlockEntity> implements BlockEntityRender
             else if (kiln.hasCrystal()) parts.retort(phase, active);
             if (active) WorkshopEffects.hearth(kiln, phase, partialTick, retained <= 0 && kiln.hasCrystal(), pose, buffers);
         }
+        pose.popPose();
+    }
+
+    // Raise the coupling above the touching base plates so it remains visible from both fronts.
+    private static void drawShortPipe(PoseStack pose, Parts parts, Direction front, Direction side) {
+        pose.pushPose();
+        if (side == front.getOpposite()) {
+            pose.translate(24, 8, 32);
+        } else {
+            boolean right = side == front.getClockWise();
+            pose.translate(right ? 48 : 0, 8, 8);
+            pose.mulPose(Axis.YP.rotationDegrees(right ? 90 : -90));
+        }
+        var pipe = new Parts(pose.last(), parts.out(), parts.light(), parts.overlay());
+        pipe.box(COPPER, -2, 3, -5, 2, 9, -1);
+        pipe.box(COPPER, -2, 3, 1, 2, 9, 5);
+        pipe.box(COPPER, -2, 9, -5, 2, 13, 5);
+        pipe.box(DARK, -2.5f, 8.5f, -4, 2.5f, 13.5f, -2);
+        pipe.box(DARK, -2.5f, 8.5f, 2, 2.5f, 13.5f, 4);
+        pipe.box(GARNET, -2.25f, 8.75f, -1, 2.25f, 13.25f, 1);
         pose.popPose();
     }
 
@@ -419,14 +441,14 @@ final class WorkshopRenderer<T extends BlockEntity> implements BlockEntityRender
         }
 
         // Share the final profile with the ingot waiting for pickup on the tray.
-        void billet(float floor, float z, float penetration, float cooled) {
+        void billet(float floor, float z, float penetration, float cooled, boolean red) {
             float edge = 5 * penetration;
             if (edge < 5) {
                 box(STEEL, 19, floor, z-1.75f, 24-edge, floor+1, z+1.75f);
                 box(STEEL, 24+edge, floor, z-1.75f, 29, floor+1, z+1.75f);
             }
-            if (edge > 0) box(DARK, 24-edge, floor, z-1.75f, 24+edge, floor+1, z+1.75f);
-            box(STEEL, 20, floor+1, z-1.5f, 28, floor+1.5f, z+1.5f);
+            if (edge > 0) box(red ? LEATHER : DARK, 24-edge, floor, z-1.75f, 24+edge, floor+1, z+1.75f);
+            box(red ? COPPER : STEEL, 20, floor+1, z-1.5f, 28, floor+1.5f, z+1.5f);
             float seam = 3 * penetration - 2 * cooled;
             if (seam > 0) {
                 warm(7 + 6 * (1 - cooled)).box(GARNET, 24-seam, floor+1.5f, z-1, 24+seam, floor+1.75f, z+1);
@@ -437,7 +459,7 @@ final class WorkshopRenderer<T extends BlockEntity> implements BlockEntityRender
             float slide = 4 * (1 - smooth(phase / .16f)) - 12 * smooth((phase - .78f) / .16f);
             float floor = 17 - (5 - 1.75f * layers) * smooth((phase - .94f) / .06f);
             float width = WorkshopMotion.infusedWidth(phase);
-            billet(floor, 14+slide, width / 3, running ? smooth((phase - .68f) / .24f) : 1);
+            billet(floor, 14+slide, width / 3, running ? smooth((phase - .68f) / .24f) : 1, false);
             float stream = WorkshopMotion.injection(phase, running);
             if (stream > .01f) {
                 float base = floor + (width > 0 ? 1.75f : 1.5f);

@@ -40,7 +40,7 @@ public final class ForgingGameTest {
             var assembly = new EquipmentAssembly();
             assembly.fill(750, false);
             var tool = AssemblyGameTest.assemble(test, assembly, 750, inputs);
-            test.assertTrue(tool.is(product) && tool.getMaxDamage() == 1600 && tool.getDamageValue() == 21
+            test.assertTrue(tool.is(product) && tool.getMaxDamage() == 1800 && tool.getDamageValue() == 21
                     && tool.getEnchantments().getLevel(unbreaking) == 2 && tool.getHoverName().getString().equals("Grove")
                     && GearCharge.stored(tool) == 0, "Tool upgrade lost components " + product);
             for (int slot = 0; slot < inputs.length; slot++) {
@@ -76,13 +76,9 @@ public final class ForgingGameTest {
                 Pyrion.REED_SPRING.get(), Pyrion.HUSK_LAMP.get().asItem(), Pyrion.RING_INGOT.get());
         verifyWoodlandFeed(test, table, Pyrion.FIELD_FLASK.get(), 1, 250,
                 Pyrion.CLAY_SHELL.get().asItem(), Pyrion.RING_BLOOM.get().asItem(), Pyrion.RING_INGOT.get(), Pyrion.LOOM_SILK.get());
-        for (var signature : Infusion.values()) {
-            var recipe = ForgingPlan.plans(test.getLevel()).stream().map(holder -> holder.value())
-                    .filter(plan -> plan.result().is(signature.module.get())).findFirst().orElseThrow();
-            var materials = recipe.inputs.stream().map(part -> part.alternatives().getFirst().getItem())
-                    .toArray(net.minecraft.world.item.Item[]::new);
-            verifyWoodlandFeed(test, table, signature.module.get(), 1, 100, materials);
-        }
+        test.assertFalse(ForgingPlan.plans(test.getLevel()).stream()
+                .anyMatch(recipe -> recipe.value().result().getItem() instanceof GearModule),
+                "Inlay cores must come from the mechanical kettle");
         test.succeed();
     }
 

@@ -22,7 +22,7 @@ enum FieldStudy {
     LIGHT("cave_lamp", Pyrion.APRICOT_BRACKET, Pyrion.REED_SPRING, Pyrion.CAVE_LAMP),
     CROWN("stag", () -> Items.SWEET_BERRIES, Pyrion.SHED_CROWN, Pyrion.HUB),
     GOLEM("golem", () -> Items.ANVIL, Pyrion.GOLEM_CORE, SteelGear.DRIVEN_CHEST),
-    MODULE("outfitting", Pyrion.ASSEMBLY_TABLE, Pyrion.METERING_VALVE, SteelGear.DRIVEN_HELMET),
+    MODULE("outfitting", Pyrion.ASSEMBLY_TABLE, InlayCore.AMPLIFY, SteelGear.DRIVEN_HELMET),
     APPARITION("gather", Pyrion.RESEARCH_TABLE, Pyrion.GROVE_PAGE, Pyrion.MOTH_PAGE),
     RESONANCE("gather", Pyrion.REED_SPRING, () -> Items.IRON_INGOT, Pyrion.RING_BLOOM),
     ALCHEMY("gather", Pyrion.BREW_POT, Pyrion.VIAL_RACK, Pyrion.STEEL_PLATE),

@@ -151,26 +151,26 @@ public final class FluidGameTest {
         test.setBlock(center.south(), Pyrion.TANK.get());
         test.setBlock(center, Pyrion.PIPE.get());
         var overflow = ((Tank) test.getBlockEntity(center.south())).port();
-        var packet = new FluidStack(Pyrion.SOURCE.get(), 50);
+        var packet = new FluidStack(Pyrion.SOURCE.get(), 25);
         for (int i = 1; i <= 10; i++) {
             var pipe = test.getLevel().getCapability(Capabilities.FluidHandler.BLOCK, test.absolutePos(center), Direction.NORTH);
             for (int j = 0; j < 3; j++) {
-                test.assertTrue(pipe != null && pipe.fill(packet, FluidAction.SIMULATE) == 50, "Simulation rejected packet");
+                test.assertTrue(pipe != null && pipe.fill(packet, FluidAction.SIMULATE) == 25, "Simulation rejected packet");
             }
-            test.assertTrue(left.data.get(1) + right.data.get(1) == (i - 1) * 50, "Simulation moved liquid");
-            test.assertTrue(pipe.fill(packet, FluidAction.EXECUTE) == 50 && packet.getAmount() == 50, "Lost packet");
+            test.assertTrue(left.data.get(1) + right.data.get(1) == (i - 1) * 25, "Simulation moved liquid");
+            test.assertTrue(pipe.fill(packet, FluidAction.EXECUTE) == 25 && packet.getAmount() == 25, "Lost packet");
             if (i == 5) test.assertTrue(Math.max(left.data.get(1), right.data.get(1)) == SteelFurnace.FLUID_COST,
                     "A single recipe worth of liquid must start one furnace");
         }
-        test.assertTrue(left.data.get(1) == 250 && right.data.get(1) == 250 && overflow.getFluidInTank(0).isEmpty(),
+        test.assertTrue(left.data.get(1) == SteelFurnace.FLUID_COST && right.data.get(1) == SteelFurnace.FLUID_COST && overflow.getFluidInTank(0).isEmpty(),
                 "Uneven supply: " + left.data.get(1) + "/" + right.data.get(1));
         var inlet = test.getLevel().getCapability(Capabilities.FluidHandler.BLOCK, test.absolutePos(center), Direction.NORTH);
-        var rest = new FluidStack(Pyrion.SOURCE.get(), SteelFurnace.CAPACITY - 250);
+        var rest = new FluidStack(Pyrion.SOURCE.get(), SteelFurnace.CAPACITY - SteelFurnace.FLUID_COST);
         for (int i = 0; i < 2; i++) {
             test.assertTrue(inlet.fill(rest, FluidAction.EXECUTE) == rest.getAmount(), "Failed to top up both furnaces");
         }
-        test.assertTrue(overflow.getFluidInTank(0).isEmpty() && inlet.fill(packet, FluidAction.EXECUTE) == 50
-                && overflow.getFluidInTank(0).getAmount() == 50, "Overflow only after both machines are full");
+        test.assertTrue(overflow.getFluidInTank(0).isEmpty() && inlet.fill(packet, FluidAction.EXECUTE) == 25
+                && overflow.getFluidInTank(0).getAmount() == 25, "Overflow only after both machines are full");
         test.succeed();
     }
 
@@ -215,12 +215,12 @@ public final class FluidGameTest {
         }
         // The piped furnace already has a partial charge, so the first requester may yield to it.
         right.inlet().fill(new FluidStack(Pyrion.SOURCE.get(), 75), FluidAction.EXECUTE);
-        tank.fill(new FluidStack(Pyrion.SOURCE.get(), 500), FluidAction.EXECUTE);
+        tank.fill(new FluidStack(Pyrion.SOURCE.get(), 2 * SteelFurnace.FLUID_COST), FluidAction.EXECUTE);
         var level = test.getLevel();
         DriveGameTest.holdCrank(test, test.absolutePos(west.west(2)));
         DriveGameTest.holdCrank(test, test.absolutePos(east.east(2)));
         test.runAfterDelay(14, () -> {
-            test.assertTrue(left.data.get(1) == 250 && right.data.get(1) == 250 && tank.getFluidInTank(0).getAmount() == 75,
+            test.assertTrue(left.data.get(1) == SteelFurnace.FLUID_COST && right.data.get(1) == SteelFurnace.FLUID_COST && tank.getFluidInTank(0).getAmount() == 75,
                     "Mixed first pull left=" + left.data.get(1) + " right=" + right.data.get(1)
                             + " tank=" + tank.getFluidInTank(0).getAmount());
             test.assertTrue(left.data.get(0) > 0 && right.data.get(0) > 0,
@@ -325,26 +325,26 @@ public final class FluidGameTest {
         test.setBlock(middle, Pyrion.PIPE.get());
         test.setBlock(middle.south(), Pyrion.TANK.get());
         var tank = ((Tank) test.getBlockEntity(middle.south())).port();
-        idle.inlet().fill(new FluidStack(Pyrion.SOURCE.get(), 200), FluidAction.EXECUTE);
+        idle.inlet().fill(new FluidStack(Pyrion.SOURCE.get(), 100), FluidAction.EXECUTE);
         active.inventory.setItem(SteelFurnace.IRON, new ItemStack(Items.IRON_INGOT));
         active.inventory.setItem(SteelFurnace.COAL, new ItemStack(Items.COAL));
-        var packet = new FluidStack(Pyrion.SOURCE.get(), 125);
+        var packet = new FluidStack(Pyrion.SOURCE.get(), 65);
         tank.fill(packet, FluidAction.EXECUTE);
         test.runAfterDelay(15, () -> {
-            test.assertTrue(active.data.get(1) == 125 && idle.data.get(1) == 200, "Missing recipe took a dose");
+            test.assertTrue(active.data.get(1) == 65 && idle.data.get(1) == 100, "Missing recipe took a dose");
             idle.inventory.setItem(SteelFurnace.IRON, new ItemStack(Items.IRON_INGOT));
             idle.inventory.setItem(SteelFurnace.COAL, new ItemStack(Items.COAL));
             idle.inventory.setItem(SteelFurnace.OUTPUT, new ItemStack(SteelGear.INGOT.get(), 64));
             tank.fill(packet, FluidAction.EXECUTE);
         });
         test.runAfterDelay(30, () -> {
-            test.assertTrue(active.data.get(1) == 250 && idle.data.get(1) == 200, "Blocked output took a dose");
+            test.assertTrue(active.data.get(1) == 125 && idle.data.get(1) == 100, "Blocked output took a dose");
             idle.inventory.removeItemNoUpdate(SteelFurnace.OUTPUT);
             tank.fill(packet, FluidAction.EXECUTE);
         });
         test.runAfterDelay(45, () -> {
-            test.assertTrue(active.data.get(1) == 250 && idle.data.get(1) == 250
-                    && tank.getFluidInTank(0).getAmount() == 75, "Restart must only draw the missing amount");
+            test.assertTrue(active.data.get(1) == 125 && idle.data.get(1) == 125
+                    && tank.getFluidInTank(0).getAmount() == 45, "Restart must only draw the missing amount");
             test.succeed();
         });
     }
@@ -365,6 +365,42 @@ public final class FluidGameTest {
         test.assertTrue(pipe.fill(offer, FluidAction.EXECUTE) == 200 && tank.port().getFluidInTank(0).getAmount() == 200,
                 "Only remainder should reach storage");
         test.succeed();
+    }
+
+    @GameTest(template = "root_walk_test", timeoutTicks = 160)
+    public static void kilnDirectConnection(GameTestHelper test) {
+        var root = new BlockPos(6, 2, 6);
+        var block = Pyrion.CORE.get();
+        var state = block.defaultBlockState().setValue(KilnBlock.FACING, Direction.NORTH);
+        test.setBlock(root, state);
+        block.setPlacedBy(test.getLevel(), test.absolutePos(root), state, null, ItemStack.EMPTY);
+        var kiln = (Kiln) test.getBlockEntity(root);
+        var east = root.east(3).south();
+        var west = root.west(3).north();
+        var first = placeFurnace(test, east, Direction.SOUTH);
+        var second = placeFurnace(test, west, Direction.NORTH);
+        first.inlet().fill(new FluidStack(Pyrion.SOURCE.get(), SteelFurnace.CAPACITY), FluidAction.EXECUTE);
+        test.setBlock(root.south(2), Pyrion.TANK.get());
+        var other = (Tank) test.getBlockEntity(root.south(2));
+        kiln.setItem(0, new ItemStack(Pyrion.CRYSTAL.get()));
+        kiln.setItem(1, new ItemStack(Items.COAL));
+        test.runAfterDelay(10, () -> {
+            test.assertTrue(kiln.directSide() == Direction.EAST && kiln.menuValue(0) == 0 && kiln.getItem(1).is(Items.COAL)
+                    && kiln.getItem(0).is(Pyrion.CRYSTAL.get()), "A full direct receiver must pause the kiln");
+            test.setBlock(east, Blocks.AIR);
+            test.assertTrue(kiln.directSide() == Direction.WEST, "The next facing inlet must take precedence over a tank");
+        });
+        test.runAfterDelay(125, () -> {
+            test.assertTrue(second.data.get(1) == 250 && other.port().getFluidInTank(0).isEmpty()
+                    && kiln.isEmpty() && kiln.menuValue(2) == 0, "A direct batch must reach exactly one receiver");
+            test.setBlock(west, Blocks.AIR);
+            placeFurnace(test, west.south(), Direction.NORTH);
+            test.assertTrue(kiln.directSide() == null, "Touching an unmarked wall must not join the furnaces");
+            test.setBlock(root.south(2), Blocks.AIR);
+            placeFurnace(test, root.south(3).west(), Direction.WEST);
+            test.assertTrue(kiln.directSide() == Direction.SOUTH, "Facing inlet missed the rear outlet");
+            test.succeed();
+        });
     }
 
     @GameTest(template = "root_walk_test", timeoutTicks = 340)
@@ -402,11 +438,11 @@ public final class FluidGameTest {
             test.setBlock(elbow, Pyrion.PIPE.get());
         });
         test.runAfterDelay(265, () -> {
-            test.assertTrue(steel.inventory.getItem(SteelFurnace.OUTPUT).getCount() == 1, "Kiln must drive steel production through pipe bend");
+            test.assertTrue(steel.inventory.getItem(SteelFurnace.OUTPUT).getCount() == 1 && steel.data.get(1) == 125, "One crystal leaves a second dose");
             tank.port().fill(new FluidStack(Pyrion.SOURCE.get(), 255), FluidAction.EXECUTE);
         });
         test.runAfterDelay(290, () -> {
-            test.assertTrue(tank.port().getFluidInTank(0).getAmount() == 5 && steel.data.get(1) == 250, "Steel furnace must also pull from a tank through pipes");
+            test.assertTrue(tank.port().getFluidInTank(0).getAmount() == 255 && steel.data.get(1) == 125, "Stored dose must be used before drawing through pipes");
             var handler = test.getLevel().getCapability(Capabilities.FluidHandler.BLOCK, test.absolutePos(elbow), Direction.UP);
             test.assertTrue(handler != null && handler.getFluidInTank(0).isEmpty(), "Pipe must not store fluid");
             test.succeed();

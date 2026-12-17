@@ -2,7 +2,7 @@
   "type": "minecraft:crafting_shapeless",
   "ingredients": [
     { "item": "minecraft:paper" },
-    { "item": "minecraft:ink_sac" }
+    { "item": "pyrion:pyrion_ink" }
   ],
   "result": {
     "id": "pyrion:research_note"

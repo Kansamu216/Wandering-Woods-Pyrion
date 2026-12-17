@@ -52,7 +52,7 @@ final class CompassRenderer implements IClientItemExtensions {
                     var out = buffers.getBuffer(RenderType.entityCutoutNoCull(TextureAtlas.LOCATION_BLOCKS));
                     var part = new WorkshopRenderer.Parts(pose.last(), out, light, overlay);
                     drawCase(part);
-                    if (bearing != null && bearing.arrived()) {
+                    if (bearing != null && bearing.arrived() && (!bearing.ore() || bearing.rich())) {
                         var stone = part.warm(bearing.rich() ? 14 : 8);
                         pose.mulPose(Axis.ZP.rotationDegrees(45));
                         stone.box(BRASS, -2.6f, -2.6f, 1.5f, 2.6f, 2.6f, 1.9f);

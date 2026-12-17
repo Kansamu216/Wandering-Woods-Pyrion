@@ -126,6 +126,10 @@ final class ApothecaryRenderer implements BlockEntityRenderer<Apothecary.Content
         if (mechanical) {
             pose.translate(-24, 0, -8);
             drive(pose, buffers, light, overlay, time);
+            var note = pot.items.get(Apothecary.NOTE);
+            if (!note.isEmpty()) renderItem(pot, note, pose, buffers, light, overlay, 39, 16, 7, 8);
+            var base = pot.items.get(Apothecary.BASE);
+            if (!base.isEmpty()) renderItem(pot, base, pose, buffers, light, overlay, 32, 19, 8, 5);
             if (!mounted.isEmpty()) renderItem(pot, mounted, pose, buffers, light, overlay, 40, 23.44, 21, 6.65f);
             displayReceiver(pot, receiver, pose, buffers, light, overlay, 40, 6.96, 8, .82f);
             // Both pots animate in basin-local coordinates.

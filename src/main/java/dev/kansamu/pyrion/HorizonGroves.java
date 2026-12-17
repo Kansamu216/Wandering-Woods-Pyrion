@@ -125,7 +125,8 @@ final class HorizonGroves {
             int x = px + random.nextInt(4) - random.nextInt(4);
             int z = pz + random.nextInt(4) - random.nextInt(4);
             if (!site(world, pos, region, x, z)) continue;
-            var state = flower.defaultBlockState();
+            var state = region == Region.SOVA && random.nextInt(7) == 0
+                    ? RegionalCraft.ORCHID.get().defaultBlockState() : flower.defaultBlockState();
             if (state.canSurvive(world, pos)) world.setBlock(pos, state, Block.UPDATE_CLIENTS);
         }
     }

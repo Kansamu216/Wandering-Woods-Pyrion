@@ -84,6 +84,8 @@ final class FieldJournal {
             mark("tank", Pyrion.TANK.get());
             mark("kiln", Pyrion.CORE.get());
             mark("furnace", Pyrion.STEEL_FURNACE.get());
+            mark("crank", Pyrion.CRANK.get());
+            mark("journal_shaft", Pyrion.SHAFT.get());
             mark("bench", Pyrion.FORGING_TABLE.get());
             mark("forest_wood", WorkshopTrees.BANNERFIG.log.get(), WorkshopTrees.SILVERWILLOW.log.get(),
                     WorkshopTrees.INKPLUME.log.get(), WorkshopTrees.CLOUDCROWN.log.get(), Pyrion.LOOM_SILK.get());
@@ -121,10 +123,12 @@ final class FieldJournal {
             for (var study : ALL) {
                 var signature = study.infusion;
                 if (signature == null) continue;
-                add(study, OBSERVATION, signature.sample.get());
-                add(study, OBSERVATION, signature.vial.get());
-                add(study, OBSERVATION | APPLICATION, signature.plate.get(), signature.module.get());
+                add(study, OBSERVATION, signature.sample.get(), signature.vial.get());
+                add(study, OBSERVATION | SAMPLE, signature.plate.get());
+                add(study, OBSERVATION | APPLICATION, signature.module.get());
             }
+            add(TIDE, OBSERVATION | APPLICATION, InlayCore.CHAIN.get());
+            add(DRIFT, OBSERVATION | APPLICATION, InlayCore.SPREAD.get());
         }
 
         private static void add(FieldStudy study, int stage, ItemLike... items) {
@@ -191,6 +195,7 @@ final class FieldJournal {
     static String topicPage(String key) {
         return switch (key) {
             case "glue", "thread", "sand" -> "material/" + key;
+            case "leather" -> "material/thread";
             default -> "sample/" + key;
         };
     }

@@ -34,9 +34,9 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder(Pyrion.ID)
 @PrefixGameTestTemplate(false)
 public final class SurvivalSurvey {
-    // Supply vanilla stations, sticks, field materials, brewed glue and sand, and boss drops.
+    // Supply vanilla stations, sticks, field materials, brewed materials, and boss drops.
     // Hammer strikes use separate game ticks. Machines tick synchronously with a crank turn every four ticks.
-    private static final int COAL = 35;
+    private static final int COAL = 34;
 
     @GameTest(template = "root_walk_test", timeoutTicks = 400)
     public static void oreToChargedEquipment(GameTestHelper test) {
@@ -44,10 +44,11 @@ public final class SurvivalSurvey {
         var ovenPos = new BlockPos(1, 2, 1);
         test.setBlock(ovenPos, Blocks.FURNACE);
         var oven = (AbstractFurnaceBlockEntity) test.getBlockEntity(ovenPos);
+        // The furnace keeps burning while the player hammers the six copper sheets.
         oven.setItem(1, coal.split(14));
         var iron = smelt(test, oven, new ItemStack(Items.RAW_IRON, 28), Items.IRON_INGOT);
-        var copper = smelt(test, oven, new ItemStack(Items.RAW_COPPER, 13), Items.COPPER_INGOT);
-        var sticks = new ItemStack(Items.STICK, 14);
+        var copper = smelt(test, oven, new ItemStack(Items.RAW_COPPER, 17), Items.COPPER_INGOT);
+        var sticks = new ItemStack(Items.STICK, 12);
         var blank = ItemStack.EMPTY;
         var anvil = craft(test, 3, iron, iron, iron, blank, new ItemStack(Blocks.OAK_LOG), blank);
         var hammer = craft(test, 3, iron, sticks, iron, blank, sticks, blank);
@@ -62,9 +63,9 @@ public final class SurvivalSurvey {
         var hand = InteractionHand.MAIN_HAND;
         var plates = new SimpleContainer(2);
         var sequence = test.startSequence();
-        for (int i = 0; i < 8; i++) {
-            var stock = i < 2 ? iron : copper;
-            var job = i < 2 ? BenchAnvil.Job.IRON : BenchAnvil.Job.COPPER;
+        for (int i = 0; i < 6; i++) {
+            var stock = copper;
+            var job = BenchAnvil.Job.COPPER;
             sequence.thenExecute(() -> {
                 int before = stock.getCount();
                 player.setItemInHand(hand, stock);
@@ -94,8 +95,8 @@ public final class SurvivalSurvey {
             });
         }
         sequence.thenExecute(() -> {
-            test.assertTrue(hammer.getDamageValue() == 18 && iron.getCount() == 21 && copper.getCount() == 7
-                    && plates.countItem(Pyrion.IRON_PLATE.get()) == 2 && plates.countItem(Pyrion.COPPER_PLATE.get()) == 6,
+            test.assertTrue(hammer.getDamageValue() == 12 && iron.getCount() == 23 && copper.getCount() == 11
+                    && plates.countItem(Pyrion.COPPER_PLATE.get()) == 6,
                     "Hand-forged plate balance");
             buildWorkshop(test, oven, coal, iron, copper, sticks, plates);
         }).thenSucceed();
@@ -104,14 +105,14 @@ public final class SurvivalSurvey {
     private static void buildWorkshop(GameTestHelper test, AbstractFurnaceBlockEntity oven, ItemStack coal,
                                       ItemStack iron, ItemStack copper, ItemStack sticks, SimpleContainer plates) {
         var level = test.getLevel();
-        int workshopOre = 46, gateOre = 4;
+        int workshopOre = 37, gateOre = 4;
         var crystals = smelt(test, oven, new ItemStack(Pyrion.RAW.get(), workshopOre), Pyrion.CRYSTAL.get());
         var totem = craft(test, 2, sticks, crystals);
         test.assertTrue(totem.is(Pyrion.TOTEM.get()), "Crystal totem recipe");
         var blank = ItemStack.EMPTY;
-        var wood = new ItemStack(WorkshopTrees.JADEVEIN.log.get(), 4);
+        var wood = new ItemStack(WorkshopTrees.JADEVEIN.log.get(), 3);
         var frames = ItemStack.EMPTY;
-        for (int i = 0; i < 4; i++) {
+        for (int i = 0; i < 3; i++) {
             var planks = craft(test, 1, wood);
             var pair = craft(test, 3, planks, blank, planks, sticks, blank, sticks, planks, blank, planks);
             test.assertTrue(planks.isEmpty() && pair.is(Pyrion.FRAME.get()) && pair.getCount() == 2, "Frame yield");
@@ -131,21 +132,20 @@ public final class SurvivalSurvey {
         gateMaterials(test, gateCrystals);
         var ringIron = smelt(test, oven, new ItemStack(Pyrion.RAW_RING.get(), 6), Pyrion.RING_INGOT.get());
         test.assertTrue(oven.isEmpty(), "Unspent furnace stock");
-        var ironPlates = plates.removeItemType(Pyrion.IRON_PLATE.get(), 2);
         var sheets = plates.removeItemType(Pyrion.COPPER_PLATE.get(), 6);
-        var kiln = craft(test, 3, bricks, frames, bricks, blank, new ItemStack(Blocks.FURNACE), blank,
-                bricks, ironPlates, bricks);
+        var kiln = craft(test, 3, bricks, copper, bricks, copper, new ItemStack(Blocks.FURNACE), copper,
+                bricks, copper, bricks);
         var glue = new ItemStack(WorkshopMaterials.GLUE.get(), WorkshopMaterials.yieldCount(WorkshopMaterials.GLUE.get()));
         var vessel = tankRecipe(test, frames, sheets, glass, glue);
         var pipes = craft(test, 3, copper, glue, copper);
         test.assertTrue(glue.isEmpty() && pipes.is(Pyrion.PIPE.get().asItem()) && pipes.getCount() == 6,
                 "One batch of glue must seal a tank and six pipes");
         var spareTank = tankRecipe(test, frames, sheets, glass, new ItemStack(WorkshopMaterials.GLUE.get()));
-        var blast = craft(test, 3, bricks, frames, bricks, crystals, new ItemStack(Blocks.BLAST_FURNACE), crystals,
-                bricks, ironPlates, bricks);
+        var blast = craft(test, 3, bricks, iron, bricks, crystals, new ItemStack(Blocks.BLAST_FURNACE), crystals,
+                bricks, iron, bricks);
         test.assertTrue(kiln.is(Pyrion.CORE.get().asItem()) && vessel.is(Pyrion.TANK.get().asItem())
                 && blast.is(Pyrion.STEEL_FURNACE.get().asItem()) && wood.isEmpty() && frames.getCount() == 2
-                && glass.isEmpty() && bricks.isEmpty() && sheets.isEmpty() && ironPlates.isEmpty(), "Workshop bill of materials");
+                && glass.isEmpty() && bricks.isEmpty() && sheets.isEmpty(), "Workshop bill of materials");
         var shafts = craft(test, 3, copper, new ItemStack(Blocks.OAK_LOG), copper);
         var smelter = test.absolutePos(new BlockPos(9, 2, 4));
         var bench = test.absolutePos(new BlockPos(4, 2, 10));
@@ -161,8 +161,8 @@ public final class SurvivalSurvey {
         var retort = (Kiln) level.getBlockEntity(root);
         install(test, root.east(2), Pyrion.TANK.get().defaultBlockState(), vessel);
         var tank = (Tank) level.getBlockEntity(root.east(2));
-        retort.setItem(1, coal.split(3));
-        pour(test, retort, crystals.split(18), tank, 4500);
+        retort.setItem(1, coal.split(2));
+        pour(test, retort, crystals.split(9), tank, 2250);
         var steel = makeSteel(test, smelter, blast, tank.port(), iron.split(18), coal.split(18));
         pour(test, retort, crystals.split(22), tank, 5500);
         test.assertTrue(retort.isEmpty() && iron.isEmpty() && coal.isEmpty() && crystals.getCount() == 3,
@@ -179,22 +179,21 @@ public final class SurvivalSurvey {
         test.assertTrue(rolled.is(Pyrion.STEEL_PLATE.get()) && rolled.getCount() == 8, "Steel plate yield");
         var assembly = craft(test, 3, rolled, new ItemStack(Pyrion.PRECISION_TRANSMISSION.get()), rolled,
                 ringIron, new ItemStack(Blocks.CRAFTING_TABLE), ringIron, frames, spareTank, frames);
-        var grips = craft(test, 1, red, new ItemStack(Items.STRING), red);
-        var pick = craft(test, 3, steel, steel, steel, ItemStack.EMPTY, grips, ItemStack.EMPTY,
-                ItemStack.EMPTY, grips, ItemStack.EMPTY);
-        var boots = craft(test, 3, steel, ItemStack.EMPTY, steel, steel, ItemStack.EMPTY, steel);
+        var grips = craft(test, 1, red, new ItemStack(WorkshopMaterials.THREAD.get()), red);
+        var pick = craft(test, 3, steel, steel, steel, ItemStack.EMPTY, grips, ItemStack.EMPTY);
+        var boots = craft(test, 3, steel, ItemStack.EMPTY, steel, steel, new ItemStack(AlchemyMaterials.LEATHER.get()), steel);
         test.assertTrue(pick.is(SteelGear.PICKAXE.get()) && boots.is(SteelGear.BOOTS.get())
                 && steel.isEmpty() && red.isEmpty() && sticks.isEmpty() && rolled.getCount() == 6 && frames.isEmpty()
                 && spareTank.isEmpty() && ringIron.getCount() == 2 && resin.getCount() == 2
-                && copper.isEmpty() && grips.getCount() == 2 && pipes.getCount() == 5 && shafts.getCount() == 1,
+                && copper.isEmpty() && grips.getCount() == 1 && pipes.getCount() == 5 && shafts.getCount() == 1,
                 "Table, pick and boots material balance");
         install(test, station, Pyrion.ASSEMBLY_TABLE.get().defaultBlockState(), assembly);
         fitEquipment(test, forge, tank, rolled, crystals, pick, boots, ringIron, resin,
                 (AssemblyTable) level.getBlockEntity(station));
         System.out.println("EXPEDITION survival raw=" + workshopOre + " gateRaw=" + gateOre + " coal=" + COAL
-                + " rawIron=28 rawCopper=13 rawRing=6 bricks=8 anvil=1 hammer=1 hits=18 ironPlates=2 copperPlates=6"
-                + " amberGlue=3 chimeSand=3"
-                + " sill=1 steel=18 steelPlates=8 liquid=10000 steelCost=4500 forgeCost=1750 assemblyCost=1750 refill=2000 spent=25");
+                + " rawIron=28 rawCopper=17 rawRing=6 bricks=8 anvil=1 hammer=1 hits=12 ironPlates=0 copperPlates=6"
+                + " amberGlue=3 chimeSand=3 thread=1 leather=1"
+                + " sill=1 steel=18 steelPlates=8 liquid=7750 steelCost=2250 forgeCost=1750 assemblyCost=1750 refill=2000 spent=25");
     }
 
     private static void install(GameTestHelper test, BlockPos pos, BlockState state, ItemStack product) {
@@ -326,14 +325,14 @@ public final class SurvivalSurvey {
         var furnace = (SteelFurnace) level.getBlockEntity(pos);
         var inlet = level.getCapability(Capabilities.FluidHandler.BLOCK, pos.east().south(), Direction.EAST);
         test.assertTrue(inlet != null, "Missing blast furnace inlet");
-        transfer(test, tank, inlet, 4000);
+        transfer(test, tank, inlet, 2000);
         furnace.inventory.setItem(SteelFurnace.IRON, iron);
         furnace.inventory.setItem(SteelFurnace.COAL, coal);
         for (int i = 0; i < 18 * SteelFurnace.TICKS; i++) {
             if (i == 16 * SteelFurnace.TICKS) {
                 test.assertTrue(furnace.inventory.getItem(SteelFurnace.OUTPUT).getCount() == 16
                         && furnace.data.get(1) == 0, "First steel furnace charge");
-                transfer(test, tank, inlet, 500);
+                transfer(test, tank, inlet, 250);
             }
             ExpeditionSurvey.crank(test, pos, i);
             if (i == 18 * SteelFurnace.TICKS - 1) {

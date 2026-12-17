@@ -72,7 +72,7 @@ final class JournalSheet {
             case "silverwillow_log", "inkplume_log" -> "forest_spar";
             case "ring_resin", "raw_ring_iron", "ring_bloom" -> "gather";
             case "amber_glue" -> "material/glue";
-            case "tough_thread" -> "material/thread";
+            case "tough_thread", "wind_leather" -> "material/thread";
             case "chime_sand" -> "material/sand";
             case "glow_amber" -> "grotto";
             case "stranded_fruit", "clay_shell" -> "drift_shore";
@@ -241,7 +241,7 @@ final class JournalSheet {
     }
 
     private static int workshopCell(int left, int right) {
-        return Math.min(21, (right - left - 6) / 8);
+        return Math.min(21, (right - left - 6) / 7);
     }
 
     int workshopHeight(int left, int right) {
@@ -251,16 +251,15 @@ final class JournalSheet {
     /** Looking down from the operator's side. The kiln outlet is front right, the furnace inlet rear left. */
     void workshop(GuiGraphics g, int left, int top, int right) {
         int cell = workshopCell(left, right);
-        int x = (left + right - 8 * cell) / 2;
+        int x = (left + right - 7 * cell) / 2;
         machine(g, x, top, cell, 3, 2, 0xff8b4f32, Pyrion.CORE.get().asItem(), "kiln");
-        machine(g, x + 3 * cell, top + cell, cell, 1, 1, 0xff35635a, Pyrion.TANK.get().asItem(), "tank");
-        machine(g, x + 4 * cell, top + cell, cell, 3, 2, 0xff514655, Pyrion.STEEL_FURNACE.get().asItem(), "steel");
-        machine(g, x + 7 * cell, top + 2 * cell, cell, 1, 1, 0xff845b2c, Pyrion.CRANK.get().asItem(), null);
-        for (int i : new int[]{3, 4, 7}) {
-            int joint = x + i * cell;
-            int y = top + (i == 7 ? 2 : 1) * cell + cell / 2;
-            g.fill(joint - 3, y - 2, joint + 2, y + 2, i == 7 ? 0xffffd384 : 0xffb0e6c6);
-        }
+        machine(g, x + 3 * cell, top + cell, cell, 3, 2, 0xff514655, Pyrion.STEEL_FURNACE.get().asItem(), "steel");
+        machine(g, x + 6 * cell, top + 2 * cell, cell, 1, 1, 0xff845b2c, Pyrion.CRANK.get().asItem(), "crank");
+        int joint = x + 3 * cell;
+        int y = top + cell + cell / 2;
+        g.fill(joint - 5, y - 2, joint + 4, y + 2, 0xffb0e6c6);
+        int drive = x + 6 * cell;
+        g.fill(drive - 3, y + cell - 2, drive + 2, y + cell + 2, 0xffffd384);
     }
 
     private void machine(GuiGraphics g, int x, int y, int cell, int w, int h, int color, Item item, String article) {

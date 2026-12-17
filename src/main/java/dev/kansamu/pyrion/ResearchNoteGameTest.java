@@ -15,6 +15,9 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.CraftingInput;
+import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.phys.BlockHitResult;
 import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -37,12 +40,15 @@ public final class ResearchNoteGameTest {
 
     private static void read(GameTestHelper test, FakePlayer reader, ItemStack book, ResearchNoteMenu.Mode mode) {
         var original = book.copy();
+        boolean known = WorkshopKnowledge.known(reader).contains(ResearchNote.topic(book));
         reader.setItemInHand(HAND, book);
         book.use(test.getLevel(), reader, HAND);
         test.assertTrue(reader.containerMenu instanceof ResearchNoteMenu menu && menu.mode == mode
                 && menu.topics.equals(List.of(ResearchNote.topic(original))) && !menu.clickMenuButton(reader, 0),
                 "Reading opened the wrong topic or allowed copying");
-        test.assertTrue(ItemStack.matches(original, reader.getMainHandItem()), "Reading changed the shared note");
+        boolean consumed = mode == ResearchNoteMenu.Mode.LEARNED && !known;
+        test.assertTrue(consumed ? reader.getMainHandItem().isEmpty() : ItemStack.matches(original, reader.getMainHandItem()),
+                "A note should be spent exactly once when a new topic becomes usable");
         reader.closeContainer();
         reader.setItemInHand(HAND, ItemStack.EMPTY);
     }
@@ -63,7 +69,11 @@ public final class ResearchNoteGameTest {
         WorkshopKnowledge.learn(author, "echo");
         WorkshopKnowledge.learn(second, "light");
 
-        author.setItemInHand(HAND, new ItemStack(Pyrion.RESEARCH_NOTE.get()));
+        var supplies = CraftingInput.of(2, 1, List.of(new ItemStack(Items.PAPER), new ItemStack(AlchemyMaterials.INK.get())));
+        var recipe = level.getRecipeManager().getRecipeFor(RecipeType.CRAFTING, supplies, level).orElseThrow();
+        var blank = recipe.value().assemble(supplies, level.registryAccess());
+        test.assertTrue(ResearchNote.blank(blank), "One sheet and one portion of ink must make a single blank note");
+        author.setItemInHand(HAND, blank);
         state.useItemOn(author.getMainHandItem(), level, author, HAND, hit);
         test.assertTrue(author.getMainHandItem().isEmpty() && table.pieces.size() == 1
                 && ResearchNote.blank(table.pieces.getFirst().sample), "Placing a blank note lost or duplicated it");
@@ -126,9 +136,9 @@ public final class ResearchNoteGameTest {
         WorkshopKnowledge.learn(next, "light");
         WorkshopKnowledge.learn(next, "echo");
         test.assertTrue(!WorkshopKnowledge.known(next).contains("guide"), "A pending topic leaked to another player");
+        read(test, next, book.copy(), ResearchNoteMenu.Mode.LEARNED);
         read(test, next, book, ResearchNoteMenu.Mode.LEARNED);
-        read(test, next, book, ResearchNoteMenu.Mode.LEARNED);
-        test.assertTrue(WorkshopKnowledge.known(next).equals(complete), "The same note could not be passed on and reread");
+        test.assertTrue(!book.isEmpty() && WorkshopKnowledge.known(next).equals(complete), "A known topic spent a second note");
         test.succeed();
     }
 }

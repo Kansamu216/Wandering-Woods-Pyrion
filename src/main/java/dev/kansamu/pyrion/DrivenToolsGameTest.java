@@ -65,20 +65,20 @@ public final class DrivenToolsGameTest {
     public static void bowFullDrawCostsOnce(GameTestHelper test) {
         var level = test.getLevel();
         var player = createPlayer(test);
-        var bow = GearModule.with(new ItemStack(HuntingGear.DRIVEN_BOW.get()), new ItemStack(Pyrion.METERING_VALVE.get()));
-        charge(bow, 20);
+        var bow = GearModule.with(new ItemStack(HuntingGear.DRIVEN_BOW.get()), new ItemStack(InlayCore.AMPLIFY.get()));
+        charge(bow, 25);
         player.setItemInHand(InteractionHand.MAIN_HAND, bow);
         player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.ARROW, 3));
-        for (int ticks : new int[]{0, 10, 20, 20}) {
+        for (int ticks : new int[]{0, 17, 18, 18}) {
             bow.use(level, player, InteractionHand.MAIN_HAND);
             bow.releaseUsing(level, player, bow.getUseDuration(player) - ticks);
             player.stopUsingItem();
             var arrows = level.getEntitiesOfClass(AbstractArrow.class, player.getBoundingBox().inflate(2), a -> a.getOwner() == player);
             test.assertTrue(arrows.size() == (ticks == 0 ? 0 : 1)
-                    && GearCharge.stored(bow) == (ticks < 20 ? 20 : 0), "Draw timing or fuel " + ticks);
+                    && GearCharge.stored(bow) == (ticks < 18 ? 25 : 0), "Draw timing or fuel " + ticks);
             if (arrows.isEmpty()) continue;
             var arrow = arrows.getFirst();
-            test.assertTrue((arrow.getDeltaMovement().length() > 3.3) == (bow.getDamageValue() == 2),
+            test.assertTrue((arrow.getDeltaMovement().length() > 4) == (bow.getDamageValue() == 2),
                     "Unexpected bow boost on shot " + bow.getDamageValue());
             arrow.discard();
         }
@@ -110,7 +110,8 @@ public final class DrivenToolsGameTest {
             test.assertTrue(!CrossbowItem.isCharged(crossbow) && shots.size() == 3
                     && GearCharge.stored(crossbow) == (arrows ? 0 : 45), "Wrong cost for multishot " + ammo);
             for (var shot : shots) {
-                if (arrows) test.assertTrue(shot.isOnFire(), "Arrow was not ignited");
+                if (arrows) test.assertTrue(shot.isOnFire() && shot.getDeltaMovement().length() > 3.25,
+                        "Arrow was not ignited or missed the speed bonus");
                 shot.discard();
             }
         }
@@ -145,6 +146,36 @@ public final class DrivenToolsGameTest {
                 "Wrong boosted speed or charge during preview");
         test.assertTrue(player.gameMode.destroyBlock(pos) && GearCharge.stored(tool) == 4
                 && player.getDigSpeed(stone, pos) == normal, "Successful harvest should spend exactly 5 mB");
+        test.succeed();
+    }
+
+    @GameTest(template = "kiln_test")
+    public static void miningCoresDebitOnlyBrokenBlocks(GameTestHelper test) {
+        var level = test.getLevel();
+        var player = createPlayer(test);
+        player.setYRot(0);
+        player.setXRot(0);
+        var pos = test.absolutePos(new BlockPos(2, 2, 3));
+        var ore = Blocks.IRON_ORE.defaultBlockState();
+        for (var core : java.util.List.of(InlayCore.SPREAD, InlayCore.CHAIN)) {
+            var pick = GearModule.with(new ItemStack(DrivenTools.PICKAXE.get()), new ItemStack(core.get()));
+            player.setItemInHand(InteractionHand.MAIN_HAND, pick);
+            charge(pick, 15);
+            level.setBlockAndUpdate(pos, ore);
+            level.setBlockAndUpdate(pos.above(), ore);
+            level.setBlockAndUpdate(pos.east(), Blocks.BEDROCK.defaultBlockState());
+            level.setBlockAndUpdate(pos.west(), Blocks.STONE.defaultBlockState());
+            player.setShiftKeyDown(true);
+            test.assertTrue(player.gameMode.destroyBlock(pos) && level.getBlockState(pos.above()).is(Blocks.IRON_ORE)
+                    && GearCharge.stored(pick) == 15, "Sneaking activated " + core);
+            player.setShiftKeyDown(false);
+            level.setBlockAndUpdate(pos, ore);
+            test.assertTrue(player.gameMode.destroyBlock(pos) && level.getBlockState(pos.above()).isAir()
+                    && level.getBlockState(pos.east()).is(Blocks.BEDROCK)
+                    && level.getBlockState(pos.west()).isAir() == (core == InlayCore.SPREAD)
+                    && GearCharge.stored(pick) == (core == InlayCore.SPREAD ? 0 : 5),
+                    "Wrong harvest scope or charge for " + core);
+        }
         test.succeed();
     }
 

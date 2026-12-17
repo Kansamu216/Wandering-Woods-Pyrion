@@ -5,9 +5,8 @@ import java.util.Set;
 /** Reading suggestions only. The visible entries still come from GuideRoute.book. */
 record JournalOpening(Set<String> found, boolean smelting, boolean crystal, boolean steel, boolean woods) {
     static JournalOpening from(WorkshopGuide.Progress progress) {
-        boolean crystal = (FieldStudy.ORE.evidence(progress.journal()) & FieldStudy.APPLICATION) != 0;
         return new JournalOpening(Set.copyOf(progress.discoveries()), GuideRoute.knowsSmelting(progress),
-                crystal, GuideRoute.hasSteel(progress), progress.enteredWoods());
+                GuideRoute.hasCrystal(progress), GuideRoute.hasSteel(progress), progress.enteredWoods());
     }
 
     // A new recipe or a changed instruction takes precedence over the old reading position.
@@ -33,16 +32,11 @@ record JournalOpening(Set<String> found, boolean smelting, boolean crystal, bool
     }
 
     String focus() {
-        if (steel) return "ingot";
-        if (complete("tank")) return complete("kiln") ? "steel" : "kiln";
-        if (complete("material/glue") || found.contains("workshop") || complete("kiln") || found.contains("furnace")) {
-            return complete("hammer") || complete("kiln") ? "tank" : "hammer";
-        }
-        if (complete("study")) return crystal ? "material/glue" : "ore";
-        if (smelting && !crystal) return "ore";
-        if (found.contains("study") || complete("frame")) return "study";
-        if (complete("jade")) return "frame";
-        return "jade";
+        if (steel) return complete("study") ? "ingot" : "study";
+        if (!crystal) return "ore";
+        if (!complete("kiln")) return "kiln";
+        if (!complete("steel")) return "steel";
+        return complete("crank") ? "steel" : "crank";
     }
 
     String hint(String key) {
@@ -52,7 +46,8 @@ record JournalOpening(Set<String> found, boolean smelting, boolean crystal, bool
                     : found.contains("journal_crucible") ? "study" : "crucible";
             case "material/glue" -> !crystal && !complete(key) ? "need_crystal"
                     : found.contains("journal_kettle") || complete(key) ? key : "kettle";
-            case "steel" -> steel ? "ingot" : complete(key) ? "crank" : key;
+            case "steel" -> steel ? "ingot" : complete(key) && complete("crank") ? "smelt_steel" : key;
+            case "crank" -> complete(key) ? "smelt_steel" : found.contains("journal_shaft") ? "crank" : "shaft";
             default -> key;
         };
     }
@@ -62,7 +57,8 @@ record JournalOpening(Set<String> found, boolean smelting, boolean crystal, bool
         return switch (key) {
             case "study" -> found.contains("study") && !found.contains("journal_crucible") ? 1 : 0;
             case "material/glue" -> found.contains("journal_kettle") || complete(key) ? 1 : 0;
-            case "steel" -> complete(key) ? 3 : 0;
+            case "crank" -> complete(key) ? 2 : found.contains("journal_shaft") ? 1 : 0;
+            case "steel" -> complete(key) ? 2 : 0;
             default -> 0;
         };
     }
@@ -74,19 +70,18 @@ record JournalOpening(Set<String> found, boolean smelting, boolean crystal, bool
             if (book.article("gate") != null) return "gate";
             return book.article("totem") == null ? "ore" : "totem";
         }
-        if (chapter == JournalChapters.BASICS && book.entries(chapter).size() == 2 && !smelting) return null;
-        if (chapter == JournalChapters.RESEARCH && book.article("study") == null) return "jade";
-        if (chapter == JournalChapters.ALCHEMY && book.article("material/glue") == null) {
-            if (!book.entries(chapter).isEmpty()) return null;
-            return book.article("study") == null ? "jade" : "study";
+        if (chapter == JournalChapters.BASICS && !smelting && !complete("jade")) return null;
+        if (chapter == JournalChapters.ALCHEMY) {
+            if (book.article("material/glue") != null && !complete("material/glue")) return crystal ? "material/glue" : "ore";
+            if (book.article("study") != null && !complete("study")) return "study";
+            return book.entries(chapter).isEmpty() ? focus() : null;
         }
         if (steel) {
+            if (!complete("study")) return "study";
             if (chapter == JournalChapters.MECHANICS) return "gear";
-            if (chapter == JournalChapters.BASICS && !woods) return complete("totem") ? "gate" : "totem";
+            if (!woods) return complete("totem") ? "gate" : "totem";
             return null;
         }
-        if (chapter == JournalChapters.RESEARCH && !complete("study")) return complete("frame") || found.contains("study") ? "study" : "frame";
-        if (chapter == JournalChapters.ALCHEMY && !complete("material/glue")) return crystal ? "material/glue" : "ore";
         return focus();
     }
 
@@ -95,15 +90,15 @@ record JournalOpening(Set<String> found, boolean smelting, boolean crystal, bool
         return switch (key) {
             case "ore" -> crystal ? focus() : null;
             case "totem" -> complete("totem") ? "gate" : null;
-            case "jade" -> "frame";
-            case "frame" -> "study";
+            case "jade" -> steel ? "frame" : complete("jade") ? focus() : null;
+            case "frame" -> steel || found.contains("study") ? "study" : focus();
             case "study" -> complete(key) ? (crystal ? "material/glue" : "ore") : null;
             case "material/glue" -> complete(key) ? focus() : !crystal ? "ore" : null;
-            case "hammer" -> "tank";
-            case "tank" -> complete("kiln") ? "steel" : "kiln";
-            case "kiln" -> complete("tank") ? "steel" : "tank";
-            case "steel" -> steel ? "ingot" : null;
-            case "ingot" -> "gear";
+            case "hammer", "tank" -> focus();
+            case "kiln" -> "steel";
+            case "steel" -> steel ? "ingot" : "crank";
+            case "crank" -> steel ? "ingot" : complete("kiln") ? "steel" : "kiln";
+            case "ingot" -> complete("study") ? "gear" : "study";
             default -> null;
         };
     }

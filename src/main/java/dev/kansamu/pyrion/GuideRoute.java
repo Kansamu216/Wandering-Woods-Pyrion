@@ -41,9 +41,13 @@ record GuideRoute(String title, List<Node> nodes) {
                 || (FieldStudy.STEEL.evidence(progress.journal()) & FieldStudy.SAMPLE) != 0;
     }
 
+    static boolean hasCrystal(WorkshopGuide.Progress progress) {
+        return (FieldStudy.ORE.evidence(progress.journal()) & FieldStudy.APPLICATION) != 0
+                || hasSteel(progress) || progress.discoveries().contains("furnace");
+    }
+
     static boolean knowsSmelting(WorkshopGuide.Progress progress) {
-        int ore = FieldStudy.ORE.evidence(progress.journal());
-        return (ore & (FieldStudy.SAMPLE | FieldStudy.APPLICATION)) != 0
+        return (FieldStudy.ORE.evidence(progress.journal()) & FieldStudy.SAMPLE) != 0 || hasCrystal(progress)
                 || progress.discoveries().contains("totem") || progress.enteredWoods();
     }
 
@@ -90,34 +94,34 @@ record GuideRoute(String title, List<Node> nodes) {
 
     private static GuideRoute beginning(WorkshopGuide.Progress progress, boolean gate, boolean metalwork) {
         var known = progress.discoveries();
-        boolean workshop = metalwork || known.contains("workshop") || known.contains("made_glue")
-                || known.contains("tank") || known.contains("kiln") || known.contains("furnace");
+        boolean crystal = hasCrystal(progress);
         boolean glue = known.contains("glue");
-        boolean study = glue || workshop || known.contains("jade") || known.contains("frame") || known.contains("study")
+        boolean study = glue || metalwork || known.contains("study") || known.contains("journal_crucible")
+                || known.contains("thread") || known.contains("echo")
                 || FieldStudy.APPARITION.evidence(progress.journal()) != 0;
         var start = new ArrayList<Node>();
         start.add(new Node("ore", 0, 1, -1, Pyrion.RAW.get(), Pyrion.RAW.get()));
         start.add(new Node("jade", 2, 0, -1, WorkshopTrees.JADEVEIN.sapling.get(), null));
-        if (gate || (FieldStudy.ORE.evidence(progress.journal()) & FieldStudy.APPLICATION) != 0) {
+        if (gate || crystal) {
             start.add(new Node("totem", 0, 0, 0, Pyrion.TOTEM.get(), null));
         }
-        if (study) {
+        if (study || known.contains("frame")) {
             start.add(new Node("frame", 3, 0, 1, Pyrion.FRAME.get(), null));
-            start.add(new Node("study", 2, 1, start.size() - 1, Pyrion.RESEARCH_TABLE.get(), null));
         }
+        if (study) start.add(new Node("study", 2, 1, start.size() - 1, Pyrion.RESEARCH_TABLE.get(), null));
         if (glue) start.add(new Node("material/glue", 2, 2, start.size() - 1, WorkshopMaterials.GLUE.get(), null));
-        if (workshop || known.contains("hammer") || known.contains("journal_copper") || known.contains("journal_iron")) {
-            int anvil = start.size();
+        if (known.contains("hammer") || known.contains("journal_copper") || known.contains("journal_iron")) {
             start.add(new Node("hammer", 0, 2, -1, Pyrion.ANVIL.get(), Pyrion.ANVIL.get()));
-            if (workshop) {
-                start.add(new Node("kiln", 1, 2, anvil, Pyrion.CORE.get(), Pyrion.CORE.get()));
-                start.add(new Node("tank", 3, 2, anvil, Pyrion.TANK.get(), Pyrion.CORE.get()));
-            }
         }
-        if (workshop) {
+        if (known.contains("tank") || known.contains("made_glue")) {
+            start.add(new Node("tank", 3, 2, -1, Pyrion.TANK.get(), Pyrion.CORE.get()));
+        }
+        if (crystal || known.contains("kiln") || metalwork) {
+            start.add(new Node("kiln", 1, 2, 0, Pyrion.CORE.get(), Pyrion.CORE.get()));
             start.add(new Node("steel", 3, 1, start.size() - 1, Pyrion.STEEL_FURNACE.get(), Pyrion.STEEL_FURNACE.get()));
+            start.add(new Node("crank", 2, 2, -1, Pyrion.CRANK.get(), null));
+            if (hasSteel(progress)) start.add(new Node("ingot", 4, 1, start.size() - 2, SteelGear.INGOT.get(), null));
         }
-        if (hasSteel(progress)) start.add(new Node("ingot", 4, 1, start.size() - 1, SteelGear.INGOT.get(), null));
         return new GuideRoute("beginning", List.copyOf(start));
     }
 

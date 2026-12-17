@@ -10,6 +10,7 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.util.FakePlayer;
@@ -69,6 +70,26 @@ public final class PyrionArmorGameTest {
     }
 
     @GameTest(template = "kiln_test")
+    public static void lightStepRequiresFourMatchingSlots(GameTestHelper test) {
+        var player = new Wearer(test);
+        var speed = player.getAttributeValue(Attributes.MOVEMENT_SPEED);
+        var fall = player.getAttributeValue(Attributes.FALL_DAMAGE_MULTIPLIER);
+        player.setItemSlot(EquipmentSlot.HEAD, new ItemStack(SteelGear.HELMET.get()));
+        player.equip(SteelGear.DRIVEN_CHEST.get(), 0);
+        player.setItemSlot(EquipmentSlot.LEGS, new ItemStack(SteelGear.LEGS.get()));
+        player.equip(SteelGear.DRIVEN_BOOTS.get(), 0);
+        player.advance(4);
+        test.assertTrue(Math.abs(player.getAttributeValue(Attributes.MOVEMENT_SPEED) - speed * 1.05) < 1e-6
+                && Math.abs(player.getAttributeValue(Attributes.FALL_DAMAGE_MULTIPLIER) - fall * .85) < 1e-6,
+                "Mixed steel set did not apply exactly one light step bonus");
+        player.setItemSlot(EquipmentSlot.LEGS, ItemStack.EMPTY);
+        player.advance(1);
+        test.assertTrue(player.getAttributeValue(Attributes.MOVEMENT_SPEED) == speed
+                && player.getAttributeValue(Attributes.FALL_DAMAGE_MULTIPLIER) == fall, "Unequipped set bonus lingered");
+        test.succeed();
+    }
+
+    @GameTest(template = "kiln_test")
     public static void regionalSafeguards(GameTestHelper test) {
         var wearer = new Wearer(test);
         for (var type : java.util.List.of(Infusion.TIDE, Infusion.DRIFT, Infusion.RIME, Infusion.CINDER)) {
@@ -78,19 +99,24 @@ public final class PyrionArmorGameTest {
         wearer.submerged = true;
         wearer.setAirSupply(10);
         wearer.advance(1);
-        test.assertTrue(wearer.hasEffect(MobEffects.WATER_BREATHING), "Tide valve did not extend oxygen");
+        test.assertTrue(wearer.hasEffect(MobEffects.WATER_BREATHING), "Tide core did not extend oxygen");
         wearer.submerged = false;
         wearer.setOnGround(false);
         wearer.fallDistance = 5;
         wearer.setTicksFrozen(41);
         wearer.setRemainingFireTicks(80);
+        test.assertTrue(wearer.mayFly(), "Charged flight core did not grant flight");
+        wearer.getAbilities().flying = true;
         wearer.advance(2);
         test.assertTrue(wearer.getTicksFrozen() == 0 && wearer.hasEffect(MobEffects.FIRE_RESISTANCE)
-                && wearer.hasEffect(MobEffects.SLOW_FALLING) && !wearer.isOnFire(), "Regional safeguards");
-        test.assertTrue(GearCharge.stored(wearer.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.FEET)) == 50
-                && GearCharge.stored(wearer.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST)) == 80
-                && GearCharge.stored(wearer.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.LEGS)) == 90,
+                && !wearer.isOnFire(), "Regional safeguards");
+        test.assertTrue(GearCharge.stored(wearer.getItemBySlot(EquipmentSlot.FEET)) == 50
+                && GearCharge.stored(wearer.getItemBySlot(EquipmentSlot.CHEST)) == 98
+                && GearCharge.stored(wearer.getItemBySlot(EquipmentSlot.LEGS)) == 90,
                 "Repeated or missing charge");
+        wearer.setItemSlot(EquipmentSlot.CHEST, ItemStack.EMPTY);
+        wearer.advance(1);
+        test.assertTrue(!wearer.mayFly() && !wearer.getAbilities().flying, "Flight survived removing the chestplate");
         test.succeed();
     }
 

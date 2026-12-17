@@ -20,6 +20,43 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @PrefixGameTestTemplate(false)
 public final class WorkshopTreeGameTest {
     @GameTest(template = "kiln_test")
+    public static void orchardHarvest(GameTestHelper test) {
+        var level = test.getLevel();
+        var pos = test.absolutePos(new BlockPos(2, 2, 2));
+        var player = test.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
+        var hand = net.minecraft.world.InteractionHand.MAIN_HAND;
+        var hit = new net.minecraft.world.phys.BlockHitResult(pos.getCenter(), net.minecraft.core.Direction.UP, pos, false);
+        var flower = RegionalCraft.ORCHID.get();
+        level.setBlockAndUpdate(pos.below(), Blocks.DIRT.defaultBlockState());
+        level.setBlockAndUpdate(pos, flower.defaultBlockState());
+        for (var gem : RegionalCraft.Gem.values()) {
+            var vial = new ItemStack(gem.sample.vial.get());
+            player.setItemInHand(hand, vial);
+            flower.useItemOn(vial, level.getBlockState(pos), level, pos, player, hand, hit);
+            test.assertTrue(player.getItemInHand(hand).is(Pyrion.VIAL.get()), "Vial was not returned");
+            var bud = level.getBlockState(pos);
+            test.assertTrue(!bud.getValue(CrystalOrchid.OPEN), "Premature flower");
+            flower.tick(bud, level, pos, level.random);
+            flower.useWithoutItem(level.getBlockState(pos), level, pos, player, hit);
+            test.assertTrue(player.getInventory().countItem(gem.item.get()) == 1
+                    && level.getBlockState(pos) == flower.defaultBlockState(), "Orchid harvest " + gem);
+        }
+        level.setBlockAndUpdate(pos.above(), WorkshopTrees.JADEVEIN.log.get().defaultBlockState());
+        var fruit = WorkshopTrees.TASSEL.get();
+        level.setBlockAndUpdate(pos, fruit.defaultBlockState());
+        fruit.useWithoutItem(level.getBlockState(pos), level, pos, player, hit);
+        fruit.useWithoutItem(level.getBlockState(pos), level, pos, player, hit);
+        test.assertTrue(player.getInventory().countItem(fruit.asItem()) == 1, "One fruit per crop");
+        fruit.randomTick(level.getBlockState(pos), level, pos, level.random);
+        fruit.randomTick(level.getBlockState(pos), level, pos, level.random);
+        test.assertTrue(level.getBlockState(pos) == fruit.defaultBlockState(), "Fruit failed to ripen");
+        level.setBlockAndUpdate(pos, Pyrion.ORE.get().defaultBlockState());
+        var fix = PyrionCompass.findOre(level, new net.minecraft.world.level.ChunkPos(pos));
+        test.assertTrue(fix.ore() && fix.rich() && fix.arrived(), "Missed ore in current chunk");
+        test.succeed();
+    }
+
+    @GameTest(template = "kiln_test")
     public static void carriedLantern(GameTestHelper test) {
         var player = test.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
         var lantern = new ItemStack(Pyrion.LANTERN.get());
@@ -181,8 +218,8 @@ public final class WorkshopTreeGameTest {
             test.assertTrue(planks.is(tree.planks.get().asItem()) && planks.getCount() == 4, "Log yields four matching planks");
         }
         var board = new ItemStack(WorkshopTrees.REDHEART.planks.get());
-        var grips = craft(test, 1, board, new ItemStack(Items.STRING), board.copy());
-        test.assertTrue(grips.is(WorkshopTrees.GRIP.get()) && grips.getCount() == 4, "Wrapped grip recipe");
+        var grips = craft(test, 1, board, new ItemStack(WorkshopMaterials.THREAD.get()), board.copy());
+        test.assertTrue(grips.is(WorkshopTrees.GRIP.get()) && grips.getCount() == 2, "Wrapped grip recipe");
         test.assertTrue(craft(test, 1, board, board.copy()).is(Items.STICK), "Two planks still make sticks");
         var jade = new ItemStack(WorkshopTrees.JADEVEIN.planks.get());
         var glass = new ItemStack(Blocks.GLASS);
@@ -219,15 +256,15 @@ public final class WorkshopTreeGameTest {
                 .orElseThrow().value().assemble(input, level.registryAccess());
         test.assertTrue(brick.is(Pyrion.FIREBRICK.get()) && brick.getCount() == 1, "One firebrick");
         var plate = new ItemStack(Pyrion.IRON_PLATE.get());
-        test.assertTrue(craft(test, 3, brick, frame, brick, none, new ItemStack(Blocks.FURNACE), none,
-                brick, plate, brick).is(Pyrion.CORE.get().asItem()), "Kiln");
+        test.assertTrue(craft(test, 3, brick, copper, brick, copper, new ItemStack(Blocks.FURNACE), copper,
+                brick, copper, brick).is(Pyrion.CORE.get().asItem()), "Kiln");
         var crystal = new ItemStack(Pyrion.CRYSTAL.get());
-        test.assertTrue(craft(test, 3, brick, frame, brick, crystal, new ItemStack(Blocks.BLAST_FURNACE),
-                crystal, brick, plate, brick).is(Pyrion.STEEL_FURNACE.get().asItem()), "Steel furnace");
+        test.assertTrue(craft(test, 3, brick, iron, brick, crystal, new ItemStack(Blocks.BLAST_FURNACE),
+                crystal, brick, iron, brick).is(Pyrion.STEEL_FURNACE.get().asItem()), "Steel furnace");
         var hub = craft(test, 3, none, board, none, board, copper, board, none, board, none);
         test.assertTrue(hub.is(Pyrion.WHEEL_HUB.get()) && craft(test, 3, board, band, board, plate, hub,
                 plate, board, band, board).is(Pyrion.WHEEL.get().asItem()), "Windeye wheel");
-        test.assertTrue(craft(test, 3, none, jade, none, glass, crystal, glass, copper, jade, copper)
+        test.assertTrue(craft(test, 3, none, jade, none, glass, new ItemStack(WorkshopTrees.TASSEL.get()), glass, copper, jade, copper)
                 .is(Pyrion.LANTERN.get().asItem()), "Early lantern");
         test.succeed();
     }

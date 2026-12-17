@@ -73,6 +73,26 @@ final class ResearchTableRenderer implements BlockEntityRenderer<ResearchTable.T
         pose.pushPose();
         pose.translate(0, 1.001, 0);
         pose.scale(1f / 16, 1f / 16, 1f / 16);
+        if (top.pieces.stream().noneMatch(piece -> piece.x > 9 && piece.z < 7)) {
+            pose.pushPose();
+            pose.translate(10.8, .04, 3.2);
+            pose.scale(.68f, .68f, .68f);
+            var parts = new WorkshopRenderer.Parts(pose.last(),
+                    buffers.getBuffer(RenderType.entityCutoutNoCull(TextureAtlas.LOCATION_BLOCKS)), light, overlay);
+            parts.box(IVORY, 0, 0, -3, 6.5f, .09f, 3.6f);
+            parts.box(DARK, 4.8f, .09f, -3.4f, 6.9f, 1.55f, -1.3f);
+            parts.box(GOLD, 5.1f, 1.55f, -3.1f, 6.6f, 1.83f, -1.6f);
+            pose.translate(5.8, 1.8, -2.4);
+            pose.mulPose(Axis.ZP.rotationDegrees(26));
+            var quill = new WorkshopRenderer.Parts(pose.last(),
+                    buffers.getBuffer(RenderType.entityCutoutNoCull(TextureAtlas.LOCATION_BLOCKS)), light, overlay);
+            quill.box(GOLD, -.12f, -.2f, -.12f, .12f, 7.4f, .12f);
+            for (int i = 0; i < 6; i++) {
+                float width = Math.min(i + 1, 6 - i) * .37f;
+                quill.box(IVORY, -width, i + 1.6f, -.1f, width, i + 2.6f, .1f);
+            }
+            pose.popPose();
+        }
         for (var piece : top.pieces) {
             pose.pushPose();
             pose.translate(piece.x, 0, piece.z);

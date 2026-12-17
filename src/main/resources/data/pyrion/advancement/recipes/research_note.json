@@ -5,7 +5,7 @@
       "trigger": "minecraft:inventory_changed",
       "conditions": {
         "items": [
-          { "items": ["minecraft:paper", "minecraft:ink_sac"] }
+          { "items": ["minecraft:paper", "pyrion:pyrion_ink"] }
         ]
       }
     },

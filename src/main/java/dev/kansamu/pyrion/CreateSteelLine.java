@@ -244,7 +244,7 @@ final class CreateSteelLine {
             verifyLoad(test, blast, 4);
             verifyLoad(test, press, 4);
             put(test, oreFeed, new ItemStack(Items.IRON_INGOT, 4));
-            put(test, crystalFeed, new ItemStack(Pyrion.CRYSTAL.get(), 4));
+            put(test, crystalFeed, new ItemStack(Pyrion.CRYSTAL.get(), 2));
         });
         test.runAfterDelay(64, () -> {
             put(test, oreFeed, new ItemStack(Items.COAL, 4));
@@ -620,7 +620,7 @@ final class CreateSteelLine {
                     return;
                 }
                 test.assertTrue(ingot.is(SteelGear.INGOT.get()) && ingot.getCount() == 1 && furnace.inventory.isEmpty()
-                        && furnace.data.get(1) == 0 && !furnace.hasFinishedIngot(), "Wrong steel output " + ingot);
+                        && furnace.data.get(1) == 250 - SteelFurnace.FLUID_COST && !furnace.hasFinishedIngot(), "Wrong steel output " + ingot);
                 test.succeed();
             });
         }

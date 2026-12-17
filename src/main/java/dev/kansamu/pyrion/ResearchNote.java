@@ -28,6 +28,7 @@ final class ResearchNote extends Item {
     }
 
     static String topic(ItemStack stack) {
+        if (!stack.is(Pyrion.RESEARCH_NOTE.get())) return "";
         return stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag().getString(TOPIC);
     }
 
@@ -56,7 +57,9 @@ final class ResearchNote extends Item {
         var key = topic(stack);
         if (player.isSpectator() || !WorkshopKnowledge.valid(key)) return InteractionResultHolder.pass(stack);
         if (player instanceof ServerPlayer reader) {
-            boolean learned = WorkshopKnowledge.learn(reader, key);
+            boolean known = WorkshopKnowledge.known(reader).contains(key);
+            boolean learned = known || WorkshopKnowledge.learn(reader, key);
+            if (learned && !known) stack.shrink(1);
             ResearchNoteMenu.read(reader, key, learned);
             reader.playNotifySound(PyrionSounds.GUIDE_READ.get(), SoundSource.PLAYERS, .65f, 1f);
         }

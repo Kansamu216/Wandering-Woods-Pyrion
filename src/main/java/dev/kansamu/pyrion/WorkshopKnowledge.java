@@ -41,6 +41,10 @@ final class WorkshopKnowledge {
             if (result == signature.vial.get()) return region(signature);
         }
         if (result == WorkshopMaterials.SAND.get()) return "echo";
+        if (result == AlchemyMaterials.LEATHER.get()) return "thread";
+        for (var recipe : AdvancedBrewing.recipes()) {
+            if (recipe.product().get().asItem() == result) return recipe.key();
+        }
         return WorkshopMaterials.key(result);
     }
 
@@ -70,6 +74,11 @@ final class WorkshopKnowledge {
         if (player.level().isClientSide || player.isSpectator() || !valid(key)) return false;
         var notes = FieldJournal.notes(player);
         notes.putBoolean(key, true);
+        for (var study : FieldStudy.ALL) {
+            if (study.infusion != null && region(study.infusion).equals(key)) {
+                FieldJournal.record(player, study, FieldStudy.OBSERVATION | FieldStudy.SAMPLE);
+            }
+        }
         FieldJournal.bookmark(player, key);
         return known(player).contains(key);
     }
@@ -80,9 +89,11 @@ final class WorkshopKnowledge {
         var found = Alchemy.recipes().extract(specimen, Alchemy.Tool.of(instrument));
         if (found != null) return found.key();
         if (!instrument.is(Pyrion.CRUCIBLE.get())) return null;
-        if (specimen.is(WorkshopTrees.JADEVEIN.log.get().asItem()) || specimen.is(WorkshopTrees.JADEVEIN.sapling.get().asItem())) {
+        if (specimen.is(WorkshopTrees.JADEVEIN.log.get().asItem()) || specimen.is(WorkshopTrees.JADEVEIN.sapling.get().asItem())
+                || specimen.is(WorkshopTrees.JADEVEIN.planks.get().asItem())) {
             return "glue";
-        } else if (specimen.is(WorkshopTrees.REDHEART.log.get().asItem()) || specimen.is(WorkshopTrees.REDHEART.sapling.get().asItem())) {
+        } else if (specimen.is(WorkshopTrees.REDHEART.log.get().asItem()) || specimen.is(WorkshopTrees.REDHEART.sapling.get().asItem())
+                || specimen.is(WorkshopTrees.REDHEART.planks.get().asItem())) {
             return "thread";
         } else if (specimen.is(Items.GLOW_BERRIES) || specimen.is(Pyrion.GLOW_VIAL.get())) {
             return "light";
@@ -90,16 +101,37 @@ final class WorkshopKnowledge {
         for (var signature : Infusion.values()) {
             if (specimen.is(signature.sample.get().asItem()) || specimen.is(signature.vial.get())) return region(signature);
         }
+        for (var source : Alchemy.recipes().sources) {
+            if (specimen.is(source.item())) return source.essence().key();
+        }
         return null;
     }
 
-    static void study(Player player, ItemStack instrument, ItemStack specimen) {
-        var topic = topic(instrument, specimen);
-        if (topic == null) return;
-        learn(player, topic);
-        var found = Alchemy.recipes().extract(specimen, Alchemy.Tool.of(instrument));
-        if (found != null) {
-            FieldJournal.notes(player).putBoolean(new Alchemy.Source(specimen.getItem(), found).key(), true);
+    static boolean study(Player player, ItemStack instrument, ItemStack specimen) {
+        if (player.level().isClientSide || player.isSpectator()) return false;
+        var primary = topic(instrument, specimen);
+        var notes = FieldJournal.notes(player);
+        boolean added = false;
+        for (var source : Alchemy.recipes().sources) {
+            if (!specimen.is(source.item())) continue;
+            var key = source.essence().key();
+            if (!notes.getBoolean(source.key()) || !notes.getBoolean(key)) {
+                notes.putBoolean(source.key(), true);
+                learn(player, key);
+                added = true;
+            }
         }
+        if (primary != null && !notes.getBoolean(primary)) {
+            learn(player, primary);
+            added = true;
+        }
+        if (added && primary != null) FieldJournal.bookmark(player, primary);
+        return added;
+    }
+
+    static boolean consumeSpecimen(ItemStack stack) {
+        return !(stack.getItem() instanceof SampleVial) && !stack.is(Pyrion.SHED_CROWN.get().asItem())
+                && !stack.is(Pyrion.GOLEM_CORE.get()) && !stack.is(Pyrion.PRECISION_TRANSMISSION.get())
+                && !stack.is(Pyrion.GLOW_AMBER.get().asItem()) && !stack.is(Pyrion.TIDE_PEARL.get());
     }
 }

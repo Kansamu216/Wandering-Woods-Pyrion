@@ -33,11 +33,10 @@ public final class WorkshopJei implements IModPlugin {
     private static final RecipeType<ForgingPlan> FORGING = new RecipeType<>(Pyrion.id("forging"), ForgingPlan.class);
     private static final RecipeType<ForgingPlan> ASSEMBLY = new RecipeType<>(Pyrion.id("assembly"), ForgingPlan.class);
     private record Melting(List<ItemStack> fuels) {}
-    private record Steelmaking(int cost) {}
     private static final RecipeType<BenchAnvil.Job> HAMMERING = new RecipeType<>(Pyrion.id("hammering"), BenchAnvil.Job.class);
     private static final RecipeType<OreWash> WASHING = new RecipeType<>(Pyrion.id("hand_wash"), OreWash.class);
     private static final RecipeType<Melting> MELTING = new RecipeType<>(Pyrion.id("melting"), Melting.class);
-    private static final RecipeType<Steelmaking> STEEL = new RecipeType<>(Pyrion.id("steelmaking"), Steelmaking.class);
+    private static final RecipeType<SteelFurnace.Recipe> STEEL = new RecipeType<>(Pyrion.id("steelmaking"), SteelFurnace.Recipe.class);
     private static final RecipeType<Batch> BREWING = new RecipeType<>(Pyrion.id("brew_pot"), Batch.class);
     private static final RecipeType<Batch> MECHANICAL_BREWING = new RecipeType<>(Pyrion.id("mechanical_brew_pot"), Batch.class);
 
@@ -55,9 +54,20 @@ public final class WorkshopJei implements IModPlugin {
         registration.addRecipes(HAMMERING, List.of(BenchAnvil.Job.values()));
         registration.addRecipes(WASHING, List.of(OreWash.PYRION));
         registration.addRecipes(MELTING, List.of(new Melting(fuels)));
-        registration.addRecipes(STEEL, List.of(new Steelmaking(SteelFurnace.FLUID_COST)));
-        registration.addRecipes(BREWING, WorkshopMaterials.batches());
-        registration.addRecipes(MECHANICAL_BREWING, WorkshopMaterials.batches());
+        registration.addRecipes(STEEL, List.of(SteelFurnace.Recipe.STEEL, SteelFurnace.Recipe.RED));
+        var basic = new ArrayList<>(WorkshopMaterials.batches());
+        basic.add(new Batch("ink", Items.INK_SAC, Items.AIR, AlchemyMaterials.INK.get()));
+        for (var source : Alchemy.recipes().sources) {
+            var essence = source.essence();
+            basic.add(new Batch(essence.key(), source.item(), Pyrion.VIAL.get(), essence.vial.get()));
+        }
+        registration.addRecipes(BREWING, basic);
+        var powered = new ArrayList<>(basic);
+        for (var recipe : AdvancedBrewing.recipes()) {
+            powered.add(new Batch(recipe.key(), recipe.first().get().asItem(), recipe.second().get().asItem(),
+                    recipe.product().get().asItem(), recipe.base().get().asItem(), recipe.dose()));
+        }
+        registration.addRecipes(MECHANICAL_BREWING, powered);
         if (level == null) return;
         var forging = new ArrayList<ForgingPlan>();
         var assembly = new ArrayList<ForgingPlan>();
@@ -162,18 +172,18 @@ public final class WorkshopJei implements IModPlugin {
         }
     }
 
-    private static final class SteelCategory extends WorkshopCategory<Steelmaking> {
+    private static final class SteelCategory extends WorkshopCategory<SteelFurnace.Recipe> {
         SteelCategory(IGuiHelper gui) { super(gui, Pyrion.STEEL_FURNACE.get()); }
-        @Override public RecipeType<Steelmaking> getRecipeType() { return STEEL; }
-        @Override public void setRecipe(IRecipeLayoutBuilder layout, Steelmaking recipe, IFocusGroup focuses) {
-            layout.addSlot(RecipeIngredientRole.INPUT, 2, 3).setStandardSlotBackground().addItemStack(new ItemStack(Items.IRON_INGOT));
-            layout.addSlot(RecipeIngredientRole.INPUT, 22, 3).setStandardSlotBackground().addItemStack(new ItemStack(Items.COAL));
+        @Override public RecipeType<SteelFurnace.Recipe> getRecipeType() { return STEEL; }
+        @Override public void setRecipe(IRecipeLayoutBuilder layout, SteelFurnace.Recipe recipe, IFocusGroup focuses) {
+            layout.addSlot(RecipeIngredientRole.INPUT, 2, 3).setStandardSlotBackground().addItemStack(new ItemStack(recipe.metal()));
+            layout.addSlot(RecipeIngredientRole.INPUT, 22, 3).setStandardSlotBackground().addItemStack(new ItemStack(recipe.additive()));
             layout.addSlot(RecipeIngredientRole.INPUT, 2, 27).setStandardSlotBackground()
-                    .setFluidRenderer(recipe.cost(), false, 16, 16).addFluidStack(Pyrion.SOURCE.get(), recipe.cost());
-            layout.addSlot(RecipeIngredientRole.OUTPUT, 126, 4).setOutputSlotBackground().addItemStack(new ItemStack(SteelGear.INGOT.get()));
+                    .setFluidRenderer(SteelFurnace.FLUID_COST, false, 16, 16).addFluidStack(Pyrion.SOURCE.get(), SteelFurnace.FLUID_COST);
+            layout.addSlot(RecipeIngredientRole.OUTPUT, 126, 4).setOutputSlotBackground().addItemStack(new ItemStack(recipe.product()));
         }
-        @Override public void draw(Steelmaking recipe, IRecipeSlotsView slots, GuiGraphics graphics, double x, double y) {
-            describe(graphics, SteelFurnace.TICKS, recipe.cost(), "jei.pyrion.power");
+        @Override public void draw(SteelFurnace.Recipe recipe, IRecipeSlotsView slots, GuiGraphics graphics, double x, double y) {
+            describe(graphics, SteelFurnace.TICKS, SteelFurnace.FLUID_COST, "jei.pyrion.power");
         }
     }
 
@@ -188,25 +198,34 @@ public final class WorkshopJei implements IModPlugin {
         }
 
         @Override public RecipeType<Batch> getRecipeType() { return type; }
+        @Override public int getWidth() { return 152; }
         @Override public int getHeight() { return 58; }
 
         @Override public void setRecipe(IRecipeLayoutBuilder layout, Batch batch, IFocusGroup focuses) {
             layout.addInputSlot(3, 4).setStandardSlotBackground().addItemStack(new ItemStack(batch.source()));
-            layout.addInputSlot(23, 4).setStandardSlotBackground().addItemStack(new ItemStack(batch.receiver()));
+            if (batch.receiver() != Items.AIR) {
+                layout.addInputSlot(23, 4).setStandardSlotBackground().addItemStack(new ItemStack(batch.receiver()));
+            }
+            if (batch.base() != Items.AIR) {
+                layout.addInputSlot(85, 4).setStandardSlotBackground().addItemStack(new ItemStack(batch.base()));
+            } else if (batch.product() instanceof SampleVial vial && vial.essence != null && vial.essence.tool != null) {
+                layout.addSlot(RecipeIngredientRole.CATALYST, 85, 4).setStandardSlotBackground()
+                        .addItemStack(new ItemStack(vial.essence.tool.item.get()));
+            }
             layout.addInputSlot(45, 4).setStandardSlotBackground()
                     .setFluidRenderer(Apothecary.WATER, false, 16, 16).addFluidStack(Fluids.WATER, Apothecary.WATER);
             var fuel = layout.addInputSlot(65, 4).setStandardSlotBackground();
             if (type == BREWING) fuel.addItemStack(new ItemStack(Pyrion.CRYSTAL.get()));
-            else fuel.setFluidRenderer(Apothecary.DOSE, false, 16, 16).addFluidStack(Pyrion.SOURCE.get(), Apothecary.DOSE);
-            layout.addOutputSlot(125, 4).setOutputSlotBackground()
+            else fuel.setFluidRenderer(batch.dose(), false, 16, 16).addFluidStack(Pyrion.SOURCE.get(), batch.dose());
+            layout.addOutputSlot(132, 4).setOutputSlotBackground()
                     .addItemStack(new ItemStack(batch.product(), WorkshopMaterials.yieldCount(batch.product())));
         }
 
         @Override public void draw(Batch batch, IRecipeSlotsView slots, GuiGraphics graphics, double x, double y) {
-            arrow.draw(graphics, 90, 4);
+            arrow.draw(graphics, 105, 4);
             var cost = Component.literal(Apothecary.WATER + " mB");
             if (type == MECHANICAL_BREWING) {
-                cost.append(" + " + Apothecary.DOSE + " mB · ").append(Component.translatable("jei.pyrion.power"));
+                cost.append(" + " + batch.dose() + " mB · ").append(Component.translatable("jei.pyrion.power"));
             }
             caption(graphics, cost.append(" · " + Apothecary.BREW_TIME / 20 + " s"), 28);
             var node = WorkshopKnowledge.required(batch.product());

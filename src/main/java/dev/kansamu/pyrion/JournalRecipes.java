@@ -68,7 +68,10 @@ final class JournalRecipes {
                 "alchemy_prism", "root_sieve", "alembic", "mechanical_brew_pot", "research/grove_page", "research/moth_page")) {
             if (!pages.containsKey(name)) read(level, Pyrion.id(name));
         }
-        // Follow an entry's module back to its plate and the actual tabletop ingredients.
+        add("brew/ink", new Page(Layout.TABLE, new ItemStack(Pyrion.BREW_POT.get()),
+                List.of(single(Pyrion.CRYSTAL.get()), single(Items.INK_SAC)),
+                new ItemStack(AlchemyMaterials.INK.get(), WorkshopMaterials.yieldCount(AlchemyMaterials.INK.get())),
+                0, Component.translatable("journal.pyrion.brew_water", Apothecary.WATER)));
         brew("glow", Items.GLOW_BERRIES);
         for (var batch : WorkshopMaterials.batches()) {
             brew(batch.key(), batch.source(), batch.receiver(), null);
@@ -94,8 +97,14 @@ final class JournalRecipes {
             brew(study.key, study.infusion.sample.get().asItem());
             read(level, Pyrion.id("research/infuse_" + study.key));
             read(level, Pyrion.id("research/transfer_" + study.key));
-            String forging = "forging/" + study.key + "_module";
-            if (!pages.containsKey(forging)) read(level, Pyrion.id(forging));
+        }
+        for (var recipe : AdvancedBrewing.recipes()) {
+            var result = new ItemStack(recipe.product().get());
+            add("advanced/" + BuiltInRegistries.ITEM.getKey(result.getItem()).getPath(),
+                    new Page(Layout.TABLE, new ItemStack(Pyrion.MECHANICAL_POT.get()),
+                            List.of(single(recipe.first().get().asItem()), single(recipe.second().get().asItem()),
+                                    single(recipe.base().get().asItem())), result, recipe.dose(),
+                            Component.translatable("journal.pyrion.brew_fluids", Apothecary.WATER, recipe.dose())));
         }
         for (String name : List.of("furnace", "blast_furnace", "cauldron", "smooth_stone", "crafting_table", "stick",
                 "brick", "glass", "bucket")) {
@@ -183,9 +192,9 @@ final class JournalRecipes {
             case "armor" -> List.of("forging/driven_helmet", "forging/driven_chestplate",
                     "forging/driven_leggings", "forging/driven_boots");
             case "outfitting" -> List.of("assembly_table", "forging/driven_helmet", "forging/driven_chestplate",
-                    "forging/driven_leggings", "forging/driven_boots", "metering_valve", "reserve_cell", "forging/echo_module");
-            case "golem" -> List.of("assembly_table", "metering_valve", "reserve_cell");
-            case "refill", "flask" -> List.of("forging/field_flask", "metering_valve", "reserve_cell");
+                    "forging/driven_leggings", "forging/driven_boots", "forging/focus");
+            case "golem" -> List.of("assembly_table", "forging/driven_helmet");
+            case "refill", "flask" -> List.of("forging/field_flask");
             case "parry" -> List.of("pyrion_steel_shield");
             case "recoil" -> List.of("forging/driven_shield");
             default -> List.of();
@@ -197,6 +206,7 @@ final class JournalRecipes {
         if (study == null) {
             if (node.material()) {
                 var result = new ArrayList<>(making(new ItemStack(node.icon())));
+                if (node.key().equals("material/thread")) result.addAll(making(new ItemStack(AlchemyMaterials.LEATHER.get())));
                 for (var name : List.of("research_table", "crucible", "brew_pot", "research_note")) {
                     if (pages.containsKey(name)) result.add(pages.get(name));
                 }
@@ -220,17 +230,24 @@ final class JournalRecipes {
         }
         if (!study.tabletop()) return List.of();
         var names = switch (study) {
-            case APPARITION -> List.of("research_table", "research_note", "research/grove_page", "research/moth_page");
+            case APPARITION -> List.of("research_table", "brew/ink", "research_note", "research/grove_page", "research/moth_page");
             case RESONANCE -> List.of("research_table", "forging/ring_spring", "ring_iron_smelting");
             case ALCHEMY -> List.of("brew_pot", "sealed_vial", "brew/glow", "research_table", "crucible",
                     "alchemy_prism", "root_sieve", "alembic", "vial_rack", "mechanical_brew_pot", "mix/glow");
             default -> List.of("brew/" + study.key, "mix/" + study.key, "research/infuse_" + study.key,
-                    "research/transfer_" + study.key, "forging/" + study.key + "_module", "crucible", "research_table");
+                    "research/transfer_" + study.key, "advanced/" + BuiltInRegistries.ITEM.getKey(study.infusion.module.get()).getPath(),
+                    "crucible", "research_table");
         };
         return names.stream().filter(pages::containsKey).map(pages::get).toList();
     }
 
     List<Page> chapter(String key) {
+        if (key.equals("outfitting")) {
+            var result = new ArrayList<Page>();
+            names(key).stream().filter(pages::containsKey).map(pages::get).forEach(result::add);
+            for (var core : InlayCore.values()) result.addAll(making(new ItemStack(core.get())));
+            return result;
+        }
         return names(key).stream().filter(pages::containsKey).map(pages::get).toList();
     }
 
@@ -240,7 +257,8 @@ final class JournalRecipes {
             case "hammer" -> List.of("simple_anvil", "smithing_hammer", "copper_plate", "iron_plate");
             case "kiln" -> List.of("kiln_core", "unfired_brick", "firebrick");
             case "tank" -> List.of("pyrion_tank", "copper_band", "pyrion_pipe");
-            case "steel" -> List.of("pyrion_blast_furnace", "hand_crank", "drive_shaft", "steel_ingot");
+            case "steel" -> List.of("pyrion_blast_furnace", "minecraft:blast_furnace", "steel_ingot");
+            case "crank" -> List.of("drive_shaft", "hand_crank", "steel_ingot");
             default -> names(key);
         };
         return names.stream().filter(pages::containsKey).map(pages::get).toList();

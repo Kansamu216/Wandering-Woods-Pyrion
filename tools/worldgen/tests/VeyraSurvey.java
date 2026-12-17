@@ -371,30 +371,26 @@ public class VeyraSurvey {
                     test.assertTrue(healed[0], "Skipped heal check");
                     world.setChunkForced(center.getX() >> 4, center.getZ() >> 4, false);
                     world.setChunkForced(CrownStone.FORGE.getX() >> 4, CrownStone.FORGE.getZ() >> 4, false);
-                    System.out.println("VEYRA forge=wake,arrows,thresholds,release victories=5 armor=4 bearing=250 table=1 modules=4");
+                    System.out.println("VEYRA forge=wake,arrows,thresholds,release victories=5 armor=4 bearing=250 table=1 armor_cores=4");
                     test.succeed();
                 }
             });
         });
     }
 
-    // Only the transmissions come from this ledger. The workshop supplies the other module materials.
+    // The first transmission builds the assembly table. Further victories also award one.
     private static void spendTransmission(GameTestHelper test, ServerLevel world, BlockPos drop, int round) {
         var transmission = loot(test, world, drop, Pyrion.PRECISION_TRANSMISSION.get());
+        if (round > 0) return;
         var plate = new ItemStack(Pyrion.STEEL_PLATE.get());
         var iron = new ItemStack(Pyrion.RING_INGOT.get());
         var frame = new ItemStack(Pyrion.FRAME.get());
         var tank = new ItemStack(Pyrion.TANK.get());
-        boolean valve = round % 2 == 1;
-        var input = round == 0
-                ? net.minecraft.world.item.crafting.CraftingInput.of(3, 3, java.util.List.of(plate, transmission, plate.copy(),
-                        iron, new ItemStack(Blocks.CRAFTING_TABLE), iron.copy(), frame, tank, frame.copy()))
-                : net.minecraft.world.item.crafting.CraftingInput.of(3, 1, java.util.List.of(transmission, plate,
-                        valve ? new ItemStack(Pyrion.FOCUS.get()) : tank));
+        var input = net.minecraft.world.item.crafting.CraftingInput.of(3, 3, java.util.List.of(plate, transmission, plate.copy(),
+                        iron, new ItemStack(Blocks.CRAFTING_TABLE), iron.copy(), frame, tank, frame.copy()));
         var recipe = world.getRecipeManager().getRecipeFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING, input, world).orElseThrow();
         var result = recipe.value().assemble(input, world.registryAccess());
-        var expected = round == 0 ? Pyrion.ASSEMBLY_TABLE.get().asItem()
-                : valve ? Pyrion.METERING_VALVE.get() : Pyrion.RESERVE_CELL.get();
+        var expected = Pyrion.ASSEMBLY_TABLE.get().asItem();
         test.assertTrue(result.is(expected) && result.getCount() == 1, "Transmission budget for victory " + (round + 1));
     }
 

@@ -9,26 +9,38 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.tags.EntityTypeTags;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffectUtil;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ArmorMaterial;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.NeoForgeMod;
 import net.neoforged.neoforge.event.entity.living.LivingFallEvent;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 /** Each forged piece keeps its own reservoir, including while unequipped. */
 final class PyrionArmor extends ArmorItem {
     private static final ResourceLocation TEXTURE = Pyrion.id("textures/models/armor/driven.png");
     private static final Map<ServerPlayer, WearState> WEARERS = new WeakHashMap<>();
+    private static final AttributeModifier LIGHT_STEP = new AttributeModifier(Pyrion.id("light_step"),
+            .05, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+    private static final AttributeModifier SOFT_LANDING = new AttributeModifier(Pyrion.id("soft_landing"),
+            -.15, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+    private static final AttributeModifier FLIGHT = new AttributeModifier(Pyrion.id("chest_flight"),
+            1, AttributeModifier.Operation.ADD_VALUE);
 
     // ServerPlayer.xo/zo are reset immediately before player ticks. Compare consecutive
     // server positions instead, keeping movement out of saved data.
@@ -60,19 +72,19 @@ final class PyrionArmor extends ArmorItem {
         return TEXTURE;
     }
 
-    private static boolean activate(ServerPlayer wearer, EquipmentSlot slot, int base) {
+    private static boolean activate(ServerPlayer wearer, EquipmentSlot slot, int cost) {
         var stack = wearer.getItemBySlot(slot);
         if (!(stack.getItem() instanceof PyrionArmor armor) || armor.getEquipmentSlot() != slot) return false;
         long now = wearer.level().getGameTime();
         GearCharge.State before = GearCharge.state(stack, now, 0);
-        int cost = GearCharge.cost(stack, base);
         if (before.amount() < cost) {
             PyrionSounds.depleted(wearer);
             return false;
         }
         if (slot == EquipmentSlot.LEGS
-                && !wearer.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 40, 0, false, false))) return false;
-        if (!GearCharge.spend(stack, base, now)) return false;
+                && !wearer.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 40,
+                        InlayCore.AMPLIFY.active(stack) ? 1 : 0, false, false))) return false;
+        if (!GearCharge.spend(stack, cost, now)) return false;
         if (before.amount() - cost < cost) PyrionSounds.depleted(wearer);
         boolean lifting = slot == EquipmentSlot.CHEST && before.age() <= 4;
         if (slot != EquipmentSlot.CHEST || PyrionSounds.ready(wearer, PyrionSounds.GEAR_BOOST.get(), 12)) {
@@ -99,50 +111,127 @@ final class PyrionArmor extends ArmorItem {
             case BOOTS -> 20;
             default -> 0;
         };
-        text.add(Component.translatable(getDescriptionId() + ".skill", GearCharge.cost(stack, base)));
+        text.add(Component.translatable(getDescriptionId() + ".skill", base));
         GearModule.describe(stack, text);
         text.add(Component.translatable("pyrion.armor.refill"));
     }
 
     private static boolean canUse(ServerPlayer player) {
-        return player.isAlive() && !player.isSpectator() && !player.isCreative()
-                && !player.getAbilities().invulnerable && !player.getAbilities().flying;
+        return player.isAlive() && !player.isSpectator() && !player.isCreative() && !player.getAbilities().invulnerable;
+    }
+
+    private static void updateSetBonus(ServerPlayer player) {
+        boolean complete = true;
+        for (var slot : EquipmentSlot.values()) {
+            if (slot.getType() != EquipmentSlot.Type.HUMANOID_ARMOR) continue;
+            if (!(player.getItemBySlot(slot).getItem() instanceof ArmorItem piece)
+                    || piece.getEquipmentSlot() != slot || !SteelGear.isSteelArmor(piece)) {
+                complete = false;
+                break;
+            }
+        }
+        var speed = player.getAttribute(Attributes.MOVEMENT_SPEED);
+        var fall = player.getAttribute(Attributes.FALL_DAMAGE_MULTIPLIER);
+        if (complete) {
+            speed.addOrUpdateTransientModifier(LIGHT_STEP);
+            fall.addOrUpdateTransientModifier(SOFT_LANDING);
+        } else {
+            speed.removeModifier(LIGHT_STEP);
+            fall.removeModifier(SOFT_LANDING);
+        }
+    }
+
+    private static void updateFlight(ServerPlayer player) {
+        var attribute = player.getAttribute(NeoForgeMod.CREATIVE_FLIGHT);
+        var chest = player.getItemBySlot(EquipmentSlot.CHEST);
+        var abilities = player.getAbilities();
+        boolean available = player.isAlive() && !player.isCreative() && !player.isSpectator()
+                && !abilities.mayfly && InlayCore.FLIGHT.active(chest) && GearCharge.stored(chest) > 0;
+        if (available) {
+            attribute.addOrUpdateTransientModifier(FLIGHT);
+            if (abilities.flying) {
+                GearCharge.spend(chest, 1, player.level().getGameTime());
+                player.fallDistance = 0;
+            }
+        } else if (attribute.removeModifier(FLIGHT.id()) && abilities.flying && !player.mayFly()) {
+            abilities.flying = false;
+            player.onUpdateAbilities();
+        }
+    }
+
+    // Run the same surface correction on the local client and on the server.
+    // Never replace lava blocks or move a submerged player through a ceiling.
+    private static void walkOnLava(Player player) {
+        if (player.isShiftKeyDown() || player.isPassenger() || player.getAbilities().flying
+                || player.isSpectator() || player.getDeltaMovement().y > 0) return;
+        var feet = player.getItemBySlot(EquipmentSlot.FEET);
+        if (!InlayCore.FIRE.active(feet) || GearCharge.stored(feet) < 50 && !player.hasEffect(MobEffects.FIRE_RESISTANCE)) return;
+        var pos = BlockPos.containing(player.getX(), player.getY() - .12, player.getZ());
+        var level = player.level();
+        var fluid = level.getFluidState(pos);
+        if (!fluid.is(FluidTags.LAVA) || level.getFluidState(pos.above()).is(FluidTags.LAVA)) return;
+        double surface = pos.getY() + fluid.getHeight(level, pos);
+        double lift = surface - player.getY();
+        if (lift < -.13 || lift > .5 || !level.noCollision(player, player.getBoundingBox().move(0, lift, 0))) return;
+        player.setPos(player.getX(), surface, player.getZ());
+        player.setDeltaMovement(player.getDeltaMovement().multiply(1, 0, 1));
+        player.setOnGround(true);
+        player.fallDistance = 0;
     }
 
     private static void protect(ServerPlayer player) {
         long time = player.level().getGameTime();
         var legs = player.getItemBySlot(EquipmentSlot.LEGS);
-        if (player.getTicksFrozen() >= 40 && Infusion.RIME.active(legs) && GearCharge.spend(legs, 10, time)) {
+        if (player.getTicksFrozen() >= 40 && InlayCore.WARMTH.active(legs) && GearCharge.spend(legs, 10, time)) {
             player.setTicksFrozen(0);
             player.level().playSound(null, player.blockPosition(), PyrionSounds.GEAR_DASH.get(),
                     net.minecraft.sounds.SoundSource.PLAYERS, .32f, .72f);
         }
-        var feet = player.getItemBySlot(EquipmentSlot.FEET);
-        if (player.isOnFire() && !player.hasEffect(MobEffects.FIRE_RESISTANCE) && Infusion.CINDER.active(feet)
-                && GearCharge.stored(feet) >= 50 && player.addEffect(
-                        new MobEffectInstance(MobEffects.FIRE_RESISTANCE, 80, 0, false, false))) {
-            GearCharge.spend(feet, 50, time);
-            player.clearFire();
-            player.level().playSound(null, player.blockPosition(), PyrionSounds.GEAR_LAND.get(),
-                    net.minecraft.sounds.SoundSource.PLAYERS, .43f, 1.35f);
+        if (player.isOnFire() || player.isInLava() || player.level().getFluidState(player.blockPosition()).is(FluidTags.LAVA)) {
+            insulate(player);
         }
     }
 
+    private static boolean insulate(ServerPlayer player) {
+        var feet = player.getItemBySlot(EquipmentSlot.FEET);
+        if (!InlayCore.FIRE.active(feet) || player.hasEffect(MobEffects.FIRE_RESISTANCE)
+                || GearCharge.stored(feet) < 50 || !player.addEffect(
+                        new MobEffectInstance(MobEffects.FIRE_RESISTANCE, 80, 0, false, false))) return false;
+        GearCharge.spend(feet, 50, player.level().getGameTime());
+        player.clearFire();
+        player.level().playSound(null, player.blockPosition(), PyrionSounds.GEAR_LAND.get(),
+                net.minecraft.sounds.SoundSource.PLAYERS, .43f, 1.35f);
+        return true;
+    }
+
+    static void onHeat(LivingIncomingDamageEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player && canUse(player) && event.getAmount() > 0
+                && event.getSource().is(DamageTypeTags.IS_FIRE) && insulate(player)) event.setCanceled(true);
+    }
+
     static void onPlayerTick(PlayerTickEvent.Post event) {
-        if (!(event.getEntity() instanceof ServerPlayer player) || !canUse(player)) return;
+        if (event.getEntity().isLocalPlayer() || event.getEntity() instanceof ServerPlayer) walkOnLava(event.getEntity());
+        if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        updateSetBonus(player);
+        updateFlight(player);
+        if (!canUse(player)) return;
         protect(player);
-        if (player.isUnderWater() && player.getAirSupply() <= 60 && player.getAirSupply() < player.getMaxAirSupply()
+        var helmet = player.getItemBySlot(EquipmentSlot.HEAD);
+        boolean continuous = InlayCore.TIDE.active(helmet);
+        if (player.isUnderWater() && (continuous || player.getAirSupply() <= 60)
+                && player.getAirSupply() < player.getMaxAirSupply()
                 && !MobEffectUtil.hasWaterBreathing(player) && player.canDrownInFluidType(player.getEyeInFluidType())
                 && !player.level().getBlockState(BlockPos.containing(player.getEyePosition())).is(Blocks.BUBBLE_COLUMN)
                 && activate(player, EquipmentSlot.HEAD, 25)) {
             player.setAirSupply(player.getMaxAirSupply());
-            if (Infusion.TIDE.active(player.getItemBySlot(EquipmentSlot.HEAD))) {
-                player.addEffect(new MobEffectInstance(MobEffects.WATER_BREATHING, 240, 0, false, false));
+            if (continuous || InlayCore.AMPLIFY.active(helmet)) {
+                player.addEffect(new MobEffectInstance(MobEffects.WATER_BREATHING, continuous ? 240 : 100, 0, false, false));
             }
             player.serverLevel().sendParticles(ParticleTypes.BUBBLE, player.getX(), player.getEyeY()-.12,
                     player.getZ(), 5, .19, .04, .19, .015);
         }
-        if (player.isPassenger() || player.isFallFlying() || player.isInWaterOrBubble() || player.isInLava()) return;
+        if (player.getAbilities().flying || player.isPassenger() || player.isFallFlying()
+                || player.isInWaterOrBubble() || player.isInLava()) return;
         if (player.onGround()) {
             if (player.isSprinting() && player.getItemBySlot(EquipmentSlot.LEGS).getItem() instanceof PyrionArmor
                     && wearState(player).moved(player) && !player.hasEffect(MobEffects.MOVEMENT_SPEED)) {
@@ -151,15 +240,6 @@ final class PyrionArmor extends ArmorItem {
             return;
         }
         var chest = player.getItemBySlot(EquipmentSlot.CHEST);
-        if (player.fallDistance > 3 && !player.isShiftKeyDown() && !player.onClimbable()
-                && !player.hasEffect(MobEffects.SLOW_FALLING) && Infusion.DRIFT.active(chest)
-                && GearCharge.stored(chest) >= 20 && player.addEffect(
-                        new MobEffectInstance(MobEffects.SLOW_FALLING, 60, 0, false, false))) {
-            GearCharge.spend(chest, 20, player.level().getGameTime());
-            player.fallDistance = 0;
-            player.level().playSound(null, player.blockPosition(), PyrionSounds.GEAR_AIR.get(),
-                    net.minecraft.sounds.SoundSource.PLAYERS, .42f, .85f);
-        }
         // Bridge consecutive thrusts with vanilla lift so clients and dedicated servers
         // agree on airborne motion. A pulse expires naturally if the chest is removed.
         if (player.isShiftKeyDown() && player.tickCount % 4 == 0
@@ -169,7 +249,7 @@ final class PyrionArmor extends ArmorItem {
                 player.addEffect(new MobEffectInstance(MobEffects.LEVITATION, 5, 0, false, false, false));
             }
             var motion = player.getDeltaMovement();
-            player.setDeltaMovement(motion.x, .52, motion.z);
+            player.setDeltaMovement(motion.x, InlayCore.AMPLIFY.active(chest) ? .7 : .52, motion.z);
             player.hurtMarked = true;
             player.fallDistance = 0;
         }
@@ -182,7 +262,8 @@ final class PyrionArmor extends ArmorItem {
         if (event.getDistance() > player.getAttributeValue(Attributes.SAFE_FALL_DISTANCE)
                 && event.getDamageMultiplier() > 0 && player.getAttributeValue(Attributes.FALL_DAMAGE_MULTIPLIER) > 0
                 && activate(player, EquipmentSlot.FEET, 20)) {
-            event.setDistance(Math.max(0, event.getDistance() - 10));
+            int cushion = InlayCore.AMPLIFY.active(player.getItemBySlot(EquipmentSlot.FEET)) ? 15 : 10;
+            event.setDistance(Math.max(0, event.getDistance() - cushion));
         }
     }
 }

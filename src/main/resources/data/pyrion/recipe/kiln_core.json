@@ -2,26 +2,22 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "pattern": [
-    "BFB",
-    " K ",
-    "BIB"
+    "BCB",
+    "CFC",
+    "BCB"
   ],
   "key": {
     "B": {
       "item": "pyrion:firebrick"
     },
+    "C": {
+      "item": "minecraft:copper_ingot"
+    },
     "F": {
-      "item": "pyrion:wooden_frame"
-    },
-    "I": {
-      "tag": "c:plates/iron"
-    },
-    "K": {
       "item": "minecraft:furnace"
     }
   },
   "result": {
-    "id": "pyrion:kiln_core",
-    "count": 1
+    "id": "pyrion:kiln_core"
   }
 }

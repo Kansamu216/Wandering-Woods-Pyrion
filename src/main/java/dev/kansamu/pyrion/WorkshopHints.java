@@ -114,6 +114,11 @@ public final class WorkshopHints {
             label(event, output.getHoverName().copy().append(" ×" + output.getCount()), hint("ready"));
             return;
         }
+        if (!pot.mechanical() && !pot.heated()) {
+            label(event, hint("water", pot.water / Apothecary.WATER),
+                    Component.translatableWithFallback("pyrion.kettle.heat", "Light a campfire under the pot"));
+            return;
+        }
         if (pending != null && (pot.mechanical() || pot.manualSupplies())) {
             label(event, Alchemy.researchHint(pending), book ? hint("consult") : Component.translatable("pyrion.kettle.wait"));
             return;
@@ -126,14 +131,16 @@ public final class WorkshopHints {
         if (!pot.mechanical() && pot.water < Apothecary.WATER) action = hint("dry");
         else if (!pot.mechanical() && pot.items.get(Apothecary.CRYSTAL).isEmpty()) action = hint("crystal");
         else if (source.isEmpty()) action = hint("source");
-        else if (receiver.isEmpty()) {
+        else if (receiver.isEmpty() && pot.product() == null) {
             var batch = WorkshopMaterials.batches().stream().filter(b -> source.is(b.source())).findFirst();
             if (batch.isPresent()) action = hint("add", batch.get().receiver().getDescription());
             else if (Alchemy.recipes().extract(source, pot.tool()) != null) action = hint("add", Pyrion.VIAL.get().getDescription());
             else action = hint("receiver");
         } else if (pot.mechanical() && pot.water < Apothecary.WATER) action = hint("dry");
-        else if (pot.mechanical() && pot.pyrion < Apothecary.DOSE) action = hint("liquid");
+        else if (pot.mechanical() && pot.product() == null) action = hint("receiver");
+        else if (pot.mechanical() && pot.pyrion < pot.dose()) action = hint("liquid");
         else if (pot.mechanical() && !pot.working()) action = hint("power");
+        else if (!pot.mechanical() && pot.due == 0) action = Component.translatable("pyrion.kettle.wait");
         else {
             long remaining = Math.max(0, pot.due - pot.getLevel().getGameTime());
             long end = pot.progress < Apothecary.STEEP_TIME ? Apothecary.STEEP_TIME : Apothecary.BREW_TIME;

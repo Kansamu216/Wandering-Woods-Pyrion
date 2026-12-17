@@ -138,6 +138,9 @@ final class ResearchNoteScreen extends AbstractContainerScreen<ResearchNoteMenu>
             }
             products.add(new ItemStack(batch.product(), WorkshopMaterials.yieldCount(batch.product())));
         }
+        for (var recipe : AdvancedBrewing.recipes()) {
+            if (key.equals(recipe.key())) products.add(new ItemStack(recipe.product().get()));
+        }
     }
 
     private void addProduct(String key, Item product) {

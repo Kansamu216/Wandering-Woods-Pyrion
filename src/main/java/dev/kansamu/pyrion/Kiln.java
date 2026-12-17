@@ -76,23 +76,27 @@ final class Kiln extends WorkshopMachine implements net.minecraft.world.WorldlyC
         @Override public int getTankCapacity(int tank) { return tank == 0 ? BATCH : 0; }
         @Override public boolean isFluidValid(int tank, FluidStack stack) { return false; }
         @Override public int fill(FluidStack stack, FluidAction action) { return 0; }
-        @Override public FluidStack drain(FluidStack stack, FluidAction action) { return isRemoved() ? FluidStack.EMPTY : buffer.drain(stack, action); }
-        @Override public FluidStack drain(int amount, FluidAction action) { return isRemoved() ? FluidStack.EMPTY : buffer.drain(amount, action); }
+        @Override public FluidStack drain(FluidStack stack, FluidAction action) {
+            return isRemoved() || directSide() != null ? FluidStack.EMPTY : buffer.drain(stack, action);
+        }
+        @Override public FluidStack drain(int amount, FluidAction action) {
+            return isRemoved() || directSide() != null ? FluidStack.EMPTY : buffer.drain(amount, action);
+        }
     };
 
     Kiln(BlockPos pos, BlockState state) { super(Pyrion.KILN_BE.get(), pos, state); }
     static int burnTime(ItemStack stack) { return stack.getBurnTime(RecipeType.SMELTING); }
     private Direction front() { return getBlockState().getValue(KilnBlock.FACING); }
 
-    private java.util.List<BlockPos> outputPositions() {
-        return java.util.List.of(worldPosition.relative(front().getClockWise()), worldPosition.relative(front().getOpposite()),
-                worldPosition.relative(front().getCounterClockWise()));
+    private java.util.List<Direction> outputSides() {
+        var front = front();
+        return java.util.List.of(front.getClockWise(), front.getOpposite(), front.getCounterClockWise());
     }
 
     boolean hasOutputFace(BlockPos part, Direction side) {
         if (isRemoved() || level == null || !ready()) return false;
-        for (var direction : Direction.Plane.HORIZONTAL) {
-            if (direction != front() && part.equals(worldPosition.relative(direction))) return side == null || side == direction;
+        for (var direction : outputSides()) {
+            if (part.equals(worldPosition.relative(direction))) return side == null || side == direction;
         }
         return false;
     }
@@ -101,25 +105,49 @@ final class Kiln extends WorkshopMachine implements net.minecraft.world.WorldlyC
 
     private record Outlets(java.util.List<Receiver> receivers, boolean extracting) {}
 
+    // The furnace has one inlet. Choose one matching face in the kiln's local order, even when full.
+    private Receiver directReceiver() {
+        for (var side : outputSides()) {
+            var part = worldPosition.relative(side);
+            var adjacent = part.relative(side);
+            if (!level.isLoaded(adjacent)) continue;
+            var state = level.getBlockState(adjacent);
+            if (!state.is(Pyrion.STEEL_FURNACE.get()) || state.getValue(SteelFurnaceBlock.CELL) != SteelFurnaceBlock.PORT
+                    || WorkshopFace.at(state, side.getOpposite()) != WorkshopFace.FLUID_IN) continue;
+            var root = SteelFurnaceBlock.controller(adjacent, state);
+            if (level.isLoaded(root) && level.getBlockEntity(root) instanceof SteelFurnace furnace
+                    && furnace.getBlockState().getValue(SteelFurnaceBlock.FACING) == state.getValue(SteelFurnaceBlock.FACING)
+                    && furnace.inletReady()) return new Receiver(part, side, furnace.inlet());
+        }
+        return null;
+    }
+
+    Direction directSide() {
+        if (level == null || isRemoved() || !ready()) return null;
+        var direct = directReceiver();
+        return direct == null ? null : direct.side();
+    }
+
     private Outlets outlets() {
+        var direct = directReceiver();
+        if (direct != null) return new Outlets(java.util.List.of(direct), false);
         boolean extracting = false;
         boolean withCreate = Pyrion.withCreate();
         var result = new java.util.ArrayList<Receiver>();
-        for (BlockPos part : outputPositions()) {
-            for (Direction side : Direction.Plane.HORIZONTAL) {
-                if (!hasOutputFace(part, side)) continue;
-                BlockPos receiver = part.relative(side);
-                if (!level.isLoaded(receiver)) continue;
-                IFluidHandler handler = level.getCapability(Capabilities.FluidHandler.BLOCK, receiver, side.getOpposite());
-                if (handler != null && handler != output) result.add(new Receiver(part, side, handler));
-                if (withCreate && !extracting) extracting = CreateDrive.pulling(level, receiver, side.getOpposite());
-            }
+        for (var side : outputSides()) {
+            var part = worldPosition.relative(side);
+            var receiver = part.relative(side);
+            if (!level.isLoaded(receiver) || level.getBlockState(receiver).is(Pyrion.STEEL_FURNACE.get())) continue;
+            IFluidHandler handler = level.getCapability(Capabilities.FluidHandler.BLOCK, receiver, side.getOpposite());
+            if (handler != null && handler != output) result.add(new Receiver(part, side, handler));
+            if (withCreate && !extracting) extracting = CreateDrive.pulling(level, receiver, side.getOpposite());
         }
         return new Outlets(result, extracting);
     }
 
     private boolean ready() {
-        for (var part : outputPositions()) {
+        for (var side : outputSides()) {
+            var part = worldPosition.relative(side);
             if (!level.isLoaded(part)) return false;
             var state = level.getBlockState(part);
             if (!state.is(Pyrion.CORE.get()) || KilnBlock.machine(level, part, state) != this) return false;
@@ -176,7 +204,7 @@ final class Kiln extends WorkshopMachine implements net.minecraft.world.WorldlyC
         if (level instanceof ServerLevel) {
             Containers.dropItemStack(level, worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(), crystals);
             Containers.dropItemStack(level, worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(), fuel);
-            for (var pos : outputPositions()) level.invalidateCapabilities(pos);
+            for (var side : outputSides()) level.invalidateCapabilities(worldPosition.relative(side));
         }
     }
 

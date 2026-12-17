@@ -82,6 +82,7 @@ final class BenchAnvil extends BaseEntityBlock {
     enum Job {
         COPPER(Items.COPPER_INGOT, Pyrion.COPPER_PLATE.get(), 2),
         IRON(Items.IRON_INGOT, Pyrion.IRON_PLATE.get(), 3),
+        POWDER(RegionalCraft.HEART.get(), RegionalCraft.POWDER.get(), 3),
         CRUSH(Pyrion.RAW.get(), Pyrion.CRUSHED.get(), 2);
 
         private final Item input;
@@ -101,6 +102,7 @@ final class BenchAnvil extends BaseEntityBlock {
         static Job match(ItemStack stack) {
             if (stack.is(COPPER.input)) return COPPER;
             if (stack.is(IRON.input)) return IRON;
+            if (stack.is(POWDER.input)) return POWDER;
             if (stack.is(RAW_PYRION) && !stack.is(CRUSH.result)) return CRUSH;
             return null;
         }

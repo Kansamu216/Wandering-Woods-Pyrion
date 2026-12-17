@@ -83,7 +83,6 @@ final class AssemblyTable extends WorkshopMachine {
         if (!inventory.getItem(OUTPUT).isEmpty()) return 5;
         if (!inventory.getItem(EquipmentAssembly.RETURN).isEmpty()) return 6;
         if (job.active()) return rpm == 0 ? 3 : 4;
-        if (job.excessFuel()) return 7;
         if (inventory.getItem(PREVIEW).isEmpty()) return 0;
         return job.stored() < cost ? 1 : 2;
     }

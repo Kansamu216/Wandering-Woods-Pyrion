@@ -18,7 +18,7 @@ import net.neoforged.neoforge.event.entity.living.LivingShieldBlockEvent;
 import net.neoforged.neoforge.registries.DeferredItem;
 
 final class PyrionShield extends ShieldItem {
-    static final DeferredItem<PyrionShield> STEEL = Pyrion.ITEMS.register("pyrion_steel_shield", () -> new PyrionShield(420));
+    static final DeferredItem<PyrionShield> STEEL = Pyrion.ITEMS.register("pyrion_steel_shield", () -> new PyrionShield(600));
     static final DeferredItem<PyrionShield> DRIVEN = Pyrion.ITEMS.register("driven_shield", () -> new PyrionShield(896));
     static final int RECOIL_COST = 25;
 
@@ -38,7 +38,7 @@ final class PyrionShield extends ShieldItem {
         lines.add(Component.translatable("pyrion.shield.timing"));
         if (stack.is(DRIVEN.get())) {
             lines.add(GearCharge.readout(stack));
-            lines.add(Component.translatable("pyrion.shield.recoil", GearCharge.cost(stack, RECOIL_COST)));
+            lines.add(Component.translatable("pyrion.shield.recoil", RECOIL_COST));
             GearModule.describe(stack, lines);
             lines.add(Component.translatable("pyrion.armor.refill"));
         }
@@ -82,8 +82,10 @@ final class PyrionShield extends ShieldItem {
         if (melee && source instanceof Strike strike) {
             strike.balance.parry(player, strike.hit, driven);
         } else if (driven && source.getDirectEntity() instanceof LivingEntity attacker) {
-            attacker.knockback(.7, player.getX() - attacker.getX(), player.getZ() - attacker.getZ());
+            attacker.knockback(InlayCore.AMPLIFY.active(shield) ? 1.2 : .7,
+                    player.getX() - attacker.getX(), player.getZ() - attacker.getZ());
         }
+        if (driven && source.getDirectEntity() instanceof LivingEntity attacker) InlayCore.strike(shield, player, attacker);
         player.level().playSound(null, player.blockPosition(), PyrionSounds.MATERIAL_BRONZE_HIT.get(),
                 SoundSource.PLAYERS, .85f, driven ? 1.45f : 1.2f);
         if (driven) player.level().playSound(null, player.blockPosition(), PyrionSounds.GEAR_WAVE.get(),

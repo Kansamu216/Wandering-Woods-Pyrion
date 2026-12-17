@@ -80,7 +80,7 @@ final class FieldFlask extends Item {
         for (var slot : PRIORITY) {
             var piece = player.getItemBySlot(slot);
             if (!(piece.getItem() instanceof PyrionArmor)) continue;
-            int current = GearCharge.stored(piece) * 1000 / GearCharge.capacity(piece);
+            int current = GearCharge.stored(piece);
             if (current < least) {
                 target = piece;
                 least = current;
@@ -98,7 +98,7 @@ final class FieldFlask extends Item {
                 WorkshopReading.note(player, this, player.blockPosition(), Component.translatable("pyrion.flask.no_armor"));
             } else if (amount(flask) == 0) {
                 WorkshopReading.note(player, this, player.blockPosition(), Component.translatable("pyrion.flask.empty"));
-            } else if (GearCharge.stored(piece) == GearCharge.capacity(piece)) {
+            } else if (GearCharge.stored(piece) == GearCharge.CAPACITY) {
                 WorkshopReading.note(player, this, player.blockPosition(), Component.translatable("pyrion.flask.full"));
             } else {
                 int before = amount(flask);

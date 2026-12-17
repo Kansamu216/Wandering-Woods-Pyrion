@@ -94,8 +94,8 @@ public final class WorkshopPonder implements PonderPlugin {
                 DrivenTools.AXE.get(), DrivenTools.SHOVEL.get(), DrivenTools.HOE.get(), PyrionShield.DRIVEN.get(),
                 HuntingGear.DRIVEN_SPEAR.get(), HuntingGear.DRIVEN_BOW.get(), HuntingGear.DRIVEN_CROSSBOW.get(),
                 Pyrion.TOTEM.get());
-        scene(helper, ProcessingPonder::modules, Pyrion.ASSEMBLY_TABLE.get(), Pyrion.RESERVE_CELL.get(),
-                Pyrion.METERING_VALVE.get(), Pyrion.TOTEM.get());
+        scene(helper, ProcessingPonder::modules, Pyrion.ASSEMBLY_TABLE.get(), InlayCore.AMPLIFY.get(),
+                InlayCore.SPREAD.get(), Pyrion.TOTEM.get());
         scene(helper, FieldPonder::gate, Pyrion.GROVE_SILL.get(), WorkshopTrees.REDHEART.log.get(),
                 WorkshopTrees.JADEVEIN.log.get(), WorkshopTrees.JADEVEIN.planks.get(), Pyrion.TOTEM.get());
         scene(helper, FieldPonder::refill, Pyrion.FIELD_FLASK.get(), Pyrion.TANK.get(), Pyrion.BUCKET.get(),
@@ -271,7 +271,7 @@ public final class WorkshopPonder implements PonderPlugin {
         fill(scene, tank, 1000);
         pipe(scene, util, tank.east());
         scene.overlay().showOutline(PonderPalette.INPUT, "in", util.select().position(tank.east(2)), 80);
-        explain(scene, tank.east(2), "Feed liquid Pyrion into the lower left side at the back. Each ingot needs 250 mB.");
+        explain(scene, tank.east(2), "Feed liquid Pyrion into the lower left side at the back. Each ingot needs 125 mB.");
         transfer(scene, tank, tank.east(2), PonderPalette.BLUE);
         scene.rotateCameraY(-155);
         scene.idle(33);

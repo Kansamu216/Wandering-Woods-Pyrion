@@ -85,8 +85,13 @@ public final class PyrionClient {
                                 && holder.getUseItem() == stack ? 1f : 0f);
             }
             net.minecraft.client.renderer.item.ItemProperties.register(PyrionShield.DRIVEN.get(), Pyrion.id("charged"),
-                    (stack, level, holder, seed) -> GearCharge.stored(stack) >= GearCharge.cost(stack, PyrionShield.RECOIL_COST) ? 1f : 0f);
-            copyDrawProperties(Items.BOW, HuntingGear.BOW.get(), HuntingGear.DRIVEN_BOW.get(), "pull", "pulling");
+                    (stack, level, holder, seed) -> GearCharge.stored(stack) >= PyrionShield.RECOIL_COST ? 1f : 0f);
+            copyDrawProperties(Items.BOW, HuntingGear.BOW.get(), HuntingGear.DRIVEN_BOW.get(), "pulling");
+            for (var bow : java.util.List.of(HuntingGear.BOW, HuntingGear.DRIVEN_BOW)) {
+                ItemProperties.register(bow.get(), ResourceLocation.withDefaultNamespace("pull"),
+                        (stack, level, holder, seed) -> holder != null && holder.getUseItem() == stack
+                                ? holder.getTicksUsingItem() / (float) HuntingGear.DRAW_TICKS : 0f);
+            }
             copyDrawProperties(Items.CROSSBOW, HuntingGear.CROSSBOW.get(), HuntingGear.DRIVEN_CROSSBOW.get(),
                     "pull", "pulling", "charged", "firework");
             for (var item : java.util.List.of(HuntingGear.DRIVEN_SPEAR, HuntingGear.DRIVEN_BOW, HuntingGear.DRIVEN_CROSSBOW)) {

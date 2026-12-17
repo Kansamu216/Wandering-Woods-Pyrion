@@ -52,8 +52,6 @@ public final class Pyrion {
     static final Supplier<Item> FOCUS = ITEMS.registerSimpleItem("pyrion_focus");
     static final Supplier<Item> GOLEM_CORE = ITEMS.registerSimpleItem("golem_core");
     static final Supplier<Item> PRECISION_TRANSMISSION = ITEMS.registerSimpleItem("precision_transmission");
-    static final Supplier<Item> METERING_VALVE = ITEMS.register("metering_valve", () -> new GearModule());
-    static final Supplier<Item> RESERVE_CELL = ITEMS.register("reserve_cell", () -> new GearModule());
     static final Supplier<Item> DRIVE_CORE = ITEMS.registerSimpleItem("pyrion_drive_core");
     static final Supplier<Item> CRYSTAL = ITEMS.registerSimpleItem("pyrion_crystal");
     static final Supplier<Item> GROVE_PAGE = ITEMS.register("grove_page", () -> new SpellPage(SpellPage::grow));
@@ -258,6 +256,7 @@ public final class Pyrion {
                 output.accept(WRENCH.get());
                 WorkshopTrees.REDHEART.display(output);
                 WorkshopTrees.JADEVEIN.display(output);
+                output.accept(WorkshopTrees.TASSEL.get());
                 WorkshopTrees.BANNERFIG.display(output);
                 WorkshopTrees.CLOUDCROWN.display(output);
                 output.accept(WorkshopTrees.CLOUDCROWN_WOOD.get());
@@ -304,6 +303,9 @@ public final class Pyrion {
                 output.accept(VIAL.get());
                 output.accept(GLOW_VIAL.get());
                 Alchemy.display(output);
+                AlchemyMaterials.display(output);
+                RegionalCraft.display(output);
+                GemCurios.display(output);
                 output.accept(WorkshopMaterials.GLUE.get());
                 output.accept(WorkshopMaterials.THREAD.get());
                 output.accept(WorkshopMaterials.SAND.get());
@@ -339,8 +341,7 @@ public final class Pyrion {
                 output.accept(DRIVE_CORE.get());
                 output.accept(GOLEM_CORE.get());
                 output.accept(PRECISION_TRANSMISSION.get());
-                output.accept(METERING_VALVE.get());
-                output.accept(RESERVE_CELL.get());
+                InlayCore.addToTab(output);
                 output.accept(FORGING_TABLE.get());
                 output.accept(ASSEMBLY_TABLE.get());
                 output.accept(BUCKET.get());
@@ -363,9 +364,15 @@ public final class Pyrion {
     static {
         HorizonTrees.register();
         HorizonMaterials.register();
-        Infusion.values(); // Register each region's plate and module before the item registry freezes.
+        InlayCore.register();
+        Infusion.values();
         Alchemy.register();
         WorkshopMaterials.register();
+        AlchemyMaterials.register();
+        RegionalCraft.register();
+        GemCurios.register();
+        AdvancedBrewing.register();
+        ITEMS.registerSimpleBlockItem(WorkshopTrees.TASSEL);
         WorkshopTrees.REDHEART.registerItems();
         WorkshopTrees.JADEVEIN.registerItems();
         WorkshopTrees.BANNERFIG.registerItems();

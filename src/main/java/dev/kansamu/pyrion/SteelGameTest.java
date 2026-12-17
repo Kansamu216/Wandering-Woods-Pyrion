@@ -182,15 +182,15 @@ public final class SteelGameTest {
         });
         test.runAfterDelay(45, () -> {
             int work = furnace.data.get(0);
-            test.assertTrue(work > 0 && furnace.data.get(1) == 250, "Furnace failed to resume");
+            test.assertTrue(work > 0 && furnace.data.get(1) == SteelFurnace.FLUID_COST, "Furnace failed to resume");
             var running = level.getCapability(Capabilities.FluidHandler.BLOCK, inlet, Direction.EAST);
-            test.assertTrue(running != null && running.getFluidInTank(0).getAmount() == 250
+            test.assertTrue(running != null && running.getFluidInTank(0).getAmount() == SteelFurnace.FLUID_COST
                     && cached.fill(sample, FluidAction.SIMULATE) == 50, "Lost running inlet after ignition");
             level.setBlockAndUpdate(inlet, wrong);
             test.assertTrue(running.getFluidInTank(0).isEmpty() && running.fill(sample, FluidAction.EXECUTE) == 0,
                     "Disconnected inlet still exposes the running batch");
             test.runAfterDelay(12, () -> {
-                test.assertTrue(furnace.data.get(0) == work && furnace.data.get(1) == 250
+                test.assertTrue(furnace.data.get(0) == work && furnace.data.get(1) == SteelFurnace.FLUID_COST
                         && !level.getBlockState(pos).getValue(SteelFurnaceBlock.LIT), "Paused batch changed");
                 level.setBlockAndUpdate(inlet, correct);
                 if (!Pyrion.withCreate()) ((DriveUnit) level.getBlockEntity(pos.west(2))).turn(false);
@@ -200,7 +200,7 @@ public final class SteelGameTest {
             var output = furnace.inventory.getItem(SteelFurnace.OUTPUT);
             test.assertTrue(output.is(SteelGear.INGOT.get()) && output.getCount() == 1
                     && furnace.inventory.getItem(0).isEmpty() && furnace.inventory.getItem(1).isEmpty()
-                    && furnace.data.get(1) == 0 && tank.getFluidInTank(0).getAmount() == 250, "Incorrect batch after reconnect");
+                    && furnace.data.get(1) == 0 && tank.getFluidInTank(0).getAmount() == 500 - SteelFurnace.FLUID_COST, "Incorrect batch after reconnect");
             test.succeed();
         });
     }
@@ -256,7 +256,7 @@ public final class SteelGameTest {
             test.runAfterDelay(55 + SteelFurnace.TICKS - work + 4, () -> {
                 var steel = tray.extractItem(2, 64, false);
                 test.assertTrue(steel.getCount() == 1 && ItemStack.isSameItemSameComponents(steel, new ItemStack(SteelGear.INGOT.get()))
-                        && furnace.inventory.isEmpty() && furnace.data.get(0) == 0 && furnace.data.get(1) == 125,
+                        && furnace.inventory.isEmpty() && furnace.data.get(0) == 0 && furnace.data.get(1) == 375 - SteelFurnace.FLUID_COST,
                         "Wrong batch after reconnect: " + steel + " remaining mB " + furnace.data.get(1));
                 test.succeed();
             });
@@ -293,7 +293,7 @@ public final class SteelGameTest {
             test.assertTrue(output.is(SteelGear.INGOT.get()) && output.getCount() == 1, "Produce one steel ingot");
             test.assertTrue(furnace.inventory.getItem(SteelFurnace.IRON).isEmpty()
                     && furnace.inventory.getItem(SteelFurnace.COAL).getCount() == 1, "Consume one iron and one coal");
-            test.assertTrue(furnace.data.get(1) == 0 && tank.port().getFluidInTank(0).getAmount() == 750,
+            test.assertTrue(furnace.data.get(1) == 0 && tank.port().getFluidInTank(0).getAmount() == 1000 - SteelFurnace.FLUID_COST,
                     "Draw from tank and consume exactly one batch of liquid Pyrion");
             test.succeed();
         });
@@ -313,33 +313,33 @@ public final class SteelGameTest {
 
     @GameTest(template = "kiln_test")
     public static void craftAllSteelGear(GameTestHelper test) {
-        expectRecipe(test, "pyrion_steel_helmet", SteelGear.INGOT.get(), 'I', "III", "I I");
-        expectRecipe(test, "pyrion_steel_chestplate", SteelGear.INGOT.get(), 'I', "I I", "III", "III");
-        expectRecipe(test, "pyrion_steel_leggings", SteelGear.INGOT.get(), 'I', "III", "I I", "I I");
-        expectRecipe(test, "pyrion_steel_boots", SteelGear.INGOT.get(), 'I', "I I", "I I");
+        expectRecipe(test, "pyrion_steel_helmet", SteelGear.INGOT.get(), 'I', "III", "ILI");
+        expectRecipe(test, "pyrion_steel_chestplate", SteelGear.INGOT.get(), 'I', "ILI", "III", "III");
+        expectRecipe(test, "pyrion_steel_leggings", SteelGear.INGOT.get(), 'I', "III", "ILI", "I I");
+        expectRecipe(test, "pyrion_steel_boots", SteelGear.INGOT.get(), 'I', "I I", "ILI");
         expectRecipe(test, "pyrion_steel_sword", SteelGear.INGOT.get(), 'I', "I", "I", "S");
-        expectRecipe(test, "pyrion_steel_pickaxe", SteelGear.INGOT.get(), 'I', "III", " S ", " S ");
-        expectRecipe(test, "pyrion_steel_axe", SteelGear.INGOT.get(), 'I', "II", "IS", " S");
-        expectRecipe(test, "pyrion_steel_shovel", SteelGear.INGOT.get(), 'I', "I", "S", "S");
-        expectRecipe(test, "pyrion_steel_hoe", SteelGear.INGOT.get(), 'I', "II", " S", " S");
-        expectRecipe(test, "pyrion_steel_shield", SteelGear.INGOT.get(), 'I', "PIP", "ISI", " P ");
-        expectRecipe(test, "pyrion_steel_spear", SteelGear.INGOT.get(), 'I', "  I", " S ", "S  ");
-        expectRecipe(test, "pyrion_steel_bow", SteelGear.INGOT.get(), 'I', " IT", "S T", " IT");
-        expectRecipe(test, "pyrion_steel_crossbow", SteelGear.INGOT.get(), 'I', "SIS", "THT", " I ");
-        test.assertTrue(new ItemStack(SteelGear.PICKAXE.get()).getMaxDamage() == 500
-                && SteelGear.PICKAXE.get().getTier().getSpeed() == 7.0f
-                && DrivenTools.PICKAXE.get().getTier().getSpeed() == 7.5f, "Steel tool balance");
-        test.assertTrue(new ItemStack(PyrionShield.STEEL.get()).getMaxDamage() == 420
+        expectRecipe(test, "pyrion_steel_pickaxe", SteelGear.INGOT.get(), 'I', "III", " S ");
+        expectRecipe(test, "pyrion_steel_axe", SteelGear.INGOT.get(), 'I', "II", "IS");
+        expectRecipe(test, "pyrion_steel_shovel", SteelGear.INGOT.get(), 'I', "I", "S");
+        expectRecipe(test, "pyrion_steel_hoe", SteelGear.INGOT.get(), 'I', "II", " S");
+        expectRecipe(test, "pyrion_steel_shield", SteelGear.INGOT.get(), 'I', "PIP", "IGI", " P ");
+        expectRecipe(test, "pyrion_steel_spear", SteelGear.INGOT.get(), 'I', "  I", " I ", "S  ");
+        expectRecipe(test, "pyrion_steel_bow", SteelGear.INGOT.get(), 'I', " I ", "S T", " I ");
+        expectRecipe(test, "pyrion_steel_crossbow", SteelGear.INGOT.get(), 'I', "SIS", " H ", " IT");
+        test.assertTrue(new ItemStack(SteelGear.PICKAXE.get()).getMaxDamage() == 650
+                && SteelGear.PICKAXE.get().getTier().getSpeed() == 7.5f
+                && DrivenTools.PICKAXE.get().getTier().getSpeed() == 8.5f, "Steel tool balance");
+        test.assertTrue(new ItemStack(PyrionShield.STEEL.get()).getMaxDamage() == 600
                 && new ItemStack(PyrionShield.DRIVEN.get()).getMaxDamage() == 896, "Shield durability");
         var armor = java.util.List.of(SteelGear.HELMET.get(), SteelGear.CHEST.get(), SteelGear.LEGS.get(), SteelGear.BOOTS.get());
-        test.assertTrue(armor.stream().mapToInt(piece -> piece.getDefense()).sum() == 17
-                && armor.stream().allMatch(piece -> SteelGear.isSteelArmor(piece) && piece.getToughness() == 0.5f
-                    && new ItemStack(piece).getMaxDamage() == piece.getType().getDurability(18)
-                    && piece.getMaterial().value().enchantmentValue() == 14), "Steel armor balance");
+        test.assertTrue(armor.stream().mapToInt(piece -> piece.getDefense()).sum() == 18
+                && armor.stream().allMatch(piece -> SteelGear.isSteelArmor(piece) && piece.getToughness() == 0.75f
+                    && new ItemStack(piece).getMaxDamage() == piece.getType().getDurability(20)
+                    && piece.getMaterial().value().enchantmentValue() == 16), "Steel armor balance");
         var driven = java.util.List.of(SteelGear.DRIVEN_HELMET.get(), SteelGear.DRIVEN_CHEST.get(),
                 SteelGear.DRIVEN_LEGS.get(), SteelGear.DRIVEN_BOOTS.get());
-        test.assertTrue(driven.stream().mapToInt(piece -> piece.getDefense()).sum() == 18
-                && driven.stream().allMatch(piece -> SteelGear.isSteelArmor(piece) && piece.getToughness() == 1
+        test.assertTrue(driven.stream().mapToInt(piece -> piece.getDefense()).sum() == 20
+                && driven.stream().allMatch(piece -> SteelGear.isSteelArmor(piece) && piece.getToughness() == 2
                     && new ItemStack(piece).getMaxDamage() == piece.getType().getDurability(28)), "Driven armor balance");
         test.succeed();
     }
@@ -350,23 +350,27 @@ public final class SteelGameTest {
         var topics = GuideRoute.book(studied).getFirst().nodes().stream().map(GuideRoute.Node::key).toList();
         test.assertTrue(topics.contains("material/glue") && !topics.contains("tank") && !topics.contains("steel"),
                 "Studying Lamplimb reveals the glue recipe before building the workshop");
-        var ready = new WorkshopGuide.Progress(0, (long) FieldStudy.SAMPLE << (FieldStudy.ORE.ordinal() * 3),
-                "", "", true, java.util.List.of("glue", "workshop"));
+        var ready = new WorkshopGuide.Progress(0, (long) FieldStudy.APPLICATION << (FieldStudy.ORE.ordinal() * 3),
+                "", "", true, List.of());
         var book = new JournalRecipes(test.getLevel(), ready);
         var opening = GuideRoute.book(ready).getFirst().nodes();
-        test.assertTrue(opening.getLast().key().equals("steel")
-                && opening.stream().noneMatch(node -> node.key().equals("totem")),
-                "A batch of glue should unlock steelmaking independently of the totem");
+        test.assertTrue(opening.stream().map(GuideRoute.Node::key).toList()
+                        .equals(List.of("ore", "jade", "totem", "kiln", "steel", "crank")),
+                "Crystal alone must reveal both furnaces, the crank and the optional totem");
         for (var node : opening) {
             test.assertFalse(book.opening(node.key()).isEmpty(), "Missing opening recipes for " + node.key());
         }
-        var glue = book.opening("material/glue");
+        var earlyResearch = new JournalRecipes(test.getLevel(), studied);
+        var glue = earlyResearch.opening("material/glue");
         test.assertTrue(glue.size() == 2 && glue.getFirst().result().is(Pyrion.BREW_POT.get().asItem())
                 && glue.getLast().result().is(WorkshopMaterials.GLUE.get()) && glue.getLast().result().getCount() == 2
-                && book.making(glue.getLast().result()).size() == 1, "Show the kettle and hand recipe for two glue");
+                && earlyResearch.making(glue.getLast().result()).size() == 1, "Show the kettle and hand recipe for two glue");
         test.assertTrue(book.opening("study").size() == 2 && book.opening("hammer").size() == 4
                 && book.opening("tank").size() == 3 && book.opening("kiln").size() == 3
-                && book.opening("steel").size() == 4, "First steel route missing a recipe");
+                && book.opening("steel").size() == 3 && book.opening("crank").size() == 3
+                && book.opening("crank").getFirst().result().is(Pyrion.SHAFT.get().asItem())
+                && book.opening("crank").get(1).result().is(Pyrion.CRANK.get().asItem())
+                && book.opening("crank").getLast().fluid() == 125, "First steel route missing a recipe");
         var completed = new WorkshopGuide.Progress(0, (long) FieldStudy.SAMPLE << (FieldStudy.STEEL.ordinal() * 3),
                 "", "", true, ready.discoveries());
         var finished = GuideRoute.book(completed);
@@ -377,29 +381,95 @@ public final class SteelGameTest {
         test.succeed();
     }
 
-    // Build exactly the eight-by-three footprint shown in the journal, looking south.
-    @GameTest(template = "root_walk_test", timeoutTicks = 380)
+    // Build the seven-by-three footprint shown in the journal, looking south.
+    @GameTest(template = "root_walk_test", timeoutTicks = 450)
     public static void firstSteelLayout(GameTestHelper test) {
         var level = test.getLevel();
         var kilnPos = test.absolutePos(new BlockPos(7, 2, 5));
-        var tankPos = kilnPos.west(2);
-        var furnacePos = tankPos.west(2).north();
+        var furnacePos = kilnPos.west(3).north();
+        var crank = furnacePos.west(2);
         var kilnState = Pyrion.CORE.get().defaultBlockState().setValue(KilnBlock.FACING, Direction.NORTH);
         var furnaceState = Pyrion.STEEL_FURNACE.get().defaultBlockState().setValue(SteelFurnaceBlock.FACING, Direction.NORTH);
         level.setBlockAndUpdate(kilnPos, kilnState);
         Pyrion.CORE.get().setPlacedBy(level, kilnPos, kilnState, null, ItemStack.EMPTY);
-        level.setBlockAndUpdate(tankPos, Pyrion.TANK.get().defaultBlockState());
         level.setBlockAndUpdate(furnacePos, furnaceState);
         Pyrion.STEEL_FURNACE.get().setPlacedBy(level, furnacePos, furnaceState, null, ItemStack.EMPTY);
-        DriveGameTest.holdCrank(test, furnacePos.west(2));
         var kiln = (Kiln) level.getBlockEntity(kilnPos);
         var furnace = (SteelFurnace) level.getBlockEntity(furnacePos);
+        test.assertTrue(kiln.directSide() == Direction.WEST, "Missing short pipe between facing ports");
         kiln.setItem(0, new ItemStack(Pyrion.CRYSTAL.get()));
         kiln.setItem(1, new ItemStack(Items.COAL));
-        furnace.inventory.setItem(SteelFurnace.IRON, new ItemStack(Items.IRON_INGOT));
-        furnace.inventory.setItem(SteelFurnace.COAL, new ItemStack(Items.COAL));
-        test.succeedWhen(() -> test.assertTrue(furnace.inventory.getItem(SteelFurnace.OUTPUT).is(SteelGear.INGOT.get())
-                && kiln.getItem(0).isEmpty(), "The illustrated kiln, tank, furnace and crank must produce steel"));
+        Runnable feed = () -> {
+            furnace.inventory.setItem(SteelFurnace.IRON, new ItemStack(Items.IRON_INGOT));
+            furnace.inventory.setItem(SteelFurnace.COAL, new ItemStack(Items.COAL));
+        };
+        feed.run();
+        test.runAfterDelay(110, () -> DriveGameTest.crank(level, crank));
+        test.runAfterDelay(130, () -> {
+            int paused = furnace.data.get(0);
+            test.assertTrue(paused > 0 && !furnace.working() && furnace.data.get(1) == 250
+                    && kiln.isEmpty() && kiln.menuValue(2) == 0, "Expected one crystal batch and a stopped crank");
+            test.runAfterDelay(10, () -> {
+                test.assertTrue(furnace.data.get(0) == paused, "Releasing the crank lost progress");
+                DriveGameTest.holdCrank(test, crank);
+            });
+        });
+        test.runAfterDelay(270, () -> {
+            var first = furnace.inventory.removeItem(SteelFurnace.OUTPUT, 64);
+            test.assertTrue(first.is(SteelGear.INGOT.get()) && first.getCount() == 1
+                    && furnace.inventory.isEmpty() && furnace.data.get(1) == 125, "Incorrect first ingot or remaining dose");
+            feed.run();
+        });
+        test.runAfterDelay(400, () -> {
+            var second = furnace.inventory.removeItem(SteelFurnace.OUTPUT, 64);
+            test.assertTrue(second.is(SteelGear.INGOT.get()) && second.getCount() == 1
+                    && furnace.inventory.isEmpty() && furnace.data.get(1) == 0 && kiln.isEmpty() && kiln.menuValue(2) == 0,
+                    "The second ingot must use exactly the remaining half of one crystal");
+            level.removeBlock(furnacePos, false);
+            test.assertTrue(kiln.directSide() == null, "Short pipe survived removing the furnace");
+            test.succeed();
+        });
+    }
+
+    @GameTest(template = "root_walk_test", timeoutTicks = 230)
+    public static void switchSteelRecipe(GameTestHelper test) {
+        var level = test.getLevel();
+        var pos = test.absolutePos(new BlockPos(7, 2, 5));
+        var block = Pyrion.STEEL_FURNACE.get();
+        var state = block.defaultBlockState().setValue(SteelFurnaceBlock.FACING, Direction.NORTH);
+        level.setBlockAndUpdate(pos, state);
+        block.setPlacedBy(level, pos, state, null, ItemStack.EMPTY);
+        var furnace = (SteelFurnace) level.getBlockEntity(pos);
+        var input = level.getCapability(Capabilities.ItemHandler.BLOCK, pos.above(2), Direction.UP);
+        var tray = level.getCapability(Capabilities.ItemHandler.BLOCK, pos, Direction.DOWN);
+        test.assertTrue(input != null && tray != null && input.insertItem(0, new ItemStack(Items.IRON_INGOT), false).isEmpty()
+                && !input.insertItem(1, new ItemStack(RegionalCraft.FLUX.get()), false).isEmpty()
+                && input.insertItem(1, new ItemStack(Items.COAL), false).isEmpty(), "Ordinary steel feed mismatch");
+        furnace.inlet().fill(new FluidStack(Pyrion.SOURCE.get(), 250), FluidAction.EXECUTE);
+        DriveGameTest.holdCrank(test, pos.west(2));
+        test.runAfterDelay(35, () -> {
+            test.assertTrue(furnace.data.get(0) > 0, "Ordinary steel never started");
+            furnace.inventory.clearContent();
+            test.assertTrue(input.insertItem(1, new ItemStack(RegionalCraft.FLUX.get()), false).isEmpty()
+                    && !input.insertItem(0, new ItemStack(Items.IRON_INGOT), false).isEmpty()
+                    && input.insertItem(0, new ItemStack(SteelGear.INGOT.get()), false).isEmpty(), "Red steel feed mismatch");
+            furnace.inventory.setItem(SteelFurnace.OUTPUT, new ItemStack(SteelGear.INGOT.get()));
+        });
+        test.runAfterDelay(45, () -> {
+            test.assertTrue(furnace.data.get(0) == 0 && furnace.data.get(1) == 250 && furnace.data.get(2) == 2
+                    && tray.extractItem(2, 64, false).is(SteelGear.INGOT.get()), "Recipe switch reused work or overwrote steel");
+        });
+        test.runAfterDelay(95, () -> {
+            var registries = level.registryAccess();
+            furnace.loadWithComponents(furnace.saveWithoutMetadata(registries), registries);
+        });
+        test.runAfterDelay(175, () -> {
+            test.assertTrue(furnace.hasFinishedIngot() && furnace.redOutput(), "Missing red steel on tray after reload");
+            var red = tray.extractItem(2, 64, false);
+            test.assertTrue(red.is(RegionalCraft.STEEL.get()) && red.getCount() == 1 && furnace.inventory.isEmpty()
+                    && furnace.data.get(1) == 125 && !furnace.hasFinishedIngot(), "Wrong red steel output or dose");
+            test.succeed();
+        });
     }
 
     @GameTest(template = "kiln_test")
@@ -483,8 +553,13 @@ public final class SteelGameTest {
                 && page.fluid() == SteelFurnace.FLUID_COST), "Missing steel recipe or incorrect fluid cost");
         var kiln = book.chapter("kiln").getFirst();
         test.assertTrue(kiln.cells().size() == 9 && kiln.cells().get(4).ingredient().test(new ItemStack(Items.FURNACE))
-                && kiln.cells().get(7).ingredient().test(new ItemStack(Pyrion.IRON_PLATE.get())),
+                && kiln.cells().get(7).ingredient().test(new ItemStack(Items.COPPER_INGOT)),
                 "Kiln recipe diagram lost its shape");
+        var furnace = book.chapter("steel").getFirst();
+        test.assertTrue(furnace.cells().get(4).ingredient().test(new ItemStack(Items.BLAST_FURNACE))
+                && furnace.cells().get(1).ingredient().test(new ItemStack(Items.IRON_INGOT))
+                && furnace.cells().get(3).ingredient().test(new ItemStack(Pyrion.CRYSTAL.get())),
+                "Blast furnace should use iron above and a crystal to the left");
         test.assertTrue(book.making(new ItemStack(Pyrion.IRON_PLATE.get())).getFirst().layout() == JournalRecipes.Layout.HAMMER,
                 "Iron plate must lead back to the anvil");
         var armor = book.chapter("armor");
@@ -516,8 +591,8 @@ public final class SteelGameTest {
             FieldJournal.receive(builder, new ItemStack(timber));
             var wood = guideProgress(builder);
             test.assertTrue(wood.discoveries().contains("jade") && GuideRoute.book(wood).getFirst().nodes().stream()
-                    .map(GuideRoute.Node::key).toList().equals(List.of("ore", "jade", "frame", "study")),
-                    "Both frame and research table should open with the first " + timber);
+                    .map(GuideRoute.Node::key).toList().equals(List.of("ore", "jade")),
+                    "Timber should update its page without starting research " + timber);
         }
 
         var player = test.makeMockPlayer(GameType.SURVIVAL);
@@ -537,13 +612,13 @@ public final class SteelGameTest {
                 && "totem".equals(JournalOpening.from(guideProgress(player)).lead(JournalChapters.EXPLORATION, chapters)),
                 "A crystal hints at exploration from Basics without opening the forest");
         FieldJournal.receive(player, new ItemStack(WorkshopTrees.JADEVEIN.log.get()));
-        checkSuggestion(test, player, "frame");
+        checkSuggestion(test, player, "kiln");
         FieldJournal.receive(player, new ItemStack(Pyrion.FRAME.get()));
-        checkSuggestion(test, player, "study");
+        checkSuggestion(test, player, "kiln");
         FieldJournal.studySample(player, new ItemStack(Pyrion.CRUCIBLE.get()), new ItemStack(WorkshopTrees.JADEVEIN.log.get()));
-        checkSuggestion(test, player, "material/glue");
+        checkSuggestion(test, player, "kiln");
         test.assertTrue(crystal.size() == 1 && crystal.getFirst().nodes().stream().map(GuideRoute.Node::key).toList()
-                .equals(java.util.List.of("ore", "jade", "totem")), "Crystal should reveal the totem before the gate");
+                .equals(List.of("ore", "jade", "totem", "kiln", "steel", "crank")), "Crystal should reveal the totem before the gate");
 
         var traveler = test.makeMockPlayer(GameType.SURVIVAL);
         FieldJournal.receive(traveler, new ItemStack(Pyrion.TOTEM.get()));
@@ -572,9 +647,9 @@ public final class SteelGameTest {
         test.assertTrue(new JournalChapters(GuideRoute.book(fresh)).entries(0).size() == 2,
                 "The first spread must offer just wood and ore");
         FieldJournal.receive(player, new ItemStack(WorkshopTrees.JADEVEIN.log.get()));
-        checkSuggestion(test, player, "frame");
+        checkSuggestion(test, player, "ore");
         FieldJournal.receive(player, new ItemStack(Pyrion.FRAME.get()));
-        checkSuggestion(test, player, "study");
+        checkSuggestion(test, player, "ore");
         FieldJournal.receive(player, new ItemStack(Pyrion.RESEARCH_TABLE.get()));
         var desk = JournalOpening.from(guideProgress(player));
         test.assertTrue(desk.recipe("study") == 1, "After crafting the table, show how to make its crucible");
@@ -589,21 +664,31 @@ public final class SteelGameTest {
         test.assertTrue(!mined.sameRoute(researched) && mined.hint("ore").equals("smelting"),
                 "The same ore article must show the new furnace instruction");
         FieldJournal.receive(player, new ItemStack(Pyrion.CRYSTAL.get()));
-        checkSuggestion(test, player, "material/glue");
+        checkSuggestion(test, player, "kiln");
         FieldJournal.receive(player, new ItemStack(Pyrion.BREW_POT.get()));
         test.assertTrue(JournalOpening.from(guideProgress(player)).recipe("material/glue") == 1,
                 "A ready kettle must show the glue recipe");
         FieldJournal.receive(player, new ItemStack(WorkshopMaterials.GLUE.get()));
-        checkSuggestion(test, player, "hammer");
-        FieldJournal.receive(player, new ItemStack(Pyrion.COPPER_PLATE.get()));
-        FieldJournal.receive(player, new ItemStack(Pyrion.IRON_PLATE.get()));
-        checkSuggestion(test, player, "tank");
-        FieldJournal.receive(player, new ItemStack(Pyrion.TANK.get()));
         checkSuggestion(test, player, "kiln");
         FieldJournal.receive(player, new ItemStack(Pyrion.CORE.get()));
         checkSuggestion(test, player, "steel");
+        FieldJournal.receive(player, new ItemStack(Pyrion.STEEL_FURNACE.get()));
+        checkSuggestion(test, player, "crank");
+        FieldJournal.receive(player, new ItemStack(Pyrion.SHAFT.get()));
+        test.assertTrue(JournalOpening.from(guideProgress(player)).recipe("crank") == 1, "Show crank after shaft");
+        FieldJournal.receive(player, new ItemStack(Pyrion.CRANK.get()));
+        checkSuggestion(test, player, "steel");
         FieldJournal.receive(player, new ItemStack(SteelGear.INGOT.get()));
         checkSuggestion(test, player, "ingot");
+        var earlyBook = new JournalChapters(GuideRoute.book(guideProgress(player)));
+        test.assertTrue(earlyBook.chapter(earlyBook.article("material/glue")) == JournalChapters.ALCHEMY,
+                "Early research must remain available after the first ingot");
+
+        var smith = test.makeMockPlayer(GameType.SURVIVAL);
+        FieldJournal.receive(smith, new ItemStack(Pyrion.CRYSTAL.get()));
+        checkSuggestion(test, smith, "kiln");
+        FieldJournal.receive(smith, new ItemStack(SteelGear.INGOT.get()));
+        checkSuggestion(test, smith, "study");
 
         var history = new JournalNavigation();
         var map = new JournalNavigation.Bookmark("beginning", "material/glue", null, 0, 0, 0, -46, 1, false, JournalChapters.ALCHEMY);
@@ -624,33 +709,25 @@ public final class SteelGameTest {
         var target = book.article(expected);
         int subject = switch (expected) {
             case "ore", "frame", "jade" -> JournalChapters.BASICS;
-            case "study" -> JournalChapters.RESEARCH;
-            case "material/glue" -> JournalChapters.ALCHEMY;
+            case "study", "material/glue" -> JournalChapters.ALCHEMY;
             default -> JournalChapters.MECHANICS;
         };
         test.assertTrue(guide.focus().equals(expected) && target != null && book.chapter(target) == subject,
                 "Expected " + expected + " in chapter " + subject + ", got " + guide.focus());
-        for (int i = 0; i < 5; i++) {
+        for (int i = 0; i <= JournalChapters.MECHANICS; i++) {
             String lead = guide.lead(i, book);
             test.assertTrue(lead == null ? !book.entries(i).isEmpty() : book.article(lead) != null,
                     "Missing cross-chapter destination " + lead + " from " + i);
         }
         if (expected.equals("study")) {
             test.assertTrue(guide.next("frame").equals("study") && guide.lead(0, book).equals("study"),
-                    "The frame and Basics footer should both lead to Research");
-        }
-        if (expected.equals("material/glue")) {
-            test.assertTrue(guide.next("ore").equals(expected) && guide.next("study").equals(expected),
-                    "Both discoveries lead back to glue once a crystal is available");
-        }
-        if (expected.equals("hammer")) {
-            test.assertTrue(expected.equals(guide.next("material/glue")), "After brewing, lead to Mechanics");
+                    "The first ingot should introduce research under Alchemy");
         }
         if (book.article("steel") != null) {
             var furnace = book.article("steel");
             var machines = book.entries(JournalChapters.MECHANICS);
-            test.assertTrue(machines.get(furnace.parent()).equals(book.article("tank"))
-                    && machines.get(furnace.secondParent()).equals(book.article("kiln")), "Both furnaces share the tank");
+            test.assertTrue(machines.get(furnace.parent()).equals(book.article("kiln"))
+                    && machines.get(furnace.secondParent()).equals(book.article("crank")), "The furnace uses the kiln and crank");
         }
         assertJournalLayout(test, routes);
     }
@@ -659,7 +736,7 @@ public final class SteelGameTest {
         record Cell(int column, int row) {}
         var chapters = new JournalChapters(routes);
         var unique = new HashSet<String>();
-        for (int chapter = 0; chapter < 5; chapter++) {
+        for (int chapter = 0; chapter <= JournalChapters.MECHANICS; chapter++) {
             var entries = chapters.entries(chapter);
             var occupied = new HashSet<Cell>();
             for (int i = 0; i < entries.size(); i++) {
@@ -692,7 +769,7 @@ public final class SteelGameTest {
         FieldJournal.observe(first, FieldStudy.at(Pyrion.RICH.get().defaultBlockState()));
         first.getInventory().add(new ItemStack(Pyrion.RAW.get()));
         FieldJournal.reviewInventory(first);
-        var fitted = GearModule.with(new ItemStack(SteelGear.DRIVEN_CHEST.get()), new ItemStack(Pyrion.RESERVE_CELL.get()));
+        var fitted = GearModule.with(new ItemStack(SteelGear.DRIVEN_CHEST.get()), new ItemStack(InlayCore.AMPLIFY.get()));
         FieldJournal.receive(first, fitted);
         long saved = FieldJournal.snapshot(first);
         test.assertTrue(FieldStudy.ORE.evidence(saved) == 7 && FieldStudy.MODULE.evidence(saved) == FieldStudy.APPLICATION
@@ -720,7 +797,9 @@ public final class SteelGameTest {
                 if (cell == symbol) stacks.add(new ItemStack(material));
                 else if (cell == 'S') stacks.add(new ItemStack(WorkshopTrees.GRIP.get()));
                 else if (cell == 'P') stacks.add(new ItemStack(WorkshopTrees.REDHEART.planks.get()));
-                else if (cell == 'T') stacks.add(new ItemStack(Items.STRING));
+                else if (cell == 'T') stacks.add(new ItemStack(WorkshopMaterials.THREAD.get()));
+                else if (cell == 'G') stacks.add(new ItemStack(WorkshopMaterials.GLUE.get()));
+                else if (cell == 'L') stacks.add(new ItemStack(AlchemyMaterials.LEATHER.get()));
                 else if (cell == 'H') stacks.add(new ItemStack(Items.TRIPWIRE_HOOK));
                 else stacks.add(ItemStack.EMPTY);
             }

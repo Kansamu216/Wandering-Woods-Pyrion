@@ -2,29 +2,25 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "pattern": [
-    "BFB",
-    "CKC",
+    "BIB",
+    "CFC",
     "BIB"
   ],
   "key": {
     "B": {
       "item": "pyrion:firebrick"
     },
-    "F": {
-      "item": "pyrion:wooden_frame"
-    },
     "I": {
-      "tag": "c:plates/iron"
-    },
-    "K": {
-      "item": "minecraft:blast_furnace"
+      "item": "minecraft:iron_ingot"
     },
     "C": {
       "item": "pyrion:pyrion_crystal"
+    },
+    "F": {
+      "item": "minecraft:blast_furnace"
     }
   },
   "result": {
-    "id": "pyrion:pyrion_blast_furnace",
-    "count": 1
+    "id": "pyrion:pyrion_blast_furnace"
   }
 }

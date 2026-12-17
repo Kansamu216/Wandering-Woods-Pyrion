@@ -173,6 +173,12 @@ final class ResearchTable extends BaseEntityBlock {
         }
         var piece = top.target(hit);
         if (piece == null && hit.getDirection() == Direction.UP) piece = top.singleInstrument();
+        if (piece == null && hit.getDirection() == Direction.UP && !top.pieces.isEmpty()) {
+            // A clear spot on the desk, including the built-in quill, addresses the nearest loose specimen.
+            piece = top.pieces.stream().filter(item -> item.session == null)
+                    .min(java.util.Comparator.comparingDouble(item -> item.position().distanceToSqr(hit.getLocation())))
+                    .orElse(null);
+        }
         if (piece == null) return InteractionResult.PASS;
         if (level instanceof ServerLevel server) {
             if (piece.sample.is(Pyrion.RESEARCH_NOTE.get()) && piece.session == null) {
@@ -187,6 +193,12 @@ final class ResearchTable extends BaseEntityBlock {
                 FieldFlask.drawOnTable(player, piece, tank);
             } else {
                 ResearchSession.start(server, piece, player);
+                if (piece.session == null && top.singleInstrument() == null
+                        && WorkshopKnowledge.study(player, new ItemStack(Pyrion.CRUCIBLE.get()), piece.sample)) {
+                    if (WorkshopKnowledge.consumeSpecimen(piece.sample)) piece.top.remove(piece);
+                    else piece.animate(ResearchPlan.Motion.INSCRIBE, 28, level.getGameTime());
+                    level.playSound(null, pos, PyrionSounds.QUILL.get(), SoundSource.BLOCKS, .55f, 1f);
+                }
             }
         }
         return InteractionResult.sidedSuccess(level.isClientSide);

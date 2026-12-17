@@ -168,6 +168,7 @@ public final class ResearchTableGameTest {
         WorkshopKnowledge.learn(player, "echo");
         var pos = test.absolutePos(new BlockPos(2, 2, 2));
         var shelf = pos.west();
+        level.setBlockAndUpdate(pos.below(), Blocks.MAGMA_BLOCK.defaultBlockState());
         level.setBlockAndUpdate(pos, Pyrion.BREW_POT.get().defaultBlockState());
         level.setBlockAndUpdate(shelf, Pyrion.VIAL_RACK.get().defaultBlockState());
         var pot = (Apothecary.Contents) level.getBlockEntity(pos);
@@ -181,7 +182,8 @@ public final class ResearchTableGameTest {
         test.assertTrue(pot.due == 0 && level.getCapability(Capabilities.ItemHandler.BLOCK, pos, Direction.UP) == null,
                 "Dry kettle started or exposed a hopper port");
         put(player, pos, new ItemStack(Items.WATER_BUCKET));
-        test.assertTrue(pot.water == 1000 && player.getMainHandItem().is(Items.BUCKET), "Bucket lost");
+        test.assertTrue(pot.water == 750 && player.getMainHandItem().is(Items.BUCKET) && pot.due == 0, "Bucket lost");
+        pluck(player, pos);
         test.runAfterDelay(10, () -> {
             long due = pot.due;
             pluck(player, pos);
@@ -191,10 +193,11 @@ public final class ResearchTableGameTest {
             player.setShiftKeyDown(false);
             test.assertTrue(player.getMainHandItem().is(Pyrion.CRYSTAL.get()) && pot.due == 0, "Cancel brew");
             put(player, pos, player.getMainHandItem());
+            pluck(player, pos);
         });
         test.runAfterDelay(84, () -> test.assertFalse(pot.ready(), "Old tick finished a newer batch"));
         test.runAfterDelay(95, () -> {
-            test.assertTrue(pot.ready() && pot.water == 750, "Echo vial or water charge lost");
+            test.assertTrue(pot.ready() && pot.water == 500, "Echo vial or water charge lost");
             pluck(player, pos);
             var vial = player.getMainHandItem();
             vial.set(DataComponents.CUSTOM_NAME, Component.literal("Hollow"));
@@ -215,10 +218,13 @@ public final class ResearchTableGameTest {
             pluck(player, plate.getBlockPos());
         });
         test.runAfterDelay(207, () -> {
-            test.assertTrue(FieldStudy.ECHO.evidence(FieldJournal.snapshot(player)) == 7
+            test.assertTrue(FieldStudy.ECHO.evidence(FieldJournal.snapshot(player)) == 3
                     && plate.pieces.getFirst().sample.is(Infusion.ECHO.plate.get())
                     && specimen.pieces.getFirst().sample.is(Pyrion.VIAL.get())
                     && vessel.pieces.getFirst().sample.is(Pyrion.CRUCIBLE.get()), "Plate transfer or vial return");
+            FieldJournal.receive(player, new ItemStack(InlayCore.AMPLIFY.get()));
+            test.assertTrue(FieldStudy.ECHO.evidence(FieldJournal.snapshot(player)) == 7,
+                    "Only the finished core completes the regional application");
             test.succeed();
         });
     }
@@ -241,6 +247,7 @@ public final class ResearchTableGameTest {
         desk.getBlockState().useWithoutItem(level, player, at(pos, 4, 4));
         test.assertTrue(WorkshopKnowledge.known(player).isEmpty(), "Unfinished study granted a recipe");
         var vessel = pos.east();
+        level.setBlockAndUpdate(vessel.below(), Blocks.MAGMA_BLOCK.defaultBlockState());
         level.setBlockAndUpdate(vessel, Pyrion.BREW_POT.get().defaultBlockState());
         var pot = (Apothecary.Contents) level.getBlockEntity(vessel);
         test.runAfterDelay(50, () -> {
@@ -250,12 +257,13 @@ public final class ResearchTableGameTest {
             put(player, vessel, new ItemStack(Pyrion.CRYSTAL.get()));
             put(player, vessel, new ItemStack(WorkshopTrees.JADEVEIN.planks.get()));
             put(player, vessel, new ItemStack(Items.CLAY_BALL));
+            pluck(player, vessel);
         });
         test.runAfterDelay(140, () -> {
             pluck(player, vessel);
             var glue = player.getMainHandItem();
-            test.assertTrue(glue.is(WorkshopMaterials.GLUE.get()) && glue.getCount() == 2 && pot.water == 750,
-                    "One batch should leave two portions of glue and three charges of water");
+            test.assertTrue(glue.is(WorkshopMaterials.GLUE.get()) && glue.getCount() == 2 && pot.water == 500,
+                    "One batch should leave two portions of glue and two charges of water");
             var frame = new ItemStack(Pyrion.FRAME.get());
             var band = new ItemStack(Pyrion.COPPER_BAND.get());
             var glass = new ItemStack(Items.GLASS);
@@ -268,6 +276,27 @@ public final class ResearchTableGameTest {
                     "One batch no longer covers a tank and six pipes");
             test.succeed();
         });
+    }
+
+    @GameTest(template = "kiln_test", timeoutTicks = 85)
+    public static void quillStudiesLooseSpecimens(GameTestHelper test) {
+        var level = test.getLevel();
+        var player = test.makeMockPlayer(GameType.SURVIVAL);
+        var pos = test.absolutePos(new BlockPos(2, 2, 2));
+        var desk = table(level, player, pos);
+        var quill = at(pos, 14, 2);
+        placeAt(player, pos, 4, 12, WorkshopTrees.REDHEART.log.get());
+        player.setItemInHand(HAND, ItemStack.EMPTY);
+        desk.getBlockState().useWithoutItem(level, player, quill);
+        test.assertTrue(desk.pieces.isEmpty() && WorkshopKnowledge.known(player).contains("thread")
+                && "thread".equals(WorkshopKnowledge.required(AlchemyMaterials.LEATHER.get())),
+                "Studying Windplum should spend one log and unlock both products");
+        placeAt(player, pos, 4, 12, Pyrion.GLOW_AMBER.get());
+        player.setItemInHand(HAND, ItemStack.EMPTY);
+        desk.getBlockState().useWithoutItem(level, player, quill);
+        test.assertTrue(desk.pieces.size() == 1 && WorkshopKnowledge.known(player).contains("imprint"),
+                "A precious specimen should remain on the table");
+        test.succeed();
     }
 
     @GameTest(template = "kiln_test", timeoutTicks = 85)
@@ -290,7 +319,7 @@ public final class ResearchTableGameTest {
         test.assertTrue(log.session != null && WorkshopKnowledge.known(player).isEmpty(), "Specimen tap should start a study");
         test.runAfterDelay(62, () -> {
             FieldJournal.receive(player, new ItemStack(Pyrion.CRYSTAL.get()));
-            test.assertTrue(WorkshopKnowledge.known(player).contains("thread") && desk.pieces.size() == 2
+            test.assertTrue(WorkshopKnowledge.known(player).contains("thread") && desk.pieces.size() == 1
                     && FieldJournal.openPage(player, "").equals("material/thread")
                     && FieldJournal.openPage(player, "").isEmpty(), "Study not bookmarked exactly once");
             test.succeed();
@@ -328,6 +357,7 @@ public final class ResearchTableGameTest {
         level.setBlockAndUpdate(pos, Pyrion.BREW_POT.get().defaultBlockState());
         var pot = (Apothecary.Contents) level.getBlockEntity(pos);
         var bottle = new ItemStack(Items.POTION);
+        level.setBlockAndUpdate(pos.below(), Blocks.MAGMA_BLOCK.defaultBlockState());
         bottle.set(DataComponents.POTION_CONTENTS, new net.minecraft.world.item.alchemy.PotionContents(
                 net.minecraft.world.item.alchemy.Potions.WATER));
         put(player, pos, bottle);
@@ -335,6 +365,7 @@ public final class ResearchTableGameTest {
         put(player, pos, new ItemStack(Pyrion.VIAL.get()));
         put(player, pos, new ItemStack(Pyrion.CRYSTAL.get()));
         put(player, pos, new ItemStack(Items.GLOW_BERRIES));
+        pluck(player, pos);
         test.runAfterDelay(85, () -> {
             pluck(player, pos);
             test.assertTrue(pot.water == 0 && player.getMainHandItem().is(Pyrion.GLOW_VIAL.get()), "Starter brew missing");
@@ -345,7 +376,7 @@ public final class ResearchTableGameTest {
         });
     }
 
-    @GameTest(template = "kiln_test", timeoutTicks = 225)
+    @GameTest(template = "kiln_test", timeoutTicks = 280)
     public static void separateStudyAndReuse(GameTestHelper test) {
         var level = test.getLevel();
         var player = test.makeMockPlayer(GameType.SURVIVAL);
@@ -354,6 +385,7 @@ public final class ResearchTableGameTest {
         var pot = (Apothecary.Contents) level.getBlockEntity(pos);
         var desk = table(level, player, pos.east());
         var prism = Alchemy.Tool.PRISM.item.get();
+        level.setBlockAndUpdate(pos.below(), Blocks.MAGMA_BLOCK.defaultBlockState());
         var light = Alchemy.Essence.LIGHT.vial.get();
         put(player, pos, new ItemStack(prism));
         put(player, pos, new ItemStack(Items.WATER_BUCKET));
@@ -365,14 +397,15 @@ public final class ResearchTableGameTest {
         desk.getBlockState().useWithoutItem(level, player, at(desk.getBlockPos(), 4, 4));
         test.runAfterDelay(57, () -> {
             var notes = FieldJournal.discoveries(player);
-            test.assertTrue(notes.contains("light/minecraft:glow_berries") && !notes.contains("growth")
-                    && desk.pieces.size() == 2, "Observation must isolate one property without spending the sample");
-            test.assertTrue(pot.due == 0 && pot.progress == 40 && pot.water == 1000, "Failed to wait at first stage");
+            test.assertTrue(notes.contains("light/minecraft:glow_berries") && notes.contains("growth")
+                    && desk.pieces.size() == 1, "One study should record both properties and spend one specimen");
+            test.assertTrue(pot.due == 0 && pot.progress == 0 && pot.water == 750, "Incomplete input started brewing");
             put(player, pos, new ItemStack(Pyrion.VIAL.get()));
-        });
-        test.runAfterDelay(104, () -> {
             pluck(player, pos);
-            test.assertTrue(player.getMainHandItem().is(light) && pot.water == 750
+        });
+        test.runAfterDelay(146, () -> {
+            pluck(player, pos);
+            test.assertTrue(player.getMainHandItem().is(light) && pot.water == 500
                     && pot.tool() == Alchemy.Tool.PRISM, "Missed prism or spent the tool");
             pluck(player, pos);
             test.assertTrue(player.getMainHandItem().is(prism), "Tool not removable");
@@ -381,10 +414,11 @@ public final class ResearchTableGameTest {
             test.assertTrue(player.getMainHandItem().is(Items.DIRT) && !pot.ready(), "Incompatible carrier consumed");
             put(player, pos, new ItemStack(Items.GLASS));
             put(player, pos, new ItemStack(Pyrion.CRYSTAL.get()));
-        });
-        test.runAfterDelay(192, () -> {
             pluck(player, pos);
-            test.assertTrue(player.getMainHandItem().is(Alchemy.GLASS.get().asItem()) && pot.water == 500,
+        });
+        test.runAfterDelay(235, () -> {
+            pluck(player, pos);
+            test.assertTrue(player.getMainHandItem().is(Alchemy.GLASS.get().asItem()) && pot.water == 250,
                     "Bottled property was not transferred to glass");
             pluck(player, pos);
             test.assertTrue(player.getMainHandItem().is(Pyrion.VIAL.get()) && !pot.ready(), "Bottle not recovered once");
@@ -492,7 +526,7 @@ public final class ResearchTableGameTest {
             test.assertTrue(copy.ready() && copy.items.getFirst().is(Pyrion.VIAL.get())
                     && !top.insertItem(1, light, false).isEmpty(), "Pending bottle lost or next batch accepted too soon");
             test.assertTrue(bottom.extractItem(0, 1, false).is(Pyrion.VIAL.get()) && bottom.extractItem(0, 1, false).isEmpty()
-                    && pot.water == 250 && pot.pyrion == 250 && !pot.ready(), "Invalid bottle or fluid balance");
+                    && pot.water == 250 && pot.pyrion == 375 && !pot.ready(), "Invalid bottle or fluid balance");
             test.succeed();
         });
     }
@@ -548,7 +582,7 @@ public final class ResearchTableGameTest {
         var pyrion = level.getCapability(Capabilities.FluidHandler.BLOCK, pos.south(), Direction.SOUTH);
         var vial = new ItemStack(Pyrion.VIAL.get(), 3);
         var sample = new ItemStack(Pyrion.RING_BLOOM.get());
-        var liquid = new FluidStack(Pyrion.SOURCE.get(), 500);
+        var liquid = new FluidStack(Pyrion.SOURCE.get(), 2 * Apothecary.DOSE);
         var fresh = new FluidStack(net.minecraft.world.level.material.Fluids.WATER, 250);
         test.assertTrue(water.fill(liquid, FluidAction.EXECUTE) == 0 && pyrion.fill(fresh, FluidAction.EXECUTE) == 0
                 && water.fill(fresh, FluidAction.SIMULATE) == 250 && pot.water == 0, "Water and Pyrion crossed");
@@ -562,21 +596,21 @@ public final class ResearchTableGameTest {
         tank.port().fill(liquid, FluidAction.EXECUTE);
         test.runAfterDelay(8, () -> {
             water.fill(fresh, FluidAction.EXECUTE);
-            test.assertTrue(!pot.working() && pot.progress == 0 && pot.pyrion == 250, "Dry batch or wrong pipe dose");
+            test.assertTrue(!pot.working() && pot.progress == 0 && pot.pyrion == Apothecary.DOSE, "Dry batch or wrong pipe dose");
             crank.turn(false);
         });
         test.runAfterDelay(31, () -> {
-            test.assertTrue(pot.progress > 0 && !pot.working() && pot.water == 250 && pot.pyrion == 250, "Stopped crank lost the batch");
+            test.assertTrue(pot.progress > 0 && !pot.working() && pot.water == 250 && pot.pyrion == Apothecary.DOSE, "Stopped crank lost the batch");
             var copy = new Apothecary.Contents(pos, pot.getBlockState());
             copy.loadWithComponents(pot.saveWithoutMetadata(level.registryAccess()), level.registryAccess());
-            test.assertTrue(copy.progress == pot.progress && copy.pyrion == 250 && copy.water == 250, "Paused pot lost on save");
+            test.assertTrue(copy.progress == pot.progress && copy.pyrion == Apothecary.DOSE && copy.water == 250, "Paused pot lost on save");
         });
         for (int tick = 35; tick < 235; tick += 5) test.runAfterDelay(tick, () -> crank.turn(false));
         test.runAfterDelay(127, () -> {
             test.assertTrue(output.extractItem(0, 1, true).is(Infusion.ECHO.vial.get()) && pot.ready()
                     && output.extractItem(0, 1, false).is(Infusion.ECHO.vial.get())
                     && output.extractItem(0, 1, false).isEmpty(), "Output extraction must yield exactly one vial");
-            test.assertTrue(pot.water == 0 && pot.pyrion == 0 && tank.stored().getAmount() == 250, "Double debit");
+            test.assertTrue(pot.water == 0 && pot.pyrion == 0 && tank.stored().getAmount() == Apothecary.DOSE, "Double debit");
             level.setBlockAndUpdate(pos.east(2), Blocks.WATER.defaultBlockState());
             level.setBlockAndUpdate(pos.east().below(), Blocks.HOPPER.defaultBlockState());
             feed.insertItem(1, new ItemStack(Items.GLOW_BERRIES), false);
@@ -631,24 +665,36 @@ public final class ResearchTableGameTest {
         var level = test.getLevel();
         var book = new JournalRecipes(level, GuideRoute.routes());
         for (var signature : Infusion.values()) {
-            var fitting = new ItemStack(signature.module.get());
             var plates = book.making(new ItemStack(signature.plate.get()));
             test.assertTrue(plates.size() == 2 && book.making(new ItemStack(signature.vial.get())).size() == 2,
                     "Missing bottled or loose specimen route for " + signature);
-            var press = new net.minecraft.world.SimpleContainer(ForgingTable.OUTPUT + 1);
-            var inputs = book.making(fitting).getFirst().cells();
-            for (int i = 0; i < inputs.size(); i++) press.setItem(i, inputs.get(i).alternatives().getFirst());
-            var forge = ForgingPlan.find(level, press);
-            test.assertTrue(forge != null && forge.value().result().is(signature.module.get()), "Wrong inlay for " + signature);
+        }
+        for (var core : InlayCore.values()) {
+            var fitting = new ItemStack(core.get());
+            var brew = AdvancedBrewing.recipes().stream().filter(recipe -> recipe.product().get().asItem() == core.get())
+                    .findFirst().orElseThrow();
+            int dose = switch (core) {
+                case AMPLIFY, SPREAD, CHAIN -> 500;
+                default -> 750;
+            };
+            var first = new ItemStack(brew.first().get());
+            var second = new ItemStack(brew.second().get());
+            test.assertTrue(brew.dose() == dose && brew.base().get().asItem() == Pyrion.FOCUS.get()
+                    && AdvancedBrewing.find(first, second, new ItemStack(Pyrion.FOCUS.get())) == brew
+                    && !book.making(fitting).isEmpty(), "Missing mechanical kettle route for " + core);
             var table = new EquipmentAssembly();
-            table.setInput(0, new ItemStack(DrivenTools.AXE.get()));
+            table.setInput(0, new ItemStack(SteelGear.AXE.get()));
             table.setInput(2, fitting);
             table.fill(100, false);
-            test.assertFalse(table.start(level, EquipmentAssembly.Operation.INSTALL), "Wrong slot accepted " + signature);
-            table.setInput(0, new ItemStack(signature.host.get()));
-            test.assertTrue(table.start(level, EquipmentAssembly.Operation.INSTALL), "Failed to fit " + signature);
+            test.assertFalse(table.start(level, EquipmentAssembly.Operation.INSTALL), "Non-driven host accepted " + core);
+            table.setInput(0, new ItemStack(DrivenTools.AXE.get()));
+            if (core.host != null) {
+                test.assertFalse(table.start(level, EquipmentAssembly.Operation.INSTALL), "Wrong slot accepted " + core);
+                table.setInput(0, new ItemStack(core.host.get()));
+            }
+            test.assertTrue(table.start(level, EquipmentAssembly.Operation.INSTALL), "Failed to fit " + core);
             for (int tick = 0; tick < 40; tick++) table.tick(level, 32, false);
-            test.assertTrue(signature.active(table.removeItem(10, 1)) && table.stored() == 0, "Missing fitting " + signature);
+            test.assertTrue(core.active(table.removeItem(10, 1)) && table.stored() == 0, "Missing fitting " + core);
         }
         test.succeed();
     }

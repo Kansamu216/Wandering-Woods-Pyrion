@@ -7,6 +7,8 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
@@ -25,12 +27,14 @@ import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseEntityBlock;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.material.PushReaction;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.BlockHitResult;
@@ -49,8 +53,9 @@ import static net.minecraft.world.level.block.state.properties.BlockStatePropert
 /** The shelf and kettle store the physical samples seen in the world. Neither ticks while idle. */
 final class Apothecary extends BaseEntityBlock {
     static final int BREW_TIME = 80;
-    static final int DOSE = Kiln.BATCH;
+    static final int DOSE = 125;
     static final int WATER = 250;
+    static final int BUCKET_WATER = 3 * WATER;
     static final int CAPACITY = 1000;
     private static final VoxelShape FRONT = box(0, 0, 4, 16, 16, 12);
     private static final VoxelShape SIDE = box(4, 0, 0, 12, 16, 16);
@@ -103,14 +108,22 @@ final class Apothecary extends BaseEntityBlock {
 
     // Keep the original vial and specimen indices so existing kettles and hoppers still work.
     static final int RECEIVER = 0, SOURCE = 1, CRYSTAL = 2, TOOL = 3;
+    static final int BASE = 4, NOTE = 5;
+    private static final int EXTRA_SOURCE = 6, EXTRA_RECEIVER = 7;
     static final int STEEP_TIME = BREW_TIME / 2;
 
     private static int ingredientSlot(Contents pot, ItemStack stack) {
+        if (pot.mechanical()) {
+            if (stack.is(Pyrion.RESEARCH_NOTE.get())) return NOTE;
+            if (AdvancedBrewing.isBase(stack)) return BASE;
+            if (pot.accepts(SOURCE, stack)) return SOURCE;
+            if (pot.accepts(RECEIVER, stack)) return RECEIVER;
+        }
         if (stack.is(Pyrion.CRYSTAL.get())) return CRYSTAL;
         if (Alchemy.Tool.of(stack) != null) return TOOL;
         var recipes = Alchemy.recipes();
         if (WorkshopMaterials.receiver(recipes.materialIngredient(stack))) return RECEIVER;
-        if (pot.items.get(SOURCE).isEmpty() && recipes.source(stack)) return SOURCE;
+        if (pot.accepts(SOURCE, stack)) return SOURCE;
         return Alchemy.receiver(stack) ? RECEIVER : -1;
     }
     @Override protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
@@ -129,10 +142,10 @@ final class Apothecary extends BaseEntityBlock {
                 return ItemInteractionResult.sidedSuccess(level.isClientSide);
             }
             var potion = stack.get(DataComponents.POTION_CONTENTS);
-            int water = stack.is(Items.WATER_BUCKET) ? CAPACITY :
+            int water = stack.is(Items.WATER_BUCKET) ? (contents.mechanical() ? CAPACITY : BUCKET_WATER) :
                     stack.is(Items.POTION) && potion != null && potion.is(Potions.WATER) ? WATER : 0;
             if (water > 0) {
-                if (contents.water + water > CAPACITY) return ItemInteractionResult.FAIL;
+                if (contents.water + water > (contents.mechanical() ? CAPACITY : BUCKET_WATER)) return ItemInteractionResult.FAIL;
                 if (!level.isClientSide) {
                     var container = stack.is(Items.WATER_BUCKET) ? Items.BUCKET : Items.GLASS_BOTTLE;
                     player.setItemInHand(hand, ItemUtils.createFilledResult(stack, player, new ItemStack(container)));
@@ -167,18 +180,15 @@ final class Apothecary extends BaseEntityBlock {
     }
 
     static InteractionResult lift(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-        if (!player.mayBuild() || !(level.getBlockEntity(pos) instanceof Contents contents)) return InteractionResult.PASS;
+        if (!player.mayBuild() || !player.getMainHandItem().isEmpty()
+                || !(level.getBlockEntity(pos) instanceof Contents contents)) return InteractionResult.PASS;
         boolean rack = state.is(Pyrion.VIAL_RACK.get());
-        int slot = rack ? shelfSlot(state, hit) : contents.takeSlot();
+        int slot = rack ? shelfSlot(state, hit) : contents.takeSlot(player.isShiftKeyDown());
         if (slot < 0 || contents.items.get(slot).isEmpty()) return InteractionResult.PASS;
         if (!level.isClientSide) {
-            if (!rack && !contents.ready() && !player.isShiftKeyDown()) {
-                if (contents.authorize(player)) {
-                    contents.ingredientsChanged(null);
-                    return InteractionResult.CONSUME;
-                }
-                // Inspecting a batch must not pull the crystal out or reset the steeping timer.
-                if (contents.hasIngredients()) return InteractionResult.CONSUME;
+            if (!rack && !contents.ready() && !player.isShiftKeyDown() && contents.hasIngredients()) {
+                contents.begin(player);
+                return InteractionResult.CONSUME;
             }
             var sample = rack ? contents.items.set(slot, ItemStack.EMPTY) : contents.take(slot);
             player.setItemInHand(InteractionHand.MAIN_HAND, sample);
@@ -187,6 +197,15 @@ final class Apothecary extends BaseEntityBlock {
             level.playSound(null, pos, PyrionSounds.RESEARCH_LIFT.get(), SoundSource.BLOCKS, .46f, 1.18f);
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
+    }
+
+    @Override protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighbor,
+                                             BlockPos changed, boolean moving) {
+        if (!rack && !level.isClientSide && changed.equals(pos.below())
+                && level.getBlockEntity(pos) instanceof Contents pot && pot.due != 0 && !pot.heated()) {
+            pot.cancelManual();
+            pot.changed();
+        }
     }
 
     @Override protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
@@ -200,6 +219,7 @@ final class Apothecary extends BaseEntityBlock {
         }
         contents.due = 0;
         if (!contents.manualBatch()) {
+            contents.cancelManual();
             contents.changed();
             return;
         }
@@ -230,10 +250,12 @@ final class Apothecary extends BaseEntityBlock {
 
         private boolean output;
         private String approvedNode = "";
+        private String selectedProduct = "";
+        private int portions;
 
         Contents(BlockPos pos, BlockState state) {
             super(Pyrion.APOTHECARY.get(), pos, state);
-            items = NonNullList.withSize(state.is(Pyrion.VIAL_RACK.get()) ? 6 : 4, ItemStack.EMPTY);
+            items = NonNullList.withSize(state.is(Pyrion.VIAL_RACK.get()) ? 6 : 8, ItemStack.EMPTY);
         }
 
         boolean ready() { return output; }
@@ -242,18 +264,35 @@ final class Apothecary extends BaseEntityBlock {
 
         Alchemy.Tool tool() { return Alchemy.Tool.of(items.get(TOOL)); }
 
+        private AdvancedBrewing.Recipe advanced() {
+            if (!mechanical() || items.get(BASE).isEmpty() || items.get(SOURCE).isEmpty() || items.get(RECEIVER).isEmpty()) {
+                return null;
+            }
+            return AdvancedBrewing.find(items.get(SOURCE), items.get(RECEIVER), items.get(BASE));
+        }
+
+        int dose() {
+            var recipe = advanced();
+            return recipe == null ? DOSE : recipe.dose();
+        }
+
         Item product() {
+            if (!items.get(BASE).isEmpty()) {
+                var recipe = advanced();
+                return recipe == null ? null : recipe.product().get().asItem();
+            }
             return Alchemy.recipes().product(items.get(SOURCE), items.get(RECEIVER), tool());
         }
 
         boolean hasIngredients() {
-            return !items.get(CRYSTAL).isEmpty() || !items.get(SOURCE).isEmpty() || !items.get(RECEIVER).isEmpty();
+            return !items.get(CRYSTAL).isEmpty() || !items.get(SOURCE).isEmpty()
+                    || !items.get(RECEIVER).isEmpty() || !items.get(BASE).isEmpty();
         }
 
         String journalPage() {
             var result = ready() ? items.get(RECEIVER).getItem() : product();
             var material = WorkshopMaterials.key(result);
-            if (material != null) return FieldJournal.topicPage(material);
+            if (material != null) return FieldJournal.topicPage(material.equals("leather") ? "thread" : material);
             var node = WorkshopKnowledge.required(result);
             if (node != null) return FieldJournal.topicPage(node);
             if (!ready()) {
@@ -270,79 +309,145 @@ final class Apothecary extends BaseEntityBlock {
         String pendingResearch() {
             if (output || getBlockState().is(Pyrion.VIAL_RACK.get())) return null;
             var required = WorkshopKnowledge.required(product());
-            return approvedNode.equals(required) ? null : required;
+            if (required == null || approvedNode.equals(required) || required.equals(ResearchNote.topic(items.get(NOTE)))) return null;
+            return required;
         }
 
-        // A machine remembers the configured node while its operator is away.
-        // Hand brewing needs the operator who starts each fully supplied batch.
-        private boolean authorize(Player player) {
-            if (!mechanical() && !manualSupplies()) return false;
-            var required = pendingResearch();
-            if (required == null || !WorkshopKnowledge.known(player).contains(required)) return false;
-            approvedNode = required;
-            return true;
-        }
-
-        boolean accepts(int slot, ItemStack stack) {
-            if (output || stack.isEmpty() || slot < 0 || slot > TOOL || !items.get(slot).isEmpty()) return false;
-            if (slot == CRYSTAL) return !mechanical() && stack.is(Pyrion.CRYSTAL.get());
-            if (slot == TOOL) {
-                return Alchemy.Tool.of(stack) != null && (items.get(RECEIVER).isEmpty() || items.get(SOURCE).isEmpty());
-            }
-            var recipes = Alchemy.recipes();
-            if (slot == SOURCE) {
-                var receiver = items.get(RECEIVER);
-                return recipes.source(stack) && (receiver.isEmpty() || recipes.product(stack, receiver, tool()) != null);
-            }
-            var input = items.get(SOURCE);
-            return Alchemy.receiver(stack) && (input.isEmpty() || recipes.product(input, stack, tool()) != null);
-        }
-
-        int takeSlot() {
-            if (output) return RECEIVER;
-            if (!items.get(CRYSTAL).isEmpty()) return CRYSTAL;
-            if (!items.get(RECEIVER).isEmpty()) return RECEIVER;
-            if (!items.get(SOURCE).isEmpty()) return SOURCE;
-            return TOOL;
-        }
-
-        ItemStack take(int slot) {
-            if (output) {
-                // Advance the return bottle only when the previous output has actually left the pot.
-                var returned = items.set(SOURCE, ItemStack.EMPTY);
-                var result = items.set(RECEIVER, returned);
-                output = !returned.isEmpty();
-                return result;
-            }
-            due = 0;
-            progress = 0;
-            if (mechanical()) publish(BREW_TIME, 0);
-            else approvedNode = "";
-            var removed = items.set(slot, ItemStack.EMPTY);
-            if (slot == RECEIVER) startCycle();
-            return removed;
+        private boolean selected(Item result) {
+            return selectedProduct.isEmpty() || selectedProduct.equals(BuiltInRegistries.ITEM.getKey(result).toString());
         }
 
         private boolean hasStage() {
             if (output || items.get(SOURCE).isEmpty()) return false;
-            // A hand brewer may steep the first ingredient while choosing a receiver.
-            if (items.get(RECEIVER).isEmpty()) return !mechanical() && progress < STEEP_TIME;
             var result = product();
-            if (result == null) return false;
-            var required = WorkshopKnowledge.required(result);
-            return required == null || approvedNode.equals(required);
+            return result != null && selected(result) && pendingResearch() == null;
+        }
+
+        private void begin(Player player) {
+            if (due != 0 || output || player.isSpectator() || product() == null) return;
+            if (!mechanical() && (!heated() || completePortions() == 0)) return;
+            var required = pendingResearch();
+            if (required != null) {
+                if (!items.get(NOTE).isEmpty() || !WorkshopKnowledge.known(player).contains(required)) return;
+                approvedNode = required;
+            }
+            if (mechanical()) {
+                startCycle();
+            } else {
+                portions = completePortions();
+                startManual();
+                if (due > 0) level.playSound(null, worldPosition, PyrionSounds.WORKSHOP_POUR.get(),
+                        SoundSource.BLOCKS, .48f, 1.15f);
+            }
+            changed();
+        }
+
+        boolean accepts(int slot, ItemStack stack) {
+            if (output || due != 0 || stack.isEmpty() || slot < 0 || slot > NOTE) return false;
+            var existing = items.get(slot);
+            if (!existing.isEmpty()) {
+                return !mechanical() && slot <= CRYSTAL && existing.getCount() < Math.min(3, existing.getMaxStackSize())
+                        && ItemStack.isSameItemSameComponents(existing, stack);
+            }
+            if (slot == NOTE) {
+                if (!mechanical() || progress != 0 || !stack.is(Pyrion.RESEARCH_NOTE.get())) return false;
+                var topic = ResearchNote.topic(stack);
+                var required = WorkshopKnowledge.required(product());
+                return WorkshopKnowledge.valid(topic) && (required == null || required.equals(topic));
+            }
+            if (slot == CRYSTAL) return !mechanical() && stack.is(Pyrion.CRYSTAL.get());
+            if (slot == TOOL) {
+                return Alchemy.Tool.of(stack) != null && (items.get(RECEIVER).isEmpty() || items.get(SOURCE).isEmpty());
+            }
+            var source = slot == SOURCE ? stack : items.get(SOURCE);
+            var receiver = slot == RECEIVER ? stack : items.get(RECEIVER);
+            var base = slot == BASE ? stack : items.get(BASE);
+            var recipes = Alchemy.recipes();
+            if (mechanical()) {
+                for (var recipe : AdvancedBrewing.recipes()) {
+                    if (recipe.matches(source, receiver, base) && selected(recipe.product().get().asItem())) return true;
+                }
+                if (!base.isEmpty()) return false;
+            }
+            if ((slot == SOURCE && !recipes.source(stack)) || (slot == RECEIVER && !Alchemy.receiver(stack))) return false;
+            if (source.isEmpty()) return true;
+            var result = recipes.product(source, receiver, tool());
+            if (result == null) return receiver.isEmpty();
+            return selected(result);
+        }
+
+        int takeSlot(boolean sneaking) {
+            if (sneaking && !items.get(NOTE).isEmpty()) return NOTE;
+            if (output) return RECEIVER;
+            if (!items.get(CRYSTAL).isEmpty()) return CRYSTAL;
+            if (!items.get(BASE).isEmpty()) return BASE;
+            if (!items.get(RECEIVER).isEmpty()) return RECEIVER;
+            if (!items.get(SOURCE).isEmpty()) return SOURCE;
+            if (!items.get(TOOL).isEmpty()) return TOOL;
+            return NOTE;
+        }
+
+        private void cancelManual() {
+            due = 0;
+            portions = 0;
+            progress = 0;
+            approvedNode = "";
+        }
+
+        ItemStack take(int slot) {
+            if (slot == NOTE) {
+                selectedProduct = "";
+                approvedNode = "";
+                progress = 0;
+                publish(BREW_TIME, 0);
+                return items.set(NOTE, ItemStack.EMPTY);
+            }
+            if (output) {
+                // Finish draining returns before exposing unspent manual ingredients again.
+                var returned = items.set(SOURCE, ItemStack.EMPTY);
+                var result = items.set(RECEIVER, returned);
+                output = !returned.isEmpty();
+                if (!output) {
+                    items.set(SOURCE, items.set(EXTRA_SOURCE, ItemStack.EMPTY));
+                    items.set(RECEIVER, items.set(EXTRA_RECEIVER, ItemStack.EMPTY));
+                }
+                return result;
+            }
+            cancelManual();
+            if (mechanical()) publish(BREW_TIME, 0);
+            return items.set(slot, ItemStack.EMPTY);
+        }
+
+        boolean heated() {
+            var below = worldPosition.below();
+            var state = level.getBlockState(below);
+            return state.is(BlockTags.FIRE) || state.is(Blocks.MAGMA_BLOCK)
+                    || level.getFluidState(below).is(net.minecraft.tags.FluidTags.LAVA)
+                    || (state.is(BlockTags.CAMPFIRES) || state.getBlock() instanceof net.minecraft.world.level.block.AbstractFurnaceBlock)
+                    && state.getOptionalValue(BlockStateProperties.LIT).orElse(false);
         }
 
         boolean manualSupplies() {
             return water >= WATER && items.get(CRYSTAL).is(Pyrion.CRYSTAL.get());
         }
 
+        private int completePortions() {
+            int count = Math.min(3, Math.min(water / WATER, items.get(CRYSTAL).getCount()));
+            count = Math.min(count, items.get(SOURCE).getCount());
+            if (!items.get(SOURCE).is(Items.INK_SAC)) count = Math.min(count, items.get(RECEIVER).getCount());
+            return count;
+        }
+
         boolean manualBatch() {
-            return manualSupplies() && hasStage();
+            return !mechanical() && portions > 0 && completePortions() >= portions
+                    && items.get(CRYSTAL).is(Pyrion.CRYSTAL.get()) && heated() && hasStage();
         }
 
         private void insert(int slot, ItemStack item, Player player) {
-            items.set(slot, item);
+            var existing = items.get(slot);
+            if (existing.isEmpty()) items.set(slot, item);
+            else existing.grow(item.getCount());
+            if (slot == NOTE) approvedNode = "";
             ingredientsChanged(player);
         }
 
@@ -354,35 +459,38 @@ final class Apothecary extends BaseEntityBlock {
         }
 
         private void startCycle() {
-            if (mechanical()) {
-                if (hasStage()) level.scheduleTick(worldPosition, getBlockState().getBlock(), 1);
-            } else if (getBlockState().is(Pyrion.BREW_POT.get())) {
-                startManual();
-            }
+            if (!mechanical() || !hasStage()) return;
+            if (!items.get(NOTE).isEmpty()) selectedProduct = BuiltInRegistries.ITEM.getKey(product()).toString();
+            level.scheduleTick(worldPosition, getBlockState().getBlock(), 1);
         }
 
         private void ingredientsChanged(Player player) {
-            if (player != null) authorize(player);
-            if (due != 0 && !manualBatch()) due = 0;
-            long previous = due;
-            startCycle();
-            boolean start = previous == 0 && due > 0 && progress == 0;
-            level.playSound(null, worldPosition, start ? PyrionSounds.WORKSHOP_POUR.get() : PyrionSounds.RESEARCH_PLACE.get(),
-                    SoundSource.BLOCKS, .48f, 1.15f);
+            if (mechanical()) {
+                if (player != null && items.get(NOTE).isEmpty()) begin(player);
+                else startCycle();
+            }
+            level.playSound(null, worldPosition, PyrionSounds.RESEARCH_PLACE.get(), SoundSource.BLOCKS, .48f, 1.15f);
             changed();
         }
 
         private void finish() {
             var result = product();
             if (result == null) return;
-            int bottles = Alchemy.Essence.of(items.get(SOURCE)) == null ? 0 : 1;
-            if (Alchemy.Essence.of(items.get(RECEIVER)) != null && !(result instanceof SampleVial)) bottles++;
-            water -= WATER;
-            if (mechanical()) pyrion -= DOSE;
-            else approvedNode = "";
-            items.set(CRYSTAL, ItemStack.EMPTY);
-            items.set(RECEIVER, new ItemStack(result, WorkshopMaterials.yieldCount(result)));
-            items.set(SOURCE, bottles == 0 ? ItemStack.EMPTY : new ItemStack(Pyrion.VIAL.get(), bottles));
+            int count = mechanical() ? 1 : portions;
+            int bottles = items.get(SOURCE).getItem() instanceof SampleVial ? 1 : 0;
+            if (items.get(RECEIVER).getItem() instanceof SampleVial && !(result instanceof SampleVial)) bottles++;
+            water -= WATER * count;
+            if (mechanical()) pyrion -= dose();
+            else items.get(CRYSTAL).shrink(count);
+            approvedNode = "";
+            portions = 0;
+            items.set(BASE, ItemStack.EMPTY);
+            items.get(SOURCE).shrink(count);
+            if (!items.get(RECEIVER).isEmpty()) items.get(RECEIVER).shrink(count);
+            var returns = bottles == 0 ? ItemStack.EMPTY : new ItemStack(Pyrion.VIAL.get(), bottles * count);
+            var products = new ItemStack(result, WorkshopMaterials.yieldCount(result) * count);
+            items.set(EXTRA_SOURCE, items.set(SOURCE, returns));
+            items.set(EXTRA_RECEIVER, items.set(RECEIVER, products));
             output = true;
             progress = 0;
             level.playSound(null, worldPosition, PyrionSounds.RESEARCH_BLOOM.get(), SoundSource.BLOCKS, .58f, 1.24f);
@@ -390,11 +498,12 @@ final class Apothecary extends BaseEntityBlock {
 
         void mix() {
             if (!hasStage()) return;
+            int cost = dose();
             var front = getBlockState().getValue(HORIZONTAL_FACING);
             if (water < WATER) pull(WorkshopFrame.portNeighbor(this, MechanicalBrewPot.WATER_CELL,
                     front.getClockWise()), front.getClockWise(), waterPort, WATER - water);
-            if (pyrion < DOSE) pull(WorkshopFrame.rearNeighbor(this), front.getOpposite(), pyrionPort, DOSE - pyrion);
-            boolean running = water >= WATER && pyrion >= DOSE
+            if (pyrion < cost) pull(WorkshopFrame.rearNeighbor(this), front.getOpposite(), pyrionPort, cost - pyrion);
+            boolean running = water >= WATER && pyrion >= cost
                     && MechanicalDrive.input(this, MechanicalDrive.loadFor(getBlockState())).running();
             if (running && advance(1, BREW_TIME)) {
                 finish();
@@ -481,7 +590,7 @@ final class Apothecary extends BaseEntityBlock {
                 this.side = side;
             }
 
-            @Override public int getSlots() { return face == WorkshopFace.PRODUCT ? 1 : 2; }
+            @Override public int getSlots() { return face == WorkshopFace.PRODUCT ? 1 : 3; }
             @Override public int getSlotLimit(int slot) {
                 return slot == RECEIVER && output && face != WorkshopFace.FEED ? items.getFirst().getMaxStackSize() : 1;
             }
@@ -490,11 +599,17 @@ final class Apothecary extends BaseEntityBlock {
                 if (!connected() || slot < 0 || slot >= getSlots()) return ItemStack.EMPTY;
                 if (face == WorkshopFace.PRODUCT && !output || face == WorkshopFace.FEED && output) return ItemStack.EMPTY;
                 if (output && slot != RECEIVER) return ItemStack.EMPTY;
-                return items.get(slot);
+                return items.get(slot == 2 ? BASE : slot);
             }
 
             @Override public boolean isItemValid(int slot, ItemStack stack) {
-                if (face == WorkshopFace.PRODUCT) return false;
+                if (face == WorkshopFace.PRODUCT || slot < 0 || slot >= getSlots() || stack.isEmpty()) return false;
+                if (AdvancedBrewing.isBase(stack)) return slot == 2 || slot == (side == Direction.UP ? SOURCE : RECEIVER);
+                if (slot == 2) return false;
+                if (slot == SOURCE && (side == null || side == Direction.UP)
+                        && AdvancedBrewing.find(stack, ItemStack.EMPTY, ItemStack.EMPTY) != null) return true;
+                if (slot == RECEIVER && side != Direction.UP
+                        && AdvancedBrewing.find(ItemStack.EMPTY, stack, ItemStack.EMPTY) != null) return true;
                 // The original six brews also accept both ingredients through a single hopper.
                 if (slot == RECEIVER) return stack.is(Pyrion.VIAL.get()) || side != Direction.UP && Alchemy.receiver(stack);
                 return slot == SOURCE && (side == null || side == Direction.UP || SampleVial.from(stack) != null)
@@ -502,8 +617,10 @@ final class Apothecary extends BaseEntityBlock {
             }
 
             @Override public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
-                if (!connected() || !isItemValid(slot, stack) || !accepts(slot, stack)) return stack;
-                if (!simulate && !level.isClientSide) insert(slot, stack.copyWithCount(1), null);
+                if (!connected() || !isItemValid(slot, stack)) return stack;
+                int target = AdvancedBrewing.isBase(stack) ? BASE : slot;
+                if (!accepts(target, stack)) return stack;
+                if (!simulate && !level.isClientSide) insert(target, stack.copyWithCount(1), null);
                 return stack.copyWithCount(stack.getCount() - 1);
             }
 
@@ -530,6 +647,8 @@ final class Apothecary extends BaseEntityBlock {
             tag.putInt("Water", water);
             tag.putInt("Pyrion", pyrion);
             tag.putInt("Stirred", progress);
+            tag.putInt("Portions", portions);
+            if (!selectedProduct.isEmpty()) tag.putString("SelectedProduct", selectedProduct);
             if (!approvedNode.isEmpty()) tag.putString("ApprovedResearch", approvedNode);
         }
 
@@ -539,12 +658,15 @@ final class Apothecary extends BaseEntityBlock {
             ContainerHelper.loadAllItems(tag, items, registries);
             due = tag.getLong("Due");
             output = tag.contains("Output") ? tag.getBoolean("Output")
-                    : items.size() == 4 && items.getFirst().getItem() instanceof SampleVial;
+                    : items.size() == 8 && items.getFirst().getItem() instanceof SampleVial;
             output &= !items.getFirst().isEmpty();
             water = Math.clamp(tag.getInt("Water"), 0, CAPACITY);
             pyrion = Math.clamp(tag.getInt("Pyrion"), 0, CAPACITY);
             progress = Math.clamp(tag.getInt("Stirred"), 0, BREW_TIME - 1);
             approvedNode = tag.getString("ApprovedResearch");
+            portions = Math.clamp(tag.getInt("Portions"), 0, 3);
+            selectedProduct = tag.getString("SelectedProduct");
+            if (!mechanical() && !output && portions == 0) cancelManual();
         }
 
         @Override public CompoundTag getUpdateTag(HolderLookup.Provider registries) {

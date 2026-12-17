@@ -70,9 +70,9 @@ public final class BossBalanceGameTest {
     @GameTest(template = "kiln_test")
     public static void poweredParryAndEmptyFallback(GameTestHelper test) {
         var attacker = test.makeMockPlayer(GameType.SURVIVAL);
-        var shield = GearModule.with(new ItemStack(PyrionShield.DRIVEN.get()), new ItemStack(Pyrion.METERING_VALVE.get()));
-        var tank = new FluidTank(20);
-        tank.fill(new FluidStack(Pyrion.SOURCE.get(), 20), IFluidHandler.FluidAction.EXECUTE);
+        var shield = GearModule.with(new ItemStack(PyrionShield.DRIVEN.get()), new ItemStack(InlayCore.AMPLIFY.get()));
+        var tank = new FluidTank(25);
+        tank.fill(new FluidStack(Pyrion.SOURCE.get(), 25), IFluidHandler.FluidAction.EXECUTE);
         GearCharge.refill(shield, tank);
         var player = raise(test, shield, 0);
         attacker.setPos(player.position().add(0, 0, 2));
@@ -83,7 +83,7 @@ public final class BossBalanceGameTest {
         var balance = new BossBalance(fight, strength -> {});
         fight.cast(move, now - move.impact, 0);
         test.assertTrue(!player.hurt(test.getLevel().damageSources().mobProjectile(attacker, attacker), 6)
-                && GearCharge.stored(shield) == 20, "Ranged hit spent recoil fuel");
+                && GearCharge.stored(shield) == 25, "Ranged hit spent recoil fuel");
         var source = test.getLevel().damageSources().playerAttack(attacker);
         test.assertTrue(balance.contact(player, stamp) && !PyrionShield.strike(player, source, 6, NORMAL, balance)
                 && balance.points(now) == 2 && GearCharge.stored(shield) == 0, "Powered parry failed");

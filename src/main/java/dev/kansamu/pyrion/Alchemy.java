@@ -177,6 +177,7 @@ final class Alchemy {
         source(Pyrion.TIDE_PEARL.get(), Essence.TIDE);
         source(Pyrion.PEARL_REEF.get(), Essence.FILTER);
         source(Pyrion.WIND_FLOSS.get(), Essence.WIND);
+        source(HorizonMaterials.CLOUD_BLOOM.get(), Essence.FEATHER);
         source(Pyrion.WIND_TUFF.get(), Essence.FEATHER);
         source(Pyrion.FROST_RESIN.get(), Essence.WARMTH);
         source(Pyrion.RESIN_ICE.get(), Essence.PRESERVE);
@@ -197,7 +198,7 @@ final class Alchemy {
 
     boolean source(ItemStack stack) {
         var bottled = Essence.of(stack);
-        return raw.containsKey(stack.getItem()) || bottled != null && bottled.tool != null
+        return stack.is(Items.INK_SAC) || raw.containsKey(stack.getItem()) || bottled != null && bottled.tool != null
                 || WorkshopMaterials.source(stack);
     }
 
@@ -221,6 +222,7 @@ final class Alchemy {
     }
 
     Item product(ItemStack input, ItemStack receiver, Tool tool) {
+        if (input.is(Items.INK_SAC) && receiver.isEmpty()) return AlchemyMaterials.INK.get();
         if (input.isEmpty() || receiver.isEmpty()) return null;
         if (receiver.is(Pyrion.VIAL.get())) {
             if (tool == null) return SampleVial.from(input);

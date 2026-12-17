@@ -155,25 +155,25 @@ final class ProcessingPonder {
 
     static void modules(SceneBuilder builder, SceneBuildingUtil util) {
         var scene = new CreateSceneBuilder(builder);
-        begin(scene, "modules", "Fitting and exchanging modules");
+        begin(scene, "modules", "Setting and exchanging cores");
         bench(scene, util, 1000);
-        var gear = new ItemStack(SteelGear.DRIVEN_CHEST.get());
-        var reserve = GearModule.with(gear, new ItemStack(Pyrion.RESERVE_CELL.get()));
-        var valve = GearModule.with(gear, new ItemStack(Pyrion.METERING_VALVE.get()));
+        var gear = new ItemStack(DrivenTools.PICKAXE.get());
+        var amplified = GearModule.with(gear, new ItemStack(InlayCore.AMPLIFY.get()));
+        var spread = GearModule.with(gear, new ItemStack(InlayCore.SPREAD.get()));
         showPiece(scene, gear, 0);
-        scene.overlay().showControls(TABLE.west().above().getCenter(), Pointing.DOWN, 62).withItem(GearModule.installed(reserve));
-        explain(scene, TABLE.above(), "Put powered gear on the left and one reserve cell in the grid. Select Install.");
+        scene.overlay().showControls(TABLE.west().above().getCenter(), Pointing.DOWN, 62).withItem(GearModule.installed(amplified));
+        explain(scene, TABLE.above(), "Place the driven pickaxe on the left and an Amplification Core in the grid. Select Install.");
         fill(scene, TANK, 900);
-        runJob(scene, gear, reserve, 100);
-        explain(scene, TABLE.above(), "Capacity rises to 1,500 mB. Use the extra liquid before taking out the cell.");
-        scene.overlay().showControls(TABLE.west().above().getCenter(), Pointing.DOWN, 62).withItem(GearModule.installed(valve));
-        explain(scene, TABLE, "Put the gear back with a metering valve. A swap costs 100 mB, just like installation.");
+        runJob(scene, gear, amplified, 100);
+        explain(scene, TABLE.above(), "The socket holds one core. The pickaxe now cuts faster.");
+        scene.overlay().showControls(TABLE.west().above().getCenter(), Pointing.DOWN, 62).withItem(GearModule.installed(spread));
+        explain(scene, TABLE, "Set a Spread Core instead. A swap costs 100 mB, just like installation.");
         fill(scene, TANK, 800);
-        runJob(scene, reserve, valve, 100);
-        scene.overlay().showControls(TABLE.east().above(2).getCenter(), Pointing.DOWN, 52).withItem(GearModule.installed(reserve));
-        explain(scene, TABLE.east().above(), "Collect the cell from the return slot. The valve cuts consumption by a fifth.");
-        explain(scene, TABLE, "To remove a module, put the gear back, leave the grid empty and select Remove. No liquid is used.");
-        runJob(scene, valve, gear, 0);
+        runJob(scene, amplified, spread, 100);
+        scene.overlay().showControls(TABLE.east().above(2).getCenter(), Pointing.DOWN, 52).withItem(GearModule.installed(amplified));
+        explain(scene, TABLE.east().above(), "Retrieve the old core. The pickaxe now cuts a wider face. Sneak for a single block.");
+        explain(scene, TABLE, "To remove a core, put the gear back, leave the grid empty and select Remove. No liquid is used.");
+        runJob(scene, spread, gear, 0);
         scene.markAsFinished();
     }
 }
