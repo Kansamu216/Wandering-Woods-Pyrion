@@ -5,6 +5,7 @@ import dev.kansamu.pyrion.LossaGuardian.Move;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
@@ -30,6 +31,13 @@ public final class LossaCombatGameTest {
         var marlin = guardian(test, Kind.MARLIN, center);
         var guard = guardian(test, Kind.GUARD, center);
         var eel = guardian(test, Kind.EEL, center);
+        for (var woodland : java.util.List.of(CrownStag.attributes(), ForgeGolem.attributes())) {
+            for (var boss : java.util.List.of(marlin, guard, eel)) {
+                test.assertTrue(boss.getMaxHealth() > woodland.getValue(Attributes.MAX_HEALTH)
+                        && boss.getArmorValue() > woodland.getValue(Attributes.ARMOR),
+                        boss.kind() + " fell below the woodland tier");
+            }
+        }
         marlin.setHealth(marlin.getMaxHealth() / 2);
         level.setBlockAndUpdate(center.east(2), Blocks.WATER.defaultBlockState());
         diver.setPos(center.east(2).getBottomCenter());

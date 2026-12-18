@@ -1,17 +1,23 @@
 package dev.kansamu.pyrion;
 
 import dev.kansamu.pyrion.LossaGuardian.Move;
+import java.util.Collections;
+import java.util.IdentityHashMap;
+import java.util.Set;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -29,11 +35,15 @@ final class LossaTide {
     static final int RELEASE = 16;
     static final int QUIET = 20;
     private static final double SPEED = 1.45;
+    private static final ResourceKey<DamageType> FLOOD = ResourceKey.create(Registries.DAMAGE_TYPE, Pyrion.id("lossa_flood"));
+    private static final int DAMAGE_PER_PILLAR = 9;
     private static final AttributeModifier CURRENT = new AttributeModifier(Pyrion.id("lossa_current"), .4, AttributeModifier.Operation.ADD_VALUE);
     private static final AttributeModifier SURGE = new AttributeModifier(CURRENT.id(), 1, AttributeModifier.Operation.ADD_VALUE);
     private static final Vec3[] STONES = {new Vec3(4, -3, -6), new Vec3(4, 1, 6), new Vec3(-7, 4, 1)};
     private static final Vec3[] PORTS = {new Vec3(18, -2, -10), new Vec3(17, 1, 11), new Vec3(-8, 0, 19)};
     private final LossaGuardian boss;
+    // Bind this life for one cast. A respawned player may reuse the previous entity ID.
+    private final Set<Player> divers = Collections.newSetFromMap(new IdentityHashMap<>());
     final Core[] cores = new Core[STONES.length];
 
     LossaTide(LossaGuardian boss) {
@@ -53,16 +63,25 @@ final class LossaTide {
     }
 
     void enter(Move move) {
+        if (move == Move.FLOOD) flood();
+        divers.clear();
         if (move == Move.TIDECALL) {
+            for (var player : boss.level().players()) {
+                if (boss.participant(player) && boss.canAttack(player)) bind(player);
+            }
             boss.pillars((1 << cores.length) - 1);
             for (Core core : cores) core.health = 6;
             positionCores();
-        } else if (move != Move.FLOOD && boss.pillars() != 0) {
+        } else if (boss.pillars() != 0) {
             boss.pillars(0);
         }
         boss.firingPort(-1);
         boss.boltDirection(Vec3.ZERO);
     }
+
+    void bind(Player player) { divers.add(player); }
+
+    boolean bound(Player player) { return divers.contains(player) && boss.vulnerable(player); }
 
     void positionCores() {
         for (int i = 0; i < cores.length; i++) {
@@ -167,21 +186,23 @@ final class LossaTide {
             return;
         }
         if (victim != null) {
-            boss.hitPlayer(victim, new PearlStrike(boss, mouth), 6, BossBalance.Hit.NORMAL);
+            boss.hitPlayer(victim, new PearlStrike(boss, mouth), 11, BossBalance.Hit.NORMAL);
         }
         if (victim != null || hit.getType() != HitResult.Type.MISS || !boss.inside(to) || flight + 1 == PERIOD - RELEASE) {
             boss.boltDirection(Vec3.ZERO);
         }
     }
 
-    void flood(Iterable<? extends Player> divers) {
+    private void flood() {
         int count = Integer.bitCount(boss.pillars());
         if (count == 0) return;
         boss.pillars(0);
         boss.heal(count * 8);
+        var type = boss.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(FLOOD);
+        var pressure = new DamageSource(type, boss);
         for (var player : divers) {
-            if (boss.participant(player) && boss.canAttack(player)) {
-                boss.hitPlayer(player, boss.damageSources().mobAttack(boss), count * 6, BossBalance.Hit.UNBLOCKABLE);
+            if (boss.vulnerable(player)) {
+                boss.hitPlayer(player, pressure, count * DAMAGE_PER_PILLAR, BossBalance.Hit.UNBLOCKABLE);
             }
         }
     }

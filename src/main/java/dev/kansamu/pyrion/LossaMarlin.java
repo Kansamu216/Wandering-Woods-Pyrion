@@ -15,8 +15,8 @@ import net.minecraft.world.phys.Vec3;
 
 final class LossaMarlin extends LossaBehavior {
     private static final int LOCK_TICKS = 16;
-    private static final Cue BILL = new Cue(0, 0, 0, Move.DASH.ticks, new Pattern.Arc(0, 1), 11, 1);
-    private static final Cue RISE = new Cue(0, 0, 0, Move.BREACH.ticks, new Pattern.Arc(0, 1), 12, 1);
+    private static final Cue BILL = new Cue(0, 0, 0, Move.DASH.ticks, new Pattern.Arc(0, 1), LossaGuardian.Kind.MARLIN.attack, 1);
+    private static final Cue RISE = new Cue(0, 0, 0, Move.BREACH.ticks, new Pattern.Arc(0, 1), 19, 1);
     private final LossaGuardian boss;
     private boolean returning;
     private Breach breach;

@@ -20,11 +20,11 @@ final class LossaGuardCombat extends LossaBehavior {
     static final float HELD_TIP = 3;
     static final float CUT_REACH = 4;
     static final int CUT_START = 11, CUT_END = 20;
-    private static final Cue SWEEP = new Cue(0, 0, CUT_START, CUT_END + 1, new Pattern.Strip(0, 0, 0, CUT_REACH, 2), 10, 1);
-    private static final Cue CLEAVE = new Cue(0, 0, CUT_START, CUT_END + 1, new Pattern.Strip(0, 0, 0, CUT_REACH, 2), 13, 1.2);
-    private static final Cue THRUST = new Cue(0, 0, 4, 11, new Pattern.Strip(0, .85, 0, HELD_TIP, 1.3), 11, .8);
-    private static final Cue BLADE = new Cue(0, LOCK, RELEASE, LAND + 1, new Pattern.Strip(0, -1.4, 0, .2, 1.3), 8, .75);
-    private static final Cue BASH = new Cue(0, 0, CHASE, CATCH, new Pattern.Strip(0, -.25, 0, 1.65, 2.15), 9, 1.05);
+    private static final Cue SWEEP = new Cue(0, 0, CUT_START, CUT_END + 1, new Pattern.Strip(0, 0, 0, CUT_REACH, 2), LossaGuardian.Kind.GUARD.attack, 1);
+    private static final Cue CLEAVE = new Cue(0, 0, CUT_START, CUT_END + 1, new Pattern.Strip(0, 0, 0, CUT_REACH, 2), 22, 1.2);
+    private static final Cue THRUST = new Cue(0, 0, 4, 11, new Pattern.Strip(0, .85, 0, HELD_TIP, 1.3), 18, .8);
+    private static final Cue BLADE = new Cue(0, LOCK, RELEASE, LAND + 1, new Pattern.Strip(0, -1.4, 0, .2, 1.3), 13, .75);
+    private static final Cue BASH = new Cue(0, 0, CHASE, CATCH, new Pattern.Strip(0, -.25, 0, 1.65, 2.15), 15, 1.05);
     private final LossaGuardian boss;
     final LossaTide tide;
     private Vec3 lastOffset = Vec3.ZERO;
@@ -70,9 +70,6 @@ final class LossaGuardCombat extends LossaBehavior {
                 boss.steer(boss.center.getCenter().subtract(boss.position()), .62);
                 boss.heading = new Vec3(offset.x, 0, offset.z).normalize();
                 tide.channel(world, target, age);
-            }
-            case FLOOD -> {
-                if (age == 0) tide.flood(world.players());
             }
             case SHELL -> {
                 if (age < 20) guardPosition(offset, .29);
@@ -257,7 +254,7 @@ final class LossaGuardCombat extends LossaBehavior {
         double radius = waveRadius(age);
         int pulse = age / RING_TICKS;
         return new Cue(pulse, 0, pulse * RING_TICKS, (pulse + 1) * RING_TICKS,
-                new Pattern.Arc(Math.max(0, radius - .96), radius + .96), 9, 1.15);
+                new Pattern.Arc(Math.max(0, radius - .96), radius + .96), 15, 1.15);
     }
 
     private void wave(ServerLevel world, int age) {

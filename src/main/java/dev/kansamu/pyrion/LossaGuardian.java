@@ -32,7 +32,21 @@ import net.neoforged.neoforge.fluids.FluidType;
 import org.joml.Vector3f;
 
 final class LossaGuardian extends Monster {
-    enum Kind { MARLIN, GUARD, EEL }
+    enum Kind {
+        MARLIN(340, 8, 16),
+        GUARD(400, 10, 17),
+        EEL(440, 9, 18);
+
+        final int health;
+        final int armor;
+        final int attack;
+
+        Kind(int health, int armor, int attack) {
+            this.health = health;
+            this.armor = armor;
+            this.attack = attack;
+        }
+    }
 
     enum Move implements Encounter.Move {
         SWIM(36), AIM(32), DASH(14), SHELL(40), WAVE(38), HUNT(46), CHARGE(32), SHOCK(8), RECOVER(34),
@@ -85,13 +99,8 @@ final class LossaGuardian extends Monster {
     }
 
     static AttributeSupplier.Builder attributes(Kind kind) {
-        double health = switch (kind) {
-            case MARLIN -> 140;
-            case GUARD -> 170;
-            case EEL -> 210;
-        };
-        return createMonsterAttributes().add(Attributes.MAX_HEALTH, health).add(Attributes.ARMOR, 4)
-                .add(Attributes.ATTACK_DAMAGE, 10).add(Attributes.KNOCKBACK_RESISTANCE, 1)
+        return createMonsterAttributes().add(Attributes.MAX_HEALTH, kind.health).add(Attributes.ARMOR, kind.armor)
+                .add(Attributes.ATTACK_DAMAGE, kind.attack).add(Attributes.KNOCKBACK_RESISTANCE, 1)
                 .add(Attributes.FOLLOW_RANGE, 32).add(Attributes.MOVEMENT_SPEED, .28);
     }
 
@@ -211,10 +220,13 @@ final class LossaGuardian extends Monster {
                 && point.y >= bottom() && point.y < top() + 1;
     }
 
-    boolean participant(Player player) {
+    boolean vulnerable(Player player) {
         return player.level() == level() && player.isAlive() && !player.isSpectator()
-                && !player.isCreative() && !player.getAbilities().invulnerable && inside(player.getBoundingBox().getCenter())
-                && player.isInWaterOrBubble();
+                && !player.isCreative() && !player.getAbilities().invulnerable;
+    }
+
+    boolean participant(Player player) {
+        return vulnerable(player) && inside(player.getBoundingBox().getCenter()) && player.isInWaterOrBubble();
     }
 
     @Override public boolean hurt(DamageSource source, float damage) {
@@ -231,7 +243,8 @@ final class LossaGuardian extends Monster {
         if (move() == Move.STUN) damage *= 1.5f;
         if (move() == Move.SHELL) damage *= .2f;
         if (move() == Move.TIDECALL) damage *= .1f;
-        if ((move() == Move.RECOVER || move() == Move.BROKEN) && kind == Kind.GUARD) damage *= 1.75f;
+        if (kind == Kind.GUARD && move() == Move.RECOVER) damage *= 1.25f;
+        if (move() == Move.BROKEN) damage *= 1.5f;
         boolean landed = super.hurt(source, damage);
         if (landed && isAlive() && move() == Move.CHARGE && damage >= 2 && source.getDirectEntity() == player) {
             var counter = fight.counter(DISCHARGE, level().getGameTime(), weak ? 2 : 1);
@@ -252,16 +265,24 @@ final class LossaGuardian extends Monster {
 
     private Player opponent(ServerLevel world) {
         Player nearest = null;
+        Player retreating = null;
+        var tide = move() == Move.TIDECALL && behavior instanceof LossaGuardCombat guard ? guard.tide : null;
         for (var player : world.players()) {
             if (!participant(player) || !canAttack(player)) {
+                if (tide != null && tide.bound(player)) {
+                    retreating = player;
+                    continue;
+                }
                 bar.removePlayer(player);
                 continue;
             }
+            if (tide != null) tide.bind(player);
             bar.addPlayer(player);
             arena.include(player);
             if (nearest == null || distanceToSqr(player) < distanceToSqr(nearest)) nearest = player;
         }
-        return nearest;
+        // Keep the countdown alive even when the last swimmer leaves the cylinder.
+        return nearest != null ? nearest : retreating;
     }
 
     private void publish() {
@@ -336,7 +357,7 @@ final class LossaGuardian extends Monster {
     void engage(ServerLevel world, Player target) {
         long now = world.getGameTime();
         if (!fight.advance(now, getHealth() / getMaxHealth())) return;
-        if (now - entityData.get(START) > move().ticks) begin(Move.SWIM);
+        if (move() != Move.TIDECALL && now - entityData.get(START) > move().ticks) begin(Move.SWIM);
         if (elapsed(0) >= move().ticks) {
             var next = behavior.nextMove();
             if (move() == Move.RECOVER || move() == Move.STUN || move() == Move.BROKEN || move() == Move.RESET) cycle++;

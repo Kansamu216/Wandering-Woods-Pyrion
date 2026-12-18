@@ -204,7 +204,7 @@ final class LossaTrialSurvey {
         var swimmer = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "TideSurvey")) {
             int impacts;
             @Override public boolean hurt(DamageSource source, float amount) {
-                test.assertTrue(source.getEntity() == boss && amount == 6, "Unexpected pearl damage");
+                test.assertTrue(source.getEntity() == boss && amount == 11, "Unexpected pearl damage");
                 impacts++;
                 return true;
             }
