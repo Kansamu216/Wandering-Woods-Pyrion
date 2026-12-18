@@ -3,6 +3,7 @@ package dev.kansamu.pyrion;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.function.Predicate;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ItemLike;
@@ -69,6 +70,17 @@ record GuideRoute(String title, List<Node> nodes) {
                 || FieldStudy.IRON.evidence(journal) != 0 || FieldStudy.AMBER.evidence(journal) != 0
                 || FieldStudy.LIGHT.evidence(journal) != 0;
         boolean fruit = advanced || known.contains("forest_fruit") || FieldStudy.HUSK.evidence(journal) != 0;
+        boolean bearing = progress.earned("stag") || progress.earned("upgrade") || progress.earned("enricher")
+                || (FieldStudy.CROWN.evidence(journal) & (FieldStudy.SAMPLE | FieldStudy.APPLICATION)) != 0
+                || FieldStudy.AIR.evidence(journal) != 0;
+        boolean armor = progress.earned("golem") || progress.earned("armor")
+                || (FieldStudy.GOLEM.evidence(journal) & (FieldStudy.SAMPLE | FieldStudy.APPLICATION)) != 0;
+        boolean drive = progress.earned("drive") || progress.earned("upgrade") || known.contains("assembly_table")
+                || (FieldStudy.RESIN.evidence(journal) & FieldStudy.APPLICATION) != 0
+                || (FieldStudy.AMBER.evidence(journal) & FieldStudy.APPLICATION) != 0;
+        boolean forge = known.contains("bench") || known.contains("kettle") || drive || armor || bearing
+                || FieldStudy.RESIN.evidence(journal) != 0 || FieldStudy.IRON.evidence(journal) != 0;
+        boolean plumbing = known.contains("made_glue") || known.contains("tank") || known.contains("power") || forge;
         var visible = new ArrayList<GuideRoute>();
         visible.add(beginning(progress, gate, metalwork));
         for (var section : archive(progress)) {
@@ -77,11 +89,36 @@ record GuideRoute(String title, List<Node> nodes) {
                     if (gate) visible.add(section.forest(visited, trees, stone, fruit));
                 }
                 case "index", "forging" -> {
-                    if (metalwork) visible.add(section);
+                    if (!metalwork && !forge) continue;
+                    var pages = section.select(node -> switch (node.key()) {
+                        case "ore", "kiln", "steel" -> metalwork && plumbing;
+                        case "stock" -> known.contains("glue") || known.contains("thread") || plumbing;
+                        case "gear" -> known.contains("thread") || known.contains("steel_gear") || drive;
+                        case "ports", "tank", "supply", "automation", "trouble", "hammer" -> plumbing;
+                        case "lantern", "compass" -> known.contains("glue") || visited;
+                        case "assembly", "enricher", "horizontal", "tower" -> bearing;
+                        case "bench", "home" -> forge || visited;
+                        case "parts", "drive", "kettle" -> forge;
+                        case "upgrade" -> bearing && forge;
+                        case "create_drive", "create_pump", "create_arm" -> forge && Pyrion.withCreate();
+                        case "tools", "wave", "hunt" -> drive;
+                        default -> false;
+                    });
+                    if (!pages.nodes().isEmpty()) visible.add(pages);
                 }
                 case "trials" -> {
-                    if (advanced || visited && (trees || stone || fruit)
-                            || FieldStudy.MODULE.evidence(journal) != 0) visible.add(section);
+                    boolean outfitting = armor || drive || FieldStudy.MODULE.evidence(journal) != 0;
+                    boolean woodland = advanced || visited && (trees || stone || fruit) || outfitting;
+                    boolean lossa = known.contains("lossa") || FieldStudy.TIDE.evidence(journal) != 0;
+                    if (woodland || lossa) {
+                        visible.add(section.select(node -> switch (node.key()) {
+                            case "lossa" -> lossa;
+                            case "bearing" -> bearing;
+                            case "armor" -> armor;
+                            case "outfitting", "refill", "flask", "recoil" -> outfitting;
+                            default -> woodland;
+                        }));
+                    }
                 }
                 default -> {
                     var found = section.notebookPages(progress, metalwork);
@@ -154,33 +191,46 @@ record GuideRoute(String title, List<Node> nodes) {
         return new GuideRoute(title, List.copyOf(found));
     }
 
-    private GuideRoute notebookPages(WorkshopGuide.Progress progress, boolean metalwork) {
-        var found = new ArrayList<Node>();
-        var indices = new java.util.HashMap<Integer, Integer>();
+    private GuideRoute select(Predicate<Node> include) {
+        // Resolve edges after filtering. Some entries, such as armor, refer to a later page.
+        var indices = new int[nodes.size()];
+        int count = 0;
         for (int i = 0; i < nodes.size(); i++) {
+            indices[i] = include.test(nodes.get(i)) ? count++ : -1;
+        }
+        var found = new ArrayList<Node>();
+        for (int i = 0; i < nodes.size(); i++) {
+            if (indices[i] < 0) continue;
             var node = nodes.get(i);
-            boolean known;
-            if (node.material()) {
-                known = !node.key().equals("material/glue")
-                        && progress.discoveries().contains(WorkshopKnowledge.required(node.icon().asItem()));
-            } else if (node.essence() != null) {
-                known = progress.discoveries().contains(node.essence().key());
-            } else {
+            int parent = node.parent() < 0 ? -1 : indices[node.parent()];
+            found.add(new Node(node.key(), node.column(), node.row(), parent, node.icon(), node.demonstration(),
+                    node.study(), node.essence()));
+        }
+        return new GuideRoute(title, List.copyOf(found));
+    }
+
+    private GuideRoute notebookPages(WorkshopGuide.Progress progress, boolean metalwork) {
+        var known = progress.discoveries();
+        return select(node -> {
+            if (node.study() != null) {
                 var study = node.study();
+                if (progress.page().equals(study.article())) return true;
                 int evidence = study.evidence(progress.journal());
-                known = switch (study) {
+                return switch (study) {
                     case ORE, STEEL -> metalwork && evidence != 0;
                     case ALCHEMY, APPARITION -> metalwork || evidence > FieldStudy.OBSERVATION;
                     default -> evidence != 0;
                 };
             }
-            if (!known) continue;
-            int parent = indices.getOrDefault(node.parent(), -1);
-            indices.put(i, found.size());
-            found.add(new Node(node.key(), node.column(), node.row(), parent, node.icon(), node.demonstration(),
-                    node.study(), node.essence()));
-        }
-        return new GuideRoute(title, List.copyOf(found));
+            if (node.material()) {
+                if (node.key().equals("material/glue")) return false;
+                if (node.key().equals("material/thread") && metalwork
+                        && (known.contains("glue") || known.contains("steel_gear"))) return true;
+                return progress.page().equals(node.key()) || known.contains(WorkshopKnowledge.required(node.icon().asItem()));
+            }
+            String key = node.essence().key();
+            return progress.page().equals(node.key()) || known.contains(key) || known.contains("pending/" + key);
+        });
     }
 
     // Page order is independent of the ordinals used by the player's discovery snapshot.
@@ -320,6 +370,7 @@ record GuideRoute(String title, List<Node> nodes) {
                         new Node("outfitting", 2, 1, 3, table, table),
                         new Node("parry", 1, 1, 0, PyrionShield.STEEL.get(), null),
                         new Node("recoil", 3, 1, 7, PyrionShield.DRIVEN.get(), table),
-                        new Node("curios", 0, 0, 0, Pyrion.WIND_PENDANT.get(), null))));
+                        new Node("curios", 0, 0, 0, Pyrion.WIND_PENDANT.get(), null),
+                        new Node("lossa", 0, 2, 0, HorizonMaterials.PEARL_LAMP.get(), null))));
     }
 }

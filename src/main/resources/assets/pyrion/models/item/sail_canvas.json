@@ -1,3 +1,17 @@
 {
-  "parent": "pyrion:block/sail_canvas"
+  "parent": "pyrion:block/sail_canvas",
+  "display": {
+    "gui": {
+      "rotation": [
+        14,
+        201,
+        0
+      ],
+      "scale": [
+        0.87,
+        0.87,
+        0.87
+      ]
+    }
+  }
 }

@@ -40,6 +40,44 @@ module.exports = function workshopFinishes(draw, grain) {
     hammered('copper', [0x68432e,0x875738,0x9f6c44,0xb07f50,0xc39661]);
     hammered('still_grain', [0xd5d2cc,0xe2ded8,0xeeeae2,0xf8f6f1,0xfffefb]);
 
+    // A planished edge on the sliding dies. Polished flats catch broken highlights
+    // while the spine keeps a blue temper line against the blued-iron frame.
+    tile('die_face', [0x312333,0x564859,0x827887,0xa69798,0xc2b7ac,0xffe8c0], (x,y) => {
+        const bevel = y % 4;
+        const nick = grain(x >> 1, y + 11) % 13;
+        if (bevel === 0) return nick < 3 ? 3 : nick < 9 ? 4 : 5;
+        if (bevel === 3) return nick < 2 ? 0 : 1;
+        return nick < 4 ? 2 : nick < 11 ? 3 : 4;
+    });
+    // Rolled bronze bands have a burnished lip and isolated peen marks.
+    tile('rolled_bronze', [0x50313b,0x784135,0xb5683b,0xd98a45,0xefae57,0xffdc92], (x,y) => {
+        const u = (x + (y & 4)) % 8;
+        const v = y % 4;
+        if (v === 0) return u < 3 ? 4 : 3;
+        if (v === 3) return u < 6 ? 1 : 0;
+        if (u === 2) return v === 1 ? 5 : 1;
+        return grain(x >> 1,y) % 4 === 0 ? 3 : 2;
+    });
+
+    // End-on view of the lined ceramic tube, including the shadow inside the bore.
+    tile('lined_bore', [0x271f2b,0x492c34,0x744335,0xa55c38,0xd8844d,0xf2b56a,0xffe8c0], (x,y) => {
+        const dx = Math.abs(2*x-15), dy = Math.abs(2*y-15);
+        const edge = Math.max(dx,dy) + Math.max(0,Math.min(dx,dy)-7) / 2;
+        if (edge < 8) return y > 9 ? 1 : 0;
+        if (edge < 11) return y > 8 ? 4 : 1;
+        if (edge < 15) return x + y < 14 ? 6 : x + y < 18 ? 5 : 3;
+        return x + y < 14 ? 4 : 2;
+    });
+    tile('pipe_union', [0x312333,0x513036,0x724137,0x985631,0xb5683b,0xefae57,0xffe8c0], (x,y) => {
+        const dx = Math.abs(x-7.5), dy = Math.abs(y-7.5);
+        if (Math.max(dx,dy) > 6) return y < 8 ? 2 : 1;
+        if (Math.min(dx,dy) > 4) return dx === dy ? 6 : 3;
+        if (dx+dy < 3) return y < 8 ? 2 : 1;
+        if (dx+dy < 6) return y < 8 ? 5 : 3;
+        if (dx+dy < 7) return 0;
+        return grain(x>>2,y) % 3 === 0 ? 4 : 3;
+    });
+
     // Kiln slip pools along the rim, with a few longer brush strokes in the body.
     tile('ivory_slip', [0xbb9062,0xd2ae79,0xe0c18e,0xe9ce9f,0xf0d8ad], (x,y) => {
         if (y === 0) return x % 9 < 3 ? 2 : 1;

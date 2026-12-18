@@ -1,3 +1,22 @@
 {
-  "parent": "pyrion:block/simple_anvil"
+  "parent": "pyrion:block/simple_anvil",
+  "display": {
+    "gui": {
+      "rotation": [
+        24,
+        210,
+        0
+      ],
+      "scale": [
+        0.76,
+        0.76,
+        0.76
+      ],
+      "translation": [
+        0,
+        0.8,
+        0
+      ]
+    }
+  }
 }

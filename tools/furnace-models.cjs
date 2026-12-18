@@ -91,7 +91,7 @@ module.exports = function furnace({add, ring, moving, lit, kiln}) {
         add('indigo',x,16,9,x+8,32,24, x === 36 ? {east:'sigil_metal'} : undefined);
         add('basalt',x+1,16,7,x+7,32,9);
         add('steel_edge',x+3,16,6,x+5,32,7);
-        for(const y of [17,28]) add('copper',x,y,5,x+8,y+2,6);
+        for(const y of [17,28]) add('rolled_bronze',x,y,5,x+8,y+2,6);
         add('pewter',x-1,32,7,x+9,35,25);
         add('indigo',x,35,9,x+8,38,24);
         add('loom',x+1,32,6,x+7,35,7);
@@ -121,5 +121,6 @@ module.exports = function furnace({add, ring, moving, lit, kiln}) {
     add('pewter',17,11,0,31,12,4);
     for(const x of [17,30]) add('indigo',x,12,0,x+1,13,4);
     moving.push(['indigo',18,23,8,30,25,20],
-        ['pewter',17,22,7,31,23,21],['madder',19,21,9,29,22,19],['steel_edge',22,20,12,26,21,16]);
+        ['die_face',17,22,7,31,23,21],['madder',19,21,9,29,22,19],['steel_edge',22,20,12,26,21,16],
+        ['rolled_bronze',20,23,7,28,25,8], ['indigo',23,23,6,25,25,7]);
 };

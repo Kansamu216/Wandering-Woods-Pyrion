@@ -3,13 +3,15 @@ const fs = require('node:fs');
 const zlib = require('node:zlib');
 const root = 'src/main/resources/assets/pyrion/';
 const palette = {
-    k: 0x322835, b: 0x46282a, m: 0x793e30, o: 0xa35c37, g: 0xd39556, h: 0xf6d294,
-    d: 0x4c4249, s: 0x6e6265, t: 0x958687, v: 0xcbbbac, w: 0xfff1cf,
-    r: 0x692837, f: 0xc3384d, l: 0xec626a, y: 0xbcb0a2, a: 0xf3d69d,
+    ...require('./field-pixels.cjs').ink, y:0xd5be9a,
     // Inlaid glass, copper channel and the two ends of the live seam.
     C: 0x594456, G: 0xa86a46, L: 0x706377, H: 0xa5999a
 };
-const litPalette = {...palette, C: 0x902443, G: 0xd29452, L: 0xe44851, H: 0xffab6e};
+const indigo = {...palette, i:0x20243c, j:0x344070, u:0x6974a0, V:0xdecfbc};
+const litPalette = {...indigo, C:0x902443, G:0xd29452, L:0xe44851, H:0xffab6e};
+const redSteel = {...palette, i:0x432632, j:0x893645, u:0xc94e46,
+    C:0x542532, G:0xd29452, H:0x95414a, L:0x67313f};
+const hotSteel = {...redSteel, H:0xffdc75, L:0xff7335, C:0xb33838};
 
 function chunk(name, content) {
     const data = Buffer.alloc(12 + content.length);
@@ -44,54 +46,76 @@ function grid() {
 
 function stamp(pixels, x, y, rows) {
     for (const [row, strip] of rows.entries()) {
+        if (x + strip.length > pixels.length || y + row >= pixels.length) throw Error('Stamp outside item bounds');
         for (const [column, key] of [...strip].entries()) {
             if (key !== ' ') pixels[y+row][x+column] = key;
         }
     }
 }
 
-function spear(driven) {
+// Keep the entire shaft on one centreline. The three heads are a bodkin,
+// a winged stop and a pennoned lance.
+function spear(tier) {
     const pixels = grid();
-    stamp(pixels, 0, 0, [
-        '              kw',
-        '            kkwk',
-        '           kwvvk',
-        '          kwvtk',
-        '         kwvtk',
-        '        kwvtk',
-        '         ksk',
-        '       khok',
-        '      kfmk',
-        '     klrk',
-        '    kgmk',
-        '   kokk',
-        '  kgmk',
-        ' khbk',
-        'kgmk',
-        ' kk'
-    ]);
-    if (driven) {
-        stamp(pixels, 6, 1, [
-            '       kwk',
-            '     kwvHk',
-            '   kkwvHsk',
-            '  kkvwLdk',
-            ' kGGHLCvkk',
-            '  kCLGkk',
-            ' kgdGk',
-            'mGkk'
+    const shafts = {steel:'gomoomgom',drive:'vgjuujguj',forge:'hgmomujgm'};
+    for (const [x,key] of [...shafts[tier]].entries()) pixels[14-x][x+1] = key;
+    const heads = {
+        steel:[
+            '         w',
+            '        wv',
+            '      wvt',
+            '     wvt',
+            '     vs',
+            '    hg',
+            '   rf',
+            '   b'
+        ],
+        drive:[
+            '         w',
+            '       wvv',
+            '      wvjt',
+            '  v  wvuj',
+            '  hggvHj',
+            '   goLghh',
+            '   jg  gt',
+            '  uj'
+        ],
+        forge:[
+            '         w',
+            '        wv',
+            '      wvhv',
+            '     wgut',
+            '    whuj',
+            '   whLt',
+            '   gH',
+            '  gh',
+            '  m'
+        ]
+    };
+    stamp(pixels,6,0,heads[tier]);
+    if (tier === 'forge') {
+        stamp(pixels,9,6,[
+            'g',
+            ' irf',
+            '  prf',
+            '   rf',
+            '  pf',
+            ' rp'
         ]);
-        stamp(pixels, 1, 12, [' kGm','khC','GC']);
-    } else {
-        stamp(pixels, 7, 3, ['   kwvtk', ' kkwfsk', ' kwfrvkk', '  khokk', ' kgmk']);
     }
-    return pixels;
+    if (tier !== 'steel') {
+        pixels[13][3] = tier === 'drive' ? 'i' : 'b';
+        pixels[12][4] = tier === 'drive' ? 'j' : 'm';
+        pixels[14][2] = 'b';
+    }
+    return require('./field-pixels.cjs').edge(pixels);
 }
 
 // A row of the upper limb reflects to a column of the lower limb. Darken the underside.
 function limb(pixels, rows) {
     const shade = {w:'v', v:'t', t:'s', h:'g', g:'o', o:'m', l:'f', H:'L', G:'o'};
     for (const [y, row] of rows.entries()) {
+        if (row.length > pixels.length) throw Error('Limb outside item bounds');
         for (let x = y; x < row.length; x++) {
             const key = row[x];
             if (key === ' ') continue;
@@ -116,7 +140,7 @@ function arrow(pixels, tip, tail) {
     stamp(pixels, tail-1, tail-1, ['gf', 'fr']);
 }
 
-function bow(driven, phase) {
+function bow(phase) {
     const pixels = grid();
     // As tension rises the tips sweep back, while the wrapped grip stays in place.
     const ends = [
@@ -129,16 +153,12 @@ function bow(driven, phase) {
     thread(pixels, x, y, pull);
     if (phase) arrow(pixels, Math.min(phase-1, 1), pull);
     limb(pixels, ends[phase]);
-    if (driven) {
-        limb(pixels, ['', '', '  kkk', '   wHGk', '    LCGk', '     hk']);
-    } else {
-        limb(pixels, ['', '', '', '   hfk', '    rk']);
-    }
+    limb(pixels, ['', '', '', '   hak', '    mk']);
     if (phase === 3) stamp(pixels, 1, 1, ['wv','vh','  k']);
     return pixels;
 }
 
-function crossbow(driven, phase) {
+function crossbow(phase) {
     const pixels = grid();
     const draw = Math.min(3, phase);
     const ends = [
@@ -159,21 +179,99 @@ function crossbow(driven, phase) {
         '    ksmgok',
         '     kmhomk',
         '      komfbk',
-        '       kmrfbk',
+        '       kmaobk',
         '        kbbogk',
         '         kkghk',
         '           kk'
     ]);
-    if (driven) {
-        limb(pixels, ['', '     kk', '  kGGHCk','   wLCk','    Ldk','     Gk','      Hk','       Lmk','        CGk']);
-        stamp(pixels, 10, 10, ['HLk', 'LCGk',' Gkk']);
-    }
+    loadBolt(pixels, phase);
+    return pixels;
+}
+
+function loadBolt(pixels, phase) {
     if (phase === 4) arrow(pixels, 0, 10);
     if (phase === 5) {
         stamp(pixels, 0, 0, [
             'rrk', 'rlfk', 'kfvwk', ' kwhfk', '  kfgrk', '   krhk', '    kkg', '       a'
         ]);
     }
+}
+
+const bows = {
+    drive:{
+        // Upturned ivory tips, a divided limb and a brass loop at the rest.
+        tips:[[14,0,7],[14,1,9],[14,3,11],[14,5,13]],
+        arms:[
+            ['             kwk','     kkkk   kvk','    kwvVHkkkgk','   kwjikkLGik','    vkk  kkk'],
+            ['','      kkk    kwk','    kkwvHkk kvk','   kwjikkLGigk','    vkk  kkkk'],
+            ['','','     kkkkk','   kwwvVHkk  kwk','    vkkkkLGigvk','          kkkk'],
+            ['','','','   kwwvkk','    vkkVHkk','       kkLGikkwk','          kkgvk']
+        ],
+        grip:['','','  khkk','   HLgk','    iGk','     kk']
+    },
+    forge:{
+        // Each draw pose extends the H/L inlay towards both brass nocks.
+        tips:[[14,2,8],[14,3,10],[14,4,12],[14,6,13]],
+        arms:[
+            ['        kkkk','     kkkwhhgk k','    kwuffuujghhk','   kgjiikkkkiok','    kkk'],
+            ['','       kkkkk','    kkwhhufgkkk','   kgLHfujjjghhk','    jkkkkkkkiok','     k'],
+            ['','', '      kkkkk','   kkgLLHHffgkk','    jujjjjjuohhk','     kkkkkkkkok'],
+            ['','','','   kkkkkk','    wvvufgkk','     LLLHHHgkkk','      kkkkijgHHk','          kkkok']
+        ],
+        grip:['','  kk','  hHkk','   Lgik','    mk']
+    }
+};
+function recurvedBow(tier,phase) {
+    const pixels = grid();
+    const design = bows[tier];
+    const [x,y,pull] = design.tips[phase];
+    thread(pixels,x,y,pull);
+    limb(pixels,design.arms[phase]);
+    limb(pixels,design.grip);
+    if (phase) arrow(pixels,Math.min(1,phase-1),pull);
+    return pixels;
+}
+
+// Leave the two triangles between the stock, string and bent limbs open.
+const crossbows = {
+    drive:{
+        tips:[[14,2,8],[14,3,10],[14,4,11],[14,5,12]],
+        arms:[
+            ['          kkk','       kkkwvgk','     kkwvuijogk','    kgvujkkkkhk','    Gikk     k'],
+            ['','        kkkkk','      kkwvuvgk','    kghLHjjjogk','    Gikkkkkkkhk','             k'],
+            ['','','       kkkkk','     kkwvuvvgk','    GhvLLHHjogk','     ikkkkkkkhk','             k'],
+            ['','','','      kkkkk','    kgwLLLHHgk','    GjjjkkkkgHk','     kkk    khk']
+        ],
+        stock:[
+            '  kk',' kwvk','kvHLgk',' kGjivk','  kgjuvk','   kijuik','    kijugk',
+            '     kgHLgk','      kGomk','       kiujk','        kijuik','         kighk','          kgvk','           kk'
+        ]
+    },
+    forge:{
+        tips:[[14,4,9],[14,5,10],[14,6,11],[14,7,12]],
+        arms:[
+            ['     kkkkk','   kkwvhgukk','   kguujjufgk','    jikkkkijghk','     k    kkgoHk','            kkk'],
+            ['      kkk','    kkwvhgk','   kguLHjufgk','    jikkkjijgk','     k    kkkghk','            koHk','             kk'],
+            ['','     kkkkk','   kgwvvhguk','    ijLLHHufgk','     kkkkkiigk','          kkkghk','            koHk','             kk'],
+            ['','','    kkkkk','   kgwvhguukk','    ijLLLHHHgk','     kkkkkiigk','          kkkghk','            koHk']
+        ],
+        stock:[
+            ' kk','kwhgk','khjuk',' kgvugk','  kgvjgk','   kgvjgk','    kghHik',
+            '     kiLujk','      kgHhkk','       kjjmgk','        kjujgkk','         kgjugk',
+            '          kwhk','           kk'
+        ]
+    }
+};
+
+function arbalest(tier,phase) {
+    const pixels = grid();
+    const design = crossbows[tier];
+    const draw = Math.min(phase,3);
+    thread(pixels,...design.tips[draw]);
+    limb(pixels,design.arms[draw]);
+    const start = tier === 'drive' ? 2 : 1;
+    stamp(pixels,start,start,design.stock);
+    loadBolt(pixels,phase);
     return pixels;
 }
 
@@ -191,49 +289,23 @@ function preview(rows) {
 }
 
 // Use rows of adjoining solids. String and shafts stay fine even along the edge of the model.
-function depth(key) {
-    if (key === 'y') return .23;
-    if (key === 'a') return .39;
-    if ('wvsdk'.includes(key)) return .55;
-    if ('gGhHL'.includes(key)) return .86;
-    return .72;
-}
-
-function modelParts(pixels) {
-    const parts = [];
-    const face = uv => ({texture:'#layer0', uv});
-    for (const [y,row] of pixels.entries()) {
-        let x = 0;
-        while (x < 16) {
-            if (row[x] === ' ') {
-                ++x;
-                continue;
-            }
-            const half = depth(row[x]);
-            let end = x+1;
-            while (end < 16 && row[end] !== ' ' && depth(row[end]) === half) ++end;
-            const front = face([x,y,end,y+1]);
-            const faces = {south:front, north:face([end,y,x,y+1]), up:front, down:front};
-            if (x === 0 || row[x-1] === ' ' || depth(row[x-1]) < half) faces.west = face([x,y,x+1,y+1]);
-            if (end === 16 || row[end] === ' ' || depth(row[end]) < half) faces.east = face([end-1,y,end,y+1]);
-            parts.push({from:[x,15-y,8-half], to:[end,16-y,8+half], faces});
-            x = end;
-        }
-    }
-    return parts;
-}
+const {geometry, handViews} = require('./held-weapons.cjs');
 
 function transform(rotation, translation, size) {
     return {rotation, translation, scale:[size,size,size]};
 }
 
-function display(kind) {
+function display(kind, phase) {
+    // Charging lowers the hand, while a loaded stock moves to the centre of the view.
+    const pulling = phase >= 1 && phase <= 3;
+    const crossbowHeight = pulling ? 6.4 : (phase === 0 ? 4.6 : 5.7);
+    const crossbowTilt = pulling ? -66 : -88;
     const hands = {
         spear: [
             transform([0,-88,19], [1.1,1.95,.8], .72),
-            transform([0,88,19], [1.1,1.95,1.3], .72),
-            transform([0,-90,47], [0,2.1,.4], .94),
-            transform([0,90,47], [0,2.1,.4], .94)
+            transform([0,92,-19], [1.1,1.95,.8], .72),
+            transform([0,-90,47], [0,4.4,.4], 1.08),
+            transform([0,90,-47], [0,4.4,.4], 1.08)
         ],
         bow: [
             transform([0,-87,23], [1.1,2.9,1.1], .66),
@@ -242,8 +314,8 @@ function display(kind) {
             transform([-78,82,42], [-1,-1.85,2.25], .84)
         ],
         crossbow: [
-            transform([-88,0,-54], [1.1,3,1.1], .66),
-            transform([-88,0,36], [1.1,3,1.1], .66),
+            transform([crossbowTilt,0,-54], [1.1,crossbowHeight,1.1], .66),
+            transform([crossbowTilt,0,36], [1.1,crossbowHeight,1.1], .66),
             transform([-90,0,-58], [1.95,.1,-2.8], .84),
             transform([-90,0,32], [1.95,.1,-2.8], .84)
         ]
@@ -267,7 +339,7 @@ function write(name, model) {
     fs.writeFileSync(root+'models/item/'+name+'.json', text+'\n');
 }
 
-const frames = [[], [], []];
+const frames = [[], [], [], [], []];
 function texture(name, pixels, colors, row) {
     frames[row].push({pixels,colors});
     png(root+'textures/item/'+name+'.png', 16,16, (x,y) => colors[pixels[y][x]]);
@@ -276,11 +348,11 @@ function texture(name, pixels, colors, row) {
 
 // A depleted model has its own complete set of draw poses, including both loaded variants.
 // The last matching override wins in the 1.21.1 renderer.
-function equipment(kind, draw) {
+function equipment(kind, draw, upgraded) {
     const poses = [['', {}]];
     if (kind !== 'spear') {
         poses.push(['_pulling_0', {pulling:1}], ['_pulling_1', {pulling:1,pull:.58}],
-            ['_pulling_2', {pulling:1,pull:kind === 'bow' ? .9 : 1}]);
+            ['_pulling_2', {pulling:1,pull:1}]);
     }
     if (kind === 'crossbow') {
         poses.push(['_arrow', {charged:1}], ['_firework', {charged:1,firework:1}]);
@@ -292,32 +364,54 @@ function equipment(kind, draw) {
             for (const [suffix,predicate] of poses) {
                 overrides.push({predicate:{...predicate,'pyrion:depleted':1}, model:'pyrion:item/'+id+suffix+'_cold'});
             }
+            for (const empty of [false,true]) {
+                for (const [suffix,predicate] of poses) {
+                    const state = {...predicate,'pyrion:reinforced':1};
+                    if (empty) state['pyrion:depleted'] = 1;
+                    const name = 'reinforced_'+kind+suffix+(empty?'_cold':'');
+                    overrides.push({predicate:state,model:'pyrion:item/'+name});
+                }
+            }
         }
         for (const [phase,[suffix]] of poses.entries()) {
-            const pixels = draw(driven, phase);
+            const pixels = driven ? upgraded('drive',phase) : draw(phase);
             const name = id+suffix;
-            const model = {
-                gui_light:'front',
-                display:display(kind),
-                textures:texture(name, pixels, driven ? litPalette : palette, driven ? 2 : 0),
-                elements:modelParts(pixels)
-            };
-            if (!driven) {
-                if (!phase && overrides.length) model.overrides = overrides;
-                write(name, model);
-                continue;
+            function variant(id, tier, art, charged, empty) {
+                const shape = id+'_shape';
+                const poses = display(kind, phase);
+                const textures = texture(id,art,charged,tier==='steel'?0:tier==='drive'?2:4);
+                write(shape, {
+                    display:poses, textures, elements:geometry(art)
+                });
+                function item(layers) {
+                    const hand = {parent:'pyrion:item/'+shape,textures:layers};
+                    const {gui,ground,fixed} = poses;
+                    return {
+                        loader:'neoforge:separate_transforms',gui_light:'front',
+                        textures:{particle:layers.layer0},
+                        base:{parent:'minecraft:item/generated',textures:layers,display:{gui,ground,fixed}},
+                        perspectives:Object.fromEntries(handViews.map(view=>[view,hand]))
+                    };
+                }
+                const base = item(textures);
+                if (tier !== 'forge' && !phase && overrides.length) base.overrides = overrides;
+                write(id,base);
+                if (empty) {
+                    const unlit = texture(id+'_cold',art,empty,tier==='drive'?1:3);
+                    write(id+'_cold',item(unlit));
+                }
             }
-            // Share the solids between glass states without a parent/override cycle.
-            const shape = name+'_shape';
-            const parent = 'pyrion:item/'+shape;
-            write(shape,model);
-            write(name,phase ? {parent} : {parent,overrides});
-            write(name+'_cold',{parent,textures:texture(name+'_cold',pixels,palette,1)});
+            if (driven) {
+                variant(name,'drive',pixels,litPalette,indigo);
+                variant('reinforced_'+kind+suffix,'forge',upgraded('forge',phase),hotSteel,redSteel);
+            } else {
+                variant(name,'steel',pixels,palette);
+            }
         }
     }
 }
 
-equipment('spear', spear);
-equipment('bow', bow);
-equipment('crossbow', crossbow);
+equipment('spear', () => spear('steel'), spear);
+equipment('bow', bow, recurvedBow);
+equipment('crossbow', crossbow, arbalest);
 if (process.argv.includes('--preview')) preview(frames);

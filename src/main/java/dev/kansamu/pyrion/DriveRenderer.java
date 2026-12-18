@@ -18,17 +18,10 @@ final class DriveRenderer<T extends BlockEntity & DriveRotor> implements BlockEn
     private static final MachineAnimation.Part CAGE = model(RiverParts.CAGE);
     private static final MachineAnimation.Part SPINDLE = model(RiverParts.SPINDLE);
     private static final MachineAnimation.Part CRANK = model(RiverParts.CRANK);
+    private static final MachineAnimation.Part GRIP = model(RiverParts.GRIP);
     private static final MachineAnimation.Part SHAFT = model(RiverParts.SHAFT);
     private static final MachineAnimation.Part HUB = model(RiverParts.HUB);
-    private static final MachineAnimation.Part BUCKET = MachineAnimation.Part.boxes(parts -> {
-        for (var b : RiverParts.BUCKET) parts.box(b.material(),b.x(),b.y(),b.z(),b.X(),b.Y(),b.Z());
-        for (int side : new int[]{-1,1}) {
-            float x = side*2.65f;
-            parts.box(DARK,x-.6f,17,-5.3f,x+.6f,22,-5);
-            parts.box(COPPER,x-.43f,19.1f,-5.56f,x+.43f,20.25f,-5.3f);
-        }
-        parts.box(KEY,-1.55f,8.9f,-1.47f,1.55f,9.5f,1.47f);
-    });
+    private static final MachineAnimation.Part BUCKET = model(RiverParts.BUCKET);
     // Hub and buckets form a single rigid mesh in the Flywheel cache.
     private static final MachineAnimation.Part WHEEL = (pose, vertices, light, overlay) -> {
         HUB.draw(pose, vertices, light, overlay);
@@ -50,7 +43,7 @@ final class DriveRenderer<T extends BlockEntity & DriveRotor> implements BlockEn
 
     private static MachineAnimation.Part model(RiverParts.Piece[] pieces) {
         return MachineAnimation.Part.boxes(parts -> {
-            for (var p : pieces) parts.box(p.material(), p.x(), p.y(), p.z(), p.X(), p.Y(), p.Z());
+            for (var p : pieces) parts.box(p.material(), p.x(), p.y(), p.z(), p.X(), p.Y(), p.Z(), p.faces());
         });
     }
 
@@ -80,10 +73,10 @@ final class DriveRenderer<T extends BlockEntity & DriveRotor> implements BlockEn
         pose.pushPose();
         pose.translate(.5, .5, .5);
         var axis = DriveBlock.axis(state);
-        if (axis == Direction.Axis.Y) pose.mulPose(Axis.ZP.rotationDegrees(90));
-        if (axis == Direction.Axis.Z) pose.mulPose(Axis.YN.rotationDegrees(90));
         float angle = unit.angle(partial);
         if (kind == DriveBlock.Kind.GEARBOX) {
+            // The cage is symmetric. Rotate each spindle in its own positive world axis.
+            // Rotating the whole rig first would reverse the X spindle on a Z-facing box.
             pose.scale(1f / 16, 1f / 16, 1f / 16);
             output.part(CAGE, pose);
             for (var spindle : Direction.Axis.values()) {
@@ -97,6 +90,8 @@ final class DriveRenderer<T extends BlockEntity & DriveRotor> implements BlockEn
             pose.popPose();
             return;
         }
+        if (axis == Direction.Axis.Y) pose.mulPose(Axis.ZP.rotationDegrees(90));
+        if (axis == Direction.Axis.Z) pose.mulPose(Axis.YN.rotationDegrees(90));
         if (kind == DriveBlock.Kind.SHAFT && axis.isHorizontal()) {
             // A transverse machine socket uses a fixed bearing around the rotating shaft.
             var across = facing.getAxis() == Direction.Axis.X ? Direction.SOUTH : Direction.WEST;
@@ -117,15 +112,19 @@ final class DriveRenderer<T extends BlockEntity & DriveRotor> implements BlockEn
             }
         }
         pose.mulPose(Axis.XP.rotationDegrees(angle));
-        if (kind == DriveBlock.Kind.CRANK) {
-            Direction handle = WorkshopMotion.handleDirection(facing, attached(unit, facing), attached(unit, facing.getOpposite()));
-            if (handle.getAxisDirection() == Direction.AxisDirection.NEGATIVE) {
-                pose.mulPose(Axis.YP.rotationDegrees(180));
-            }
-        }
         pose.scale(1f/16, 1f/16, 1f/16);
         switch (kind) {
-            case CRANK -> output.part(CRANK, pose);
+            case CRANK -> {
+                Direction handle = WorkshopMotion.handleDirection(facing, attached(unit, facing), attached(unit, facing.getOpposite()));
+                int sign = handle.getAxisDirection().getStep();
+                if (sign < 0) pose.mulPose(Axis.YP.rotationDegrees(180));
+                output.part(CRANK, pose);
+                // A loose sleeve stays level in the operator's hand as its pin orbits the axle.
+                pose.translate(0, 5, 0);
+                pose.mulPose(Axis.XP.rotationDegrees(-sign * angle));
+                pose.translate(0, -5, 0);
+                output.part(GRIP, pose);
+            }
             case SHAFT -> output.part(SHAFT, pose);
             case WHEEL -> output.part(WHEEL, pose);
         }

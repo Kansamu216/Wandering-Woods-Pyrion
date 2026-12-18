@@ -40,14 +40,21 @@ pigment('fern', ['263e28','405d35','547647','739254']);
 pigment('flax', ['ab854c','dcc590','e6d4a5','f7e5bd']);
 pigment('braid', ['304428','485f30','577442','77934a','ebc571'],true);
 const shaft = [
-    ['wood',-8,-2,-2,8,2,2], ['copper',-7,-2.5,-2.5,-5,2.5,2.5],
-    ['copper',5,-2.5,-2.5,7,2.5,2.5], ['lashing',-2,-2.3,-2.3,2,2.3,2.3],
+    ['wood',-8,-2,-2,8,2,2], ['rolled_bronze',-7,-2.5,-2.5,-5,2.5,2.5],
+    ['rolled_bronze',5,-2.5,-2.5,7,2.5,2.5], ['lashing',-2,-2.3,-2.3,2,2.3,2.3],
     ['ivory_slip',-5,2,-1,-2,2.3,1], ['indigo',2,2,-1,5,2.3,1]
 ];
 const crank = [
     ['wood',-8,-2,-2,-1,2,2],shaft[1],['indigo',-1,-2,-2,1,6,2],
     ['reed',1,-1,-1,2,1,1],['copper',1,3.5,-1.5,2,6.5,1.5],
-    ['lashing',2,4,-1,7,6,1],['madder',7,3.75,-1.25,8,6.25,1.25]
+    ['steel_edge',2,-.65,-.65,2.42,.65,.65],
+    ['reed',-1.18,1.4,-.44,-1,4.5,.44]
+];
+// The sleeve turns freely on the offset pin. X is the axle and the grip rests at Y=5.
+const grip = [
+    ['lashing',2.25,4,-1,7,6,1],['madder',7,3.75,-1.25,7.7,6.25,1.25],
+    ['copper',2,3.75,-1.25,2.25,6.25,1.25],['steel_edge',7.7,4.4,-.6,8,5.6,.6],
+    ['ivory_slip',2.7,5.25,-1.16,3.6,5.8,-1]
 ];
 const hub = [shaft[0],shaft[1],shaft[2],['bark',-4,-4,-4,4,4,4],
     ['reed',-5,-3.5,-3.5,-4,3.5,3.5],['reed',4,-3.5,-3.5,5,3.5,3.5]];
@@ -63,7 +70,12 @@ for (const x of [-6,4]) {
         ['reed',x,21,-5,x+2,22,5]);
     const outside=x<0?-6.5:6;
     bucket.push(['wave_band',outside,16,-4,outside+.5,21,4]);
+    bucket.push(['copper',outside,14.5,-.85,outside+.5,15.8,.85]);
+    const strap = x < 0 ? -2.65 : 2.65;
+    bucket.push(['bark',strap-.6,17,-5.3,strap+.6,22,-5],
+        ['copper',strap-.43,19.1,-5.56,strap+.43,20.25,-5.3]);
 }
+bucket.push(['ivory_slip',-1.55,8.9,-1.47,1.55,9.5,1.47]);
 // Open mortised cage. The three keyed rotors run inside the rails with a half-pixel clearance.
 const cage = [['indigo',-3,-3,-3,3,3,3]];
 for (const x of [-8, 5]) for (const z of [-8, 5]) {
@@ -80,22 +92,44 @@ for (const sign of [-1,1]) {
     axle('indigo',3,4.4,2.6);
     axle('reed',4.4,5.6,3.1);
     axle('wood',5.6,7.25,2.25);
-    axle('steel_edge',7.25,8,1.8);
+    axle('die_face',7.25,8,1.8);
     for (const tooth of [-4.4,3.1]) {
         const a = sign>0 ? 4.4 : -5.6;
         spindle.push(['copper',a,tooth,-1,a+1.2,tooth+1.3,1],
             ['copper',a,-1,tooth,a+1.2,1,tooth+1.3]);
     }
 }
-const groups = {shaft,crank,hub,bucket,cage,spindle};
+const groups = {shaft,crank,grip,hub,bucket,cage,spindle};
+// Cull only a face fully covered by one solid in this rigid group. The sleeve
+// and the eccentric shaft, for example, can move independently at their seam.
+function exposedFaces(piece, group) {
+    // Match Direction.ordinal() in WorkshopFaces.bit.
+    const normals = [[1,-1],[1,1],[2,-1],[2,1],[0,-1],[0,1]];
+    let mask = 0;
+    for (const [index,[axis,sign]] of normals.entries()) {
+        const plane = piece[axis + (sign > 0 ? 4 : 1)];
+        const hidden = group.some(other => {
+            if (piece === other) return false;
+            const low = other[axis + 1], high = other[axis + 4];
+            if (sign > 0 ? low > plane || high <= plane : low >= plane || high < plane) return false;
+            return [0,1,2].every(k => k === axis ||
+                other[k+1] <= piece[k+1] && other[k+4] >= piece[k+4]);
+        });
+        if (!hidden) mask |= 1 << index;
+    }
+    return mask;
+}
 const arrays = Object.entries(groups).map(([name,boxes]) => {
-    const rows = boxes.map(([mat,...bounds]) => '        new Piece(Pyrion.id("block/forge/'+mat+'"), '+bounds.map(v=>v+'f').join(', ')+')');
+    const rows = boxes.map(piece => {
+        const [mat,...bounds] = piece;
+        return '        new Piece(Pyrion.id("block/forge/'+mat+'"), '+bounds.map(v=>v+'f').join(', ')+', '+exposedFaces(piece, boxes)+')';
+    });
     return '    static final Piece[] '+name.toUpperCase()+' = {\n'+rows.join(',\n')+'\n    };';
 });
 fs.writeFileSync('src/main/java/dev/kansamu/pyrion/RiverParts.java',[
     'package dev.kansamu.pyrion;', '', '// Generated from tools/river-drive.cjs.',
     'final class RiverParts {',
-    '    record Piece(net.minecraft.resources.ResourceLocation material, float x, float y, float z, float X, float Y, float Z) {}',
+    '    record Piece(net.minecraft.resources.ResourceLocation material, float x, float y, float z, float X, float Y, float Z, int faces) {}',
     ...arrays,'}',''].join('\n'));
 function item(name, boxes, scale) {
     const textures={particle:'pyrion:block/forge/wood'};
@@ -121,7 +155,7 @@ for(let i=0;i<8;i++) for(const [mat,x,y,z,X,Y,Z] of bucket) {
 }
 item('water_wheel',wheel,1/3);
 item('drive_shaft',shaft,1);
-item('hand_crank',crank,1);
+item('hand_crank',crank.concat(grip),1);
 const gearbox = cage.slice();
 for(const piece of spindle) {
     const [mat,x,y,z,X,Y,Z]=piece;

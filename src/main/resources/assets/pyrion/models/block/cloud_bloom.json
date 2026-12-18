@@ -2,6 +2,6 @@
   "parent": "minecraft:block/cross",
   "render_type": "minecraft:cutout",
   "textures": {
-    "cross": "pyrion:item/cloud_bloom"
+    "cross": "pyrion:block/cloud_bloom"
   }
 }

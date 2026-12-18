@@ -99,9 +99,9 @@ function build(id, width, depth, height, lit) {
                 ['copper',23,21,z,25,27,z+1],['indigo',25,21,z,27,27,z+1]);
         }
         // Broad forged face, recessed inlay, wrought cheeks, bronze wedge and poll.
-        ram.push(['steel_edge',28,19,11,37,21,21], ['indigo',26,21,10,39,22,13],
+        ram.push(['die_face',28,19,11,37,21,21], ['indigo',26,21,10,39,22,13],
             ['indigo',26,21,19,39,22,22],['indigo',27,21,13,39,22,19],
-            ['indigo',27,22,10,38,28,22], ['copper',26,28,10,38,29,22],
+            ['indigo',27,22,10,38,28,22], ['rolled_bronze',26,28,10,38,29,22],
             ['indigo',27,29,11,37,30,21],['steel_edge',28,30,12,36,31,20],
             ['reed',30,31,14,34,32,18], ['madder',38,23,12,39,27,20]);
         for(const z of [9,22]) {
@@ -215,7 +215,19 @@ function build(id, width, depth, height, lit) {
         fs.writeFileSync(prefix+className+'.java', java);
     }
     if (!lit) {
-        save(assets+'models/item/'+id+'.json',makeModel(parts,[0,0,0],16/Math.max(...bounds)));
+        const model = makeModel(parts,[0,0,0],16/Math.max(...bounds));
+        // The inventory model supports 22.5 degree rotations. Raise the complete
+        // hammer about its cross-pin so the die clears the anvil in the silhouette.
+        if (ram.length) {
+            for (const element of model.elements.slice(shell)) {
+                element.rotation = {origin:[3,8,8], axis:'z', angle:22.5};
+            }
+        }
+        const size = assembly ? .82 : kiln ? .74 : steel ? .73 : .81;
+        const gui = {rotation:[assembly ? 17 : 21, 207, 0], scale:[size,size,size]};
+        if (ram.length) gui.translation = [0,1.1,0];
+        model.display = {gui};
+        save(assets+'models/item/'+id+'.json',model);
         console.log(id, count,'cells',shell,'shell cuboids',moving.length+ram.length,'animated pieces');
     }
     return variants;

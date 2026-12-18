@@ -1,11 +1,26 @@
 {
   "parent": "minecraft:block/block",
+  "display": {
+    "gui": {
+      "rotation": [
+        27,
+        213,
+        0
+      ],
+      "scale": [
+        0.91,
+        0.91,
+        0.91
+      ]
+    }
+  },
   "textures": {
     "particle": "pyrion:block/forge/fired",
-    "wood": "pyrion:block/forge/wood",
     "fired": "pyrion:block/forge/fired",
     "bark": "pyrion:block/forge/bark",
-    "lashing": "pyrion:block/forge/lashing"
+    "lashing": "pyrion:block/forge/lashing",
+    "pipe_union": "pyrion:block/forge/pipe_union",
+    "lined_bore": "pyrion:block/forge/lined_bore"
   },
   "elements": [
     {
@@ -21,57 +36,57 @@
       ],
       "faces": {
         "north": {
-          "texture": "#wood",
+          "texture": "#pipe_union",
           "uv": [
-            5,
-            5,
-            11,
-            11
+            0,
+            0,
+            16,
+            16
           ]
         },
         "south": {
-          "texture": "#wood",
+          "texture": "#pipe_union",
           "uv": [
-            5,
-            5,
-            11,
-            11
+            0,
+            0,
+            16,
+            16
           ]
         },
         "east": {
-          "texture": "#wood",
+          "texture": "#pipe_union",
           "uv": [
-            5,
-            5,
-            11,
-            11
+            0,
+            0,
+            16,
+            16
           ]
         },
         "west": {
-          "texture": "#wood",
+          "texture": "#pipe_union",
           "uv": [
-            5,
-            5,
-            11,
-            11
+            0,
+            0,
+            16,
+            16
           ]
         },
         "up": {
-          "texture": "#wood",
+          "texture": "#pipe_union",
           "uv": [
-            5,
-            5,
-            11,
-            11
+            0,
+            0,
+            16,
+            16
           ]
         },
         "down": {
-          "texture": "#wood",
+          "texture": "#pipe_union",
           "uv": [
-            5,
-            5,
-            11,
-            11
+            0,
+            0,
+            16,
+            16
           ]
         }
       }
@@ -116,12 +131,12 @@
           ]
         },
         "west": {
-          "texture": "#fired",
+          "texture": "#lined_bore",
           "uv": [
-            6,
-            6,
-            10,
-            10
+            0,
+            0,
+            16,
+            16
           ]
         },
         "up": {
@@ -379,12 +394,12 @@
           ]
         },
         "east": {
-          "texture": "#fired",
+          "texture": "#lined_bore",
           "uv": [
-            6,
-            6,
-            10,
-            10
+            0,
+            0,
+            16,
+            16
           ]
         },
         "west": {

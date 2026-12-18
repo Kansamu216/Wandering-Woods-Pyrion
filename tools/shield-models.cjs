@@ -1,21 +1,24 @@
-// Run from the project root. Both covers use the same stepped wooden blank and leather hand loop.
+// The three shields share hand placement and a leather grip. Each cover has its own section profile.
 const fs = require('node:fs');
 const zlib = require('node:zlib');
 const root = 'src/main/resources/assets/pyrion/';
 const colors = {
-    k: 0x251d26, d: 0x403440, s: 0x645761, t: 0x90817c, v: 0xbeb09a, w: 0xf1dfbd,
-    b: 0x46282a, m: 0x74402d, o: 0xa16339, g: 0xd99650, h: 0xffd884,
-    r: 0x672736, f: 0xa0363c, l: 0xdc5852
+    ...require('./field-pixels.cjs').ink
 };
 const steel = [
-    '    kddd', '  kkvtvw', ' kwtsddd', ' kvdbmrb', ' ktdombg', ' ksgmbgt',
-    ' ksbbgvs', ' ksmgwst', ' kdbgstd', ' kdmmbgs', '  ksbmrg', '  kdsmrb',
+    '    kddd', '  kkvtvw', ' kwtsddd', ' kvdbmmb', ' ktdombg', ' ksvmbgt',
+    ' ksmbgvs', ' ksmgwst', ' kdlgstd', ' kdmmbgs', '  ksbmog', '  kdsmrb',
     '   kdsgm', '    kdst', '     kds', '       k'
 ];
 const drive = [
-    '    kmmm', '  kkgvwh', ' khgmkdo', ' kgdrrmh', ' ktdfmgk', ' ksgogvt',
-    ' ksmgwhg', ' kgmhw+l', ' kommhg+', ' kdfmgoh', '  kgfrmg', '  kdomrg',
-    '   kdkgf', '    kdmg', '     kdg', '       k'
+    '        ', '     kkk', '   kkwvv', '  kwvsij', '  kvijuo', ' kiujugw',
+    ' kuidgvi', ' kvjiog+', ' ktijog+', ' ksjuguo', ' kviijug', '  kvijju',
+    '  ksviju', '   kkvso', '     kkk', '        '
+];
+const forged = [
+    '     kkk', '  kkkwhv', ' kwvvrrj', ' kvjrrvg', ' kvjrvgw', ' kvjgroi',
+    ' kviijhg', ' ktijgh+', ' ktijgo+', '  kvijog', '  ksjrgv', '   kvjro',
+    '    ksvr', '     ksv', '      ko', '       k'
 ];
 
 function chunk(name, bytes) {
@@ -30,7 +33,11 @@ function chunk(name, bytes) {
 function paint(name, rows, charged) {
     const pixels = Buffer.alloc(32 * 97);
     const shade = {w:'v', v:'t', t:'s', h:'g', g:'o', s:'d', f:'r', o:'m'};
-    const palette = {...colors, '+': charged ? 0xffeb9c : 0x77333d};
+    const palette = {...colors, i:0x20243c, j:0x344070, u:0x6974a0, V:0xc9bdab, '+': charged ? 0xffeb9c : 0x77333d};
+    if (name.startsWith('reinforced_')) {
+        Object.assign(palette,{i:0x442934,j:0x733641,r:0xb94742,k:0x2c202a,
+            o:0xac623d,g:0xd5974b,h:0xffce7d,w:0xffeac9,v:0xd5bfa6});
+    }
     if (charged) palette.l = 0xff9356;
     function pixel(x, y, key) {
         pixels.writeUIntBE(palette[key], 1 + y*97 + x*3, 3);
@@ -81,61 +88,77 @@ function section(x, y, width, height, back, front, edge, top, bottom) {
     elements.push({from,to,faces});
 }
 
-// Contiguous rows are one solid part. Only expose steps on the wider side of each join.
-const outline = [[4,1],[2,1],[1,8],[2,2],[3,1],[4,1],[5,1],[7,1]];
-let row = 0;
-for (const [i,[inset,height]] of outline.entries()) {
-    const above = outline[i-1]?.[0] ?? 8;
-    const below = outline[i+1]?.[0] ?? 8;
-    section(inset,row,16-2*inset,height,7.25,8.75,'d',above > inset && 'v',below > inset && 'k');
-    row += height;
+function blank(outline) {
+    let row = 0;
+    for (const [i,[inset,height]] of outline.entries()) {
+        const above = outline[i-1]?.[0] ?? 8;
+        const below = outline[i+1]?.[0] ?? 8;
+        if (inset < 8) section(inset,row,16-2*inset,height,7.25,8.75,'d',above > inset && 'v',below > inset && 'k');
+        row += height;
+    }
+    for (const y of [4,11]) section(7,y,2,1,5.2,7.25,'m','o','b');
+    section(7.25,5,1.5,6,5.2,6.25,'b');
+    for (const y of [5.6,9.9]) section(7.25,y,1.5,.5,5,5.2,'o','m','b');
 }
+
+blank([[4,1],[2,1],[1,8],[2,2],[3,1],[4,1],[5,1],[7,1]]);
 for (const x of [1,14]) section(x,2,1,8,8.75,9,'s','v','d');
 section(4,0,8,2,8.75,9,'s','v','d');
 section(6,5,4,6,8.75,9.32,'m','g','b');
 for (const x of [5,10]) section(x,6,1,4,8.75,9.22,'m','g','b');
 section(7,6,2,4,9.32,9.82,'m','g','b');
-for (const y of [4,11]) section(7,y,2,1,5.2,7.25,'m','o','b');
-section(7.25,5,1.5,6,5.2,6.25,'b');
-for (const y of [5.6,9.9]) section(7.25,y,1.5,.5,5,5.2,'o','m','b');
 
 function write(name, model) {
     fs.writeFileSync(root+'models/item/'+name+'.json', JSON.stringify(model, null, 2)+'\n');
 }
 const transform = (rotation,translation,scale) => ({rotation, translation, scale:[scale,scale,scale]});
-function hands(raised) {
-    const first = raised ? transform([6,172,0],[-5.2,2.3,-3],.82)
-                         : transform([14,151,-6],[-1.4,-.7,-3],.78);
-    const third = raised ? transform([36,150,0],[1.2,3.3,0],1.04)
-                         : transform([90,84,0],[3,0,0],1.04);
-    return {firstperson_righthand:first,firstperson_lefthand:first,
-        thirdperson_righthand:third,thirdperson_lefthand:third};
-}
+// ShieldMotion pivots these resting transforms continuously during a block.
+const first = transform([14,151,-6],[-1.4,-.7,-3],.78);
+const third = transform([90,84,0],[3,0,0],1.04);
 write('shield_frame', {
     textures:{particle:'#cover'}, gui_light:'front', elements,
     display:{
-        ...hands(false),
+        firstperson_righthand:first, firstperson_lefthand:first,
+        thirdperson_righthand:third, thirdperson_lefthand:third,
         gui:transform([0,0,0],[0,0,0],.91),
         ground:transform([0,0,0],[0,3,0],.5),
         fixed:transform([0,180,0],[0,0,0],1)
     }
 });
-// The drive cover adds paired brass spring housings and a V-shaped vent under the boss.
-for (const x of [3,12]) section(x,4,1,5,8.75,9.24,'m','g','b');
-for (const x of [4,11]) section(x,5,1,2,8.75,9.12,'m','g','b');
-for (const x of [6,9]) section(x,11,1,1,8.75,9.12,'m','g','b');
-section(7,12,2,1,8.75,9.12,'m','g','b');
+// An inset round shield with a floating lens held by four tapered tabs.
+elements.length = 0;
+blank([[8,1],[5,1],[3,1],[2,2],[1,6],[2,2],[3,1],[5,1],[8,1]]);
+for (const x of [2,12]) section(x,6,2,4,8.75,9.06,'s','v','d');
+for (const y of [2,12]) section(6,y,4,2,8.75,9.06,'s','v','d');
+section(6,5,4,6,8.75,9.38,'m','g','b');
+for (const x of [5,10]) section(x,6,1,4,8.75,9.17,'m','g','b');
+section(7,6,2,4,9.38,9.94,'s','v','d');
 write('shield_drive_frame', {parent:'pyrion:item/shield_frame', elements});
-const raised = {'pyrion:blocking':1}, charged = {'pyrion:charged':1};
+
+// A tapered heater shield. The centre boss sits below the pale folded rim.
+elements.length = 0;
+blank([[5,1],[2,1],[1,7],[2,2],[3,1],[4,1],[5,1],[6,1],[7,1]]);
+section(5,0,6,2,8.75,9.06,'s','v','d');
+for (const x of [1,13]) section(x,2,2,7,8.75,9.06,'s','v','d');
+section(6,6,4,4,8.75,9.32,'m','g','b');
+section(7,7,2,2,9.32,9.82,'s','v','d');
+write('shield_forge_frame', {parent:'pyrion:item/shield_frame', elements});
+
+const charged = {'pyrion:charged':1};
 const override = (name,predicate) => ({predicate,model:'pyrion:item/'+name});
-for (const name of ['pyrion_steel_shield','driven_shield','driven_shield_lit']) {
-    paint(name, name === 'pyrion_steel_shield' ? steel : drive, name.endsWith('_lit'));
-    const parent = name === 'pyrion_steel_shield' ? 'shield_frame' : 'shield_drive_frame';
+for (const name of ['pyrion_steel_shield','driven_shield','driven_shield_lit','reinforced_shield','reinforced_shield_lit']) {
+    const base = name === 'pyrion_steel_shield';
+    const redSteel = name.startsWith('reinforced_');
+    paint(name, base ? steel : redSteel ? forged : drive, name.endsWith('_lit'));
+    const parent = base ? 'shield_frame' : redSteel ? 'shield_forge_frame' : 'shield_drive_frame';
     const frame = {parent:'pyrion:item/'+parent,textures:{cover:'pyrion:item/'+name}};
-    const overrides = [override(name+'_raised',raised)];
     if (name === 'driven_shield') {
-        overrides.push(override('driven_shield_lit',charged),override('driven_shield_lit_raised',{...raised,...charged}));
+        const red = {'pyrion:reinforced':1};
+        frame.overrides = [
+            override('driven_shield_lit',charged),
+            override('reinforced_shield',red),
+            override('reinforced_shield_lit',{...red,...charged})
+        ];
     }
-    write(name,{...frame,overrides});
-    write(name+'_raised',{...frame,display:hands(true)});
+    write(name,frame);
 }

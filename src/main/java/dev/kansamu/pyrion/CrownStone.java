@@ -62,6 +62,7 @@ public final class CrownStone extends Block {
     }
 
     static boolean guarded(LevelAccessor level, BlockPos pos) {
+        if (level instanceof ServerLevel sea && sea.dimension() == GroveTravel.WOODS && LossaTrials.guarded(sea, pos)) return true;
         if (level instanceof ServerLevel forge && forge.dimension() == GroveTravel.WOODS && inForge(pos) && forge.isLoaded(FORGE)) {
             var seal = forge.getBlockState(FORGE);
             return seal.is(Pyrion.FORGE_SEAL.get()) && seal.getValue(ACTIVE);

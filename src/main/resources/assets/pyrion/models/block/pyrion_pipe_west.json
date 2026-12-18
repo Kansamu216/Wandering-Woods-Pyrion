@@ -3,7 +3,8 @@
     "particle": "pyrion:block/forge/fired",
     "fired": "pyrion:block/forge/fired",
     "bark": "pyrion:block/forge/bark",
-    "lashing": "pyrion:block/forge/lashing"
+    "lashing": "pyrion:block/forge/lashing",
+    "lined_bore": "pyrion:block/forge/lined_bore"
   },
   "elements": [
     {
@@ -46,12 +47,12 @@
           ]
         },
         "west": {
-          "texture": "#fired",
+          "texture": "#lined_bore",
           "uv": [
-            6,
-            6,
-            10,
-            10
+            0,
+            0,
+            16,
+            16
           ]
         },
         "up": {

@@ -15,6 +15,11 @@ function model(name, boxes, dx=0, dy=0, dz=0) {
         textures[m] = 'pyrion:block/forge/'+m;
         const faces = {};
         for (const face of ['north','south','east','west','up','down']) faces[face] = {texture:'#'+m,uv:[0,0,16,16]};
+        if (name.startsWith('mist_duct') && m === 'willow_beam') {
+            textures.lined_bore = 'pyrion:block/forge/lined_bore';
+            faces.north.texture = '#lined_bore';
+            if (name === 'mist_duct') faces.south.texture = '#lined_bore';
+        }
         return {from:[x+dx,y+dy,z+dz],to:[X+dx,Y+dy,Z+dz],faces};
     });
     write(assets+'models/block/'+name,{parent:'minecraft:block/block',textures,elements});
@@ -165,7 +170,13 @@ for(const [name,[zh,en,pattern,count]] of Object.entries(names)) {
         }
         write(assets+'blockstates/'+name,{multipart});
     } else if(name!=='mist_duct' && name!=='sail_spar') write(assets+'blockstates/'+name,{variants});
-    write(assets+'models/item/'+name,{parent:block+(name==='mist_still'?'_item':'')});
+    const item = {parent:block+(name==='mist_still'?'_item':'')};
+    if (name !== 'mist_still') {
+        const [pitch,yaw,size] = name.endsWith('_hub') ? [24,210,.63]
+            : name === 'sail_canvas' ? [14,201,.87] : [24,238,.91];
+        item.display = {gui:{rotation:[pitch,yaw,0],scale:[size,size,size]}};
+    }
+    write(assets+'models/item/'+name,item);
     const conditions=[{condition:'minecraft:survives_explosion'}];
     if(name==='mist_still') conditions.push({condition:'minecraft:block_state_property',block:id,properties:{top:'false'}});
     write(data+'loot_table/blocks/'+name,{type:'minecraft:block',pools:[{rolls:1,conditions,entries:[{type:'minecraft:item',name:id}]}]});

@@ -13,12 +13,26 @@ import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtension
 import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.RegisterDimensionSpecialEffectsEvent;
+import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
 import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
 import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
 import net.neoforged.neoforge.client.event.RenderFrameEvent;
 
 @EventBusSubscriber(modid = Pyrion.ID, value = Dist.CLIENT)
 public final class PyrionClient {
+    @SubscribeEvent
+    public static void registerToolInlays(RegisterColorHandlersEvent.Item event) {
+        event.register((stack, layer) -> {
+            if (layer != 1) return -1;
+            var socket = GearModule.installed(stack);
+            if (socket.is(InlayCore.AMPLIFY.get())) return 0xffff9354;
+            if (socket.is(InlayCore.SPREAD.get())) return 0xfff368ab;
+            if (socket.is(InlayCore.CHAIN.get())) return 0xff68edb3;
+            return -1;
+        }, DrivenTools.SWORD.get(), DrivenTools.PICKAXE.get(), DrivenTools.AXE.get(),
+                DrivenTools.SHOVEL.get(), DrivenTools.HOE.get());
+    }
+
     @SubscribeEvent
     public static void registerEffects(RegisterClientReloadListenersEvent event) {
         event.registerReloadListener(PyrionEffects.LIBRARY);
@@ -65,6 +79,19 @@ public final class PyrionClient {
     @SubscribeEvent
     public static void setupVisuals(net.neoforged.fml.event.lifecycle.FMLClientSetupEvent event) {
         event.enqueueWork(() -> {
+            for (var part : java.util.List.<Item>of(SteelGear.DRIVEN_HELMET.get(), SteelGear.DRIVEN_CHEST.get(),
+                    SteelGear.DRIVEN_LEGS.get(), SteelGear.DRIVEN_BOOTS.get(), DrivenTools.SWORD.get(),
+                    DrivenTools.AXE.get(), DrivenTools.PICKAXE.get(), DrivenTools.SHOVEL.get(), DrivenTools.HOE.get(),
+                    HuntingGear.DRIVEN_SPEAR.get(), HuntingGear.DRIVEN_BOW.get(), HuntingGear.DRIVEN_CROSSBOW.get(),
+                    PyrionShield.DRIVEN.get())) {
+                ItemProperties.register(part, Pyrion.id("reinforced"),
+                        (stack, level, holder, seed) -> GearCharge.reinforced(stack) ? 1f : 0f);
+            }
+            for (var armor : java.util.List.of(SteelGear.DRIVEN_HELMET, SteelGear.DRIVEN_CHEST,
+                    SteelGear.DRIVEN_LEGS, SteelGear.DRIVEN_BOOTS)) {
+                ItemProperties.register(armor.get(), Pyrion.id("depleted"),
+                        (stack, level, holder, seed) -> GearCharge.stored(stack) > 0 ? 0f : 1f);
+            }
             net.minecraft.client.renderer.item.ItemProperties.register(Pyrion.TOTEM.get(), Pyrion.id("attuned"),
                     (stack, level, holder, seed) -> {
                         var client = Minecraft.getInstance();
@@ -78,11 +105,6 @@ public final class PyrionClient {
                     DrivenTools.SHOVEL, DrivenTools.HOE)) {
                 net.minecraft.client.renderer.item.ItemProperties.register(tool.get(), Pyrion.id("depleted"),
                         (stack, level, holder, seed) -> DrivenTools.ready(stack) ? 0f : 1f);
-            }
-            for (var shield : java.util.List.of(PyrionShield.STEEL, PyrionShield.DRIVEN)) {
-                net.minecraft.client.renderer.item.ItemProperties.register(shield.get(), Pyrion.id("blocking"),
-                        (stack, level, holder, seed) -> holder != null && holder.isUsingItem()
-                                && holder.getUseItem() == stack ? 1f : 0f);
             }
             net.minecraft.client.renderer.item.ItemProperties.register(PyrionShield.DRIVEN.get(), Pyrion.id("charged"),
                     (stack, level, holder, seed) -> GearCharge.stored(stack) >= PyrionShield.RECOIL_COST ? 1f : 0f);
@@ -119,6 +141,11 @@ public final class PyrionClient {
 
     @SubscribeEvent
     public static void registerItems(RegisterClientExtensionsEvent event) {
+        event.registerItem(WeaponMotion.SWORD, SteelGear.SWORD.get(), DrivenTools.SWORD.get());
+        event.registerItem(WeaponMotion.AXE, SteelGear.AXE.get(), DrivenTools.AXE.get());
+        event.registerItem(WeaponMotion.SPEAR, HuntingGear.SPEAR.get(), HuntingGear.DRIVEN_SPEAR.get());
+        event.registerItem(WeaponMotion.BOW, HuntingGear.BOW.get(), HuntingGear.DRIVEN_BOW.get());
+        event.registerItem(new ShieldMotion(), PyrionShield.STEEL.get(), PyrionShield.DRIVEN.get());
         event.registerItem(new LanternRenderer.ItemView(), Pyrion.LANTERN.get().asItem());
         event.registerItem(new CompassRenderer(), Pyrion.COMPASS.get());
         event.registerItem(new AnvilRenderer.HammerView(), Pyrion.HAMMER.get());
@@ -193,6 +220,11 @@ public final class PyrionClient {
         event.registerEntityRenderer(WoodlandFauna.STAG.get(), CrownStagRenderer::new);
         event.registerEntityRenderer(WoodlandFauna.HARE.get(), BrushRenderer::new);
         event.registerEntityRenderer(WoodlandFauna.GLIDER.get(), GliderRenderer::new);
+        event.registerEntityRenderer(WoodlandFauna.RAY.get(), ReefRayRenderer::new);
+        for (var trial : LossaTrials.values()) {
+            event.registerEntityRenderer(trial.type(), context -> new LossaGuardianRenderer(context, trial.kind));
+        }
+        event.registerEntityRenderer(WoodlandFauna.GOLDSAIL.get(), GoldsailRenderer::new);
         event.registerEntityRenderer(WoodlandFauna.CRAB.get(), WoodlandRenderer::new);
         event.registerEntityRenderer(WoodlandFauna.BEETLE.get(), WoodlandRenderer::new);
         event.registerBlockEntityRenderer(Pyrion.TANK_BE.get(), context -> new TankRenderer());

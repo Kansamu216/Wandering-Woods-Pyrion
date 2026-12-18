@@ -8,6 +8,7 @@ import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ContainerData;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -284,6 +285,13 @@ final class SteelFurnace extends WorkshopMachine {
             inventory.setItem(OUTPUT, new ItemStack(recipe.product(), result.getCount() + 1));
         }
         return true;
+    }
+
+    void packFluid(ItemStack item) {
+        if (fuel.isEmpty()) return;
+        var tag = new CompoundTag();
+        tag.put("Pyrion", fuel.writeToNBT(level.registryAccess(), new CompoundTag()));
+        BlockItem.setBlockEntityData(item, getType(), tag);
     }
 
     @Override protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {

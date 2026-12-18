@@ -2,6 +2,6 @@
   "parent": "minecraft:block/cross",
   "render_type": "minecraft:cutout",
   "textures": {
-    "cross": "pyrion:item/rime_bell"
+    "cross": "pyrion:block/rime_bell"
   }
 }

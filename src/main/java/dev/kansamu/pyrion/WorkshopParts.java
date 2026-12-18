@@ -5,17 +5,19 @@ final class WorkshopParts {
     record Part(String material, int x, int y, int z, int maxX, int maxY, int maxZ) {}
     static final Part[] BELL = {
         new Part("indigo", 18, 23, 8, 30, 25, 20),
-        new Part("pewter", 17, 22, 7, 31, 23, 21),
+        new Part("die_face", 17, 22, 7, 31, 23, 21),
         new Part("madder", 19, 21, 9, 29, 22, 19),
-        new Part("steel_edge", 22, 20, 12, 26, 21, 16)
+        new Part("steel_edge", 22, 20, 12, 26, 21, 16),
+        new Part("rolled_bronze", 20, 23, 7, 28, 25, 8),
+        new Part("indigo", 23, 23, 6, 25, 25, 7)
     };
     static final Part[] RAM = {
-        new Part("steel_edge", 28, 19, 11, 37, 21, 21),
+        new Part("die_face", 28, 19, 11, 37, 21, 21),
         new Part("indigo", 26, 21, 10, 39, 22, 13),
         new Part("indigo", 26, 21, 19, 39, 22, 22),
         new Part("indigo", 27, 21, 13, 39, 22, 19),
         new Part("indigo", 27, 22, 10, 38, 28, 22),
-        new Part("copper", 26, 28, 10, 38, 29, 22),
+        new Part("rolled_bronze", 26, 28, 10, 38, 29, 22),
         new Part("indigo", 27, 29, 11, 37, 30, 21),
         new Part("steel_edge", 28, 30, 12, 36, 31, 20),
         new Part("reed", 30, 31, 14, 34, 32, 18),

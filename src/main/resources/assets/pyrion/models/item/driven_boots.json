@@ -2,5 +2,26 @@
   "parent": "minecraft:item/generated",
   "textures": {
     "layer0": "pyrion:item/driven_boots"
-  }
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "pyrion:depleted": 1
+      },
+      "model": "pyrion:item/driven_boots_cold"
+    },
+    {
+      "predicate": {
+        "pyrion:reinforced": 1
+      },
+      "model": "pyrion:item/reinforced_boots"
+    },
+    {
+      "predicate": {
+        "pyrion:reinforced": 1,
+        "pyrion:depleted": 1
+      },
+      "model": "pyrion:item/reinforced_boots_cold"
+    }
+  ]
 }

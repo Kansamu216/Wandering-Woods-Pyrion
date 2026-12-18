@@ -40,7 +40,7 @@ final class ApothecaryRenderer implements BlockEntityRenderer<Apothecary.Content
             Pyrion.id("block/alchemy/rime"), Pyrion.id("block/alchemy/cinder")
     };
 
-    private static ResourceLocation color(SampleVial vial) {
+    static ResourceLocation color(SampleVial vial) {
         if (vial.essence != null) return ESSENCE_COLORS[vial.essence.ordinal()];
         if (vial == Pyrion.GLOW_VIAL.get()) return GLOW;
         for (var signature : Infusion.values()) if (signature.vial.get() == vial) return COLORS[signature.ordinal()];
@@ -61,10 +61,12 @@ final class ApothecaryRenderer implements BlockEntityRenderer<Apothecary.Content
         p.box(GLASS, -.73f, 3.64f, -.73f, .73f, 4.65f, .73f);
         p.box(BRASS, -1, 4.65f, -1, 1, 5.09f, 1);
         p.box(CORK, -.7f, 5.09f, -.7f, .7f, 5.75f, .7f);
-        p.box(LABEL, -1.38f, 1.95f, -1.6f, -1.1f, 3, -1.54f);
+        p.box(LABEL, -1.36f, 2.37f, -1.58f, -1.17f, 2.96f, -1.54f);
+        p.box(GLASS, 1.54f, .77f, -1.41f, 1.59f, 2.94f, -1.18f);
         p.box(LABEL, -.68f, .94f, -1.61f, .68f, 1.85f, -1.54f);
         if (Alchemy.Essence.of(stack) != null) {
-            p.box(liquid, -.33f, 1.14f, -1.69f, .33f, 1.64f, -1.61f);
+            p.box(liquid, -.41f, 1.16f, -1.69f, .41f, 1.59f, -1.61f);
+            p.box(BRASS, -.17f, 1.59f, -1.69f, .17f, 1.83f, -1.61f);
             p.box(liquid, -.83f, 4.18f, -.83f, .83f, 4.55f, .83f);
         } else {
             p.box(BRASS, -.24f, 1.15f, -1.69f, .24f, 1.64f, -1.61f);
@@ -142,19 +144,10 @@ final class ApothecaryRenderer implements BlockEntityRenderer<Apothecary.Content
             renderItem(pot, mounted, pose, buffers, light, overlay, -SOCKET, RIM + 1.8, 0, 4.12f);
         }
         float surface = 9.85f + 1.92f * pot.water / Apothecary.CAPACITY;
-        if (running) surface += .13f * Mth.sin(time * 8 * Mth.PI);
+        float swell = Mth.sin(Mth.clamp(time, 0, 1) * Mth.PI);
+        surface += .13f * swell * Mth.sin(time * 8 * Mth.PI);
         if (mechanical) {
-            pose.pushPose();
-            pose.mulPose(Axis.YP.rotationDegrees(time * 1080));
-            var stirrer = parts(pose, buffers, light, overlay);
-            stirrer.box(BRASS, -.35f, 7.25f, -.35f, .35f, 14.77f, .35f);
-            stirrer.box(IRON, -.58f, 12.62f, -.58f, .58f, 13.41f, .58f);
-            stirrer.box(CORK, -3.12f, 8.25f, -.34f, 3.12f, 9.18f, .34f);
-            for (int side = -1; side <= 1; side += 2) {
-                float tip = side * 2.72f;
-                stirrer.box(BRASS, tip - .38f, 9.18f, -.36f, tip + .38f, 11.94f, .36f);
-            }
-            pose.popPose();
+            stir(pose, buffers, light, overlay, time);
         }
         if (pot.water > 0) {
             int liquidLight = running ? LightTexture.pack(12, LightTexture.sky(light)) : light;
@@ -174,7 +167,7 @@ final class ApothecaryRenderer implements BlockEntityRenderer<Apothecary.Content
                     if (mechanical) {
                         float drop = Mth.clamp((time - .72f) / .28f, 0, 1);
                         fx.light(PyrionEffects.GLOW, 0, surface + .25, 0, 6, tint, .46f);
-                        if (drop > 0) fx.ribbon(PyrionEffects.INK, u -> new Vec3(16 / 1.58, 8.91 - u * 1.36, -7 / 1.58),
+                        if (drop > 0) fx.ribbon(PyrionEffects.INK, u -> new Vec3(16 / 1.58, 8.91 - u * u * 1.36, -7 / 1.58),
                                 Math.max(0, 2 * drop - 1), Math.min(1, 2 * drop), .27f, tint, .94f);
                     } else {
                         pour(fx, time, tint, !mounted.isEmpty(), surface);
@@ -182,22 +175,28 @@ final class ApothecaryRenderer implements BlockEntityRenderer<Apothecary.Content
                 }
             }
         }
-        float dissolve = Mth.clamp((time - .55f) / .32f, 0, 1);
+        float dissolve = (float) Mth.smoothstep(Mth.clamp((time - .55f) / .32f, 0, 1));
         if (dissolve >= 1) return;
         for (int i = 1; i <= 2; i++) {
             var stack = pot.items.get(i);
             if (stack.isEmpty()) continue;
             pose.pushPose();
-            float bob = running ? .22f * Mth.sin(time * 12 + i) : 0;
+            float bob = .26f * swell * Mth.sin(time * 12 + i);
             float height = pot.water == 0 ? 5.65f : surface + .95f + bob;
             if (mechanical) {
                 double release = Mth.smoothstep(Mth.clamp(time / .18f, 0, 1));
-                pose.translate(Mth.lerp(release, -4.24, -1.56), Mth.lerp(release, 14.05, height),
-                        Mth.lerp(release, -2.05, -1.38));
+                // Two ingredients share the chute. Release them on separate tracks around the spindle.
+                int side = i == 1 ? -1 : 1;
+                double turn = side * .56 + (time - .18) * 2 * Math.PI;
+                double reach = 2.57 - dissolve * .68;
+                pose.translate(Mth.lerp(release, -4.24, -reach * Math.cos(turn)),
+                        Mth.lerp(release * release, 14.05 + side * .75, height - .58 * dissolve),
+                        Mth.lerp(release, -1.69 + side * 1.22, -reach * Math.sin(turn)));
             } else {
                 pose.translate(i == 1 ? -1.56 : 1.56, height, 0);
             }
             pose.mulPose(Axis.YP.rotationDegrees(time * 360 + 20));
+            pose.mulPose(Axis.ZP.rotationDegrees(bob * 34));
             renderItem(pot, stack, pose, buffers, light, overlay, 0, 0, 0, 2.65f * (1 - dissolve));
             pose.popPose();
         }
@@ -218,7 +217,7 @@ final class ApothecaryRenderer implements BlockEntityRenderer<Apothecary.Content
         }
     }
 
-    private static void surface(PoseStack pose, MultiBufferSource buffers, int light, int overlay,
+    static void surface(PoseStack pose, MultiBufferSource buffers, int light, int overlay,
                                 ResourceLocation liquid, float height) {
         var atlas = Minecraft.getInstance().getTextureAtlas(TextureAtlas.LOCATION_BLOCKS);
         var sprite = atlas.apply(liquid);
@@ -232,7 +231,21 @@ final class ApothecaryRenderer implements BlockEntityRenderer<Apothecary.Content
         }
     }
 
-    private static void drive(PoseStack pose, MultiBufferSource buffers, int light, int overlay, float time) {
+    static void stir(PoseStack pose, MultiBufferSource buffers, int light, int overlay, float time) {
+        pose.pushPose();
+        pose.mulPose(Axis.YP.rotationDegrees(time * 1080));
+        var stirrer = parts(pose, buffers, light, overlay);
+        stirrer.box(BRASS, -.35f, 7.25f, -.35f, .35f, 14.77f, .35f);
+        stirrer.box(IRON, -.58f, 12.62f, -.58f, .58f, 13.41f, .58f);
+        stirrer.box(CORK, -3.12f, 8.25f, -.34f, 3.12f, 9.18f, .34f);
+        for (int side = -1; side <= 1; side += 2) {
+            float tip = side * 2.72f;
+            stirrer.box(BRASS, tip - .38f, 9.18f, -.36f, tip + .38f, 11.94f, .36f);
+        }
+        pose.popPose();
+    }
+
+    static void drive(PoseStack pose, MultiBufferSource buffers, int light, int overlay, float time) {
         pose.pushPose();
         pose.translate(8, 19.7, 16);
         pose.mulPose(Axis.ZP.rotationDegrees(-time * 720));

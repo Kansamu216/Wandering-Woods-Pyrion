@@ -116,15 +116,17 @@ final class QuillDesk {
         float phase = line - row;
         float lift = row == count - 1 ? 0 : smooth((phase - .76f) / .24f);
         float stroke = Math.min(1, phase / .76f) * (1 - lift);
+        float stride = line * 2 * Mth.PI;
         float travel = active ? smooth(progress * 10) * smooth((1 - progress) * 9) : 0;
         float x = 1 + stroke * (4.6f - row % 3 * .5f);
-        float z = -1.5f + (row + lift) * 1.27f + .24f * Mth.sin(29 * line);
-        float height = 2.43f - travel + Mth.sin(travel * Mth.PI) * 2 + .75f * Mth.sin(lift * Mth.PI);
+        float z = -1.5f + (row + lift) * 1.27f + .16f * Mth.sin(4 * stride);
+        float height = 2.43f - 1.05f * travel + Mth.sin(travel * Mth.PI) * 2 + .75f * Mth.sin(lift * Mth.PI);
         pose.translate(Mth.lerp(travel, 5.48f, x), height,
                 Mth.lerp(travel, -5.74f, z));
         PyrionEffects.nib(scene, travel, (x - 1) * (1 - lift));
-        pose.mulPose(Axis.ZP.rotationDegrees(-13 - 10 * travel + 5 * Mth.sin(line * 21)));
-        pose.mulPose(Axis.XP.rotationDegrees(-14));
+        float sweep = Mth.sin(lift * Mth.PI);
+        pose.mulPose(Axis.ZP.rotationDegrees(-13 - travel * (10 + 3 * Mth.sin(4 * stride - .4f) - 13 * sweep)));
+        pose.mulPose(Axis.XP.rotationDegrees(-14 + 6 * sweep));
         var pen = scene.parts(scene.light());
         pen.box(INK, -.11f, 0, -.11f, .11f, .6f, .11f);
         pen.box(GOLD, -.22f, .6f, -.22f, .22f, 2.35f, .22f);

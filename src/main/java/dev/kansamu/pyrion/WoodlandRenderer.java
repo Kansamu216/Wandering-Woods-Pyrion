@@ -102,31 +102,13 @@ final class WoodlandRenderer extends EntityRenderer<WoodlandFauna> {
             body.getChild("pot").visible = animal.wearsPot();
         }
         var head = body.getChild("head");
-        float time = animal.tickCount + partialTick + animal.getId() * .73f;
+        float time = WoodlandModel.idleTime(animal, animal.tickCount + partialTick);
         float stride = animal.walkAnimation.position(partialTick) * 3;
         float speed = animal.walkAnimation.speed(partialTick);
         float gait = Mth.sin(stride) * speed;
         float facing = Mth.rotLerp(partialTick, animal.yBodyRotO, animal.yBodyRot);
         float look = Mth.rotLerp(partialTick, animal.yHeadRotO, animal.yHeadRot);
-        head.yRot = Mth.clamp(Mth.wrapDegrees(look - facing), -40, 40) * Mth.DEG_TO_RAD;
-        head.xRot = animal.probing() ? -.46f + .13f * Mth.sin(time * .55f) : 0;
-        body.y = -.32f * Math.abs(gait) - .09f * (1 + Mth.sin(time * .1f));
-        for (int side = -1; side <= 1; side += 2) {
-            for (int pair = 0; pair < 3; pair++) {
-                var leg = root.getChild("leg" + side + pair);
-                int tripod = pair == 1 ? -side : side;
-                leg.y = -1.5f - Math.max(0, gait * tripod);
-                leg.yRot = side * ((1 - pair) * .28f + Mth.cos(stride) * speed * tripod * .35f);
-            }
-            if (carryingShell) {
-                body.getChild("arm" + side).xRot = .12f * side * gait - .12f + .08f * Mth.sin(time * .12f + side);
-            } else {
-                var feeler = head.getChild("feeler" + side);
-                feeler.yRot = -side * (.43f + .19f * Mth.sin(time * (animal.probing() ? .41f : .1f)));
-                feeler.xRot = -.4f + .19f * Mth.sin(time * .21f + side);
-                body.getChild("wing" + side).yRot = animal.probing() ? side * (.11f + .06f * Mth.sin(time * .48f)) : 0;
-            }
-        }
+        animate(root, carryingShell, animal.probing(), time, stride, speed, gait, Mth.wrapDegrees(look - facing));
         pose.pushPose();
         pose.mulPose(Axis.YP.rotationDegrees(180 - facing));
         float scale = carryingShell ? 1 : .74f;
@@ -145,5 +127,34 @@ final class WoodlandRenderer extends EntityRenderer<WoodlandFauna> {
         root.render(pose, buffers.getBuffer(RenderType.entityCutout(SKIN)), light, OverlayTexture.NO_OVERLAY);
         pose.popPose();
         super.render(animal, yaw, partialTick, pose, buffers, light);
+    }
+
+    private static void animate(ModelPart root, boolean carryingShell, boolean probing, float time,
+                                float stride, float speed, float gait, float look) {
+        var body = root.getChild("body");
+        var head = body.getChild("head");
+        head.yRot = Mth.clamp(look, -40, 40) * Mth.DEG_TO_RAD;
+        head.xRot = probing ? -.46f + .13f * Mth.sin(time * .55f) : 0;
+        body.y = -.32f * speed * Mth.sin(stride) * Mth.sin(stride) - .09f * (1 + Mth.sin(time * .1f));
+        for (int side = -1; side <= 1; side += 2) {
+            for (int pair = 0; pair < 3; pair++) {
+                var leg = root.getChild("leg" + side + pair);
+                int tripod = pair == 1 ? -side : side;
+                leg.y = -1.5f - Math.max(0, gait * tripod);
+                leg.yRot = side * ((1 - pair) * .28f + Mth.cos(stride) * speed * tripod * .35f);
+            }
+            if (carryingShell) {
+                var claw = body.getChild("arm" + side);
+                float search = Mth.sin(time * .28f + side * 1.3f);
+                claw.xRot = .12f * side * gait - .12f + .08f * Mth.sin(time * .12f + side);
+                if (probing) claw.xRot += .23f * search;
+                claw.yRot = -side * (.19f + (probing ? .13f * search : 0));
+            } else {
+                var feeler = head.getChild("feeler" + side);
+                feeler.yRot = -side * (.43f + .19f * Mth.sin(time * (probing ? .32f : .1f) + side * .82f));
+                feeler.xRot = -.4f + .19f * Mth.sin(time * .21f + side);
+                body.getChild("wing" + side).yRot = probing ? side * (.11f + .06f * Mth.sin(time * .36f + side * .34f)) : 0;
+            }
+        }
     }
 }

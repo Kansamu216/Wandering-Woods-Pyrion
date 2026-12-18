@@ -3,7 +3,7 @@
   "textures": {
     "particle": "pyrion:block/forge/wood",
     "wood": "pyrion:block/forge/wood",
-    "copper": "pyrion:block/forge/copper",
+    "rolled_bronze": "pyrion:block/forge/rolled_bronze",
     "lashing": "pyrion:block/forge/lashing",
     "ivory_slip": "pyrion:block/forge/ivory_slip",
     "indigo": "pyrion:block/forge/indigo"
@@ -90,7 +90,7 @@
       ],
       "faces": {
         "up": {
-          "texture": "#copper",
+          "texture": "#rolled_bronze",
           "uv": [
             0,
             0,
@@ -99,7 +99,7 @@
           ]
         },
         "down": {
-          "texture": "#copper",
+          "texture": "#rolled_bronze",
           "uv": [
             0,
             0,
@@ -108,7 +108,7 @@
           ]
         },
         "north": {
-          "texture": "#copper",
+          "texture": "#rolled_bronze",
           "uv": [
             0,
             0,
@@ -117,7 +117,7 @@
           ]
         },
         "south": {
-          "texture": "#copper",
+          "texture": "#rolled_bronze",
           "uv": [
             0,
             0,
@@ -126,7 +126,7 @@
           ]
         },
         "west": {
-          "texture": "#copper",
+          "texture": "#rolled_bronze",
           "uv": [
             0,
             0,
@@ -135,7 +135,7 @@
           ]
         },
         "east": {
-          "texture": "#copper",
+          "texture": "#rolled_bronze",
           "uv": [
             0,
             0,
@@ -158,7 +158,7 @@
       ],
       "faces": {
         "up": {
-          "texture": "#copper",
+          "texture": "#rolled_bronze",
           "uv": [
             0,
             0,
@@ -167,7 +167,7 @@
           ]
         },
         "down": {
-          "texture": "#copper",
+          "texture": "#rolled_bronze",
           "uv": [
             0,
             0,
@@ -176,7 +176,7 @@
           ]
         },
         "north": {
-          "texture": "#copper",
+          "texture": "#rolled_bronze",
           "uv": [
             0,
             0,
@@ -185,7 +185,7 @@
           ]
         },
         "south": {
-          "texture": "#copper",
+          "texture": "#rolled_bronze",
           "uv": [
             0,
             0,
@@ -194,7 +194,7 @@
           ]
         },
         "west": {
-          "texture": "#copper",
+          "texture": "#rolled_bronze",
           "uv": [
             0,
             0,
@@ -203,7 +203,7 @@
           ]
         },
         "east": {
-          "texture": "#copper",
+          "texture": "#rolled_bronze",
           "uv": [
             0,
             0,

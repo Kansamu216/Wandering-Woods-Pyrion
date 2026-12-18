@@ -6,6 +6,7 @@ import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
@@ -78,6 +79,7 @@ final class HorizonTrees extends Feature<NoneFeatureConfiguration> {
     }
 
     static void register() {
+        Tidewillow.register();
         for (var tree : Species.values()) {
             GroveFeature.TYPES.register(tree.id, () -> new HorizonTrees(tree));
             Pyrion.ITEMS.registerSimpleBlockItem(tree.sapling);
@@ -88,6 +90,7 @@ final class HorizonTrees extends Feature<NoneFeatureConfiguration> {
     }
 
     static void display(CreativeModeTab.Output output) {
+        Tidewillow.display(output);
         for (var tree : Species.values()) {
             output.accept(tree.sapling.get());
             output.accept(tree.log.get());
@@ -219,23 +222,9 @@ final class HorizonTrees extends Feature<NoneFeatureConfiguration> {
                 if (tree == Species.BRINEWOOD && p.getY() <= base.getY() + 1 && current.is(Blocks.WATER)) continue;
                 if (!open(current)) return false;
             }
-            // Visit the crown from the wood outward so clipped tips never leave floating foliage.
-            var frontier = new ArrayDeque<>(parts.keySet());
             crown.removeAll(parts.keySet());
             int minimumSize = parts.size() + crown.size() / 2;
-            for (int distance = 1; distance <= 6 && !frontier.isEmpty(); distance++) {
-                var leaf = tree.leaves.get().defaultBlockState().setValue(LeavesBlock.DISTANCE, distance);
-                for (int n = frontier.size(); n > 0; n--) {
-                    var center = frontier.removeFirst();
-                    for (var dir : Direction.values()) {
-                        BlockPos p = center.relative(dir);
-                        if (!crown.remove(p) || world.isOutsideBuildHeight(p) || !world.ensureCanWrite(p)) continue;
-                        if (!open(world.getBlockState(p))) continue;
-                        parts.put(p, leaf);
-                        frontier.addLast(p);
-                    }
-                }
-            }
+            attachLeaves(world, parts, crown, tree.leaves.get().defaultBlockState(), Plan::open);
             if (parts.size() < minimumSize) return false;
             parts.forEach((pos, state) -> world.setBlock(pos, state, Block.UPDATE_ALL | Block.UPDATE_KNOWN_SHAPE));
             return true;
@@ -244,6 +233,25 @@ final class HorizonTrees extends Feature<NoneFeatureConfiguration> {
         static boolean open(BlockState state) {
             return state.isAir() || state.is(Blocks.SNOW) || state.is(Blocks.SHORT_GRASS)
                     || state.is(BlockTags.REPLACEABLE_BY_TREES) && !state.is(BlockTags.LEAVES);
+        }
+    }
+
+    // Flood outwards from connected wood. Clipped crowns still have a valid decay distance.
+    static void attachLeaves(WorldGenLevel world, Map<BlockPos, BlockState> parts, Set<BlockPos> crown,
+                             BlockState foliage, Predicate<BlockState> open) {
+        var frontier = new ArrayDeque<>(parts.keySet());
+        for (int distance = 1; distance <= 6 && !frontier.isEmpty(); distance++) {
+            var leaf = foliage.setValue(LeavesBlock.DISTANCE, distance);
+            for (int n = frontier.size(); n > 0; n--) {
+                var center = frontier.removeFirst();
+                for (var dir : Direction.values()) {
+                    BlockPos p = center.relative(dir);
+                    if (!crown.remove(p) || world.isOutsideBuildHeight(p) || !world.ensureCanWrite(p)) continue;
+                    if (!open.test(world.getBlockState(p))) continue;
+                    parts.put(p, leaf);
+                    frontier.addLast(p);
+                }
+            }
         }
     }
 }

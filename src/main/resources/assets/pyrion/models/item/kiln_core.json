@@ -7496,5 +7496,19 @@
     },
     {"name":"pyrion_relief","from":[3.1,2.65,2.78],"to":[3.56,4,3],"faces":{"west":{"texture":"#ivory_slip"},"east":{"texture":"#ivory_slip"},"down":{"texture":"#ivory_slip"},"up":{"texture":"#ivory_slip"},"north":{"texture":"#ivory_slip"}}},
     {"name":"pyrion_relief","from":[7.7667,2.65,2.78],"to":[8.2267,4,3],"faces":{"west":{"texture":"#ivory_slip"},"east":{"texture":"#ivory_slip"},"down":{"texture":"#ivory_slip"},"up":{"texture":"#ivory_slip"},"north":{"texture":"#ivory_slip"}}}
-  ]
+  ],
+  "display": {
+    "gui": {
+      "rotation": [
+        21,
+        207,
+        0
+      ],
+      "scale": [
+        0.74,
+        0.74,
+        0.74
+      ]
+    }
+  }
 }

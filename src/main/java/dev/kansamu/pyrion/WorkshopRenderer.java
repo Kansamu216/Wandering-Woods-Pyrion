@@ -77,9 +77,12 @@ final class WorkshopRenderer<T extends BlockEntity> implements BlockEntityRender
     private static final MachineAnimation.Part HAMMER_MODEL = MachineAnimation.Part.boxes(parts -> drawPieces(parts, HAMMER));
     private static final MachineAnimation.Part RAM_MODEL = MachineAnimation.Part.boxes(hammer -> {
         drawPieces(hammer, RAM);
-        hammer.box(STEEL, 26, 23, 9.2f, 27, 25, 22.8f);
-        hammer.box(GOLD, 26.4f, 23.4f, 8.6f, 27.6f, 24.6f, 9.2f);
-        hammer.box(GOLD, 26.4f, 23.4f, 22.8f, 27.6f, 24.6f, 23.4f);
+        float x = WorkshopMotion.WRIST_X, y = WorkshopMotion.PIN_Y;
+        hammer.box(STEEL, x-1, y-1, 9.2f, x+1, y+1, 22.8f);
+        hammer.box(GOLD, x-.8f, y-.8f, 8.46f, x+.8f, y+.8f, 9.2f);
+        hammer.box(GOLD, x-.8f, y-.8f, 22.8f, x+.8f, y+.8f, 23.54f);
+        hammer.box(DARK, x-.43f, y-.14f, 8.36f, x+.43f, y+.14f, 8.46f);
+        hammer.box(DARK, x-.43f, y-.14f, 23.54f, x+.43f, y+.14f, 23.64f);
     });
     private static final MachineAnimation.Part SOCKET = MachineAnimation.Part.boxes(port -> {
         port.box(DARK, -5, -5, -4, 5, 5, .15f);
@@ -105,7 +108,12 @@ final class WorkshopRenderer<T extends BlockEntity> implements BlockEntityRender
     }
 
     private static float bellLift(float phase) {
-        return 3 * (1 - Parts.smooth((phase - .08f) / .24f) * Parts.smooth((.92f - phase) / .18f));
+        // A descending bell accelerates under its own weight. A short spring return
+        // finishes before the nozzle opens at .32, with no penetration into the work.
+        float descent = Math.clamp((phase - .08f) / .19f, 0f, 1f);
+        float settling = Math.clamp((phase - .27f) / .05f, 0f, 1f);
+        float rebound = .56f * settling * (1 - settling);
+        return 3 * (1 - descent * descent + Parts.smooth((phase - .74f) / .18f)) + rebound;
     }
 
     private record Strike(float phase, ForgingPlan.Operation operation, ForgeWorkpiece.Profile profile,
@@ -119,17 +127,51 @@ final class WorkshopRenderer<T extends BlockEntity> implements BlockEntityRender
             var profile = ForgeWorkpiece.Profile.sample(stage, elapsed, phase, table.animationDuration());
             float height = striking ? profile.height(operation) : WorkshopMotion.BILLET_Y - WorkshopMotion.ANVIL_Y;
             float angle = table.hammerAngle(phase, elapsed, height);
-            if (striking) {
-                float leverage = switch (operation) {
-                    case INLAY -> .36f;
-                    case FITTING -> .58f;
-                    case ASSEMBLY -> .78f;
-                    default -> 1f;
-                };
-                if (angle > WorkshopMotion.REST) angle = WorkshopMotion.REST + (angle - WorkshopMotion.REST) * leverage;
-            }
+            if (striking) angle = strikingAngle(operation, angle);
             return new Strike(phase, operation, profile, striking, angle);
         }
+    }
+
+    static float strikingAngle(ForgingPlan.Operation operation, float angle) {
+        float leverage = switch (operation) {
+            case INLAY -> .36f;
+            case FITTING -> .58f;
+            case ASSEMBLY -> .78f;
+            default -> 1f;
+        };
+        if (angle > WorkshopMotion.REST) angle = WorkshopMotion.REST + (angle - WorkshopMotion.REST) * leverage;
+        return angle;
+    }
+
+    static void hammer(PoseStack pose, MachineAnimation.Output output, float angle) {
+        linkage(pose, output, angle);
+        pose.translate(WorkshopMotion.PIN_X, WorkshopMotion.PIN_Y, 16);
+        pose.mulPose(Axis.ZP.rotationDegrees(angle));
+        pose.translate(-WorkshopMotion.PIN_X, -WorkshopMotion.PIN_Y, -16);
+        output.part(HAMMER_MODEL, pose);
+        pose.translate(WorkshopMotion.WRIST_X, WorkshopMotion.PIN_Y, 16);
+        pose.mulPose(Axis.ZP.rotationDegrees(WorkshopMotion.wristCorrection(angle)));
+        pose.translate(-WorkshopMotion.WRIST_X, -WorkshopMotion.PIN_Y, -16);
+        output.part(RAM_MODEL, pose);
+    }
+
+    static void steel(PoseStack pose, Parts parts, float angle, float phase, boolean active,
+                      boolean hasIron, int layers, boolean red) {
+        drawBellows(pose, parts, angle);
+        drawHub(pose, parts, angle, 0);
+        float lift = bellLift(phase);
+        parts.box(STEEL, 21, 25+lift, 11, 27, 29, 17);
+        parts.box(COPPER, 20.6f, 25+lift, 10.6f, 27.4f, 25.7f+lift, 17.4f);
+        if (active) parts.hearth(phase, true);
+        if (hasIron) parts.infuse(phase, active, layers);
+        for (int layer = 0; layer < layers; layer++) {
+            parts.billet(12 + layer * 1.75f, 2, 1, 1, red);
+        }
+    }
+
+    static void bell(PoseStack pose, MachineAnimation.Output output, float phase) {
+        pose.translate(0, bellLift(phase), 0);
+        output.part(BELL_MODEL, pose);
     }
 
     static void animate(BlockEntity entity, float partialTick, PoseStack pose, MachineAnimation.Output output) {
@@ -137,19 +179,11 @@ final class WorkshopRenderer<T extends BlockEntity> implements BlockEntityRender
         int offset = mount(entity, pose);
         if (entity instanceof SteelFurnace furnace) {
             fluidSocket(pose, output, 48, 24, 90, false);
-            pose.translate(0, bellLift(furnace.animationPhase(partialTick)), 0);
-            output.part(BELL_MODEL, pose);
+            bell(pose, output, furnace.animationPhase(partialTick));
         } else if (entity instanceof ForgingTable table) {
             fluidSocket(pose, output, offset, 32, 0, false);
             float angle = Strike.sample(table, partialTick).angle();
-            pose.translate(WorkshopMotion.PIN_X, WorkshopMotion.PIN_Y, 16);
-            pose.mulPose(Axis.ZP.rotationDegrees(angle));
-            pose.translate(-WorkshopMotion.PIN_X, -WorkshopMotion.PIN_Y, -16);
-            output.part(HAMMER_MODEL, pose);
-            pose.translate(WorkshopMotion.WRIST_X, WorkshopMotion.PIN_Y, 16);
-            pose.mulPose(Axis.ZP.rotationDegrees(WorkshopMotion.wristCorrection(angle)));
-            pose.translate(-WorkshopMotion.WRIST_X, -WorkshopMotion.PIN_Y, -16);
-            output.part(RAM_MODEL, pose);
+            hammer(pose, output, angle);
         } else if (entity instanceof Kiln) {
             fluidSocket(pose, output, 0, 8, -90, true);
             fluidSocket(pose, output, 48, 8, 90, true);
@@ -171,20 +205,16 @@ final class WorkshopRenderer<T extends BlockEntity> implements BlockEntityRender
         var parts = new Parts(pose.last(), buffers.getBuffer(RenderType.entityCutoutNoCull(TextureAtlas.LOCATION_BLOCKS)), light, overlay);
         if (entity instanceof SteelFurnace furnace) {
             float angle = inputAngle(furnace, front, partialTick);
-            drawBellows(pose, parts, angle);
-            drawHub(pose, parts, angle, 0);
             float phase = furnace.animationPhase(partialTick);
-            float lift = bellLift(phase);
-            parts.box(STEEL, 21, 25+lift, 11, 27, 29, 17);
-            int layers = furnace.trayLayers();
-            if (active) parts.hearth(phase, true);
-            if (furnace.hasIron()) parts.infuse(phase, active, layers);
-            for (int layer = 0; layer < layers; layer++) {
-                parts.billet(12 + layer * 1.75f, 2, 1, 1, furnace.redOutput());
-            }
+            steel(pose, parts, angle, phase, active, furnace.hasIron(), furnace.trayLayers(), furnace.redOutput());
             if (active) WorkshopEffects.hearth(furnace, phase, partialTick, furnace.hasIron(), pose, buffers);
         } else if (entity instanceof ForgingTable table) {
             var strike = Strike.sample(table, partialTick);
+            // The work clock can predict the next lift for one frame after the shaft disappears.
+            float shaftAngle = inputAngle(table, front, partialTick);
+            float engagement = WorkshopMotion.clutchTravel(strike.phase(), table.animationDuration(), active && table.inputConnected());
+            // Finish the atlas pass before the item renderer can switch its vertex buffer.
+            drawCoupling(pose, parts, shaftAngle, engagement);
             if (strike.striking()) {
                 workpiece(new ForgeWorkpiece(parts, strike.profile()), table, strike.operation(), pose, buffers, light, overlay);
             } else if (!table.displayOutput().isEmpty()) {
@@ -195,11 +225,6 @@ final class WorkshopRenderer<T extends BlockEntity> implements BlockEntityRender
             } else {
                 ingredients(table, pose, buffers, light, overlay);
             }
-            // The work clock can predict the next lift for one frame after the shaft disappears.
-            float shaftAngle = inputAngle(table, front, partialTick);
-            float engagement = WorkshopMotion.clutchTravel(strike.phase(), table.animationDuration(), active && table.inputConnected());
-            drawCoupling(pose, parts, shaftAngle, engagement);
-            drawLinkage(pose, parts, strike.angle());
             float elapsed = strike.profile().elapsed();
             if (elapsed > 0 && elapsed < 7) {
                 pose.pushPose();
@@ -278,10 +303,12 @@ final class WorkshopRenderer<T extends BlockEntity> implements BlockEntityRender
         side.box(STEEL, 6, y - .7f, -2.9f, 20, y + .7f, -1.32f);
         side.box(DARK, 7, y + .7f, -2.75f, 19, y + 1.25f, -.75f);
         float fold = (30 - y - 1.25f) / 3;
+        // Inextensible pleats bow outwards on the compression stroke.
+        float bulge = (float) Math.sqrt(Math.max(0, 3.24f - .25f * fold * fold));
         for (int i = 0; i < 3; i++) {
             float start = y + 1.25f + i * fold;
             float ridge = start + fold * .54f;
-            side.box(LEATHER, 7, start, -2.75f, 19, ridge, -.72f);
+            side.box(LEATHER, 7-.46f*bulge, start, -2.75f, 19+.46f*bulge, ridge, -.92f+.28f*bulge);
             side.box(DARK, 7.75f, ridge, -2.6f, 18.25f, start + fold, -1.05f);
         }
         bar(pose, side, 8, 8, link.pinZ(), link.pinY(), -.56f, -.18f, .86f, COPPER);
@@ -294,7 +321,7 @@ final class WorkshopRenderer<T extends BlockEntity> implements BlockEntityRender
         pose.popPose();
     }
 
-    private static void drawCoupling(PoseStack pose, Parts base, float shaftAngle, float engagement) {
+    static void drawCoupling(PoseStack pose, Parts base, float shaftAngle, float engagement) {
         // A dark timber shoe carries the brass seat. The pale key marks one turn of the input wheel.
         base.box(DARK, .86f, 3, 3, 2, 13, 13);
         base.box(COPPER, .64f, 4, 4, .86f, 12, 12);
@@ -328,25 +355,49 @@ final class WorkshopRenderer<T extends BlockEntity> implements BlockEntityRender
         pose.popPose();
     }
 
-    private static void drawLinkage(PoseStack pose, Parts base, float angle) {
-        var link = WorkshopMotion.linkage(angle);
+    private static final MachineAnimation.Part BEARING = MachineAnimation.Part.boxes(base -> {
         float x = WorkshopMotion.HUB_X, y = WorkshopMotion.HUB_Y;
-        // Front take-off from the lower bearing. Each moving layer has its own depth.
         base.box(DARK, .45f, 5, 3.04f, 5, 11, 6);
         base.box(STEEL, x - 1, y - 1, 2.65f, x + 1, y + 1, 3.12f);
         base.box(STEEL, 8.25f, 23.25f, 2.62f, 9.75f, 24.75f, 3.08f);
-        bar(pose, base, x, y, link.crankX(), link.crankY(), 1.48f, 2.78f, 1.02f, COPPER);
-        bar(pose, base, WorkshopMotion.PIN_X, WorkshopMotion.PIN_Y, link.heelX(), link.heelY(),
-                1.48f, 2.78f, .95f, DARK);
-        bar(pose, base, link.crankX(), link.crankY(), link.heelX(), link.heelY(), .54f, 1.4f, .52f, STEEL);
-        pin(base, link.crankX(), link.crankY());
-        pin(base, link.heelX(), link.heelY());
         base.box(GOLD, 8.4f, 23.4f, 1.22f, 9.6f, 24.6f, 1.5f);
-    }
+    });
+    private static final MachineAnimation.Part ECCENTRIC = MachineAnimation.Part.boxes(p ->
+            p.box(COPPER, -1.02f, -.56f, 1.48f, 1.02f, WorkshopMotion.THROW+.56f, 2.78f));
+    private static final MachineAnimation.Part ROCKER = MachineAnimation.Part.boxes(p ->
+            p.box(DARK, -6.52f, -.95f, 1.48f, .52f, .95f, 2.78f));
+    private static final MachineAnimation.Part CONNECTING_ROD = MachineAnimation.Part.boxes(p -> {
+        float length = WorkshopMotion.ROD_LENGTH;
+        p.box(STEEL, -.52f, -.29f, .54f, .52f, length+.29f, 1.4f);
+        p.box(DARK, -.18f, 1.3f, .45f, .18f, length-1.3f, .54f);
+        for (float y : new float[]{0, length}) {
+            p.box(COPPER, -.83f, y-.83f, .31f, .83f, y+.83f, 1.8f);
+            p.box(DARK, -.45f, y-.45f, .14f, .45f, y+.45f, .32f);
+            p.box(IVORY, -.27f, y-.09f, .08f, .27f, y+.09f, .14f);
+        }
+    });
 
-    private static void pin(Parts parts, float x, float y) {
-        parts.box(COPPER, x - .83f, y - .83f, .31f, x + .83f, y + .83f, 1.8f);
-        parts.box(DARK, x - .45f, y - .45f, .14f, x + .45f, y + .45f, .32f);
+    // The pins belong to the rod mesh. Solve the two pivots once, then place rigid parts
+    // from that same solution in both the instanced and ordinary rendering paths.
+    private static void linkage(PoseStack pose, MachineAnimation.Output output, float angle) {
+        var link = WorkshopMotion.linkage(angle);
+        float x = WorkshopMotion.HUB_X, y = WorkshopMotion.HUB_Y;
+        output.part(BEARING, pose);
+        pose.pushPose();
+        pose.translate(WorkshopMotion.PIN_X, WorkshopMotion.PIN_Y, 0);
+        pose.mulPose(Axis.ZP.rotationDegrees(angle));
+        output.part(ROCKER, pose);
+        pose.popPose();
+        pose.pushPose();
+        pose.translate(x, y, 0);
+        pose.mulPose(Axis.ZP.rotation((float)Math.atan2(x - link.crankX(), link.crankY() - y)));
+        output.part(ECCENTRIC, pose);
+        pose.popPose();
+        pose.pushPose();
+        pose.translate(link.crankX(), link.crankY(), 0);
+        pose.mulPose(Axis.ZP.rotation((float)Math.atan2(link.crankX() - link.heelX(), link.heelY() - link.crankY())));
+        output.part(CONNECTING_ROD, pose);
+        pose.popPose();
     }
 
     private static void bar(PoseStack pose, Parts base, float x, float y, float endX, float endY,
@@ -468,7 +519,11 @@ final class WorkshopRenderer<T extends BlockEntity> implements BlockEntityRender
         }
 
         void sightGlass(float fraction) {
-            if (fraction > 0) box(GARNET, 38.25f, 9, 5.85f, 41.75f, 9 + 10 * fraction, 6);
+            if (fraction <= 0) return;
+            float level = 9 + 10 * fraction;
+            box(GARNET, 38.25f, 9, 5.85f, 41.75f, level, 6);
+            warm(12).box(EMBER, 38.25f, Math.max(9, level-.24f), 5.78f, 41.75f, level, 5.85f,
+                    WorkshopFaces.bit(Direction.NORTH));
         }
 
         void retort(float phase, boolean running) {
@@ -487,8 +542,8 @@ final class WorkshopRenderer<T extends BlockEntity> implements BlockEntityRender
             if (head > tail) {
                 warm(12).box(PyrionClient.FLOWING_TEXTURE, 32+8*tail, 28, 11, 32+8*head, 28.7f, 15);
             }
-            float fall = smooth((phase - .38f) / .04f);
-            float drain = smooth((phase - .90f) / .04f);
+            float fall = Math.clamp((phase - .38f) / .04f, 0f, 1f);
+            float drain = Math.clamp((phase - .90f) / .04f, 0f, 1f);
             if (fall > drain) {
                 warm(13).box(PyrionClient.FLOWING_TEXTURE, 39, 28-4*fall*fall, 12, 40, 28-4*drain*drain, 14);
             }
@@ -499,7 +554,7 @@ final class WorkshopRenderer<T extends BlockEntity> implements BlockEntityRender
             box(texture, x, y, z, X, Y, Z, -1);
         }
 
-        private void box(ResourceLocation texture, float x, float y, float z, float X, float Y, float Z, int mask) {
+        void box(ResourceLocation texture, float x, float y, float z, float X, float Y, float Z, int mask) {
             var sprite = Minecraft.getInstance().getTextureAtlas(TextureAtlas.LOCATION_BLOCKS).apply(texture);
             int brightness = texture.equals(GARNET) || texture == PyrionClient.FLOWING_TEXTURE || texture == PyrionClient.STILL_TEXTURE
                     ? LightTexture.pack(Math.max(7, LightTexture.block(light)), LightTexture.sky(light)) : light;

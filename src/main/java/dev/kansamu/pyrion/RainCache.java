@@ -47,7 +47,7 @@ import net.neoforged.neoforge.registries.DeferredBlock;
  * empty. {@code rich} keeps the puzzle identity after the seal is broken and selects the loot
  * table. There is deliberately no block entity and no item form.
  */
-final class RainCache extends Block {
+class RainCache extends Block {
     static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
     static final IntegerProperty STAGE = IntegerProperty.create("stage", 0, 2);
     static final BooleanProperty RICH = BooleanProperty.create("rich");
@@ -72,12 +72,16 @@ final class RainCache extends Block {
     private static DeferredBlock<RainCache> block;
 
     private RainCache() {
-        super(Properties.of()
+        this(Properties.of()
                 .mapColor(MapColor.WOOD)
                 .strength(1.5F)
                 .sound(PyrionSounds.WOOD)
                 .noOcclusion()
                 .pushReaction(PushReaction.BLOCK));
+    }
+
+    RainCache(Properties properties) {
+        super(properties);
         registerDefaultState(defaultBlockState()
                 .setValue(FACING, Direction.NORTH)
                 .setValue(STAGE, 0)
@@ -87,7 +91,7 @@ final class RainCache extends Block {
     /** Called by the mod constructor before {@code BLOCKS.register(bus)}. */
     static void register(IEventBus bus) {
         // No item is registered on purpose: the cache exists only as worldgen.
-        block = Pyrion.BLOCKS.register("rain_cache", RainCache::new);
+        block = Pyrion.BLOCKS.register("rain_cache", () -> new RainCache());
     }
 
     static RainCache get() {
@@ -125,7 +129,7 @@ final class RainCache extends Block {
         if (level.isClientSide) return InteractionResult.SUCCESS;
         int stage = state.getValue(STAGE);
         if (stage == 0) {
-            hint(player, SEALED);
+            hint(player, sealedHint());
             return InteractionResult.CONSUME;
         }
         if (stage == 2) {
@@ -177,12 +181,19 @@ final class RainCache extends Block {
         }
     }
 
+    String sealedHint() { return SEALED; }
+
+    ResourceKey<LootTable> lootAt(BlockPos pos, boolean rich) {
+        return rich ? RICH_LOOT : NORMAL_LOOT;
+    }
+
     /** Package-private so a game test can exercise the real payout with a non-empty hand. */
     static boolean open(ServerLevel level, BlockPos pos, Player player) {
         synchronized (LOCK) {
             var current = level.getBlockState(pos);
-            if (!current.is(get()) || current.getValue(STAGE) != 1) return false;
-            boolean rich = current.getValue(RICH);
+            if (!(current.getBlock() instanceof RainCache cache) || current.getValue(STAGE) != 1) return false;
+            var loot = cache.lootAt(pos, current.getValue(RICH));
+            if (loot == null) return false;
             // Flip the state before generating loot: the state is the single source of truth.
             if (!level.setBlockAndUpdate(pos, current.setValue(STAGE, 2))) return false;
 
@@ -191,7 +202,7 @@ final class RainCache extends Block {
                     .withOptionalParameter(LootContextParams.THIS_ENTITY, player)
                     .create(LootContextParamSets.CHEST);
             var table = level.getServer().reloadableRegistries()
-                    .getLootTable(rich ? RICH_LOOT : NORMAL_LOOT);
+                    .getLootTable(loot);
             boolean overflow = false;
             for (ItemStack stack : table.getRandomItems(params)) {
                 if (stack.isEmpty()) continue;
@@ -199,7 +210,7 @@ final class RainCache extends Block {
             }
 
             level.playSound(null, pos, PyrionSounds.GROVE_CACHE.get(), SoundSource.BLOCKS, 0.55F, 1.0F);
-            level.sendParticles(ParticleTypes.FLAME,
+            level.sendParticles(current.getFluidState().isEmpty() ? ParticleTypes.FLAME : ParticleTypes.BUBBLE,
                     pos.getX() + 0.5, pos.getY() + 0.6, pos.getZ() + 0.5,
                     12, 0.35, 0.2, 0.35, 0.01);
             level.sendParticles(ParticleTypes.WAX_ON,

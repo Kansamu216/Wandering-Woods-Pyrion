@@ -20,6 +20,35 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder(Pyrion.ID)
 @PrefixGameTestTemplate(false)
 public final class AssemblyGameTest {
+    @GameTest(template = "kiln_test")
+    public static void displayedModificationsMatchSettlement(GameTestHelper test) {
+        var level = test.getLevel();
+        var displays = AssemblyDisplay.modifications(level);
+        var operations = java.util.EnumSet.noneOf(EquipmentAssembly.Operation.class);
+        var installed = new java.util.HashSet<Item>();
+        for (var display : displays) {
+            test.assertTrue(operations.add(display.operation()) && !display.examples().isEmpty(),
+                    "Empty or duplicate modification page for " + display.operation());
+            for (var example : display.examples()) {
+                var table = new EquipmentAssembly();
+                table.setInput(0, example.gear());
+                table.setInput(5, example.material());
+                table.fill(display.cost(), false);
+                test.assertTrue(table.start(level, display.operation()), "Invalid displayed combination " + example);
+                for (int tick = 0; table.active() && tick < 160; tick++) table.tick(level, 32, false);
+                test.assertTrue(table.stored() == 0 && ItemStack.matches(table.item(EquipmentAssembly.OUTPUT), example.result())
+                        && ItemStack.matches(table.item(EquipmentAssembly.RETURN), example.returned()),
+                        "Wrong output, cost or returned core for " + example);
+                if (display.operation() == EquipmentAssembly.Operation.INSTALL) installed.add(example.material().getItem());
+            }
+        }
+        test.assertTrue(operations.size() == EquipmentAssembly.Operation.values().length, "Missing modification page");
+        for (var core : InlayCore.values()) {
+            test.assertTrue(installed.contains(core.get()), "No installation shown for " + core);
+        }
+        test.succeed();
+    }
+
     /** Transfer one batch from the supplied stock and run the server clock at crank speed. */
     static ItemStack assemble(GameTestHelper test, EquipmentAssembly machine, int cost, ItemStack... inputs) {
         var level = test.getLevel();

@@ -164,7 +164,8 @@ enum AssemblyMotion {
     record Pose(AssemblyMotion kind, Operation operation, float phase, float grip, float lift, float turn, float roll,
                 float spread, Point tip, float pressure, int index, float travel) {
         Pass pass() { return kind.passes(operation)[index]; }
-        float depth() { return Math.clamp((REST_Y-tip.y)/12,0f,1f); }
+        // The recessed module tray is the lower stop of the counterweight travel.
+        float depth() { return Math.clamp((REST_Y-tip.y)/(REST_Y-TRAY_Y-MODULE_HEIGHT),0f,1f); }
         float fitted(int step) {
             float finish = kind.passes(operation)[step].end;
             return ease(phase,finish-.0125f,finish+.048f);

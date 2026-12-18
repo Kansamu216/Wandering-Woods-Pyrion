@@ -3,6 +3,7 @@
   "textures": {
     "particle": "pyrion:block/forge/willow_beam",
     "willow_beam": "pyrion:block/forge/willow_beam",
+    "lined_bore": "pyrion:block/forge/lined_bore",
     "mill_wine": "pyrion:block/forge/mill_wine"
   },
   "elements": [
@@ -19,7 +20,7 @@
       ],
       "faces": {
         "north": {
-          "texture": "#willow_beam",
+          "texture": "#lined_bore",
           "uv": [
             0,
             0,
@@ -28,7 +29,7 @@
           ]
         },
         "south": {
-          "texture": "#willow_beam",
+          "texture": "#lined_bore",
           "uv": [
             0,
             0,

@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "pyrion:block/cupleaf"
+    "layer0": "pyrion:item/cupleaf"
   }
 }

@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "pyrion:block/apricot_fan"
+    "layer0": "pyrion:item/apricot_bracket"
   }
 }

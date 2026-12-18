@@ -6,22 +6,22 @@
   "overrides": [
     {
       "predicate": {
-        "pyrion:blocking": 1
-      },
-      "model": "pyrion:item/driven_shield_raised"
-    },
-    {
-      "predicate": {
         "pyrion:charged": 1
       },
       "model": "pyrion:item/driven_shield_lit"
     },
     {
       "predicate": {
-        "pyrion:blocking": 1,
+        "pyrion:reinforced": 1
+      },
+      "model": "pyrion:item/reinforced_shield"
+    },
+    {
+      "predicate": {
+        "pyrion:reinforced": 1,
         "pyrion:charged": 1
       },
-      "model": "pyrion:item/driven_shield_lit_raised"
+      "model": "pyrion:item/reinforced_shield_lit"
     }
   ]
 }

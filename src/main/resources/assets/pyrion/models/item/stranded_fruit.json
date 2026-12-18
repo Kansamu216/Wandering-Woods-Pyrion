@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "pyrion:block/stranded_fruit"
+    "layer0": "pyrion:item/stranded_fruit"
   }
 }

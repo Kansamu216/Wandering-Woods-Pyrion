@@ -44,6 +44,17 @@ abstract class WoodlandModel<T extends Mob> extends EntityModel<T> {
         return part;
     }
 
+    // Only offset idle movement. Wind-ups and impacts stay on the server's clock.
+    static float idleTime(Mob mob, float age) {
+        return age + (mob.getId() & 63) * 5.31f;
+    }
+
+    static float windup(int remaining, int duration, float partial) {
+        if (remaining <= 0) return 0;
+        float t = Math.clamp((duration - remaining + partial) / 6f, 0f, 1f);
+        return t * t * (3 - 2 * t);
+    }
+
     void reset() {
         for (var piece : pieces) piece.part.resetPose();
     }

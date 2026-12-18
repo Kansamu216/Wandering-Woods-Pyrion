@@ -3,9 +3,11 @@ package dev.kansamu.pyrion;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.IdentityHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -134,6 +136,7 @@ final class Alchemy {
             Essence.CRYSTAL.vial.get(), new ItemStack(Items.AMETHYST_SHARD),
             Essence.CONDUCT.vial.get(), new ItemStack(Items.REDSTONE));
     final List<Source> sources = new ArrayList<>();
+    private final List<Reaction> reactions = new ArrayList<>();
 
     // Resolve block items only after both registries are populated.
     private static final class Holder {
@@ -185,6 +188,63 @@ final class Alchemy {
         source(HorizonMaterials.SINTER.get(), Essence.HEAT);
         source(Items.GLOW_INK_SAC, Essence.LIGHT);
         source(Pyrion.RING_BLOOM.get(), Essence.IMPRINT);
+        indexReactions();
+    }
+
+    private record Reaction(Item source, Item receiver, Tool tool, Item result) {}
+
+    // Probe the same product function used at completion once, including substitutes and both fusion orders.
+    private void indexReactions() {
+        var ingredients = new LinkedHashSet<>(raw.keySet());
+        ingredients.add(Items.INK_SAC);
+        ingredients.add(Pyrion.VIAL.get());
+        ingredients.addAll(WorkshopMaterials.CARRIERS);
+        for (var batch : WorkshopMaterials.batches()) {
+            ingredients.add(batch.source());
+            ingredients.add(batch.receiver());
+        }
+        for (var essence : ESSENCES) if (essence.tool != null) ingredients.add(essence.vial.get());
+        var stacks = ingredients.stream().map(ItemStack::new).toList();
+        var vial = new ItemStack(Pyrion.VIAL.get());
+        for (var input : stacks) {
+            if (!source(input)) continue;
+            indexReaction(input, ItemStack.EMPTY, null);
+            for (var other : stacks) {
+                if (receiver(other)) indexReaction(input, other, null);
+            }
+            for (var tool : ALL_TOOLS) indexReaction(input, vial, tool);
+        }
+    }
+
+    private void indexReaction(ItemStack source, ItemStack receiver, Tool tool) {
+        var result = product(source, receiver, tool);
+        if (result != null) reactions.add(new Reaction(source.getItem(), receiver.getItem(), tool, result));
+    }
+
+    // Keep sample substitutions separate from loose materials because their empty-vial outputs differ.
+    List<WorkshopMaterials.Batch> bottledMaterials() {
+        var batches = new ArrayList<WorkshopMaterials.Batch>();
+        for (var reaction : reactions) {
+            var key = WorkshopMaterials.key(reaction.result());
+            if (key == null || WorkshopMaterials.returnedVials(reaction.source(), reaction.receiver(), reaction.result()) == 0) {
+                continue;
+            }
+            batches.add(new WorkshopMaterials.Batch(key, reaction.source(), reaction.receiver(), reaction.result()));
+        }
+        return batches;
+    }
+
+    boolean canComplete(ItemStack source, ItemStack receiver, Tool tool, Predicate<Item> allowed) {
+        for (var reaction : reactions) {
+            if (!source.isEmpty() && !source.is(reaction.source())) continue;
+            if (!receiver.isEmpty() && !receiver.is(reaction.receiver())) continue;
+            if (reaction.receiver() == Pyrion.VIAL.get() && reaction.tool() != tool) {
+                // An empty rim can still take a tool before the second ingredient is added.
+                if (tool != null || !source.isEmpty() && !receiver.isEmpty()) continue;
+            }
+            if (allowed.test(reaction.result())) return true;
+        }
+        return false;
     }
 
     private void source(ItemLike material, Essence essence) {

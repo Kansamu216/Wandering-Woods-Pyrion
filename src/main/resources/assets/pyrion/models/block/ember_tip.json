@@ -1,7 +1,9 @@
 {
   "parent": "pyrion:block/forest_spike",
   "textures": {
-    "leaf": "minecraft:block/brown_wool",
-    "petal": "minecraft:block/orange_wool"
+    "leaf": "pyrion:block/blade_rust",
+    "petal": "pyrion:block/petal_gold",
+    "stem": "pyrion:block/blade_rust",
+    "gill": "pyrion:block/fungus_gills"
   }
 }

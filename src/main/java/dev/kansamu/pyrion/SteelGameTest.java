@@ -661,6 +661,15 @@ public final class SteelGameTest {
                         "gate", "trail_home", "trail_trees", "trail_stone", "trail_ruins")),
                 "First arrival should add four clues to the gate independently of steelmaking");
         assertJournalLayout(test, forest);
+        FieldJournal.receive(traveler, new ItemStack(Pyrion.TIDE_PEARL.get()));
+        var coastal = guideProgress(traveler);
+        var dive = GuideRoute.book(coastal);
+        var atlas = new JournalChapters(dive);
+        var seals = atlas.article("lossa");
+        test.assertTrue(seals != null && atlas.chapter(seals) == JournalChapters.EXPLORATION
+                && atlas.article(FieldStudy.TIDE.article()) != null && "lossa".equals(FieldStudy.TIDE.nextArticle(coastal.journal()))
+                && atlas.article("stag") == null, "Tide pearl should point to the seals without revealing woodland trials");
+        assertJournalLayout(test, dive);
         test.succeed();
     }
 
@@ -754,6 +763,66 @@ public final class SteelGameTest {
                     && machines.get(furnace.secondParent()).equals(book.article("crank")), "The furnace uses the kiln and crank");
         }
         assertJournalLayout(test, routes);
+    }
+
+    @GameTest(template = "kiln_test")
+    public static void journalGearRoute(GameTestHelper test) {
+        var player = test.makeMockPlayer(GameType.SURVIVAL);
+        FieldJournal.receive(player, new ItemStack(SteelGear.INGOT.get()));
+        var initial = guideProgress(player);
+        var first = new JournalChapters(GuideRoute.book(initial));
+        test.assertTrue(first.entries(JournalChapters.MECHANICS).size() == 4
+                && first.article("gear") == null && first.article("create_arm") == null
+                && "study".equals(JournalOpening.from(initial).next("ingot")), "First ingot opened the workshop catalog");
+
+        WorkshopKnowledge.learn(player, "glue");
+        var glue = guideProgress(player);
+        var routes = GuideRoute.book(glue);
+        assertJournalLayout(test, routes);
+        var chapters = new JournalChapters(routes);
+        var page = chapters.article(JournalOpening.from(glue).next("ingot"));
+        test.assertTrue(page != null && chapters.id(page).equals("material/thread") && chapters.article("gear") == null,
+                "The grip needs a Windeye clue before it can be made");
+        var thread = new ItemStack(WorkshopMaterials.THREAD.get());
+        var leather = new ItemStack(AlchemyMaterials.LEATHER.get());
+        var locked = new JournalRecipes(test.getLevel(), glue);
+        test.assertTrue(locked.making(thread).isEmpty() && locked.making(leather).isEmpty(),
+                "The clue revealed an unlearned recipe");
+        WorkshopKnowledge.study(player, new ItemStack(Pyrion.CRUCIBLE.get()), new ItemStack(WorkshopTrees.REDHEART.log.get()));
+        var learned = guideProgress(player);
+        var catalog = new JournalRecipes(test.getLevel(), learned);
+        test.assertTrue(!catalog.making(thread).isEmpty() && !catalog.making(leather).isEmpty()
+                && "gear".equals(JournalOpening.from(learned).next("material/thread")), "Windeye study lost a recipe");
+        FieldJournal.receive(player, thread);
+        var ready = guideProgress(player);
+        var gear = new JournalChapters(GuideRoute.book(ready));
+        test.assertTrue("gear".equals(JournalOpening.from(ready).lead(JournalChapters.MECHANICS, gear))
+                && catalog.pagesFor(gear.node(gear.article("gear"))).getFirst().result().is(WorkshopTrees.GRIP.get()),
+                "Windwoven thread should lead back to the grip");
+        FieldJournal.receive(player, new ItemStack(Pyrion.FORGING_TABLE.get()));
+        var forging = GuideRoute.book(guideProgress(player));
+        assertJournalLayout(test, forging);
+        var iron = new JournalChapters(forging);
+        for (String id : List.of("create_arm", "create_drive", "create_pump")) {
+            test.assertTrue((iron.article(id) != null) == Pyrion.withCreate(), "Incorrect integration page " + id);
+        }
+        test.succeed();
+    }
+
+    @GameTest(template = "kiln_test")
+    public static void journalConsultationTargets(GameTestHelper test) {
+        for (var study : List.of(FieldStudy.APPARITION, FieldStudy.RESONANCE, FieldStudy.ALCHEMY)) {
+            var request = new WorkshopGuide.Progress(0, 0L, study.article(), "", true, List.of("study"));
+            var book = new JournalChapters(GuideRoute.book(request));
+            var target = book.article(request.page());
+            test.assertTrue(target != null && book.node(target).study() == study, "Desk opened the wrong article for " + study);
+        }
+        var pending = new WorkshopGuide.Progress(0, 0L, "", "", true, List.of("pending/guide"));
+        var index = new JournalChapters(GuideRoute.book(pending));
+        test.assertTrue(index.article("sample/guide") != null && index.article("sample/light") == null
+                && new JournalRecipes(test.getLevel(), pending).making(new ItemStack(Alchemy.Essence.GUIDE.vial.get())).isEmpty(),
+                "Pending notes should show the clue without granting the recipe");
+        test.succeed();
     }
 
     private static void assertJournalLayout(GameTestHelper test, List<GuideRoute> routes) {

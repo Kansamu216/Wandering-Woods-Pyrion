@@ -7,6 +7,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Containers;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.Level;
@@ -72,7 +73,7 @@ final class Kiln extends WorkshopMachine implements net.minecraft.world.WorldlyC
     };
     final IFluidHandler output = new IFluidHandler() {
         @Override public int getTanks() { return 1; }
-        @Override public FluidStack getFluidInTank(int tank) { return tank == 0 ? buffer.getFluid().copy() : FluidStack.EMPTY; }
+        @Override public FluidStack getFluidInTank(int tank) { return tank == 0 && !isRemoved() ? buffer.getFluid().copy() : FluidStack.EMPTY; }
         @Override public int getTankCapacity(int tank) { return tank == 0 ? BATCH : 0; }
         @Override public boolean isFluidValid(int tank, FluidStack stack) { return false; }
         @Override public int fill(FluidStack stack, FluidAction action) { return 0; }
@@ -273,6 +274,14 @@ final class Kiln extends WorkshopMachine implements net.minecraft.world.WorldlyC
         }
         status = "running";
         return true;
+    }
+
+    void packFluid(ItemStack item) {
+        var tag = new CompoundTag();
+        if (!buffer.isEmpty()) tag.put("Buffer", buffer.writeToNBT(level.registryAccess(), new CompoundTag()));
+        // The fuel item was consumed at ignition. Carry only its unspent burn time.
+        if (heat > 0) tag.putInt("Heat", heat);
+        BlockItem.setBlockEntityData(item, getType(), tag);
     }
 
     @Override protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {

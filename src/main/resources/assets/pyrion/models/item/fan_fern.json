@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "pyrion:block/fan_fern"
+    "layer0": "pyrion:item/fan_fern"
   }
 }

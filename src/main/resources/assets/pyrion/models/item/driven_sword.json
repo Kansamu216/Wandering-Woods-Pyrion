@@ -30,6 +30,19 @@
         "pyrion:depleted": 1
       },
       "model": "pyrion:item/driven_sword_cold"
+    },
+    {
+      "predicate": {
+        "pyrion:reinforced": 1
+      },
+      "model": "pyrion:item/reinforced_sword"
+    },
+    {
+      "predicate": {
+        "pyrion:reinforced": 1,
+        "pyrion:depleted": 1
+      },
+      "model": "pyrion:item/reinforced_sword_cold"
     }
   ]
 }
