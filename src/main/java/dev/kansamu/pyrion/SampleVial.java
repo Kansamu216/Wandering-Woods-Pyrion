@@ -3,9 +3,7 @@ package dev.kansamu.pyrion;
 import java.util.List;
 import java.util.function.Predicate;
 import net.minecraft.network.chat.Component;
-import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.tags.FluidTags;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
@@ -23,9 +21,11 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.phys.AABB;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 final class SampleVial extends Item {
+    private static final int SALVAGE_TICKS = 15 * 20;
+    private static final int SALVAGE_RADIUS = 5;
     final int tint;
     final Alchemy.Essence essence;
     private final Predicate<Player> drink;
@@ -80,7 +80,7 @@ final class SampleVial extends Item {
             player.setItemInHand(hand, ItemUtils.createFilledResult(player.getItemInHand(hand), player,
                     new ItemStack(Pyrion.VIAL.get())));
         }
-        player.getCooldowns().addCooldown(this, 30);
+        player.getCooldowns().addCooldown(this, essence == Alchemy.Essence.BUBBLE ? SALVAGE_TICKS : 30);
         player.level().playSound(null, player.blockPosition(), PyrionSounds.RESEARCH_BLOOM.get(),
                 SoundSource.PLAYERS, .52f, 1.25f);
     }
@@ -89,14 +89,12 @@ final class SampleVial extends Item {
         var player = context.getPlayer();
         if (player == null || player.isSpectator()
                 || player.getCooldowns().isOnCooldown(this)) return InteractionResult.PASS;
-        boolean tide = essence == Alchemy.Essence.BUBBLE;
+        if (essence == Alchemy.Essence.BUBBLE) return use(context.getLevel(), player, context.getHand()).getResult();
         boolean warmth = essence == Alchemy.Essence.EMBER;
-        if (this != Infusion.ECHO.vial.get() && !tide && !warmth) return InteractionResult.PASS;
+        if (this != Infusion.ECHO.vial.get() && !warmth) return InteractionResult.PASS;
         if (!(context.getLevel() instanceof ServerLevel level)) return InteractionResult.SUCCESS;
         var pos = context.getClickedPos();
-        if (tide) {
-            if (!liftItems(level, pos)) return InteractionResult.FAIL;
-        } else if (warmth) {
+        if (warmth) {
             if (!level.getBlockState(pos).is(Blocks.ICE) || !player.mayBuild() || !level.mayInteract(player, pos)
                     || !player.mayUseItemAt(pos, context.getClickedFace(), context.getItemInHand())) return InteractionResult.FAIL;
             var thawed = level.dimensionType().ultraWarm() ? Blocks.AIR : Blocks.WATER;
@@ -107,30 +105,35 @@ final class SampleVial extends Item {
         return InteractionResult.CONSUME;
     }
 
-    private static boolean liftItems(ServerLevel level, BlockPos pos) {
-        boolean lifted = false;
-        for (var drop : level.getEntitiesOfClass(ItemEntity.class, new AABB(pos).inflate(2.5, 1.5, 2.5))) {
-            if (!drop.isAlive() || !drop.isInWater()) continue;
-            var above = drop.blockPosition().above();
-            if (!level.getFluidState(above).is(FluidTags.WATER) || !level.noCollision(drop, drop.getBoundingBox().move(0, 1, 0))) {
-                continue;
-            }
-            drop.setDeltaMovement(0, .42, 0);
+    // The vial cooldown is the whole salvage window. Normal contact still handles pickup and inventory limits.
+    static void salvage(PlayerTickEvent.Post event) {
+        var player = event.getEntity();
+        if (!(player.level() instanceof ServerLevel level) || player.tickCount % 10 != 0
+                || !player.getCooldowns().isOnCooldown(Alchemy.Essence.BUBBLE.vial.get())
+                || !player.isAlive() || player.isSpectator() || !player.isUnderWater()) return;
+        var center = player.getBoundingBox().getCenter();
+        for (var drop : level.getEntitiesOfClass(ItemEntity.class, player.getBoundingBox().inflate(SALVAGE_RADIUS))) {
+            if (!drop.isAlive() || !drop.isInWater() || drop.hasPickUpDelay()) continue;
+            var target = drop.getTarget();
+            if (target != null && !target.equals(player.getUUID())) continue;
+            var offset = center.subtract(drop.position());
+            if (offset.lengthSqr() > SALVAGE_RADIUS * SALVAGE_RADIUS || !player.hasLineOfSight(drop)) continue;
+            drop.setDeltaMovement(offset.scale(.1));
             drop.hurtMarked = true;
             level.sendParticles(ParticleTypes.BUBBLE_COLUMN_UP, drop.getX(), drop.getY(), drop.getZ(),
-                    12, .14, .2, .14, .02);
-            lifted = true;
+                    3, .14, .2, .14, .02);
         }
-        return lifted;
     }
 
     @Override public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         var stack = player.getItemInHand(hand);
-        if (drink == null || this == Infusion.ECHO.vial.get() || player.isSpectator() || player.getCooldowns().isOnCooldown(this)) {
+        boolean bubble = essence == Alchemy.Essence.BUBBLE;
+        if ((bubble ? !player.isUnderWater() : drink == null) || this == Infusion.ECHO.vial.get()
+                || player.isSpectator() || player.getCooldowns().isOnCooldown(this)) {
             return InteractionResultHolder.pass(stack);
         }
         if (level.isClientSide) return InteractionResultHolder.success(stack);
-        if (!drink.test(player)) return InteractionResultHolder.fail(stack);
+        if (!bubble && !drink.test(player)) return InteractionResultHolder.fail(stack);
         open(player, hand);
         return InteractionResultHolder.consume(player.getItemInHand(hand));
     }

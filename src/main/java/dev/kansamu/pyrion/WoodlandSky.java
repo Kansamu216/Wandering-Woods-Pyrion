@@ -27,6 +27,15 @@ public final class WoodlandSky extends DimensionSpecialEffects.OverworldEffects 
         Camera camera = Minecraft.getInstance().gameRenderer.getMainCamera();
         if (block >= 12 || sky >= 9 || !camera.isInitialized()) return;
         float shade = depth(camera) * (1 - block / 12f) * (1 - sky / 9f);
+        if (camera.getFluidInCamera() == FogType.WATER && camera.getEntity() instanceof LivingEntity living
+                && !living.hasEffect(MobEffects.BLINDNESS) && !living.hasEffect(MobEffects.DARKNESS)) {
+            var pos = camera.getPosition();
+            if (RegionMap.at(pos.x, pos.z) == RegionMap.Region.LOSSA) {
+                float shelf = (float) WoodlandAtlas.fade(pos.y, -25, 38);
+                float reflected = (1 - block / 12f) * (1 - sky / 9f) * (.35F + .65F * shelf);
+                colors.add(.105f * reflected, .14f * reflected, .16f * reflected);
+            }
+        }
         colors.add(.096f * shade, .137f * shade, .15f * shade);
     }
 
@@ -54,6 +63,17 @@ public final class WoodlandSky extends DimensionSpecialEffects.OverworldEffects 
     @SubscribeEvent
     public static void horizon(ViewportEvent.ComputeFogColor event) {
         Camera camera = event.getCamera();
+        if (camera.getFluidInCamera() == FogType.WATER && camera.getEntity() instanceof LivingEntity living
+                && living.level().dimension() == GroveTravel.WOODS && !living.hasEffect(MobEffects.BLINDNESS)
+                && !living.hasEffect(MobEffects.DARKNESS) && !living.hasEffect(MobEffects.NIGHT_VISION)) {
+            var pos = camera.getPosition();
+            if (RegionMap.at(pos.x, pos.z) == RegionMap.Region.LOSSA) {
+                float abyss = 1 - (float) WoodlandAtlas.fade(pos.y, -22, 26);
+                event.setRed(event.getRed() * (1 - .48f * abyss));
+                event.setGreen(event.getGreen() * (1 - .56f * abyss));
+                event.setBlue(event.getBlue() * (1 - .33f * abyss));
+            }
+        }
         float weight = depth(camera);
         if (weight == 0) return;
         float river = 1 - (float) WoodlandAtlas.fade(camera.getPosition().y, -75, -38);

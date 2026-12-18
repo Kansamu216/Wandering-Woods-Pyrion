@@ -171,6 +171,7 @@ final class JournalRecipes {
             case "hunt" -> List.of("pyrion_steel_spear", "pyrion_steel_bow", "pyrion_steel_crossbow",
                     "forging/driven_spear", "forging/driven_bow", "forging/driven_crossbow");
             case "stag" -> List.of("resonant_fruit", "glowfruit_from_pond_star", "glowfruit");
+            case "lossa" -> List.of("pyrion_totem");
             case "bearing" -> List.of("sail_hub", "antler_pendant", "forging/upgrade");
             case "armor" -> List.of("forging/driven_helmet", "forging/driven_chestplate",
                     "forging/driven_leggings", "forging/driven_boots");

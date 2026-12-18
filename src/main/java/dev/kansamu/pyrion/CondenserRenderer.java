@@ -166,15 +166,15 @@ final class CondenserRenderer {
     }
 
     private void contents(float speed, float age, float visibility, float yaw) {
-        float swelling = age >= 0 && age < 15 ? age / 15 : 0;
+        float swelling = age >= 0 && age < 15 ? (float)Math.cbrt(age / 15) : 0;
         float impact = age >= IMPACT ? WorkshopGlow.decay(age - IMPACT, SailRotor.DROP_TIME - IMPACT) : 0;
         brightness = WorkshopGlow.light(light, 6 + speed * 4 + 2 * swelling);
         for (int i=0; i<8; i++) {
             int j = (i+1)%8;
             quad(RUBY[i],0,26,0,X[i]*3.6f,30,Z[i]*3.6f,X[j]*3.6f,30,Z[j]*3.6f,0,26,0);
         }
-        band(0xff9785,30,3.6f,30.3f,3.5f);
-        band(0xfd3346,30.3f,3.5f,32,2.4f);
+        band(0xffaa85,30,3.6f,30.3f,3.5f);
+        band(0xd7374c,30.3f,3.5f,32,2.4f);
         band(0xa61f39, 32,2.4f,33,1.6f);
         brightness = WorkshopGlow.light(light, 5 + 3 * speed + 5 * impact);
         band(0xba2431, 16.15f,5.7f,16.15f,0);
@@ -285,6 +285,10 @@ final class CondenserRenderer {
         band(0xbb8953,33.2f,9.5f,36.3f,9.5f);
         band(GOLD,36.3f,9.5f,37,9.5f);
         for (int i=0;i<8;i++) {
+            if ((i & 3) == 0) {
+                strip(0x693b34,i,.38f,.62f,33.2f,36.3f,9.52f);
+                strip(CREAM,i,.44f,.56f,33.6f,35.95f,9.54f);
+            }
             for (float center : new float[]{.25f,.75f}) {
                 strip(0x3e2216,i,center-.15f,center+.15f,34.25f,35.25f,9.54f);
                 strip(0x3e2216,i,center-.06f,center+.06f,33.65f,35.85f,9.55f);
@@ -293,24 +297,34 @@ final class CondenserRenderer {
     }
 
     private float droplet(float age) {
-        float growth = Math.min(1, age/15);
+        // Constant incoming volume. Surface tension pulls the neck back after release.
+        float growth = (float)Math.cbrt(Math.min(1, age/15));
         brightness = WorkshopGlow.light(light, 9 + growth * 5);
         float fall = Math.max(0,(age-15)/(IMPACT-15));
-        float radius = growth*1.03f;
-        float y = 26 - radius*1.8f - 7*fall*fall;
-        band(0xffe789,y-radius,0,y-radius*.6f,radius*.8f);
-        band(0xffb541,y-radius*.6f,radius*.8f,y,radius);
-        band(0xff6724,y,radius,y+radius*.65f,radius*.73f);
-        band(0xf84228,y+radius*.65f,radius*.73f,y+radius*1.85f,0);
+        float stretch = 1 + .34f * growth * (1 - fall) * (1 - fall);
+        float radius = 1.05f * growth / (float)Math.sqrt(stretch);
+        float height = 1.05f * growth * stretch;
+        float releaseY = 26 - 1.05f * 1.34f * 1.23f;
+        float y = age < 15 ? 26 - height * 1.23f : releaseY - (releaseY - 17.2f) * fall * fall;
+        band(0xffe8c0,y-height,0,y-height*.55f,radius*.84f);
+        band(0xffb35c,y-height*.55f,radius*.84f,y,radius);
+        band(0xff8650,y,radius,y+height*.58f,radius*.73f);
+        band(0xc04151,y+height*.58f,radius*.73f,y+height*1.23f,0);
         return y;
     }
 
     private void ripple(float age) {
         brightness = WorkshopGlow.light(light, 8 + 6 * WorkshopGlow.decay(age - IMPACT, SailRotor.DROP_TIME - IMPACT));
         float t = (age-IMPACT)/(SailRotor.DROP_TIME-IMPACT);
-        float r = 1+t*4.3f;
-        band(0xffb147,16.19f,r,16.19f+(1-t)*.48f,r-.55f);
+        float r = 1 + 4.3f*t*(2-t);
+        float amplitude = (1-t)*(1-t);
+        band(0xffb147,16.19f,r,16.19f+amplitude*.48f,r-.55f);
         band(0xf45134,16.19f,r-.55f,16.19f,r-1);
+        if (t > 0 && t < .58f) {
+            float rebound = (float)Math.sin(Math.PI*t/.58f);
+            band(0xff8650,16.21f,.8f*rebound,16.21f+rebound*1.32f,.25f*rebound);
+            band(0xffe8c0,16.21f+rebound*1.32f,.25f*rebound,16.21f+rebound*1.5f,0);
+        }
     }
 
     private void strip(int color, int i, float u, float v, float bottom, float top, float radius) {

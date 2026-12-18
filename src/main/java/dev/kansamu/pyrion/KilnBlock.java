@@ -16,7 +16,7 @@ import net.minecraft.world.level.block.state.*;
 import net.minecraft.world.level.block.state.properties.*;
 import net.minecraft.world.phys.BlockHitResult;
 
-final class KilnBlock extends BaseEntityBlock {
+final class KilnBlock extends MachineBlock {
     static final MapCodec<KilnBlock> CODEC = simpleCodec(properties -> new KilnBlock());
     static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
     static final BooleanProperty LIT = BlockStateProperties.LIT;

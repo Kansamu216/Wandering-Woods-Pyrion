@@ -42,11 +42,12 @@ final class HorizonGroves {
             case LOSSA -> {
                 landmark = cx == -40 && cz == 776;
                 double shore = RegionMap.shore(cx, cz);
-                if (shore > 44) {
-                    if (cx == 8 && cz == 920 || random.nextInt(37) == 0) {
+                if (shore > 44 && world.getHeight(Heightmap.Types.OCEAN_FLOOR, cx, cz) < Lossa.SEA) {
+                    boolean channel = Horizons.deepChannel(cx, cz);
+                    if (cx == 8 && cz == 920 || channel && random.nextInt(5) == 0) {
                         AncientTimber.reef(world, chunk, random);
                     }
-                    return;
+                    if (channel || random.nextInt(3) != 0) return;
                 }
             }
             default -> { return; }
@@ -57,7 +58,7 @@ final class HorizonGroves {
         int trees = switch (region) {
             case ELAN -> cover > .61 ? 1 + random.nextInt(2) : 0;
             case SOVA -> Mth.clamp(Mth.floor(1.2 + cover * 4), 0, 4);
-            default -> cover > -.08 ? 1 + random.nextInt(3) : 0;
+            default -> cover > -.28 ? 2 + random.nextInt(2) : 1;
         };
         if (landmark) trees = region == Region.ELAN ? 1 : 3;
         if (trees > 0) stand(world, chunk, pos, region, random, trees, landmark);
@@ -140,7 +141,7 @@ final class HorizonGroves {
         boolean suitable = switch (region) {
             case ELAN -> floor.is(Pyrion.GOLDEN_SOD.get());
             case SOVA -> y <= 123 && floor.is(Blocks.SNOW_BLOCK);
-            case LOSSA -> y >= 62 && y <= 76 && (floor.is(Blocks.GRASS_BLOCK) || floor.is(Blocks.SAND)
+            case LOSSA -> y >= 62 && y <= 90 && (floor.is(Blocks.GRASS_BLOCK) || floor.is(Blocks.SAND)
                     || floor.is(Pyrion.SHELLSTONE.get()) || floor.is(Blocks.MUD));
             default -> false;
         };

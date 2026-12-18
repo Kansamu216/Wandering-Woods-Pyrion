@@ -78,6 +78,11 @@ final class FieldJournal {
             mark("journal_kettle", Pyrion.BREW_POT.get());
             mark("totem", Pyrion.TOTEM.get());
             mark("made_glue", WorkshopMaterials.GLUE.get());
+            mark("made_thread", WorkshopMaterials.THREAD.get(), AlchemyMaterials.LEATHER.get());
+            mark("handle", WorkshopTrees.GRIP.get());
+            mark("power", Pyrion.WHEEL.get(), Pyrion.PIPE.get(), Pyrion.WRENCH.get());
+            mark("kettle", Pyrion.MECHANICAL_POT.get());
+            mark("assembly_table", Pyrion.ASSEMBLY_TABLE.get());
             mark("hammer", Pyrion.ANVIL.get(), Pyrion.HAMMER.get());
             mark("journal_copper", Pyrion.COPPER_PLATE.get(), Pyrion.COPPER_BAND.get());
             mark("journal_iron", Pyrion.IRON_PLATE.get());
@@ -140,7 +145,7 @@ final class FieldJournal {
         }
     }
 
-    private static void remember(Player player, String key) {
+    static void remember(Player player, String key) {
         var journal = archive(player);
         if (!journal.contains(MILESTONES)) journal.put(MILESTONES, new CompoundTag());
         var milestones = journal.getCompound(MILESTONES);
@@ -153,6 +158,10 @@ final class FieldJournal {
         if (milestone != null) remember(player, milestone);
         var finding = Catalog.CONTENTS.get(stack.getItem());
         if (finding != null) record(player, finding.study(), finding.stage());
+        if (finding != null && finding.study() == STEEL && finding.stage() == APPLICATION
+                && !stack.is(Pyrion.STEEL_PLATE.get()) && !stack.is(PyrionShield.STEEL.get())) {
+            remember(player, "steel_gear");
+        }
         if (stack.getItem() instanceof GearModule) record(player, MODULE, SAMPLE);
         if (stack.getItem() instanceof SampleVial) record(player, ALCHEMY, OBSERVATION | SAMPLE);
         if (stack.is(Alchemy.THREAD.get().asItem()) || stack.is(Alchemy.SOIL.get().asItem())

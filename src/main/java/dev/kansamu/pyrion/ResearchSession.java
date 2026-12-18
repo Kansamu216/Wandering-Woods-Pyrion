@@ -61,7 +61,7 @@ final class ResearchSession {
     }
 
     static String page(ServerLevel level, Top top, ResearchPiece target, Player player) {
-        if (target != null && target.sample.is(Pyrion.RESEARCH_NOTE.get())) return FieldStudy.APPARITION.key;
+        if (target != null && target.sample.is(Pyrion.RESEARCH_NOTE.get())) return FieldStudy.APPARITION.article();
         if (target != null && target.session != null) return target.session.page();
         var tool = target != null && instrument(target.sample) ? target : top.singleInstrument();
         if (tool != null) {
@@ -72,8 +72,8 @@ final class ResearchSession {
         }
         if (target != null) {
             var sample = target.sample;
-            if (sample.is(Pyrion.CRYSTAL.get()) || sample.getItem() instanceof SpellPage) return FieldStudy.APPARITION.key;
-            if (sample.is(Pyrion.REED_SPRING.get())) return FieldStudy.RESONANCE.key;
+            if (sample.is(Pyrion.CRYSTAL.get()) || sample.getItem() instanceof SpellPage) return FieldStudy.APPARITION.article();
+            if (sample.is(Pyrion.REED_SPRING.get())) return FieldStudy.RESONANCE.article();
             String key = WorkshopKnowledge.topic(new ItemStack(Pyrion.CRUCIBLE.get()), sample);
             if (key != null) return FieldJournal.topicPage(key);
         }
@@ -83,7 +83,7 @@ final class ResearchSession {
     private String page() {
         if (recipe.id().equals(Pyrion.id("research/guide_light"))) return "sample/guide";
         var key = WorkshopKnowledge.topic(pieces.getFirst().sample, pieces.getLast().sample);
-        return key == null ? recipe.value().study().key : FieldJournal.topicPage(key);
+        return key == null ? recipe.value().study().article() : FieldJournal.topicPage(key);
     }
 
     private static ResearchSession find(ServerLevel level, ResearchPiece origin, Player player,

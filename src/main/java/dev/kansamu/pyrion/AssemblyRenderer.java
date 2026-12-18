@@ -23,6 +23,7 @@ final class AssemblyRenderer implements BlockEntityRenderer<AssemblyTable> {
     // A worn model keeps its wearer's pose. Give the stationary workpiece its own neutral rig.
     private final EnumMap<EquipmentSlot, HumanoidModel<?>> steel = new EnumMap<>(EquipmentSlot.class);
     private final EnumMap<EquipmentSlot, HumanoidModel<?>> driven = new EnumMap<>(EquipmentSlot.class);
+    private final EnumMap<EquipmentSlot, HumanoidModel<?>> reinforced = new EnumMap<>(EquipmentSlot.class);
     private static final ResourceLocation PLATE = Pyrion.id("textures/models/armor/pyrion_steel_layer_1.png");
     private static final ResourceLocation LEGS = Pyrion.id("textures/models/armor/pyrion_steel_layer_2.png");
     private static final ResourceLocation POWERED = Pyrion.id("textures/models/armor/driven.png");
@@ -37,6 +38,7 @@ final class AssemblyRenderer implements BlockEntityRenderer<AssemblyTable> {
     private static final float PIVOT = 39.6f;
     private static final float LINK_LENGTH = 9;
     private static final float NOZZLE = 4.75f;
+    private static final float WINDING_RADIUS = 5.45f;
 
     // The hoop and its spokes rotate as a single cached mesh. Overlap the joins at
     // alternating depths, so even a grazing camera cannot see a seam between facets.
@@ -59,6 +61,8 @@ final class AssemblyRenderer implements BlockEntityRenderer<AssemblyTable> {
                 rim.box(WALNUT, -.65f, 4.35f, -.5f, .65f, 5.45f, .5f);
                 rim.box(BRASS, -.55f, 6.72f, -.49f, .55f, 7.16f, .55f);
             }
+            // A single enamel index shows winding direction even on the eight identical spokes.
+            if (i == 0) rim.box(GARNET, -.61f, 5.65f, -1.08f, .61f, 6.46f, -.95f);
             pose.popPose();
         }
     };
@@ -115,6 +119,8 @@ final class AssemblyRenderer implements BlockEntityRenderer<AssemblyTable> {
         p.box(IRON, -1.32f, -1.8f, -1.15f, 1.32f, .78f, 1.15f);
         p.box(BRASS, -1.47f, -2.21f, -1.29f, 1.47f, -1.8f, 1.29f);
         p.box(WALNUT, -1, -2.55f, -.93f, 1, -2.21f, .93f);
+        p.box(BRASS, -.56f, -.56f, -1.45f, .56f, .56f, -1.15f);
+        p.box(IRON, -.28f, -.28f, -1.58f, .28f, .28f, -1.45f);
     });
     private static final MachineAnimation.Part QUILL = MachineAnimation.Part.boxes(p -> {
         p.box(BRASS, -.34f, 0, -.34f, .34f, .68f, .34f);
@@ -125,6 +131,13 @@ final class AssemblyRenderer implements BlockEntityRenderer<AssemblyTable> {
         p.box(BRASS, -.22f, -1.45f, -.32f, .22f, .08f, .32f);
         p.box(IRON, -.31f, -1.68f, -.36f, .24f, -1.45f, .36f);
         p.box(BRASS, -.54f, -1.85f, -.25f, .12f, -1.68f, .25f);
+    });
+    private static final MachineAnimation.Part JAW_BAR = MachineAnimation.Part.boxes(p -> {
+        p.box(IRON, -1.98f, 2, -.29f, 1.98f, 2.3f, .29f);
+        for (int side = -1; side <= 1; side += 2) {
+            float center = side * 1.78f;
+            p.box(BRASS, center-.22f, 1.93f, -.43f, center+.22f, 2.37f, .43f);
+        }
     });
     private static final MachineAnimation.Part SUPPORT = MachineAnimation.Part.boxes(p -> {
         p.box(IRON, -1.25f, 15.6f, 9.75f, 1.25f, 17.2f, 12.25f);
@@ -156,7 +169,7 @@ final class AssemblyRenderer implements BlockEntityRenderer<AssemblyTable> {
             if (table.working()) WorkshopEffects.contact(table, motion, pose, buffers);
             if (item.getItem() instanceof ArmorItem armor && SteelGear.isSteelArmor(armor)) {
                 pose.mulPose(Axis.YP.rotationDegrees(motion.turn()));
-                renderArmor(armor, table.fitting(), motion, pose, buffers, light, overlay);
+                renderArmor(item, table.fitting(), motion, pose, buffers, light, overlay);
             } else {
                 renderTool(table, motion, pose, buffers, light, overlay);
             }
@@ -262,22 +275,24 @@ final class AssemblyRenderer implements BlockEntityRenderer<AssemblyTable> {
     }
 
     // Keep the input on the server. Each side of the display changes only as its own pass finishes.
-    private void renderArmor(ArmorItem input, ItemStack fitting, AssemblyMotion.Pose motion, PoseStack pose,
+    private void renderArmor(ItemStack stack, ItemStack fitting, AssemblyMotion.Pose motion, PoseStack pose,
                              MultiBufferSource buffers, int light, int overlay) {
+        var input = (ArmorItem) stack.getItem();
         var slot = input.getEquipmentSlot();
+        boolean red = GearCharge.reinforced(stack) || (motion.reveal() > 0 && GearCharge.reinforced(fitting));
         boolean assembling = motion.operation() == Operation.ASSEMBLE
                 && fitting.getItem() instanceof PyrionArmor result && result.getEquipmentSlot() == slot;
         if (slot == EquipmentSlot.HEAD) {
             float fit = assembling ? motion.reveal() : 0;
             pose.translate(0, .5f * (1-fit) * fit, 0);
-            section(slot, 0, input instanceof PyrionArmor || fit > 0, pose, buffers, light, overlay);
+            section(slot, 0, input instanceof PyrionArmor || fit > 0, red, pose, buffers, light, overlay);
             return;
         }
         if (slot != EquipmentSlot.FEET) {
             float fit = assembling ? motion.reveal() : 0;
             pose.pushPose();
             if (fit > 0) pose.translate(0, .3f * (1-fit), -.72f * (1-fit));
-            section(slot, 0, input instanceof PyrionArmor || fit > 0, pose, buffers, light, overlay);
+            section(slot, 0, input instanceof PyrionArmor || fit > 0, red, pose, buffers, light, overlay);
             pose.popPose();
         }
         for (int side = -1; side <= 1; side += 2) {
@@ -294,14 +309,15 @@ final class AssemblyRenderer implements BlockEntityRenderer<AssemblyTable> {
             } else {
                 pose.translate(side * .32f * seating, .64f * seating, -.25f * seating);
             }
-            section(slot, side, input instanceof PyrionArmor || fit > 0, pose, buffers, light, overlay);
+            section(slot, side, input instanceof PyrionArmor || fit > 0, red, pose, buffers, light, overlay);
             pose.popPose();
         }
     }
 
-    private void section(EquipmentSlot slot, int side, boolean powered, PoseStack pose,
+    private void section(EquipmentSlot slot, int side, boolean powered, boolean red, PoseStack pose,
                          MultiBufferSource buffers, int light, int overlay) {
-        var model = powered ? driven.computeIfAbsent(slot, DrivenArmorModels::displayModel)
+        var variants = red ? reinforced : driven;
+        var model = powered ? variants.computeIfAbsent(slot, key -> DrivenArmorModels.displayModel(key, red))
                 : steel.computeIfAbsent(slot, SteelArmorModels::create);
         model.young = false;
         // Visibility also propagates to the powered model's recessed lights.
@@ -338,9 +354,16 @@ final class AssemblyRenderer implements BlockEntityRenderer<AssemblyTable> {
                                 MachineAnimation.Output output) {
         pose.pushPose();
         WorkshopRenderer.mount(table, pose);
+        rig(motion, table.display().getItem() instanceof ArmorItem, pose, output);
+        pose.popPose();
+    }
+
+    static void rig(AssemblyMotion.Pose motion, boolean armor, PoseStack pose, MachineAnimation.Output output) {
+        float travel = motion.depth() * 11;
         pose.pushPose();
         pose.translate(55.5f, 36.5f, 10.5f);
-        pose.mulPose(Axis.ZP.rotationDegrees(720 * motion.phase()));
+        // The right-hand cord rises with the counterweight. One radius of travel winds one radian.
+        pose.mulPose(Axis.ZP.rotation(travel / WINDING_RADIUS));
         output.part(DRUM, pose);
         pose.popPose();
         pose.pushPose();
@@ -349,7 +372,7 @@ final class AssemblyRenderer implements BlockEntityRenderer<AssemblyTable> {
         output.part(STRUT, pose);
         pose.popPose();
         pose.pushPose();
-        pose.translate(0, 20 + motion.depth() * 11, 0);
+        pose.translate(0, 20 + travel, 0);
         output.part(WEIGHT, pose);
         pose.popPose();
         boolean chest = motion.kind() == AssemblyMotion.CHEST;
@@ -378,13 +401,12 @@ final class AssemblyRenderer implements BlockEntityRenderer<AssemblyTable> {
                 pose.popPose();
             }
         } else {
-            if (!(table.display().getItem() instanceof ArmorItem)) pose.scale(.55f, 1, 1);
+            if (!armor) pose.scale(.55f, 1, 1);
             output.part(SUPPORT, pose);
             if (chest) output.part(CHEST_REST, pose);
         }
         pose.popPose();
         arm(motion, pose, output);
-        pose.popPose();
     }
 
     private static void arm(AssemblyMotion.Pose motion, PoseStack pose, MachineAnimation.Output output) {
@@ -418,15 +440,26 @@ final class AssemblyRenderer implements BlockEntityRenderer<AssemblyTable> {
         if (motion.operation() == Operation.REMOVE || motion.operation() == Operation.SWAP && motion.index() < 2) spin = -spin;
         pose.mulPose(Axis.YP.rotationDegrees(spin));
         output.part(QUILL, pose);
-        pose.translate(1.06f, 2.15f, 0);
+        float closure = motion.pressure();
+        if (motion.operation() != Operation.ASSEMBLE) {
+            // Close around the module at pickup and release only after it reaches its seat.
+            output.part(JAW_BAR, pose);
+            var passes = motion.kind().passes(motion.operation());
+            int pickup = motion.index() - motion.index() % 2;
+            var lift = passes[pickup];
+            var seat = passes[pickup + 1];
+            closure = AssemblyMotion.ease(motion.phase(), lift.start(), lift.end())
+                    * (1 - AssemblyMotion.ease(motion.phase(), seat.start(), seat.end()));
+        }
+        float knuckle = motion.operation() == Operation.ASSEMBLE ? 1.06f : 1.78f;
+        pose.translate(knuckle, 2.15f, 0);
         for (int i = 0; i < 2; i++) {
             pose.pushPose();
-            boolean holding = motion.operation() != Operation.ASSEMBLE && motion.index() % 2 == 1
-                    && motion.phase() < motion.pass().start();
-            pose.mulPose(Axis.ZP.rotationDegrees(holding ? 0 : 17 * (1-motion.pressure())));
+            pose.mulPose(Axis.ZP.rotationDegrees(17 * (1-closure)));
+            if (motion.operation() != Operation.ASSEMBLE) pose.scale(1, 1.42f, 1);
             output.part(FINGER, pose);
             pose.popPose();
-            pose.translate(-2.12f, 0, 0);
+            pose.translate(-2 * knuckle, 0, 0);
             pose.mulPose(Axis.YP.rotationDegrees(180));
         }
     }

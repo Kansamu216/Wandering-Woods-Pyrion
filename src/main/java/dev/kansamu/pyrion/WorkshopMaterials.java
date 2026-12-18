@@ -89,6 +89,13 @@ final class WorkshopMaterials {
         return key(result) == null ? 1 : 2;
     }
 
+    // Per reaction. A fusion keeps the receiver's bottle for the resulting sample.
+    static int returnedVials(Item source, Item receiver, Item result) {
+        int bottles = source instanceof SampleVial ? 1 : 0;
+        if (receiver instanceof SampleVial && !(result instanceof SampleVial)) bottles++;
+        return bottles;
+    }
+
     static String key(Item result) {
         for (var batch : batches()) if (batch.product() == result) return batch.key();
         return null;

@@ -116,15 +116,12 @@ final class Apothecary extends BaseEntityBlock {
         if (pot.mechanical()) {
             if (stack.is(Pyrion.RESEARCH_NOTE.get())) return NOTE;
             if (AdvancedBrewing.isBase(stack)) return BASE;
-            if (pot.accepts(SOURCE, stack)) return SOURCE;
-            if (pot.accepts(RECEIVER, stack)) return RECEIVER;
         }
         if (stack.is(Pyrion.CRYSTAL.get())) return CRYSTAL;
         if (Alchemy.Tool.of(stack) != null) return TOOL;
         var recipes = Alchemy.recipes();
         if (WorkshopMaterials.receiver(recipes.materialIngredient(stack))) return RECEIVER;
-        if (pot.accepts(SOURCE, stack)) return SOURCE;
-        return Alchemy.receiver(stack) ? RECEIVER : -1;
+        return pot.accepts(SOURCE, stack) ? SOURCE : RECEIVER;
     }
     @Override protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
                                                          Player player, InteractionHand hand, BlockHitResult hit) {
@@ -313,14 +310,18 @@ final class Apothecary extends BaseEntityBlock {
             return required;
         }
 
-        private boolean selected(Item result) {
-            return selectedProduct.isEmpty() || selectedProduct.equals(BuiltInRegistries.ITEM.getKey(result).toString());
+        private boolean selected(Item result, String topic) {
+            return (selectedProduct.isEmpty() || selectedProduct.equals(BuiltInRegistries.ITEM.getKey(result).toString()))
+                    && (topic == null || topic.equals(WorkshopKnowledge.required(result)));
         }
 
         private boolean hasStage() {
             if (output || items.get(SOURCE).isEmpty()) return false;
             var result = product();
-            return result != null && selected(result) && pendingResearch() == null;
+            if (result == null) return false;
+            var note = items.get(NOTE);
+            if (!note.isEmpty()) return selected(result, ResearchNote.topic(note));
+            return selected(result, null) && pendingResearch() == null;
         }
 
         private void begin(Player player) {
@@ -349,31 +350,23 @@ final class Apothecary extends BaseEntityBlock {
                 return !mechanical() && slot <= CRYSTAL && existing.getCount() < Math.min(3, existing.getMaxStackSize())
                         && ItemStack.isSameItemSameComponents(existing, stack);
             }
-            if (slot == NOTE) {
-                if (!mechanical() || progress != 0 || !stack.is(Pyrion.RESEARCH_NOTE.get())) return false;
-                var topic = ResearchNote.topic(stack);
-                var required = WorkshopKnowledge.required(product());
-                return WorkshopKnowledge.valid(topic) && (required == null || required.equals(topic));
-            }
             if (slot == CRYSTAL) return !mechanical() && stack.is(Pyrion.CRYSTAL.get());
-            if (slot == TOOL) {
-                return Alchemy.Tool.of(stack) != null && (items.get(RECEIVER).isEmpty() || items.get(SOURCE).isEmpty());
-            }
             var source = slot == SOURCE ? stack : items.get(SOURCE);
             var receiver = slot == RECEIVER ? stack : items.get(RECEIVER);
             var base = slot == BASE ? stack : items.get(BASE);
-            var recipes = Alchemy.recipes();
+            var tool = slot == TOOL ? Alchemy.Tool.of(stack) : tool();
+            if (slot == TOOL && (tool == null || !source.isEmpty() && !receiver.isEmpty())) return false;
+            var note = slot == NOTE ? stack : items.get(NOTE);
+            var topic = note.isEmpty() ? null : ResearchNote.topic(note);
+            if (slot == NOTE && (!mechanical() || progress != 0 || !WorkshopKnowledge.valid(topic))) return false;
+
+            // An empty slot is a wildcard only if some permitted recipe can still fill it.
             if (mechanical()) {
                 for (var recipe : AdvancedBrewing.recipes()) {
-                    if (recipe.matches(source, receiver, base) && selected(recipe.product().get().asItem())) return true;
+                    if (recipe.matches(source, receiver, base) && selected(recipe.product().get().asItem(), topic)) return true;
                 }
-                if (!base.isEmpty()) return false;
             }
-            if ((slot == SOURCE && !recipes.source(stack)) || (slot == RECEIVER && !Alchemy.receiver(stack))) return false;
-            if (source.isEmpty()) return true;
-            var result = recipes.product(source, receiver, tool());
-            if (result == null) return receiver.isEmpty();
-            return selected(result);
+            return base.isEmpty() && Alchemy.recipes().canComplete(source, receiver, tool, result -> selected(result, topic));
         }
 
         int takeSlot(boolean sneaking) {
@@ -477,8 +470,7 @@ final class Apothecary extends BaseEntityBlock {
             var result = product();
             if (result == null) return;
             int count = mechanical() ? 1 : portions;
-            int bottles = items.get(SOURCE).getItem() instanceof SampleVial ? 1 : 0;
-            if (items.get(RECEIVER).getItem() instanceof SampleVial && !(result instanceof SampleVial)) bottles++;
+            int bottles = WorkshopMaterials.returnedVials(items.get(SOURCE).getItem(), items.get(RECEIVER).getItem(), result);
             water -= WATER * count;
             if (mechanical()) pyrion -= dose();
             else items.get(CRYSTAL).shrink(count);

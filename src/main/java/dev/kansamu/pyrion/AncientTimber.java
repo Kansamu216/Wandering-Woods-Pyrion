@@ -169,11 +169,18 @@ final class AncientTimber {
     static void reef(WorldGenLevel world, ChunkPos chunk, RandomSource random) {
         int x = chunk.getBlockX(6 + random.nextInt(4)), z = chunk.getBlockZ(6 + random.nextInt(4));
         int y = world.getHeight(Heightmap.Types.OCEAN_FLOOR, x, z) - 1;
-        if (y < 10 || y > 48) return;
+        if (y < -50 || y > 29 || LossaForest.reserved(x, z)
+                || Math.hypot(x - Lossa.X, z - Lossa.Z - 54) < 24) return;
         var floor = new BlockPos(x, y, z);
         var bed = world.getBlockState(floor);
-        if (!bed.is(Pyrion.SHELLSTONE.get()) && !bed.is(Pyrion.TIDE_STONE.get()) && !bed.is(Blocks.SAND)
-                && !bed.is(Blocks.FIRE_CORAL_BLOCK) && !bed.is(Blocks.BRAIN_CORAL_BLOCK)) return;
+        if (!bed.is(Pyrion.SHELLSTONE.get()) && !bed.is(Pyrion.TIDE_STONE.get())
+                && !bed.is(Blocks.SAND) && !bed.is(Blocks.GRAVEL)) return;
+        var cover = world.getBlockState(floor.above());
+        if (cover.is(Blocks.SEAGRASS) || cover.is(Blocks.BRAIN_CORAL_FAN) || cover.is(Blocks.FIRE_CORAL)
+                || cover.is(Blocks.HORN_CORAL_FAN) || cover.is(Blocks.BUBBLE_CORAL_FAN)
+                || cover.is(Blocks.TUBE_CORAL) || cover.is(Blocks.SEA_PICKLE) || cover.is(HorizonMaterials.SUN_SPONGE.get())) {
+            world.setBlock(floor.above(), Blocks.WATER.defaultBlockState(), Block.UPDATE_CLIENTS);
+        }
         var tree = new AncientTimber(world, chunk, HorizonMaterials.REEF_WOOD.get(), state -> state.is(Blocks.WATER));
         var along = Direction.Plane.HORIZONTAL.getRandomDirection(random);
         var side = along.getClockWise();

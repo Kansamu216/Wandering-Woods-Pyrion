@@ -100,7 +100,7 @@ final class JournalArt {
             return switch (key) {
                 case "apparition", "wildlife", "sample/imprint", "sample/dream", "sample/lure" -> MOTH;
                 case "crown", "stag", "bearing" -> STAG;
-                case "light", "cave_lamp", "lantern", "husk", "sample/guide", "sample/ember" -> LANTERN;
+                case "light", "cave_lamp", "lantern", "husk", "lossa", "sample/guide", "sample/ember" -> LANTERN;
                 case "sample/light", "sample/growth", "sample/bond", "sample/float", "driftfruit" -> BERRIES;
                 case "echo", "resonance", "iron", "sample/echo", "sample/dew", "sample/night", "sample/preserve" -> FLOWER;
                 case "ore", "grotto", "sample/crystal", "sample/kindle", "sample/heat", "cinder" -> ORE;

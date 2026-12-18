@@ -284,7 +284,7 @@ public final class WorkshopPonder implements PonderPlugin {
             tag.putBoolean("IronPresent", true);
             furnace.handleUpdateTag(tag, furnace.getLevel().registryAccess());
         });
-        fill(scene, tank, 750);
+        fill(scene, tank, 1000 - SteelFurnace.FLUID_COST);
         explain(scene, root.above(), "Supply one iron ingot and one coal per cycle. The shaft drives the furnace.");
         scene.idle(32);
         scene.world().modifyBlocks(shell, state -> state.cycle(WorkshopFrame.LIT), false);

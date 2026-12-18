@@ -40,15 +40,15 @@ public final class ResearchNoteGameTest {
 
     private static void read(GameTestHelper test, FakePlayer reader, ItemStack book, ResearchNoteMenu.Mode mode) {
         var original = book.copy();
-        boolean known = WorkshopKnowledge.known(reader).contains(ResearchNote.topic(book));
+        var topic = ResearchNote.topic(book);
+        boolean recorded = WorkshopKnowledge.known(reader).contains(topic) || FieldJournal.notes(reader).getBoolean(topic);
         reader.setItemInHand(HAND, book);
         book.use(test.getLevel(), reader, HAND);
         test.assertTrue(reader.containerMenu instanceof ResearchNoteMenu menu && menu.mode == mode
                 && menu.topics.equals(List.of(ResearchNote.topic(original))) && !menu.clickMenuButton(reader, 0),
                 "Reading opened the wrong topic or allowed copying");
-        boolean consumed = mode == ResearchNoteMenu.Mode.LEARNED && !known;
-        test.assertTrue(consumed ? reader.getMainHandItem().isEmpty() : ItemStack.matches(original, reader.getMainHandItem()),
-                "A note should be spent exactly once when a new topic becomes usable");
+        test.assertTrue(recorded ? ItemStack.matches(original, reader.getMainHandItem()) : reader.getMainHandItem().isEmpty(),
+                "Spend one sheet on first registration, including pending topics");
         reader.closeContainer();
         reader.setItemInHand(HAND, ItemStack.EMPTY);
     }
@@ -116,7 +116,11 @@ public final class ResearchNoteGameTest {
     public static void pendingGuideSurvivesSaveAndRespawn(GameTestHelper test) {
         var book = ResearchNote.inscribe(new ItemStack(Pyrion.RESEARCH_NOTE.get()), "guide");
         var reader = player(test, "GuideReader");
+        var otherCopy = book.copy();
         read(test, reader, book, ResearchNoteMenu.Mode.PENDING);
+        test.assertTrue(book.isEmpty(), "A pending note could be passed to a second reader");
+        read(test, reader, otherCopy, ResearchNoteMenu.Mode.PENDING);
+        test.assertTrue(!otherCopy.isEmpty(), "A duplicate pending topic spent another note");
         test.assertTrue(WorkshopKnowledge.known(reader).isEmpty() && FieldJournal.notes(reader).getBoolean("guide"),
                 "Reading bypassed prerequisites or discarded the pending topic");
         WorkshopKnowledge.learn(reader, "light");
@@ -136,9 +140,9 @@ public final class ResearchNoteGameTest {
         WorkshopKnowledge.learn(next, "light");
         WorkshopKnowledge.learn(next, "echo");
         test.assertTrue(!WorkshopKnowledge.known(next).contains("guide"), "A pending topic leaked to another player");
-        read(test, next, book.copy(), ResearchNoteMenu.Mode.LEARNED);
-        read(test, next, book, ResearchNoteMenu.Mode.LEARNED);
-        test.assertTrue(!book.isEmpty() && WorkshopKnowledge.known(next).equals(complete), "A known topic spent a second note");
+        read(test, next, otherCopy.copy(), ResearchNoteMenu.Mode.LEARNED);
+        read(test, next, otherCopy, ResearchNoteMenu.Mode.LEARNED);
+        test.assertTrue(!otherCopy.isEmpty() && WorkshopKnowledge.known(next).equals(complete), "A known topic spent a second note");
         test.succeed();
     }
 }

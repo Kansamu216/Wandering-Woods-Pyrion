@@ -3,6 +3,8 @@ package dev.kansamu.pyrion;
 import java.util.EnumSet;
 import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.level.material.Fluids;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -38,10 +40,31 @@ final class WoodlandFauna extends PathfinderMob {
     static final Supplier<EntityType<CaveHunter>> BELL_WRAITH = hunter("bell_wraith", .78f, 1.56f);
     static final Supplier<EntityType<ForestGrazer>> DOE = grazer("dapple_doe", .85f, 1.46f);
     static final Supplier<EntityType<ForestGrazer>> TORTOISE = grazer("garden_tortoise", 1.06f, .72f);
+    static final Supplier<EntityType<ReefRay>> RAY = TYPES.register("reef_ray", () ->
+            EntityType.Builder.<ReefRay>of(ReefRay::new, MobCategory.WATER_CREATURE)
+                    .sized(4.6f, 1.12f).clientTrackingRange(10).updateInterval(2)
+                    .build(Pyrion.id("reef_ray").toString()));
+    static final Supplier<EntityType<Goldsail>> GOLDSAIL = TYPES.register("goldsail", () ->
+            EntityType.Builder.<Goldsail>of(Goldsail::new, MobCategory.WATER_AMBIENT)
+                    .sized(.55f, .45f).clientTrackingRange(5).updateInterval(2)
+                    .build(Pyrion.id("goldsail").toString()));
+    static final Supplier<Item> GOLDSAIL_BUCKET = Pyrion.ITEMS.register("goldsail_bucket", () ->
+            new MobBucketItem(GOLDSAIL.get(), Fluids.WATER, SoundEvents.BUCKET_EMPTY_FISH, new Item.Properties().stacksTo(1)));
+    static final Supplier<EntityType<LossaFauna>> VEIL_CUTTLE = TYPES.register("veil_cuttle", () ->
+            EntityType.Builder.<LossaFauna>of(LossaFauna::new, MobCategory.WATER_CREATURE)
+                    .sized(.76f, .48f).clientTrackingRange(6).updateInterval(2)
+                    .build(Pyrion.id("veil_cuttle").toString()));
+    static final Supplier<EntityType<LossaFauna.Trenchjaw>> TRENCHJAW = TYPES.register("trenchjaw", () ->
+            EntityType.Builder.<LossaFauna.Trenchjaw>of(LossaFauna.Trenchjaw::new, MobCategory.MONSTER)
+                    .sized(.72f, .56f).clientTrackingRange(6).updateInterval(2)
+                    .build(Pyrion.id("trenchjaw").toString()));
     private static final java.util.List<Supplier<Item>> WILD_EGGS = java.util.List.of(
+            egg(GOLDSAIL, "goldsail", 0xffba47, 0x203864),
+            egg(VEIL_CUTTLE, "veil_cuttle", 0x2c8c97, 0xffdc9b),
+            egg(TRENCHJAW, "trenchjaw", 0x232346, 0xf77b46),
             egg(SLATEBACK, "slateback", 0x343347, 0xeab350), egg(THORNTONGUE, "thorntongue", 0x5b8750, 0xdc5538),
             egg(BELL_WRAITH, "bell_wraith", 0x46325b, 0xc99ff7), egg(DOE, "dapple_doe", 0xb7622b, 0xffdda6),
-            egg(TORTOISE, "garden_tortoise", 0x536738, 0xfac650));
+            egg(TORTOISE, "garden_tortoise", 0x536738, 0xfac650), egg(RAY, "reef_ray", 0x232e59, 0xb8e7df));
 
     private static Supplier<EntityType<ForestGrazer>> grazer(String id, float width, float height) {
         return TYPES.register(id, () -> EntityType.Builder.<ForestGrazer>of(ForestGrazer::new, MobCategory.CREATURE)
@@ -110,6 +133,7 @@ final class WoodlandFauna extends PathfinderMob {
     }
 
     static void eggs(CreativeModeTab.Output output) {
+        output.accept(GOLDSAIL_BUCKET.get());
         WILD_EGGS.forEach(egg -> output.accept(egg.get()));
         output.accept(SKITTER_EGG.get());
         output.accept(SPORECAP_EGG.get());
@@ -122,6 +146,12 @@ final class WoodlandFauna extends PathfinderMob {
     }
 
     private static void attributes(EntityAttributeCreationEvent event) {
+        event.put(GOLDSAIL.get(), Goldsail.createAttributes().build());
+        event.put(VEIL_CUTTLE.get(), Mob.createMobAttributes().add(Attributes.MAX_HEALTH, 9).build());
+        event.put(TRENCHJAW.get(), Mob.createMobAttributes().add(Attributes.MAX_HEALTH, 12)
+                .add(Attributes.ATTACK_DAMAGE, 3).add(Attributes.FOLLOW_RANGE, 8).build());
+        event.put(RAY.get(), Mob.createMobAttributes().add(Attributes.MAX_HEALTH, 42)
+                .add(Attributes.MOVEMENT_SPEED, .16).build());
         event.put(SKITTER.get(), CaveHunter.attributes(false));
         event.put(SPORECAP.get(), CaveHunter.attributes(true));
         event.put(SLATEBACK.get(), CaveHunter.traits(34, 6, .16, 10));
