@@ -14,19 +14,23 @@ import net.minecraft.world.BossEvent;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.NeoForgeMod;
 import net.neoforged.neoforge.entity.PartEntity;
 
 /** The three lamp recesses in LossaArena face the east spiral, broken gate and south colonnade. */
 final class LossaTide {
     static final int RISE = 20;
-    static final int PERIOD = 60;
-    static final int RELEASE = 20;
+    static final int PERIOD = 50;
+    static final int RELEASE = 16;
     static final int QUIET = 20;
-    private static final double SPEED = 1.2;
+    private static final double SPEED = 1.45;
+    private static final AttributeModifier CURRENT = new AttributeModifier(Pyrion.id("lossa_current"), .4, AttributeModifier.Operation.ADD_VALUE);
+    private static final AttributeModifier SURGE = new AttributeModifier(CURRENT.id(), 1, AttributeModifier.Operation.ADD_VALUE);
     private static final Vec3[] STONES = {new Vec3(4, -3, -6), new Vec3(4, 1, 6), new Vec3(-7, 4, 1)};
     private static final Vec3[] PORTS = {new Vec3(18, -2, -10), new Vec3(17, 1, 11), new Vec3(-8, 0, 19)};
     private final LossaGuardian boss;
@@ -37,6 +41,17 @@ final class LossaTide {
         for (int i = 0; i < cores.length; i++) cores[i] = new Core(boss, i);
     }
 
+    static void current(Player player, LossaGuardian guard) {
+        var speed = player.getAttribute(NeoForgeMod.SWIM_SPEED);
+        if (speed == null) return;
+        if (guard == null || !guard.isAlive() || !guard.participant(player)) {
+            if (speed.hasModifier(CURRENT.id())) speed.removeModifier(CURRENT.id());
+            return;
+        }
+        var boost = guard.move() == Move.TIDECALL || guard.move() == Move.BROKEN ? SURGE : CURRENT;
+        if (!boost.equals(speed.getModifier(CURRENT.id()))) speed.addOrUpdateTransientModifier(boost);
+    }
+
     void enter(Move move) {
         if (move == Move.TIDECALL) {
             boss.pillars((1 << cores.length) - 1);
@@ -45,6 +60,7 @@ final class LossaTide {
         } else if (move != Move.FLOOD && boss.pillars() != 0) {
             boss.pillars(0);
         }
+        boss.firingPort(-1);
         boss.boltDirection(Vec3.ZERO);
     }
 
@@ -57,6 +73,11 @@ final class LossaTide {
     }
 
     Vec3 stone(int i) { return boss.center.getCenter().add(STONES[i]); }
+    Vec3 risingStone(int i, float rise) {
+        var top = stone(i);
+        return top.add(0, (boss.bottom() - 2.5 - top.y) * (1 - rise), 0);
+    }
+
     Vec3 port(int i) { return boss.center.getCenter().add(PORTS[i]); }
     boolean intact(int i) { return (boss.pillars() & (1 << i)) != 0; }
 
@@ -69,8 +90,8 @@ final class LossaTide {
 
     int firingPort(int age) {
         if (age < RISE || age >= Move.TIDECALL.ticks - QUIET) return -1;
-        int i = (age - RISE) / PERIOD % cores.length;
-        return intact(i) ? i : -1;
+        int i = boss.firingPort();
+        return i >= 0 && intact(i) ? i : -1;
     }
 
     static float shotAge(float age) { return (age - RISE) % PERIOD - RELEASE; }
@@ -83,9 +104,21 @@ final class LossaTide {
         if (age >= Move.TIDECALL.ticks - 60 && age % 20 == 0) {
             boss.playSound(PyrionSounds.MATERIAL_BRONZE_HIT.get(), 1.7f, .7f + age / 400f);
         }
+        if (age < RISE || age >= Move.TIDECALL.ticks - QUIET) return;
+        int flight = (int)shotAge(age);
+        // Choose only at the start of a volley. Breaking a link cancels its shot in flight.
+        if (flight == -RELEASE) {
+            int first = boss.firingPort() < 0 ? (age - RISE) / PERIOD : boss.firingPort() + 1;
+            for (int n = 0; n < cores.length; n++) {
+                int index = (first + n) % cores.length;
+                if (intact(index)) {
+                    boss.firingPort(index);
+                    break;
+                }
+            }
+        }
         int i = firingPort(age);
         if (i < 0) return;
-        int flight = (int)shotAge(age);
         var mouth = port(i);
         if (flight == -RELEASE) {
             // The aim freezes as the pearl lights up. A swimmer can change depth to evade it.
@@ -118,6 +151,21 @@ final class LossaTide {
                 victim = player;
             }
         }
+        Core struck = null;
+        for (Core core : cores) {
+            if (!core.isPickable()) continue;
+            var box = core.getBoundingBox().inflate(.35);
+            var at = box.contains(from) ? from : box.clip(from, hit.getLocation()).orElse(null);
+            if (at != null && at.distanceToSqr(from) < nearest) {
+                nearest = at.distanceToSqr(from);
+                struck = core;
+            }
+        }
+        if (struck != null) {
+            boss.boltDirection(Vec3.ZERO);
+            struck.shatter(world);
+            return;
+        }
         if (victim != null) {
             boss.hitPlayer(victim, new PearlStrike(boss, mouth), 6, BossBalance.Hit.NORMAL);
         }
@@ -146,7 +194,7 @@ final class LossaTide {
 
     // Only the bright crown accepts attacks. Terrain protection stays enabled throughout the trial.
     final class Core extends PartEntity<LossaGuardian> {
-        private static final EntityDimensions SIZE = EntityDimensions.scalable(1.9f, 2.1f);
+        private static final EntityDimensions SIZE = EntityDimensions.scalable(2.25f, 2.25f);
         private final int index;
         private float health;
 
@@ -171,14 +219,18 @@ final class LossaTide {
                 playSound(PyrionSounds.MATERIAL_ORE_HIT.get(), 1, 1.35f);
                 return true;
             }
-            if (firingPort((int)boss.elapsed(0)) == index) boss.boltDirection(Vec3.ZERO);
+            shatter(world);
+            return true;
+        }
+
+        private void shatter(ServerLevel world) {
+            if (boss.firingPort() == index) boss.boltDirection(Vec3.ZERO);
             boss.pillars(boss.pillars() & ~(1 << index));
             playSound(PyrionSounds.MATERIAL_ORE_BREAK.get(), 1.3f, .85f);
             var shards = new BlockParticleOption(ParticleTypes.BLOCK, HorizonMaterials.PEARL_LAMP.get().defaultBlockState());
             var point = stone(index);
             world.sendParticles(shards, point.x, point.y, point.z, 24, .45, .55, .45, .12);
             if (boss.pillars() == 0) boss.begin(Move.BROKEN);
-            return true;
         }
 
         @Override public boolean shouldBeSaved() { return false; }

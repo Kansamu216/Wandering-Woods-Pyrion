@@ -794,7 +794,7 @@
   "pyrion.lossa_cache.blocked": "水路の障害物と難易度設定を確認しよう。",
   "entity.pyrion.sunfin_marlin": "銀槍のカジキ",
   "entity.pyrion.lossa_guard": "ロッサの近衛兵",
-  "pyrion.lossa_guard.tide": "ロッサの近衛兵 · 柱の光る珠を砕け　残り%s/3　%s秒",
+  "pyrion.lossa_guard.tide": "ロッサの近衛兵 · 打撃か水弾で珠を砕け　残り%s/3　%s秒",
   "entity.pyrion.rift_eel": "海溝の雷ウナギ",
   "block.pyrion.moon_fan": "ツキオウギサンゴ",
   "block.pyrion.sun_sponge": "陽だまりカイメン",

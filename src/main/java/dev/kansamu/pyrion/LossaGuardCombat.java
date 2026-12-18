@@ -18,11 +18,16 @@ import static dev.kansamu.pyrion.LossaGuardian.RING_TICKS;
 final class LossaGuardCombat extends LossaBehavior {
     static final int LOCK = 14, RELEASE = 26, LAND = 40, CHASE = 4, CATCH = 18;
     static final float HELD_TIP = 3;
+    static final float CUT_REACH = 4;
+    static final int CUT_START = 11, CUT_END = 20;
+    private static final Cue SWEEP = new Cue(0, 0, CUT_START, CUT_END + 1, new Pattern.Strip(0, 0, 0, CUT_REACH, 2), 10, 1);
+    private static final Cue CLEAVE = new Cue(0, 0, CUT_START, CUT_END + 1, new Pattern.Strip(0, 0, 0, CUT_REACH, 2), 13, 1.2);
     private static final Cue THRUST = new Cue(0, 0, 4, 11, new Pattern.Strip(0, .85, 0, HELD_TIP, 1.3), 11, .8);
     private static final Cue BLADE = new Cue(0, LOCK, RELEASE, LAND + 1, new Pattern.Strip(0, -1.4, 0, .2, 1.3), 8, .75);
     private static final Cue BASH = new Cue(0, 0, CHASE, CATCH, new Pattern.Strip(0, -.25, 0, 1.65, 2.15), 9, 1.05);
     private final LossaGuardian boss;
     final LossaTide tide;
+    private Vec3 lastOffset = Vec3.ZERO;
 
     LossaGuardCombat(LossaGuardian boss) {
         this.boss = boss;
@@ -31,8 +36,16 @@ final class LossaGuardCombat extends LossaBehavior {
 
     @Override Move nextMove() {
         return switch (boss.move()) {
-            case SWIM -> boss.cycle % 4 == 2 ? Move.TIDECALL : Move.SHELL;
+            case SWIM, PRESS -> {
+                if (boss.cycle % 4 == 2) yield Move.TIDECALL;
+                if (boss.cycle == 0) yield Move.SHELL;
+                if (lastOffset.lengthSqr() > 49 || Math.abs(lastOffset.y) > 4) yield Move.THROW;
+                if (boss.cycle % 4 == 0) yield Move.SHELL;
+                yield lastOffset.lengthSqr() <= 25 && Math.abs(lastOffset.y) < 1.7 ? Move.SWEEP : Move.AIM;
+            }
             case TIDECALL -> Move.FLOOD;
+            case FLOOD, CLEAVE -> Move.RESET;
+            case SWEEP -> boss.enraged() ? Move.CLEAVE : Move.RESET;
             case SHELL -> Move.WAVE;
             case WAVE -> {
                 if ((boss.cycle & 1) != 0) yield Move.THROW;
@@ -40,14 +53,19 @@ final class LossaGuardCombat extends LossaBehavior {
             }
             case AIM -> Move.DASH;
             case THROW -> Move.PURSUIT;
-            case RECOVER, BROKEN -> Move.SWIM;
+            case DASH, PURSUIT -> boss.cycle > 0 && lastOffset.lengthSqr() <= 25
+                    ? Move.SWEEP : Move.RECOVER;
+            case RECOVER, BROKEN, RESET -> Move.PRESS;
             default -> Move.RECOVER;
         };
     }
 
     @Override void engage(ServerLevel world, Player target, int age, Vec3 offset) {
+        lastOffset = offset;
         switch (boss.move()) {
             case SWIM -> guardPosition(offset, .4);
+            case PRESS -> guardPosition(offset, boss.enraged() ? .56 : .46);
+            case SWEEP, CLEAVE -> cut(world, age, offset);
             case TIDECALL -> {
                 boss.steer(boss.center.getCenter().subtract(boss.position()), .62);
                 boss.heading = new Vec3(offset.x, 0, offset.z).normalize();
@@ -90,14 +108,49 @@ final class LossaGuardCombat extends LossaBehavior {
         }
     }
 
-    // Return to the altar axis, leaving room for the boots and crest.
+    // Close to polearm range while matching the swimmer's depth.
     private void guardPosition(Vec3 offset, double speed) {
-        var home = boss.center.getCenter().subtract(boss.position());
         double height = Mth.clamp(offset.y, boss.bottom() - boss.getY(), boss.top() + 1 - boss.getY() - boss.getBbHeight());
-        var delta = new Vec3(home.x, height, home.z);
+        var forward = new Vec3(offset.x, 0, offset.z).normalize();
+        var delta = forward.scale(Math.max(0, offset.horizontalDistance() - 3.4)).add(0, height, 0);
         var drift = delta.scale(Math.min(.2, speed / Math.max(.01, delta.length())));
         boss.setDeltaMovement(boss.getDeltaMovement().lerp(drift, .4));
-        boss.heading = new Vec3(offset.x, 0, offset.z).normalize();
+        boss.heading = forward;
+    }
+
+    static float cutAngle(Move move, float age) {
+        float swing = Curve.ease(age, CUT_START, CUT_END);
+        return move == Move.SWEEP ? Mth.lerp(swing, 100f, -96f) : Mth.lerp(swing, -84f, 66f);
+    }
+
+    static Vec3 cutTip(Move move, float yaw, float age) {
+        float angle = cutAngle(move, age);
+        var axis = move == Move.SWEEP ? Space3.forward(yaw + angle, 0) : Space3.forward(yaw, angle);
+        return new Vec3(axis.x(), axis.y(), axis.z()).scale(CUT_REACH);
+    }
+
+    static boolean cutHits(Move move, float yaw, int age, Vec3 delta) {
+        // Subsample the blade between ticks so a fast swing cannot skip a swimmer.
+        for (int sample = 0; sample <= 2; sample++) {
+            var tip = cutTip(move, yaw, age - sample * .5f);
+            if (Space3.swept(delta.x, delta.y, delta.z, tip.x, tip.y, tip.z, 1)) return true;
+        }
+        return false;
+    }
+
+    private void cut(ServerLevel world, int age, Vec3 offset) {
+        var move = boss.move();
+        if (age < 7) {
+            guardPosition(offset, .18);
+            return;
+        }
+        if (age == 7) boss.heading = Vec3.directionFromRotation(0, boss.getYRot());
+        float step = Curve.ease(age + 1, 8, 16) - Curve.ease(age, 8, 16);
+        boss.setDeltaMovement(boss.heading.scale(step * .9));
+        if (age == CUT_START) boss.playSound(SoundEvents.TRIDENT_RIPTIDE_1.value(), 1.25f, move == Move.SWEEP ? 1.2f : .7f);
+        var cue = move == Move.SWEEP ? SWEEP : CLEAVE;
+        if (cue.live(age)) boss.strike(world, cue, move == Move.SWEEP ? BossBalance.Hit.NORMAL : BossBalance.Hit.HEAVY,
+                delta -> cutHits(move, boss.getYRot(), age, delta));
     }
 
     private void pullDivers(ServerLevel world) {
@@ -132,8 +185,15 @@ final class LossaGuardCombat extends LossaBehavior {
 
     private float throwDistance(ServerLevel world, double distance) {
         var from = boss.getBoundingBox().getCenter();
-        double room = boss.radius() - boss.center.getCenter().subtract(from).horizontalDistance();
-        double reach = Math.min(Math.max(6, distance + 1.5), room);
+        double reach = Math.max(6, distance + 1.5);
+        // Intersect the throw ray with the arena wall, including throws back across the altar.
+        var origin = from.subtract(boss.center.getCenter());
+        double a = boss.heading.horizontalDistanceSqr();
+        if (a > 1e-6) {
+            double b = origin.x * boss.heading.x + origin.z * boss.heading.z;
+            double c = origin.horizontalDistanceSqr() - boss.radius() * boss.radius();
+            reach = Math.min(reach, (Math.sqrt(Math.max(0, b * b - a * c)) - b) / a);
+        }
         if (boss.heading.y > 0) reach = Math.min(reach, (boss.top() + 1 - from.y) / boss.heading.y);
         if (boss.heading.y < 0) reach = Math.min(reach, (boss.bottom() - from.y) / boss.heading.y);
         if (reach < HELD_TIP + 1) return 0;

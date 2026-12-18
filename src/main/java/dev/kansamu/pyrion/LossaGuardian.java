@@ -37,7 +37,7 @@ final class LossaGuardian extends Monster {
     enum Move implements Encounter.Move {
         SWIM(36), AIM(32), DASH(14), SHELL(40), WAVE(38), HUNT(46), CHARGE(32), SHOCK(8), RECOVER(34),
         THROW(45), PURSUIT(24), DIVE(40), BREACH(48), STUN(38), COIL(86), ABYSS(58), BITE(18),
-        TIDECALL(340), FLOOD(24), BROKEN(80);
+        TIDECALL(340), FLOOD(24), BROKEN(80), PRESS(15), SWEEP(30), CLEAVE(30), RESET(14);
 
         final int ticks;
         Move(int ticks) { this.ticks = ticks; }
@@ -52,6 +52,7 @@ final class LossaGuardian extends Monster {
     private static final EntityDataAccessor<BlockPos> ANCHOR = SynchedEntityData.defineId(LossaGuardian.class, EntityDataSerializers.BLOCK_POS);
     private static final EntityDataAccessor<Integer> PILLARS = SynchedEntityData.defineId(LossaGuardian.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Vector3f> BOLT = SynchedEntityData.defineId(LossaGuardian.class, EntityDataSerializers.VECTOR3);
+    private static final EntityDataAccessor<Integer> PORT = SynchedEntityData.defineId(LossaGuardian.class, EntityDataSerializers.INT);
     private static final Encounter.BreakRule<Move> DISCHARGE = new Encounter.BreakRule<>(Move.CHARGE, Move.RECOVER, 2, 8);
     private static final EntityDataAccessor<Float> REACH = SynchedEntityData.defineId(LossaGuardian.class, EntityDataSerializers.FLOAT);
     private static final List<EntityDataAccessor<Vector3f>> SPINE = java.util.stream.IntStream.range(0, LossaEel.LINKS)
@@ -103,6 +104,7 @@ final class LossaGuardian extends Monster {
         data.define(ANCHOR, BlockPos.ZERO);
         data.define(PILLARS, 0);
         data.define(BOLT, new Vector3f());
+        data.define(PORT, -1);
         data.define(REACH, 0f);
         for (var axis : SPINE) data.define(axis, new Vector3f());
     }
@@ -137,6 +139,8 @@ final class LossaGuardian extends Monster {
     float reach() { return entityData.get(REACH); }
     int pillars() { return entityData.get(PILLARS); }
     void pillars(int mask) { entityData.set(PILLARS, mask); }
+    int firingPort() { return entityData.get(PORT); }
+    void firingPort(int index) { entityData.set(PORT, index); }
     Vec3 boltDirection() { return new Vec3(entityData.get(BOLT)); }
     void boltDirection(Vec3 direction) { entityData.set(BOLT, direction.toVector3f()); }
 
@@ -266,7 +270,7 @@ final class LossaGuardian extends Monster {
         entityData.set(START, fight.frame().start());
         if (behavior instanceof LossaGuardCombat guard) guard.tide.enter(move());
         if (move() == Move.WAVE) entityData.set(DOUBLE_WAVE, enraged());
-        if (move() == Move.SWIM && kind == Kind.GUARD) {
+        if ((move() == Move.SWIM || move() == Move.PRESS) && kind == Kind.GUARD) {
             entityData.set(GUARD_PITCH, 0f);
             reach(0);
         }
@@ -286,6 +290,7 @@ final class LossaGuardian extends Monster {
             case HUNT, COIL -> playSound(SoundEvents.GUARDIAN_AMBIENT, 1, .65f);
             case ABYSS -> playSound(SoundEvents.CONDUIT_AMBIENT_SHORT, 1.35f, .55f);
             case THROW -> playSound(PyrionSounds.MATERIAL_BRONZE_HIT.get(), 1, .85f);
+            case SWEEP, CLEAVE -> playSound(PyrionSounds.MATERIAL_BRONZE_HIT.get(), 1, next == Move.SWEEP ? 1.2f : .58f);
             case DIVE -> playSound(SoundEvents.DOLPHIN_SWIM, 1, .65f);
             case CHARGE -> playSound(SoundEvents.GUARDIAN_ATTACK, 1.1f, 1.35f);
             case SHOCK -> playSound(SoundEvents.CONDUIT_ATTACK_TARGET, 1.5f, .7f);
@@ -334,7 +339,7 @@ final class LossaGuardian extends Monster {
         if (now - entityData.get(START) > move().ticks) begin(Move.SWIM);
         if (elapsed(0) >= move().ticks) {
             var next = behavior.nextMove();
-            if (move() == Move.RECOVER || move() == Move.STUN || move() == Move.BROKEN) cycle++;
+            if (move() == Move.RECOVER || move() == Move.STUN || move() == Move.BROKEN || move() == Move.RESET) cycle++;
             begin(next);
         }
         var offset = target.getBoundingBox().getCenter().subtract(getBoundingBox().getCenter());

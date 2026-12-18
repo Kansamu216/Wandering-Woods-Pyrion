@@ -10,6 +10,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.NeoForgeMod;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -74,6 +75,82 @@ public final class LossaGuardGameTest {
                 test.succeed();
             }
         });
+    }
+
+    @GameTest(template = "kiln_test", batch = "lossa_pearl")
+    public static void swimBehindPearlAndRedirectShot(GameTestHelper test) {
+        var world = test.getLevel();
+        // The port is 18 blocks from the altar. Keep the shot above neighbouring fixtures and their barriers.
+        var center = test.absolutePos(new BlockPos(2, 48, 2));
+        var guard = LossaTrials.type(Kind.GUARD).create(world);
+        guard.setPos(center.getCenter());
+        guard.anchor(center);
+        var tide = ((LossaGuardCombat)guard.behavior).tide;
+        var diver = test.makeMockPlayer(GameType.SURVIVAL);
+        var bearing = tide.stone(0).subtract(tide.port(0)).normalize();
+        var cover = tide.stone(0).add(bearing.scale(3)).add(0, -diver.getBbHeight() / 2, 0);
+        world.setBlockAndUpdate(BlockPos.containing(cover), Blocks.WATER.defaultBlockState());
+        diver.setPos(cover);
+        diver.baseTick();
+        var speed = diver.getAttribute(NeoForgeMod.SWIM_SPEED);
+        double initial = speed.getValue();
+        LossaTide.current(diver, guard);
+        double normal = speed.getValue();
+        guard.begin(Move.TIDECALL);
+        LossaTide.current(diver, guard);
+        LossaTide.current(diver, guard);
+        test.assertTrue(normal > initial && speed.getValue() > normal
+                && Math.abs(speed.getValue() - initial - 1) < .001, "Current failed to change or stacked");
+        test.runAfterDelay(LossaTide.RISE, () -> {
+            test.assertTrue(tide.cores[0].isPickable(), "Pearl still submerged at lock");
+            tide.channel(world, diver, LossaTide.RISE);
+            for (int t = 0; t < LossaTide.PERIOD - LossaTide.RELEASE; t++) {
+                tide.advanceBolt(world, List.of(diver), 0, t);
+            }
+            test.assertTrue(!tide.intact(0) && tide.intact(1) && tide.intact(2)
+                    && diver.getHealth() == diver.getMaxHealth(), "The pearl failed to intercept its own gun");
+            tide.cores[1].hurt(world.damageSources().playerAttack(diver), 10);
+            int next = LossaTide.RISE + LossaTide.PERIOD;
+            tide.channel(world, diver, next);
+            test.assertTrue(tide.firingPort(next) == 2 && guard.boltDirection().lengthSqr() > .99,
+                    "Surviving gun skipped the next volley");
+            diver.setPos(center.east(30).getCenter());
+            LossaTide.current(diver, guard);
+            test.assertTrue(speed.getValue() == initial, "Current leaked outside the arena");
+            test.succeed();
+        });
+    }
+
+    @GameTest(template = "kiln_test")
+    public static void sentinelSwitchesAttackPlanes(GameTestHelper test) {
+        var world = test.getLevel();
+        var guard = LossaTrials.type(Kind.GUARD).create(world);
+        var center = test.absolutePos(BlockPos.ZERO);
+        guard.setPos(center.getCenter());
+        guard.anchor(center);
+        guard.cycle = 1;
+        guard.begin(Move.PRESS);
+        var combat = (LossaGuardCombat)guard.behavior;
+        var diver = test.makeMockPlayer(GameType.SURVIVAL);
+        combat.engage(world, diver, 1, new Vec3(0, 6, 3));
+        test.assertTrue(guard.getDeltaMovement().y > 0 && combat.nextMove() == Move.THROW, "Missing high pursuit");
+        combat.engage(world, diver, 2, new Vec3(0, 0, 3));
+        test.assertTrue(combat.nextMove() == Move.SWEEP, "Guard ignored a nearby target");
+        guard.begin(Move.SWEEP);
+        test.assertTrue(combat.nextMove() == Move.RESET, "Early sweep skipped its opening");
+        guard.setHealth(guard.getMaxHealth() / 2);
+        test.assertTrue(combat.nextMove() == Move.CLEAVE, "Missing low-health follow-up");
+        Vec3 flank = new Vec3(2, 0, 2), above = new Vec3(0, 2, 2);
+        for (var move : List.of(Move.SWEEP, Move.CLEAVE)) {
+            boolean sideHit = false, highHit = false;
+            for (int age = LossaGuardCombat.CUT_START; age <= LossaGuardCombat.CUT_END; age++) {
+                sideHit |= LossaGuardCombat.cutHits(move, 0, age, flank);
+                highHit |= LossaGuardCombat.cutHits(move, 0, age, above);
+            }
+            test.assertTrue(sideHit == (move == Move.SWEEP) && highHit == (move == Move.CLEAVE),
+                    "Wrong dodge plane for " + move);
+        }
+        test.succeed();
     }
 
     @GameTest(template = "kiln_test")

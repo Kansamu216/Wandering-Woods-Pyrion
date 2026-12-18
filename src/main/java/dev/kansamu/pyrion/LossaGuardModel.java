@@ -196,10 +196,16 @@ final class LossaGuardModel {
         float sway = Mth.sin(beat * .55f);
         float pitch = boss.guardPitch() * Mth.DEG_TO_RAD;
         float drive = extension + .95f * chase;
+        float cut = move == Move.SWEEP || move == Move.CLEAVE ? Curve.hold(age, 0, 10, 21, move.ticks) : 0;
+        float angle = LossaGuardCombat.cutAngle(move, age) * Mth.DEG_TO_RAD;
+        float swing = move == Move.SWEEP ? angle : 0;
+        float chop = move == Move.CLEAVE ? angle : 0;
         var chest = root.getChild("chest");
         chest.xRot = .03f * sway - .32f * spent - .18f * drive + .2f * windup + .18f * lift - .24f * slam;
         chest.yRot = .15f + .2f * block - .32f * aim + .53f * windup + .36f * chase;
         chest.zRot = .15f * windup - .08f * bash;
+        chest.yRot += swing * cut * .52f;
+        chest.xRot -= chop * cut * .32f;
         var head = chest.getChild("helm");
         head.yRot = -chest.yRot;
         head.xRot = -.24f * spent + aim * pitch * .55f + .22f * lift;
@@ -227,6 +233,9 @@ final class LossaGuardModel {
         shield.zRot = tilt * Mth.DEG_TO_RAD * block * 1.45f - .16f * spent + .45f * lift;
         shield.x += 4 * lift;
         shield.y += 4 * lift;
+        shield.x += 3 * cut;
+        shield.z += cut * (8 - 4 * Mth.sin(swing));
+        shield.zRot += .42f * cut;
         arm(root, 1, shield);
 
         var hand = root.getChild("gauntlet");
@@ -236,6 +245,10 @@ final class LossaGuardModel {
                 Mth.lerp(extension, -5 + 5 * aim + 7 * windup, -grip * Mth.cos(pitch)));
         hand.y += 6 * spent - 18 * lift + 11 * slam;
         hand.z -= 5 * slam;
+        float radius = LossaGuardCombat.CUT_REACH * PIXELS_PER_BLOCK - POINT;
+        hand.x = Mth.lerp(cut, hand.x, -radius * Mth.sin(swing));
+        hand.y = Mth.lerp(cut, hand.y, radius * Mth.sin(chop));
+        hand.z = Mth.lerp(cut, hand.z, -radius * Mth.cos(swing) * Mth.cos(chop));
         arm(root, -1, hand);
 
         var pole = root.getChild("glaive");
@@ -249,8 +262,9 @@ final class LossaGuardModel {
         }
         pole.xRot = Mth.lerp(aim, -1.18f + .08f * sway - .26f * block + .72f * spent, pitch)
                 - .38f * lift + 1.34f * slam;
-        pole.yRot = .12f * (1 - aim);
-        pole.zRot = -.18f * (1 - aim);
+        pole.xRot = Mth.lerp(cut, pole.xRot, chop);
+        pole.yRot = Mth.lerp(cut, .12f * (1 - aim), swing);
+        pole.zRot = -.18f * (1 - aim) * (1 - cut);
     }
 
     private static void arm(ModelPart root, int sign, ModelPart hand) {

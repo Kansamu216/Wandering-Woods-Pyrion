@@ -139,6 +139,11 @@ final class LossaTrialSurvey {
                                 ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, boss));
                         test.assertTrue(ray.getType() == HitResult.Type.MISS,
                                 "Blocked pearl firing lane at " + port);
+                        var cover = tide.stone(i).add(tide.stone(i).subtract(tide.port(i)).normalize().scale(3));
+                        var shot = level.clip(new ClipContext(tide.port(i), cover,
+                                ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, boss));
+                        test.assertTrue(shot.getType() == HitResult.Type.MISS && level.isWaterAt(BlockPos.containing(cover)),
+                                "No clear swim lane behind pearl " + i + " at " + cover);
                     }
                     checkTideShots(test, level, boss, tide);
                 }

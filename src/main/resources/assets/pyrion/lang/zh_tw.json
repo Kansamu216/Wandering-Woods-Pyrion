@@ -794,7 +794,7 @@
   "pyrion.lossa_cache.blocked": "請確認水域暢通，且難度已調離和平。",
   "entity.pyrion.sunfin_marlin": "銀槍旗魚",
   "entity.pyrion.lossa_guard": "洛薩禁衛",
-  "pyrion.lossa_guard.tide": "洛薩禁衛 · 擊碎發光柱心  %s/3  ·  %s 秒",
+  "pyrion.lossa_guard.tide": "洛薩禁衛 · 敲碎柱心或引彈擊碎 · 剩 %s/3 · %s 秒",
   "entity.pyrion.rift_eel": "深溝雷鰻",
   "block.pyrion.moon_fan": "月扇珊瑚",
   "block.pyrion.sun_sponge": "日光海綿",
