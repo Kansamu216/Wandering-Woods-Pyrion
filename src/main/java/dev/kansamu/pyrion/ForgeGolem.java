@@ -16,7 +16,6 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.DamageTypeTags;
@@ -70,7 +69,7 @@ final class ForgeGolem extends Monster {
     private final ArenaPresence arena = new ArenaPresence();
     private final BossBalance balance = new BossBalance(fight, this::parried, arena::contribute);
     private final ForgeTactics tactics = new ForgeTactics();
-    private final ServerBossEvent bar = new ServerBossEvent(getName(), BossEvent.BossBarColor.YELLOW, BossEvent.BossBarOverlay.NOTCHED_6);
+    private final EncounterBar bar = new EncounterBar(this, BossEvent.BossBarColor.YELLOW);
     private int cycle, recovery = 32;
     private WardenMove previous = IDLE;
     private int markedTarget = -1;

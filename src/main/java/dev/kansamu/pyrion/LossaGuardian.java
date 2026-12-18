@@ -9,7 +9,6 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
-import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -73,7 +72,7 @@ final class LossaGuardian extends Monster {
             .mapToObj(i -> SynchedEntityData.defineId(LossaGuardian.class, EntityDataSerializers.VECTOR3)).toList();
     static final int RING_TICKS = Move.WAVE.ticks / 2;
     private final Kind kind;
-    private final ServerBossEvent bar = new ServerBossEvent(getName(), BossEvent.BossBarColor.BLUE, BossEvent.BossBarOverlay.PROGRESS);
+    private final EncounterBar bar = new EncounterBar(this, BossEvent.BossBarColor.BLUE);
     private final Encounter<Move> fight = new Encounter<>(Move.SWIM, List.of());
     private final ArenaPresence arena = new ArenaPresence();
     private final BossBalance balance = new BossBalance(fight, this::parried);
@@ -286,7 +285,6 @@ final class LossaGuardian extends Monster {
     }
 
     private void publish() {
-        if (move() == Move.TIDECALL) bar.setName(getName());
         entityData.set(ACTION, fight.frame().move().ordinal());
         entityData.set(START, fight.frame().start());
         if (behavior instanceof LossaGuardCombat guard) guard.tide.enter(move());
@@ -345,10 +343,6 @@ final class LossaGuardian extends Monster {
         if (!arena.firstEmptyTick()) begin(Move.SWIM);
         arena.resume();
         engage(world, target);
-        if (move() == Move.TIDECALL && behavior instanceof LossaGuardCombat guard) {
-            guard.tide.countdown(bar);
-            return;
-        }
         bar.setProgress(getHealth() / getMaxHealth());
         bar.setColor(move() == Move.RECOVER || move() == Move.STUN || move() == Move.BROKEN ? BossEvent.BossBarColor.WHITE :
                 enraged() ? BossEvent.BossBarColor.PURPLE : BossEvent.BossBarColor.BLUE);

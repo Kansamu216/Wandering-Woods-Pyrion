@@ -8,14 +8,11 @@ import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.BossEvent;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.EntityDimensions;
@@ -99,13 +96,6 @@ final class LossaTide {
 
     Vec3 port(int i) { return boss.center.getCenter().add(PORTS[i]); }
     boolean intact(int i) { return (boss.pillars() & (1 << i)) != 0; }
-
-    void countdown(ServerBossEvent bar) {
-        int left = Move.TIDECALL.ticks - (int)boss.elapsed(0);
-        bar.setName(Component.translatable("pyrion.lossa_guard.tide", Integer.bitCount(boss.pillars()), (left + 19) / 20));
-        bar.setProgress((float)left / Move.TIDECALL.ticks);
-        bar.setColor(left <= 80 ? BossEvent.BossBarColor.RED : BossEvent.BossBarColor.YELLOW);
-    }
 
     int firingPort(int age) {
         if (age < RISE || age >= Move.TIDECALL.ticks - QUIET) return -1;

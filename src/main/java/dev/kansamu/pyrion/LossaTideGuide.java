@@ -83,7 +83,7 @@ public final class LossaTideGuide {
     private static void drawMark(GuiGraphics gui, Mark mark) {
         var pose = gui.pose();
         pose.pushPose();
-        pose.translate(mark.x, mark.y, 0);
+        pose.translate(mark.x, Math.max(mark.y, BossHud.markerTop()), 0);
         int tint = 0xff000000 | LossaTideRenderer.color(mark.index);
         int edge = mark.charged ? 0xffffffff : tint;
         gui.fill(-6, -3, 6, 4, 0xe20c1c2a);
