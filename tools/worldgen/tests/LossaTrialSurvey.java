@@ -1,6 +1,7 @@
 package dev.kansamu.pyrion;
 
 import com.mojang.authlib.GameProfile;
+import java.util.List;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -9,12 +10,15 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.neoforged.neoforge.common.util.FakePlayer;
 
 final class LossaTrialSurvey {
@@ -124,6 +128,20 @@ final class LossaTrialSurvey {
                         && !LossaTrials.guarded(level, center.south(site.radius + 1))
                         && !LossaTrials.guarded(level, center.atY(site.bottom - 3)), "Protection bounds " + site);
                 var boss = bosses.getFirst();
+                if (site == LossaTrials.GUARD && round == 0) {
+                    var tide = ((LossaGuardCombat)boss.behavior).tide;
+                    for (int i = 0; i < tide.cores.length; i++) {
+                        var stone = BlockPos.containing(tide.stone(i));
+                        var port = BlockPos.containing(tide.port(i));
+                        test.assertTrue(level.isWaterAt(stone) && level.isWaterAt(port),
+                                "Pillar or firing port buried in the ruins: " + stone + ", " + port);
+                        var ray = level.clip(new ClipContext(tide.port(i), center.getCenter(),
+                                ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, boss));
+                        test.assertTrue(ray.getType() == HitResult.Type.MISS,
+                                "Blocked pearl firing lane at " + port);
+                    }
+                    checkTideShots(test, level, boss, tide);
+                }
                 if (site == LossaTrials.EEL && round == 0) {
                     var eel = (LossaEel)boss.behavior;
                     for (int t = 0; t < 120; t++) {
@@ -174,6 +192,38 @@ final class LossaTrialSurvey {
         interact(level, pos, second);
         test.assertTrue(second.getInventory().isEmpty() && level.getBlockState(pos).getValue(RainCache.STAGE) == 2,
                 "Another diver claimed the cache again at " + pos);
+    }
+
+    private static void checkTideShots(GameTestHelper test, ServerLevel level, LossaGuardian boss, LossaTide tide) {
+        // NeoForge's FakePlayer is invulnerable. Record the hit before that damage filter.
+        var swimmer = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "TideSurvey")) {
+            int impacts;
+            @Override public boolean hurt(DamageSource source, float amount) {
+                test.assertTrue(source.getEntity() == boss && amount == 6, "Unexpected pearl damage");
+                impacts++;
+                return true;
+            }
+        };
+        var players = List.of(swimmer);
+        var initial = boss.center.above().getCenter();
+        for (int i = 0; i < tide.cores.length; i++) {
+            boss.begin(LossaGuardian.Move.TIDECALL);
+            swimmer.setPos(initial);
+            swimmer.baseTick();
+            int age = LossaTide.RISE + i * LossaTide.PERIOD;
+            tide.channel(level, swimmer, age);
+            if (i < 2) {
+                swimmer.setPos(initial.add(0, i == 0 ? -4 : 4, 0));
+                swimmer.baseTick();
+            }
+            test.assertTrue(boss.participant(swimmer), "Target left water during dodge");
+            for (int t = 0; t < LossaTide.PERIOD - LossaTide.RELEASE; t++) {
+                tide.advanceBolt(level, players, i, t);
+            }
+            test.assertTrue(swimmer.impacts == (i == 2 ? 1 : 0)
+                    && boss.boltDirection().lengthSqr() == 0, "Incorrect shot collision at " + tide.port(i));
+        }
+        boss.begin(LossaGuardian.Move.SWIM);
     }
 
     private static FakePlayer diver(ServerLevel level, BlockPos pos) {

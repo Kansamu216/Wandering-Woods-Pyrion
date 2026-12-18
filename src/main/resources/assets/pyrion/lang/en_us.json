@@ -794,6 +794,7 @@
   "pyrion.lossa_cache.blocked": "Check for obstructions and make sure difficulty is above Peaceful.",
   "entity.pyrion.sunfin_marlin": "Silverlance Sailfish",
   "entity.pyrion.lossa_guard": "Lossa Sentinel",
+  "pyrion.lossa_guard.tide": "Lossa Sentinel · Shatter the pearls · %s/3 left · %ss",
   "entity.pyrion.rift_eel": "Trench Thunder Eel",
   "block.pyrion.moon_fan": "Moon Fan Coral",
   "block.pyrion.sun_sponge": "Sun Sponge",

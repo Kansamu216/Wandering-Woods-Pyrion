@@ -22,14 +22,17 @@ final class LossaGuardCombat extends LossaBehavior {
     private static final Cue BLADE = new Cue(0, LOCK, RELEASE, LAND + 1, new Pattern.Strip(0, -1.4, 0, .2, 1.3), 8, .75);
     private static final Cue BASH = new Cue(0, 0, CHASE, CATCH, new Pattern.Strip(0, -.25, 0, 1.65, 2.15), 9, 1.05);
     private final LossaGuardian boss;
+    final LossaTide tide;
 
     LossaGuardCombat(LossaGuardian boss) {
         this.boss = boss;
+        tide = new LossaTide(boss);
     }
 
     @Override Move nextMove() {
         return switch (boss.move()) {
-            case SWIM -> Move.SHELL;
+            case SWIM -> boss.cycle % 4 == 2 ? Move.TIDECALL : Move.SHELL;
+            case TIDECALL -> Move.FLOOD;
             case SHELL -> Move.WAVE;
             case WAVE -> {
                 if ((boss.cycle & 1) != 0) yield Move.THROW;
@@ -37,7 +40,7 @@ final class LossaGuardCombat extends LossaBehavior {
             }
             case AIM -> Move.DASH;
             case THROW -> Move.PURSUIT;
-            case RECOVER -> Move.SWIM;
+            case RECOVER, BROKEN -> Move.SWIM;
             default -> Move.RECOVER;
         };
     }
@@ -45,6 +48,14 @@ final class LossaGuardCombat extends LossaBehavior {
     @Override void engage(ServerLevel world, Player target, int age, Vec3 offset) {
         switch (boss.move()) {
             case SWIM -> guardPosition(offset, .4);
+            case TIDECALL -> {
+                boss.steer(boss.center.getCenter().subtract(boss.position()), .62);
+                boss.heading = new Vec3(offset.x, 0, offset.z).normalize();
+                tide.channel(world, target, age);
+            }
+            case FLOOD -> {
+                if (age == 0) tide.flood(world.players());
+            }
             case SHELL -> {
                 if (age < 20) guardPosition(offset, .29);
                 else boss.setDeltaMovement(Vec3.ZERO);

@@ -3,10 +3,12 @@ package dev.kansamu.pyrion;
 import dev.kansamu.boss.Space3;
 import dev.kansamu.pyrion.LossaGuardian.Kind;
 import dev.kansamu.pyrion.LossaGuardian.Move;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -14,6 +16,66 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder(Pyrion.ID)
 @PrefixGameTestTemplate(false)
 public final class LossaGuardGameTest {
+    @GameTest(template = "kiln_test", timeoutTicks = 410)
+    public static void breakTheTideOrPayForStandingPillars(GameTestHelper test) {
+        var level = test.getLevel();
+        var center = test.absolutePos(new BlockPos(2, 5, 2));
+        var guard = LossaTrials.type(Kind.GUARD).create(level);
+        guard.setPos(center.getCenter());
+        guard.anchor(center);
+        guard.cycle = 2;
+        var combat = (LossaGuardCombat)guard.behavior;
+        var tide = combat.tide;
+        var diver = test.makeMockPlayer(GameType.SURVIVAL);
+        level.setBlockAndUpdate(center.east(2), Blocks.WATER.defaultBlockState());
+        diver.setPos(center.east(2).getBottomCenter());
+        diver.baseTick();
+        var source = level.damageSources().playerAttack(diver);
+        test.assertTrue(combat.nextMove() == Move.TIDECALL && guard.getParts().length == 3,
+                "Third approach did not wake the ruins");
+        guard.begin(Move.TIDECALL);
+        test.assertFalse(tide.cores[0].isPickable(), "Submerged pearl could be attacked before surfacing");
+        long start = level.getGameTime();
+        test.onEachTick(() -> {
+            int age = (int)(level.getGameTime() - start);
+            guard.engage(level, diver);
+            if (age == LossaTide.RISE) {
+                test.assertTrue(tide.firingPort(age) == 0 && guard.boltDirection().lengthSqr() > .99,
+                        "First pearl failed to lock on");
+                for (int i = 0; i < 3; i++) {
+                    var core = tide.cores[i];
+                    test.assertTrue(core.getId() == guard.getId() + i + 1 && core.isPickable()
+                            && core.getBoundingBox().getCenter().distanceToSqr(tide.stone(i)) < .001,
+                            "Pillar target and model disagree");
+                    test.assertTrue(core.hurt(source, 6) && !core.hurt(source, 6), "Pearl shattered twice");
+                    test.assertTrue(tide.firingPort(age + i * LossaTide.PERIOD) == -1, "Broken pillar can still fire");
+                }
+                test.assertTrue(guard.move() == Move.BROKEN && guard.boltDirection().equals(Vec3.ZERO)
+                        && guard.getHealth() == guard.getMaxHealth(), "Interrupt failed or damaged the parent");
+                guard.setHealth(100);
+                guard.begin(Move.TIDECALL);
+            }
+            if (age == 2 * LossaTide.RISE) {
+                test.assertTrue(tide.cores[0].hurt(source, 3) && tide.intact(0) && tide.cores[0].hurt(source, 3)
+                        && !tide.intact(0) && Integer.bitCount(guard.pillars()) == 2, "Partial damage did not accumulate");
+                guard.begin(Move.FLOOD);
+                tide.flood(List.of(diver));
+                tide.flood(List.of(diver));
+                test.assertTrue(guard.getHealth() == 116 && diver.getHealth() < diver.getMaxHealth()
+                        && guard.pillars() == 0, "Partial flood paid out twice or missed its victim");
+                guard.begin(Move.TIDECALL);
+            }
+            if (age == 2 * LossaTide.RISE + Move.TIDECALL.ticks) {
+                test.assertTrue(guard.move() == Move.FLOOD && guard.getHealth() == 140
+                        && !tide.cores[1].isPickable(), "Deadline failed to release all three pillars");
+                guard.begin(Move.TIDECALL);
+                guard.begin(Move.SWIM);
+                test.assertTrue(guard.pillars() == 0, "Abandoned trial left active targets");
+                test.succeed();
+            }
+        });
+    }
+
     @GameTest(template = "kiln_test")
     public static void inclinedWavesLeaveEscapeRoutes(GameTestHelper test) {
         var toward = new Vec3(3, 4, 0);

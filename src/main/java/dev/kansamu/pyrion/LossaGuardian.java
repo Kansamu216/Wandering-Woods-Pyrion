@@ -36,7 +36,8 @@ final class LossaGuardian extends Monster {
 
     enum Move implements Encounter.Move {
         SWIM(36), AIM(32), DASH(14), SHELL(40), WAVE(38), HUNT(46), CHARGE(32), SHOCK(8), RECOVER(34),
-        THROW(45), PURSUIT(24), DIVE(40), BREACH(48), STUN(38), COIL(86), ABYSS(58), BITE(18);
+        THROW(45), PURSUIT(24), DIVE(40), BREACH(48), STUN(38), COIL(86), ABYSS(58), BITE(18),
+        TIDECALL(340), FLOOD(24), BROKEN(80);
 
         final int ticks;
         Move(int ticks) { this.ticks = ticks; }
@@ -48,6 +49,9 @@ final class LossaGuardian extends Monster {
     private static final EntityDataAccessor<Long> START = SynchedEntityData.defineId(LossaGuardian.class, EntityDataSerializers.LONG);
     private static final EntityDataAccessor<Float> GUARD_PITCH = SynchedEntityData.defineId(LossaGuardian.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Boolean> DOUBLE_WAVE = SynchedEntityData.defineId(LossaGuardian.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<BlockPos> ANCHOR = SynchedEntityData.defineId(LossaGuardian.class, EntityDataSerializers.BLOCK_POS);
+    private static final EntityDataAccessor<Integer> PILLARS = SynchedEntityData.defineId(LossaGuardian.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Vector3f> BOLT = SynchedEntityData.defineId(LossaGuardian.class, EntityDataSerializers.VECTOR3);
     private static final Encounter.BreakRule<Move> DISCHARGE = new Encounter.BreakRule<>(Move.CHARGE, Move.RECOVER, 2, 8);
     private static final EntityDataAccessor<Float> REACH = SynchedEntityData.defineId(LossaGuardian.class, EntityDataSerializers.FLOAT);
     private static final List<EntityDataAccessor<Vector3f>> SPINE = java.util.stream.IntStream.range(0, LossaEel.LINKS)
@@ -74,7 +78,7 @@ final class LossaGuardian extends Monster {
             case MARLIN -> new LossaMarlin(this);
             case EEL -> new LossaEel(this);
         };
-        if (isMultipartEntity()) setId(ENTITY_COUNTER.getAndAdd(LossaEel.LINKS + 1) + 1);
+        if (isMultipartEntity()) setId(ENTITY_COUNTER.getAndAdd(getParts().length + 1) + 1);
         setNoGravity(true);
         setPersistenceRequired();
     }
@@ -96,24 +100,32 @@ final class LossaGuardian extends Monster {
         data.define(START, 0L);
         data.define(GUARD_PITCH, 0f);
         data.define(DOUBLE_WAVE, false);
+        data.define(ANCHOR, BlockPos.ZERO);
+        data.define(PILLARS, 0);
+        data.define(BOLT, new Vector3f());
         data.define(REACH, 0f);
         for (var axis : SPINE) data.define(axis, new Vector3f());
     }
 
     @Override public void setId(int id) {
         super.setId(id);
-        if (behavior instanceof LossaEel eel) {
-            for (int i = 0; i < eel.links.length; i++) eel.links[i].setId(id + i + 1);
+        if (isMultipartEntity()) {
+            var parts = getParts();
+            for (int i = 0; i < parts.length; i++) parts[i].setId(id + i + 1);
         }
     }
 
-    @Override public boolean isMultipartEntity() { return behavior instanceof LossaEel; }
+    @Override public boolean isMultipartEntity() {
+        return behavior instanceof LossaEel || behavior instanceof LossaGuardCombat;
+    }
     @Override public PartEntity<?>[] getParts() {
+        if (behavior instanceof LossaGuardCombat guard) return guard.tide.cores;
         return behavior instanceof LossaEel eel ? eel.links : super.getParts();
     }
 
     @Override public AABB getBoundingBoxForCulling() {
         if (behavior instanceof LossaEel eel) return eel.bounds();
+        if (move() == Move.TIDECALL || move() == Move.FLOOD) return new AABB(center).inflate(radius() + 2);
         double extra = move() == Move.THROW || move() == Move.PURSUIT ? reach() : 0;
         return super.getBoundingBoxForCulling().inflate(4 + extra);
     }
@@ -123,6 +135,10 @@ final class LossaGuardian extends Monster {
     void guardPitch(float pitch) { entityData.set(GUARD_PITCH, pitch); }
     void reach(float distance) { entityData.set(REACH, distance); }
     float reach() { return entityData.get(REACH); }
+    int pillars() { return entityData.get(PILLARS); }
+    void pillars(int mask) { entityData.set(PILLARS, mask); }
+    Vec3 boltDirection() { return new Vec3(entityData.get(BOLT)); }
+    void boltDirection(Vec3 direction) { entityData.set(BOLT, direction.toVector3f()); }
 
     int bottom() { return center.getY() + site.bottom - site.center.getY(); }
     int top() { return center.getY() + site.top - site.center.getY(); }
@@ -140,7 +156,13 @@ final class LossaGuardian extends Monster {
 
     void anchor(BlockPos pos) {
         center = pos.immutable();
+        entityData.set(ANCHOR, center);
         begin(Move.SWIM);
+    }
+
+    @Override public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
+        super.onSyncedDataUpdated(key);
+        if (key == ANCHOR) center = entityData.get(ANCHOR);
     }
 
     @Override public boolean canDrownInFluidType(FluidType type) { return false; }
@@ -180,7 +202,7 @@ final class LossaGuardian extends Monster {
         if (source.getEntity() instanceof Player player && participant(player)) LossaTrials.victory(this, center);
     }
 
-    private boolean inside(Vec3 point) {
+    boolean inside(Vec3 point) {
         return point.subtract(center.getCenter()).horizontalDistanceSqr() <= radius() * radius()
                 && point.y >= bottom() && point.y < top() + 1;
     }
@@ -204,7 +226,8 @@ final class LossaGuardian extends Monster {
         if (link >= 0) damage *= weak ? 1.35f : .65f;
         if (move() == Move.STUN) damage *= 1.5f;
         if (move() == Move.SHELL) damage *= .2f;
-        if (move() == Move.RECOVER && kind == Kind.GUARD) damage *= 1.75f;
+        if (move() == Move.TIDECALL) damage *= .1f;
+        if ((move() == Move.RECOVER || move() == Move.BROKEN) && kind == Kind.GUARD) damage *= 1.75f;
         boolean landed = super.hurt(source, damage);
         if (landed && isAlive() && move() == Move.CHARGE && damage >= 2 && source.getDirectEntity() == player) {
             var counter = fight.counter(DISCHARGE, level().getGameTime(), weak ? 2 : 1);
@@ -238,8 +261,10 @@ final class LossaGuardian extends Monster {
     }
 
     private void publish() {
+        if (move() == Move.TIDECALL) bar.setName(getName());
         entityData.set(ACTION, fight.frame().move().ordinal());
         entityData.set(START, fight.frame().start());
+        if (behavior instanceof LossaGuardCombat guard) guard.tide.enter(move());
         if (move() == Move.WAVE) entityData.set(DOUBLE_WAVE, enraged());
         if (move() == Move.SWIM && kind == Kind.GUARD) {
             entityData.set(GUARD_PITCH, 0f);
@@ -264,6 +289,9 @@ final class LossaGuardian extends Monster {
             case DIVE -> playSound(SoundEvents.DOLPHIN_SWIM, 1, .65f);
             case CHARGE -> playSound(SoundEvents.GUARDIAN_ATTACK, 1.1f, 1.35f);
             case SHOCK -> playSound(SoundEvents.CONDUIT_ATTACK_TARGET, 1.5f, .7f);
+            case TIDECALL -> playSound(SoundEvents.CONDUIT_ACTIVATE, 1.6f, .65f);
+            case BROKEN -> playSound(PyrionSounds.STAG_BREAK.get(), 1.4f, .8f);
+            case FLOOD -> playSound(PyrionSounds.GEAR_WAVE.get(), 2, .55f);
             default -> {}
         }
     }
@@ -291,8 +319,12 @@ final class LossaGuardian extends Monster {
         if (!arena.firstEmptyTick()) begin(Move.SWIM);
         arena.resume();
         engage(world, target);
+        if (move() == Move.TIDECALL && behavior instanceof LossaGuardCombat guard) {
+            guard.tide.countdown(bar);
+            return;
+        }
         bar.setProgress(getHealth() / getMaxHealth());
-        bar.setColor(move() == Move.RECOVER || move() == Move.STUN ? BossEvent.BossBarColor.WHITE :
+        bar.setColor(move() == Move.RECOVER || move() == Move.STUN || move() == Move.BROKEN ? BossEvent.BossBarColor.WHITE :
                 enraged() ? BossEvent.BossBarColor.PURPLE : BossEvent.BossBarColor.BLUE);
     }
 
@@ -302,7 +334,7 @@ final class LossaGuardian extends Monster {
         if (now - entityData.get(START) > move().ticks) begin(Move.SWIM);
         if (elapsed(0) >= move().ticks) {
             var next = behavior.nextMove();
-            if (move() == Move.RECOVER || move() == Move.STUN) cycle++;
+            if (move() == Move.RECOVER || move() == Move.STUN || move() == Move.BROKEN) cycle++;
             begin(next);
         }
         var offset = target.getBoundingBox().getCenter().subtract(getBoundingBox().getCenter());
@@ -357,15 +389,22 @@ final class LossaGuardian extends Monster {
             if (!participant(player) || !canAttack(player)) continue;
             var delta = player.getBoundingBox().getCenter().subtract(origin);
             if (!touches.test(delta) || !hasLineOfSight(player) || !balance.contact(player, cue)) continue;
-            PyrionShield.strike(player, damageSources().mobAttack(this), cue.damage(), hit, balance);
+            hitPlayer(player, damageSources().mobAttack(this), cue.damage(), hit);
             if (fight.frame() != frame || !isAlive()) return;
         }
+    }
+
+    void hitPlayer(Player player, DamageSource source, float damage, BossBalance.Hit hit) {
+        PyrionShield.strike(player, source, damage, hit, balance);
     }
 
     @Override public void tick() {
         super.tick();
         yBodyRot = getYRot();
         if (behavior instanceof LossaEel eel && isAlive()) eel.updateSpine();
+        if (level().isClientSide && behavior instanceof LossaGuardCombat guard && move() == Move.TIDECALL) {
+            guard.tide.positionCores();
+        }
         if (level().isClientSide && isAlive()) behavior.effects((int)elapsed(0));
     }
 }

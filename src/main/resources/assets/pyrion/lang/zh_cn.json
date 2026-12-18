@@ -794,6 +794,7 @@
   "pyrion.lossa_cache.blocked": "检查水域是否畅通，并确认已离开和平难度。",
   "entity.pyrion.sunfin_marlin": "银枪旗鱼",
   "entity.pyrion.lossa_guard": "洛萨禁卫",
+  "pyrion.lossa_guard.tide": "洛萨禁卫 · 击碎发光柱心  %s/3  ·  %s 秒",
   "entity.pyrion.rift_eel": "深沟雷鳗",
   "block.pyrion.moon_fan": "月扇珊瑚",
   "block.pyrion.sun_sponge": "日光海绵",

@@ -19,7 +19,7 @@ import static dev.kansamu.pyrion.ResearchTableRenderer.Scene;
 final class PyrionEffects {
     static final FxLibrary LIBRARY = new FxLibrary(Pyrion.ID);
     private static final FxBudget DESK = new FxBudget(640);
-    private static final FxBudget COMBAT = new FxBudget(512);
+    static final FxBudget COMBAT = new FxBudget(512);
     static final FxBudget WORKSHOP = new FxBudget(768);
     static final FxBudget FOREST = new FxBudget(256);
     static final ResourceLocation GLOW = Pyrion.id("block/fx/bloom");

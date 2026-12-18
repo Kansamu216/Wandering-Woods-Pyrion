@@ -22,6 +22,7 @@ final class LossaGuardianRenderer extends EntityRenderer<LossaGuardian> {
     private final RenderType glow;
     private final ModelPart body;
     private final ModelPart[] joints;
+    private final LossaTideRenderer tide;
     private final float scale;
 
     LossaGuardianRenderer(EntityRendererProvider.Context context, Kind kind) {
@@ -37,6 +38,7 @@ final class LossaGuardianRenderer extends EntityRenderer<LossaGuardian> {
             case EEL -> LossaEelModel.build(root);
         }
         body = LayerDefinition.create(mesh, 128, 128).bakeRoot();
+        tide = kind == Kind.GUARD ? new LossaTideRenderer(skin) : null;
         scale = switch (kind) {
             case EEL -> 2.22f;
             case MARLIN -> 1.95f;
@@ -74,6 +76,9 @@ final class LossaGuardianRenderer extends EntityRenderer<LossaGuardian> {
         pose.popPose();
         if (guardian.behavior instanceof LossaEel eel) {
             renderSpine(guardian, eel, partial, pose, buffers, ambient);
+        }
+        if (tide != null && guardian.behavior instanceof LossaGuardCombat guard && guardian.isAlive()) {
+            tide.render(guardian, guard.tide, partial, pose, buffers, ambient);
         }
         super.render(guardian, yaw, partial, pose, buffers, light);
     }
