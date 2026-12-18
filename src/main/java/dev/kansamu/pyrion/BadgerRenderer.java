@@ -24,6 +24,10 @@ final class BadgerRenderer extends EntityRenderer<MossBadger> {
     BadgerRenderer(EntityRendererProvider.Context context) {
         super(context);
         shadowRadius = .42f;
+        model = model();
+    }
+
+    private static ModelPart model() {
         var mesh = new MeshDefinition();
         var root = mesh.getRoot();
         root.addOrReplaceChild("coat", CubeListBuilder.create().texOffs(0,0).addBox(-5,-10,-6,10,7,14)
@@ -48,29 +52,26 @@ final class BadgerRenderer extends EntityRenderer<MossBadger> {
             root.addOrReplaceChild("foot" + i, CubeListBuilder.create().texOffs(0,4).addBox(-1.5f,0,-2,3,4,3),
                     PartPose.offset(i%2 == 0 ? -3 : 3,-4,i < 2 ? -4 : 6));
         }
-        model = LayerDefinition.create(mesh,64,64).bakeRoot();
+        return LayerDefinition.create(mesh,64,64).bakeRoot();
     }
 
     @Override public ResourceLocation getTextureLocation(MossBadger animal) { return FUR; }
 
     @Override public void render(MossBadger animal, float yaw, float partial, PoseStack pose, MultiBufferSource buffers, int light) {
-        float gait = Mth.cos(animal.walkAnimation.position(partial) * 1.1f) * animal.walkAnimation.speed(partial);
-        float age = animal.tickCount + partial;
-        var head = model.getChild("mask");
-        head.yRot = Mth.clamp(Mth.wrapDegrees(animal.getYHeadRot() - yaw), -44, 44) * Mth.DEG_TO_RAD;
-        head.xRot = animal.getXRot() * Mth.DEG_TO_RAD + .14f + .09f * Mth.sin(age * .23f);
-        model.getChild("stripe").copyFrom(head);
-        model.getChild("eyes").copyFrom(head);
+        float cycle = animal.walkAnimation.position(partial) * 1.1f;
+        float speed = animal.walkAnimation.speed(partial);
+        float age = WoodlandModel.idleTime(animal, animal.tickCount + partial);
+        float look = Mth.rotLerp(partial, animal.yHeadRotO, animal.yHeadRot);
+        float pitch = Mth.lerp(partial, animal.xRotO, animal.getXRot());
+        animate(model, cycle, speed, age, Mth.wrapDegrees(look - yaw), pitch);
         pose.pushPose();
         pose.mulPose(Axis.YP.rotationDegrees(180 - yaw));
         pose.scale(-1,-1,1);
         var dark = buffers.getBuffer(RenderType.entityCutout(FUR));
         model.getChild("coat").render(pose, dark, light, OverlayTexture.NO_OVERLAY, 0xff8899a5);
-        head.render(pose, dark, light, OverlayTexture.NO_OVERLAY, 0xff505364);
+        model.getChild("mask").render(pose, dark, light, OverlayTexture.NO_OVERLAY, 0xff505364);
         for (int i = 0; i < 4; i++) {
-            var leg = model.getChild("foot" + i);
-            leg.xRot = (i == 0 || i == 3 ? .72f : -.72f) * gait;
-            leg.render(pose, dark, light, OverlayTexture.NO_OVERLAY, 0xff494752);
+            model.getChild("foot" + i).render(pose, dark, light, OverlayTexture.NO_OVERLAY, 0xff494752);
         }
         var pale = buffers.getBuffer(RenderType.entityCutout(PALE));
         model.getChild("stripe").render(pose, pale, light, OverlayTexture.NO_OVERLAY);
@@ -79,5 +80,28 @@ final class BadgerRenderer extends EntityRenderer<MossBadger> {
         model.getChild("eyes").render(pose, pale, light, OverlayTexture.NO_OVERLAY, 0xffffc669);
         pose.popPose();
         super.render(animal, yaw, partial, pose, buffers, light);
+    }
+
+    private static void animate(ModelPart model, float cycle, float speed, float age, float look, float pitch) {
+        float gait = Mth.cos(cycle) * speed;
+        float lift = -.37f * gait * gait;
+        var coat = model.getChild("coat");
+        coat.y = lift;
+        coat.zRot = -.054f * gait;
+        model.getChild("mantle").copyFrom(coat);
+        model.getChild("caps").copyFrom(coat);
+        var head = model.getChild("mask");
+        head.y = -6 + lift;
+        head.yRot = Mth.clamp(look, -44, 44) * Mth.DEG_TO_RAD;
+        float sniff = Math.max(0, Mth.sin(age * .09f)) * (1 - speed);
+        head.xRot = pitch * Mth.DEG_TO_RAD + .14f + .12f * sniff * (1 + Mth.sin(age * .46f));
+        model.getChild("stripe").copyFrom(head);
+        model.getChild("eyes").copyFrom(head);
+        for (int i = 0; i < 4; i++) {
+            var leg = model.getChild("foot" + i);
+            int side = i == 0 || i == 3 ? 1 : -1;
+            leg.xRot = side * .63f * gait;
+            leg.y = -4 - .63f * speed * Math.max(0, side * Mth.sin(cycle));
+        }
     }
 }

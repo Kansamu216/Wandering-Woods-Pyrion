@@ -136,6 +136,46 @@ public final class WorkshopTreeGameTest {
     }
 
     @GameTest(template = "tree_test")
+    public static void tidewillowUnderwater(GameTestHelper test) {
+        var level = test.getLevel();
+        var root = test.absolutePos(new BlockPos(8, 2, 8));
+        var bud = Tidewillow.SPROUT.get();
+        var random = RandomSource.create(47);
+        level.setBlockAndUpdate(root.below(), Blocks.SAND.defaultBlockState());
+        level.setBlockAndUpdate(root, bud.defaultBlockState());
+        test.assertFalse(bud.isValidBonemealTarget(level, root, level.getBlockState(root)), "Dry growth");
+        for (var p : BlockPos.betweenClosed(root.offset(-5,0,-5), root.offset(5,9,5))) {
+            if (!p.equals(root)) level.setBlock(p, Blocks.WATER.defaultBlockState(), Block.UPDATE_CLIENTS);
+        }
+        level.setBlockAndUpdate(root.above(2), Blocks.GLASS.defaultBlockState());
+        bud.performBonemeal(level, random, root, level.getBlockState(root));
+        test.assertTrue(level.getBlockState(root).is(bud) && level.getBlockState(root.above(2)).is(Blocks.GLASS),
+                "Blocked sapling overwrote the tank");
+        level.setBlockAndUpdate(root.above(2), Blocks.WATER.defaultBlockState());
+        bud.performBonemeal(level, random, root, level.getBlockState(root));
+        test.assertTrue(level.getBlockState(root).is(Tidewillow.LOG.get()), "Underwater sapling did not grow");
+        int buds = 0;
+        for (var p : BlockPos.betweenClosed(root.offset(-5,0,-5), root.offset(5,9,5))) {
+            var state = level.getBlockState(p);
+            if (state.is(Tidewillow.LEAVES.get())) {
+                test.assertTrue(state.getFluidState().isSource() && state.getValue(BlockStateProperties.DISTANCE) < 7,
+                        "Detached or dry underwater crown");
+            }
+            if (state.is(bud)) {
+                test.assertTrue(state.getValue(TideTassel.HANGING) && state.canSurvive(level, p), "Detached tassel");
+                test.assertFalse(bud.isValidBonemealTarget(level, p, state), "Hanging propagule grew in the crown");
+                test.assertTrue(Block.getDrops(state, level, p, null).stream().anyMatch(stack -> stack.is(bud.asItem())),
+                        "Missing propagule drop");
+                buds++;
+            }
+        }
+        test.assertTrue(buds > 0, "No propagules");
+        var boards = craft(test, 1, new ItemStack(Tidewillow.LOG.get()));
+        test.assertTrue(boards.is(Tidewillow.PLANKS.get().asItem()) && boards.getCount() == 4, "Tidewillow boards");
+        test.succeed();
+    }
+
+    @GameTest(template = "tree_test")
     public static void horizonWoods(GameTestHelper test) {
         var level = test.getLevel();
         var random = RandomSource.create(815);

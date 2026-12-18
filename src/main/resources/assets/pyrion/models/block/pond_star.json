@@ -1,7 +1,9 @@
 {
   "parent": "pyrion:block/forest_star",
   "textures": {
-    "leaf": "minecraft:block/lime_wool",
-    "petal": "minecraft:block/yellow_wool"
+    "leaf": "pyrion:block/blade_sage",
+    "petal": "pyrion:block/petal_gold",
+    "stem": "pyrion:block/blade_sage",
+    "gill": "pyrion:block/fungus_gills"
   }
 }

@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "pyrion:block/husk_lamp"
+    "layer0": "pyrion:item/husk_lamp"
   }
 }

@@ -48,15 +48,29 @@ final class AnvilRenderer implements BlockEntityRenderer<BenchAnvil.Work> {
         pose.popPose();
     }
 
+    // Sample the same twelve-tick stroke from either side of the workbench.
+    record HammerStroke(float lift, float impact, float rebound) {
+        static HammerStroke sample(float useTicks) {
+            float tick = useTicks % SmithingHammer.CYCLE;
+            float top = SmithingHammer.IMPACT - 3;
+            if (tick < top) return new HammerStroke(WeaponMotion.ease(tick / top), 0, 0);
+            if (tick < SmithingHammer.IMPACT) {
+                float fall = (tick - top) / (SmithingHammer.IMPACT - top);
+                return new HammerStroke(1 - fall * fall, fall * fall, 0);
+            }
+            float after = tick - SmithingHammer.IMPACT;
+            float settle = WeaponMotion.ease(after / (SmithingHammer.CYCLE - SmithingHammer.IMPACT));
+            float rebound = WeaponMotion.ease(after / 1.1f) - WeaponMotion.ease((after - 1.1f) / 2);
+            return new HammerStroke(0, 1 - settle, rebound);
+        }
+    }
+
     static final class HammerView implements IClientItemExtensions {
         @Override public boolean applyForgeHandTransform(PoseStack pose, LocalPlayer player, HumanoidArm arm,
                                                           ItemStack stack, float partial, float equip, float swing) {
             if (!player.isUsingItem() || player.getUseItem() != stack) return false;
-            float tick = (player.getTicksUsingItem() + partial) % SmithingHammer.CYCLE;
-            float angle;
-            if (tick < 4) angle = -40 * (tick / 4);
-            else if (tick < SmithingHammer.IMPACT) angle = -40 + 101 * (tick - 4) * (tick - 4) / 9;
-            else angle = 61 * (SmithingHammer.CYCLE - tick) / (SmithingHammer.CYCLE - SmithingHammer.IMPACT);
+            HammerStroke stroke = HammerStroke.sample(player.getTicksUsingItem() + partial);
+            float angle = -40 * stroke.lift + 61 * stroke.impact - 10 * stroke.rebound;
             int side = arm == HumanoidArm.RIGHT ? 1 : -1;
             pose.translate(side * .47f, -.45f - .6f * equip, -.72f);
             pose.mulPose(Axis.YP.rotationDegrees(side * 18));

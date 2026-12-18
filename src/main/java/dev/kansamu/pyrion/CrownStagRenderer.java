@@ -200,11 +200,14 @@ final class CrownStagRenderer extends MobRenderer<CrownStag, CrownStagRenderer.M
         }
 
         @Override public void setupAnim(CrownStag mob, float walk, float speed, float age, float yaw, float pitch) {
-            reset();
-            var move=mob.move();
             float partial=Mth.clamp(age-mob.tickCount,0,1);
-            float t=mob.elapsed(partial);
-            float deflect=mob.recoil(partial);
+            animate(mob.move(),mob.enraged(),mob.elapsed(partial),mob.recoil(partial),
+                    walk,speed,idleTime(mob,age),yaw,pitch);
+        }
+
+        void animate(StagMove move,boolean enraged,float t,float deflect,
+                     float walk,float speed,float age,float yaw,float pitch) {
+            reset();
             int hit=move.hoofImpact(t);
             boolean rebound=move==StagMove.ECHO && hit==StagMove.REBOUND;
             boolean heavy=move.heavy(rebound ? 1 : 0);
@@ -221,7 +224,7 @@ final class CrownStagRenderer extends MobRenderer<CrownStag, CrownStagRenderer.M
             float hind=move==StagMove.BUCK ? HIND.at(t-move.secondHit()) : 0;
             float kick=move==StagMove.BUCK ? KICK.at(t-move.secondHit()) : 0;
             float evolution=move==StagMove.EVOLVE ? Curve.hold(t,0,15,22,36) : 0;
-            float grow=move==StagMove.EVOLVE ? Curve.ease(t,13,43) : mob.enraged() ? 1 : 0;
+            float grow=move==StagMove.EVOLVE ? Curve.ease(t,13,43) : enraged ? 1 : 0;
             float brace=move==StagMove.CHARGE ? Curve.hold(t,0,16,20,26) : 0;
             float charge=move==StagMove.CHARGE ? PIN.at(t) : 0;
             float run=move==StagMove.CHARGE ? Curve.hold(t,21,26,35,41) : 0;
@@ -246,20 +249,23 @@ final class CrownStagRenderer extends MobRenderer<CrownStag, CrownStagRenderer.M
             float breath=.14f*Mth.sin(age*.14f);
             float gait=speed*(move==StagMove.IDLE ? 1 : 1-Curve.ease(t,0,6));
             float gallop=move.travel(t)*.92f;
+            // Settle toward the supporting foreleg while the hoof solver holds the planted pair.
+            float support=gait*Mth.cos(walk*.58f);
+            float follow=landing ? SHAKE.at(offset-1.8f) : 0;
             chest.xRot=-.47f*lift+.06f*bow+.13f*land+.05f*load+.34f*hind-.11f*leap+.09f*run*Mth.cos(gallop);
-            chest.zRot=.14f*broken+.13f*lead-.06f*lag+.12f*deflect;
+            chest.zRot=.14f*broken+.13f*lead-.06f*lag+.12f*deflect+.035f*support;
             chest.yRot=-.26f*lead;
             chest.y+=2*broken+breath-3.83f*lift+.96f*bow+1.95f*land+1.4f*load+2.3f*gather
                     -2.56f*hind+run*(.52f+.68f*Mth.sin(gallop))+.54f*dip;
             chest.z+=2.2f*lift-1.55f*land+1.73f*gather-1.46f*hind-1.1f*plant+1.62f*brace+1.8f*deflect;
-            chest.x+=1.24f*lead;
+            chest.x+=1.24f*lead+.39f*support;
             neck.xRot+=.59f*bow+.27f*nod-.22f*lift-.45f*invoke+.11f*load-.29f*toss-.27f*hind+.21f*leap-.32f*deflect;
             neck.yRot-=.43f*sweep;
             head.yRot=(move==StagMove.IDLE ? Mth.clamp(yaw,-35,35)*Mth.DEG_TO_RAD : 0)-.57f*sweep+.37f*hind;
             head.zRot=-.36f*sweep+.13f*lag-.29f*deflect;
             head.xRot+=(move==StagMove.IDLE ? pitch*.008f : 0)+.036f*Mth.sin(age*.12f)+.42f*bow-.19f*invoke+.19f*nod-.29f*toss;
-            tail.zRot=Mth.sin(age*.23f)*.2f+.44f*lag;
-            tail.xRot+=.33f*brace+.23f*lift+1.15f*hind+.42f*leap;
+            tail.zRot=Mth.sin(age*.23f)*.2f+.44f*lag-.19f*support;
+            tail.xRot+=.33f*brace+.23f*lift+1.15f*hind+.42f*leap+.25f*follow;
             var inverse=new Quaternionf().rotationZYX(chest.zRot,chest.yRot,chest.xRot).conjugate();
             for (int i=0;i<4;i++) {
                 boolean front=i<2;
@@ -282,18 +288,19 @@ final class CrownStagRenderer extends MobRenderer<CrownStag, CrownStagRenderer.M
                 part.xScale=part.yScale=part.zScale=Math.max(.001f,grow);
             }
             for (int i=0;i<leaves.length;i++) {
-                float delay=(i%6)*.59f;
+                float delay=(i%6)*.59f+(i/6)*.51f;
                 float settle=landing ? SHAKE.at(offset-delay) : 0;
                 leaves[i].xRot+=.42f*settle+.28f*lift+.27f*run*Mth.sin(gallop-delay)+.19f*leap;
                 leaves[i].zRot+=.24f*move.rack(t-delay);
             }
             for (int i=0;i<2;i++) {
-                ears[i].zRot+=.1f*Mth.sin(age*.18f+i)+(i==0 ? -.32f : .32f)*(charge+hind+dip);
-                drops[i].xRot=-head.xRot-neck.xRot-chest.xRot+.17f*Mth.sin(age*.19f+i)+gait*.32f*Mth.sin(walk*.7f);
-                drops[i].xRot+=.52f*nod-.25f*brace+.31f*run*Mth.sin(gallop);
+                ears[i].xRot+=.15f*follow-.09f*nod;
+                ears[i].zRot+=.1f*Mth.sin(age*(.16f+.03f*i)+i)+(i==0 ? -.32f : .32f)*(charge+hind+dip);
+                drops[i].xRot=-head.xRot-neck.xRot-chest.xRot+.17f*Mth.sin(age*.19f+i)+gait*.29f*Mth.sin(walk*.58f-.65f-.28f*i);
+                drops[i].xRot+=.31f*nod+.26f*follow-.25f*brace+.31f*run*Mth.sin(gallop);
                 drops[i].zRot=.09f*Mth.sin(age*.15f+i*3)+.65f*lag-.28f*sweep;
                 flares[i].visible=grow>.5f || brace>.72f || lift>.78f;
-                flares[i].y+=Mth.sin(age*.21f)*.7f;
+                flares[i].y+=Mth.sin(age*.21f+i*1.3f)*.7f;
             }
         }
     }

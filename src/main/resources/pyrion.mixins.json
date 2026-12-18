@@ -3,7 +3,7 @@
   "minVersion": "0.8",
   "package": "dev.kansamu.pyrion.mixin",
   "compatibilityLevel": "JAVA_21",
-  "mixins": ["FrontierMixin"],
-  "client": ["LanternLightMixin"],
+  "mixins": ["FrontierMixin", "RepairItemRecipeMixin"],
+  "client": ["LanternLightMixin", "PlayerModelMixin", "GuardImpactMixin"],
   "injectors": { "defaultRequire": 1 }
 }

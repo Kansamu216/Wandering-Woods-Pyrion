@@ -99,7 +99,9 @@ public final class PyrionArmorGameTest {
         wearer.submerged = true;
         wearer.setAirSupply(10);
         wearer.advance(1);
-        test.assertTrue(wearer.hasEffect(MobEffects.WATER_BREATHING), "Tide core did not extend oxygen");
+        var breath = wearer.getEffect(MobEffects.WATER_BREATHING);
+        test.assertTrue(breath != null && breath.getDuration() == 720
+                && GearCharge.stored(wearer.getItemBySlot(EquipmentSlot.HEAD)) == 75, "Tide core dose or duration");
         wearer.submerged = false;
         wearer.setOnGround(false);
         wearer.fallDistance = 5;

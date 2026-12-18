@@ -12,28 +12,28 @@
   },
   "perspectives": {
     "firstperson_righthand": {
-      "parent": "pyrion:item/pyrion_steel_hoe_held",
+      "parent": "pyrion:item/driven_hoe_held",
       "textures": {
         "layer0": "pyrion:item/driven_hoe_cold",
         "particle": "pyrion:item/driven_hoe_cold"
       }
     },
     "firstperson_lefthand": {
-      "parent": "pyrion:item/pyrion_steel_hoe_held",
+      "parent": "pyrion:item/driven_hoe_held",
       "textures": {
         "layer0": "pyrion:item/driven_hoe_cold",
         "particle": "pyrion:item/driven_hoe_cold"
       }
     },
     "thirdperson_righthand": {
-      "parent": "pyrion:item/pyrion_steel_hoe_held",
+      "parent": "pyrion:item/driven_hoe_held",
       "textures": {
         "layer0": "pyrion:item/driven_hoe_cold",
         "particle": "pyrion:item/driven_hoe_cold"
       }
     },
     "thirdperson_lefthand": {
-      "parent": "pyrion:item/pyrion_steel_hoe_held",
+      "parent": "pyrion:item/driven_hoe_held",
       "textures": {
         "layer0": "pyrion:item/driven_hoe_cold",
         "particle": "pyrion:item/driven_hoe_cold"

@@ -53,6 +53,7 @@ enum FieldStudy {
     Component label() { return Component.translatable("journal.pyrion." + key); }
 
     boolean tabletop() { return this == APPARITION || this == RESONANCE || this == ALCHEMY || infusion != null; }
+    String article() { return (tabletop() ? "desk/" : "field/") + key; }
 
     ItemStack illustration(int stage) {
         return new ItemStack(illustrations.get(stage).get());
@@ -66,6 +67,7 @@ enum FieldStudy {
         int seen = evidence(journal);
         boolean sampled = (seen & SAMPLE) != 0;
         boolean used = (seen & APPLICATION) != 0;
+        if (this == TIDE && seen != 0 && !used) return "lossa";
         if (infusion != null) return used ? "outfitting" : null;
         return switch (this) {
             case APPARITION, RESONANCE -> null;

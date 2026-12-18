@@ -30,6 +30,19 @@
         "pyrion:depleted": 1
       },
       "model": "pyrion:item/driven_pickaxe_cold"
+    },
+    {
+      "predicate": {
+        "pyrion:reinforced": 1
+      },
+      "model": "pyrion:item/reinforced_pickaxe"
+    },
+    {
+      "predicate": {
+        "pyrion:reinforced": 1,
+        "pyrion:depleted": 1
+      },
+      "model": "pyrion:item/reinforced_pickaxe_cold"
     }
   ]
 }

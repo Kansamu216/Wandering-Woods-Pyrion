@@ -1,0 +1,100 @@
+{
+  "variants": {
+    "facing=north,rich=false,stage=0": {
+      "model": "pyrion:block/lossa_cache_sealed",
+      "y": 0
+    },
+    "facing=east,rich=false,stage=0": {
+      "model": "pyrion:block/lossa_cache_sealed",
+      "y": 90
+    },
+    "facing=south,rich=false,stage=0": {
+      "model": "pyrion:block/lossa_cache_sealed",
+      "y": 180
+    },
+    "facing=west,rich=false,stage=0": {
+      "model": "pyrion:block/lossa_cache_sealed",
+      "y": 270
+    },
+    "facing=north,rich=false,stage=1": {
+      "model": "pyrion:block/lossa_cache_trail",
+      "y": 0
+    },
+    "facing=east,rich=false,stage=1": {
+      "model": "pyrion:block/lossa_cache_trail",
+      "y": 90
+    },
+    "facing=south,rich=false,stage=1": {
+      "model": "pyrion:block/lossa_cache_trail",
+      "y": 180
+    },
+    "facing=west,rich=false,stage=1": {
+      "model": "pyrion:block/lossa_cache_trail",
+      "y": 270
+    },
+    "facing=north,rich=false,stage=2": {
+      "model": "pyrion:block/lossa_cache_empty",
+      "y": 0
+    },
+    "facing=east,rich=false,stage=2": {
+      "model": "pyrion:block/lossa_cache_empty",
+      "y": 90
+    },
+    "facing=south,rich=false,stage=2": {
+      "model": "pyrion:block/lossa_cache_empty",
+      "y": 180
+    },
+    "facing=west,rich=false,stage=2": {
+      "model": "pyrion:block/lossa_cache_empty",
+      "y": 270
+    },
+    "facing=north,rich=true,stage=0": {
+      "model": "pyrion:block/lossa_cache_sealed",
+      "y": 0
+    },
+    "facing=east,rich=true,stage=0": {
+      "model": "pyrion:block/lossa_cache_sealed",
+      "y": 90
+    },
+    "facing=south,rich=true,stage=0": {
+      "model": "pyrion:block/lossa_cache_sealed",
+      "y": 180
+    },
+    "facing=west,rich=true,stage=0": {
+      "model": "pyrion:block/lossa_cache_sealed",
+      "y": 270
+    },
+    "facing=north,rich=true,stage=1": {
+      "model": "pyrion:block/lossa_cache_amber",
+      "y": 0
+    },
+    "facing=east,rich=true,stage=1": {
+      "model": "pyrion:block/lossa_cache_amber",
+      "y": 90
+    },
+    "facing=south,rich=true,stage=1": {
+      "model": "pyrion:block/lossa_cache_amber",
+      "y": 180
+    },
+    "facing=west,rich=true,stage=1": {
+      "model": "pyrion:block/lossa_cache_amber",
+      "y": 270
+    },
+    "facing=north,rich=true,stage=2": {
+      "model": "pyrion:block/lossa_cache_empty_amber",
+      "y": 0
+    },
+    "facing=east,rich=true,stage=2": {
+      "model": "pyrion:block/lossa_cache_empty_amber",
+      "y": 90
+    },
+    "facing=south,rich=true,stage=2": {
+      "model": "pyrion:block/lossa_cache_empty_amber",
+      "y": 180
+    },
+    "facing=west,rich=true,stage=2": {
+      "model": "pyrion:block/lossa_cache_empty_amber",
+      "y": 270
+    }
+  }
+}

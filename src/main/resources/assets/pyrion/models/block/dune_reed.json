@@ -2,6 +2,6 @@
   "parent": "minecraft:block/cross",
   "render_type": "minecraft:cutout",
   "textures": {
-    "cross": "pyrion:item/dune_reed"
+    "cross": "pyrion:block/dune_reed"
   }
 }

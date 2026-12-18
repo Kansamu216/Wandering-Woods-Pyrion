@@ -225,7 +225,7 @@ final class PyrionArmor extends ArmorItem {
                 && activate(player, EquipmentSlot.HEAD, 25)) {
             player.setAirSupply(player.getMaxAirSupply());
             if (continuous || InlayCore.AMPLIFY.active(helmet)) {
-                player.addEffect(new MobEffectInstance(MobEffects.WATER_BREATHING, continuous ? 240 : 100, 0, false, false));
+                player.addEffect(new MobEffectInstance(MobEffects.WATER_BREATHING, continuous ? 36 * 20 : 100, 0, false, false));
             }
             player.serverLevel().sendParticles(ParticleTypes.BUBBLE, player.getX(), player.getEyeY()-.12,
                     player.getZ(), 5, .19, .04, .19, .015);

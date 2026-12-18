@@ -1,3 +1,17 @@
 {
-  "parent": "pyrion:block/mist_duct"
+  "parent": "pyrion:block/mist_duct",
+  "display": {
+    "gui": {
+      "rotation": [
+        24,
+        238,
+        0
+      ],
+      "scale": [
+        0.91,
+        0.91,
+        0.91
+      ]
+    }
+  }
 }

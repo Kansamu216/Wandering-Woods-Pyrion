@@ -30,6 +30,19 @@
         "pyrion:depleted": 1
       },
       "model": "pyrion:item/driven_shovel_cold"
+    },
+    {
+      "predicate": {
+        "pyrion:reinforced": 1
+      },
+      "model": "pyrion:item/reinforced_shovel"
+    },
+    {
+      "predicate": {
+        "pyrion:reinforced": 1,
+        "pyrion:depleted": 1
+      },
+      "model": "pyrion:item/reinforced_shovel_cold"
     }
   ]
 }

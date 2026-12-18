@@ -28,7 +28,7 @@ final class JournalChapters {
     List<Entry> entries(int chapter) { return chapters.get(chapter); }
 
     Node node(Entry entry) { return routes.get(entry.route()).nodes().get(entry.index()); }
-    String id(Entry entry) { return key(routes.get(entry.route()), node(entry)); }
+    String id(Entry entry) { return key(node(entry)); }
     Entry article(String id) { return articles.get(id); }
     int chapter(Entry entry) { return chapter(entry.route(), entry.index()); }
 
@@ -58,19 +58,20 @@ final class JournalChapters {
                 if (chapter(route, index) != chapter) continue;
                 var node = section.nodes().get(index);
                 var cell = cell(section, node, offset);
-                String id = key(section, node);
+                String id = key(node);
                 String parent = switch (id) {
                     case "ore", "jade", "hammer", "gate", "kiln", "crank" -> "";
                     case "totem" -> "ore";
                     case "frame" -> "jade";
                     case "stock" -> "frame";
                     case "gear" -> "ingot";
+                    case "material/thread" -> pages.containsKey("material/glue") ? "material/glue" : "study";
                     case "tank" -> "hammer";
                     case "steel" -> "kiln";
                     case "automation" -> "crank";
                     case "ingot" -> "steel";
                     case "bench" -> "ingot";
-                    default -> node.parent() < 0 ? "" : key(section, section.nodes().get(node.parent()));
+                    default -> node.parent() < 0 ? "" : key(section.nodes().get(node.parent()));
                 };
                 pages.put(id, new Page(route, index, cell, parent));
                 width = Math.max(width, cell.column() + 1);
@@ -89,8 +90,8 @@ final class JournalChapters {
         }).toList();
     }
 
-    private static String key(GuideRoute section, Node node) {
-        return node.study() == null ? node.key() : section.title() + "/" + node.key();
+    private static String key(Node node) {
+        return node.study() == null ? node.key() : node.study().article();
     }
 
     private static Cell cell(GuideRoute section, Node node, int offset) {

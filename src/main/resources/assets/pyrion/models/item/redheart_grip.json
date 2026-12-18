@@ -1,6 +1,27 @@
 {
-  "parent": "minecraft:item/handheld",
+  "loader": "neoforge:separate_transforms",
+  "gui_light": "front",
   "textures": {
-    "layer0": "pyrion:item/redheart_grip"
+    "particle": "pyrion:item/redheart_grip"
+  },
+  "base": {
+    "parent": "minecraft:item/generated",
+    "textures": {
+      "layer0": "pyrion:item/redheart_grip"
+    }
+  },
+  "perspectives": {
+    "firstperson_righthand": {
+      "parent": "pyrion:item/redheart_grip_held"
+    },
+    "firstperson_lefthand": {
+      "parent": "pyrion:item/redheart_grip_held"
+    },
+    "thirdperson_righthand": {
+      "parent": "pyrion:item/redheart_grip_held"
+    },
+    "thirdperson_lefthand": {
+      "parent": "pyrion:item/redheart_grip_held"
+    }
   }
 }

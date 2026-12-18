@@ -2,13 +2,5 @@
   "parent": "pyrion:item/shield_drive_frame",
   "textures": {
     "cover": "pyrion:item/driven_shield_lit"
-  },
-  "overrides": [
-    {
-      "predicate": {
-        "pyrion:blocking": 1
-      },
-      "model": "pyrion:item/driven_shield_lit_raised"
-    }
-  ]
+  }
 }

@@ -25,11 +25,13 @@ final class Horizons extends Feature<NoneFeatureConfiguration> {
     }
 
     static double trenchX(double z) {
-        return -115 + .20 * (z - 860) + 98 * Math.sin(z / 194) + 32 * Math.cos(z / 73);
+        double offshore = -115 + .20 * (z - 860) + 98 * Math.sin(z / 194) + 32 * Math.cos(z / 73);
+        return Mth.lerp(fade(z, 986, 1290), Lossa.X + 4 * Math.sin((z - Lossa.Z) / 23), offshore);
     }
 
     static boolean deepChannel(int x, int z) {
-        return Math.abs(x - trenchX(z)) < 75 && RegionMap.shore(x,z) > 118;
+        return Math.abs(x - trenchX(z)) < Mth.lerp(fade(z, 965, 1170), 34, 75)
+                && RegionMap.shore(x,z) > 80;
     }
 
     static double relief(int x, int z, double natural, double rain, double detail) {
@@ -54,11 +56,7 @@ final class Horizons extends Feature<NoneFeatureConfiguration> {
             }
         }
         if (shore > -36) {
-            double depth = fade(shore, 12, 165);
-            double trench = Math.abs(x - trenchX(z) + 13 * rain + 6 * detail);
-            double shelf = 12 * Math.sin(x * .023 + z * .009 + rain) + 9 * detail + 6 * rain;
-            double reef = Math.min(58, 53 + 4 * detail + depth * (shelf - 22));
-            double sea = reef - depth * (96 - 13 * rain) * (1 - fade(trench, 13, 85));
+            double sea = Lossa.relief(x, z, shore, rain, detail);
             land = Mth.lerp(fade(shore, -36, 42), land, sea);
         }
         return Mth.lerp(fade(RegionMap.outer(x,z), -40, 38), 28, land);
@@ -89,14 +87,19 @@ final class Horizons extends Feature<NoneFeatureConfiguration> {
                     for (var island : islands) island.place(world,pos,x,z,h,noise,hash);
                 }
                 case SOVA -> glacier(world,pos,x,z,h,noise,hash);
-                case LOSSA -> reef(world,pos,x,z,h,noise,hash);
+                case LOSSA -> Lossa.reef(world,pos,x,z,h,noise,hash);
                 case CANYON -> ThermalCanyon.column(world,pos,x,z,h,noise,hash);
             }
         }
         var center = RegionMap.at(cx,cz);
+        if (center == RegionMap.Region.LOSSA) LossaRuins.place(world, chunk, pos);
         switch (center) {
             case CANYON -> ThermalCanyon.decorate(world,chunk,pos);
             case SOVA, ELAN, LOSSA -> HorizonGroves.decorate(world,chunk,pos,center);
+        }
+        if (center == RegionMap.Region.LOSSA) {
+            LossaForest.decorate(world, chunk, pos);
+            LossaArena.decorate(world, chunk, pos);
         }
         return true;
     }
@@ -117,25 +120,6 @@ final class Horizons extends Feature<NoneFeatureConfiguration> {
         put(world,pos,x,h-1,z,Pyrion.FROST_GNEISS.get());
         put(world,pos,x,h,z,crag ? Pyrion.FROST_GNEISS.get() : Blocks.SNOW_BLOCK);
         if (!crag && noise > .05) put(world,pos,x,h+1,z,Blocks.SNOW);
-    }
-
-    private static void reef(WorldGenLevel world, BlockPos.MutableBlockPos pos, int x, int z, int h, double noise, long hash) {
-        if (RegionMap.shore(x,z) < 7 || h >= 62) return;
-        if (h < 9) {
-            put(world,pos,x,h,z,Pyrion.TIDE_STONE.get());
-            if (noise > .28 && (hash & 15) == 0) put(world,pos,x,h+1,z,Pyrion.PEARL_REEF.get());
-            return;
-        }
-        put(world,pos,x,h,z,noise < -.41 ? Blocks.SAND : Pyrion.SHELLSTONE.get());
-        if (noise < .19 || h > 57) return;
-        int height = Math.min(60 - h, (int)((noise - .19) * 9));
-        for (int i = 1; i <= height; i++) {
-            put(world,pos,x,h+i,z,i == height && (hash & 15) == 0 ? Pyrion.PEARL_REEF.get() : Pyrion.TIDE_STONE.get());
-        }
-        if ((hash & 3) != 0) {
-            Block coral = noise > .58 ? Blocks.FIRE_CORAL_BLOCK : Blocks.BRAIN_CORAL_BLOCK;
-            put(world,pos,x,h+height+1,z,coral);
-        }
     }
 
     static void put(WorldGenLevel world, BlockPos.MutableBlockPos pos, int x, int y, int z, Block block) {

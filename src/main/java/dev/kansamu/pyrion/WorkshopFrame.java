@@ -1,11 +1,9 @@
 package dev.kansamu.pyrion;
 
-import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.Containers;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
@@ -15,15 +13,12 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.*;
-import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.PushReaction;
-import net.minecraft.world.level.storage.loot.LootParams;
-import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /** Front row first, then rear row, then the next floor. Only the anchor ticks. */
-abstract class WorkshopFrame extends BaseEntityBlock {
+abstract class WorkshopFrame extends MachineBlock {
     static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
     static final BooleanProperty LIT = BlockStateProperties.LIT;
     static final int MAX_CELLS = 3 * 2 * 3;
@@ -67,7 +62,7 @@ abstract class WorkshopFrame extends BaseEntityBlock {
         return root.relative(front.getClockWise(), cell % width - anchor)
                 .relative(front.getOpposite(), cell / width % depth).above(cell / (depth * width));
     }
-    BlockPos origin(BlockPos pos, BlockState state) {
+    @Override BlockPos origin(BlockPos pos, BlockState state) {
         return pos.subtract(location(BlockPos.ZERO, state.getValue(FACING), state.getValue(cellProperty())));
     }
     // Active transfer must pass through the same physical outlet that pipes discover.
@@ -140,43 +135,6 @@ abstract class WorkshopFrame extends BaseEntityBlock {
 
     @Override protected VoxelShape getShape(BlockState state, BlockGetter world, BlockPos pos, CollisionContext context) {
         return WorkshopShapes.get(state.getValue(cellProperty()), state.getValue(FACING));
-    }
-
-    // Keep the controller available until playerDestroy has evaluated the loot table for the struck part.
-    @Override public boolean onDestroyedByPlayer(BlockState state, Level level, BlockPos pos, Player player,
-                                                  boolean harvest, FluidState fluid) {
-        if (harvest && !level.isClientSide && state.getValue(cellProperty()) != anchor) {
-            playerWillDestroy(level, pos, state, player);
-            return true;
-        }
-        return super.onDestroyedByPlayer(state, level, pos, player, harvest, fluid);
-    }
-
-    @Override public void playerDestroy(Level level, Player player, BlockPos pos, BlockState state, BlockEntity entity, ItemStack tool) {
-        if (state.getValue(cellProperty()) == anchor) {
-            super.playerDestroy(level, player, pos, state, entity, tool);
-            return;
-        }
-        var controller = machine(level, pos);
-        if (controller != null) super.playerDestroy(level, player, pos, state, controller, tool);
-        if (level.getBlockState(pos).is(this)) level.removeBlock(pos, false);
-    }
-
-    @Override protected List<ItemStack> getDrops(BlockState state, LootParams.Builder params) {
-        BlockEntity device = params.getOptionalParameter(LootContextParams.BLOCK_ENTITY);
-        if (!(device instanceof WorkshopMachine)) {
-            var center = params.getOptionalParameter(LootContextParams.ORIGIN);
-            if (center != null) device = machine(params.getLevel(), BlockPos.containing(center));
-        }
-        if (device == null) return List.of();
-        var drops = super.getDrops(state, params);
-        for (var item : drops) {
-            if (!item.is(asItem()) || item.getCount() != 1) continue;
-            if (device instanceof ForgingTable table) table.packFluid(item);
-            if (device instanceof AssemblyTable table) table.packFluid(item);
-            break;
-        }
-        return drops;
     }
 
     @Override protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState next, boolean moving) {

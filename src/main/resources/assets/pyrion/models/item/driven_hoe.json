@@ -30,6 +30,19 @@
         "pyrion:depleted": 1
       },
       "model": "pyrion:item/driven_hoe_cold"
+    },
+    {
+      "predicate": {
+        "pyrion:reinforced": 1
+      },
+      "model": "pyrion:item/reinforced_hoe"
+    },
+    {
+      "predicate": {
+        "pyrion:reinforced": 1,
+        "pyrion:depleted": 1
+      },
+      "model": "pyrion:item/reinforced_hoe_cold"
     }
   ]
 }

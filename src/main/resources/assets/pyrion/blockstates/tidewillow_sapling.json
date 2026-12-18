@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "hanging=false": {
+      "model": "pyrion:block/tidewillow_sapling"
+    },
+    "hanging=true": {
+      "model": "pyrion:block/tidewillow_tassel"
+    }
+  }
+}

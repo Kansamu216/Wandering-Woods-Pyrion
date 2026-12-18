@@ -1,7 +1,7 @@
 {
   "textures": {
     "particle": "pyrion:block/forge/fired",
-    "wood": "pyrion:block/forge/wood"
+    "pipe_union": "pyrion:block/forge/pipe_union"
   },
   "elements": [
     {
@@ -17,57 +17,57 @@
       ],
       "faces": {
         "north": {
-          "texture": "#wood",
+          "texture": "#pipe_union",
           "uv": [
-            5,
-            5,
-            11,
-            11
+            0,
+            0,
+            16,
+            16
           ]
         },
         "south": {
-          "texture": "#wood",
+          "texture": "#pipe_union",
           "uv": [
-            5,
-            5,
-            11,
-            11
+            0,
+            0,
+            16,
+            16
           ]
         },
         "east": {
-          "texture": "#wood",
+          "texture": "#pipe_union",
           "uv": [
-            5,
-            5,
-            11,
-            11
+            0,
+            0,
+            16,
+            16
           ]
         },
         "west": {
-          "texture": "#wood",
+          "texture": "#pipe_union",
           "uv": [
-            5,
-            5,
-            11,
-            11
+            0,
+            0,
+            16,
+            16
           ]
         },
         "up": {
-          "texture": "#wood",
+          "texture": "#pipe_union",
           "uv": [
-            5,
-            5,
-            11,
-            11
+            0,
+            0,
+            16,
+            16
           ]
         },
         "down": {
-          "texture": "#wood",
+          "texture": "#pipe_union",
           "uv": [
-            5,
-            5,
-            11,
-            11
+            0,
+            0,
+            16,
+            16
           ]
         }
       }

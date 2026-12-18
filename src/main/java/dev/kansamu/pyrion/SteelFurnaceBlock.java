@@ -19,7 +19,7 @@ import net.minecraft.world.level.material.PushReaction;
 import net.minecraft.world.phys.BlockHitResult;
 import net.neoforged.neoforge.fluids.FluidUtil;
 
-class SteelFurnaceBlock extends BaseEntityBlock {
+class SteelFurnaceBlock extends MachineBlock {
     static final MapCodec<SteelFurnaceBlock> CODEC = simpleCodec(SteelFurnaceBlock::new);
     static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
     static final BooleanProperty LIT = BlockStateProperties.LIT;
@@ -105,6 +105,9 @@ class SteelFurnaceBlock extends BaseEntityBlock {
             BlockPos root = controller(pos, state);
             BlockState core = level.getBlockState(root);
             if (pos.equals(root)) {
+                if (level.getBlockEntity(pos) instanceof SteelFurnace furnace) {
+                    Containers.dropContents(level, pos, furnace.inventory);
+                }
                 for (int i = 0; i < CELLS; i++) {
                     if (i == CORE) continue;
                     BlockPos part = location(root, state.getValue(FACING), i);
@@ -112,9 +115,6 @@ class SteelFurnaceBlock extends BaseEntityBlock {
                     if (other.is(this) && other.getValue(CELL) == i && other.getValue(FACING) == state.getValue(FACING)) level.removeBlock(part, false);
                 }
             } else if (core.is(this) && core.getValue(CELL) == CORE && core.getValue(FACING) == state.getValue(FACING)) level.removeBlock(root, false);
-        }
-        if (!state.is(next.getBlock()) && level.getBlockEntity(pos) instanceof SteelFurnace furnace) {
-            Containers.dropContents(level, pos, furnace.inventory);
         }
         super.onRemove(state, level, pos, next, moving);
     }

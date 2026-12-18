@@ -37,8 +37,8 @@ final class CaveHunterRenderer extends MobRenderer<CaveHunter, CaveHunterRendere
                 plates[0] = part(boxes().addBox(-8,-7,-8,16,3,16)
                         .addBox(-7,-8,-7,14,1,14).addBox(-4,-11,-4,8,1,8).addBox(-6,-10,-6,12,3,12)
                         .addBox(-3,-12,-3,6,2,6),PartPose.ZERO,0xbd4564,false);
-                plates[1] = part(boxes().addBox(-5,-10.6f,-5,3,1,2).addBox(3,-10.6f,1,2,1,3)
-                        .addBox(2,-7.6f,-7,3,1,2).addBox(-7,-7.6f,1,2,1,2),PartPose.ZERO,0xffda93,false);
+                plates[1] = part(boxes().addBox(-5.22f,-10.36f,-6.14f,2.47f,1.46f,2.11f).addBox(3.75f,-10.31f,1,2.37f,1.46f,3)
+                        .addBox(2,-8.3f,-7.16f,3,1.08f,1.32f).addBox(-7.14f,-8.34f,1,1.26f,1.21f,2.28f),PartPose.ZERO,0xffda93,false);
             } else {
                 face = part(boxes().addBox(-4,-3,-7,8,6,13).addBox(-4,-2,-10,2,3,4)
                         .addBox(2,-2,-10,2,3,4),PartPose.offset(0,-5,0),0x4e435b,false);
@@ -54,12 +54,25 @@ final class CaveHunterRenderer extends MobRenderer<CaveHunter, CaveHunterRendere
         }
 
         @Override public void setupAnim(CaveHunter mob, float walk, float speed, float age, float yaw, float pitch) {
+            float partial = Mth.clamp(age - mob.tickCount, 0, 1);
+            float charge = windup(mob.winding(), cap ? 22 : 11, partial);
+            animate(walk, speed, idleTime(mob, age), yaw, pitch, charge);
+        }
+
+        void animate(float walk, float speed, float age, float yaw, float pitch, float charge) {
             reset();
-            float charge = mob.winding() > 0 ? 1 : 0;
+            float cycle = walk * 1.1f;
+            float stride = speed * (1 - .8f * charge);
+            float swing = Mth.sin(cycle) * stride;
+            float lift = Mth.cos(cycle) * stride;
             for (int i = 0; i < legs.length; i++) {
-                legs[i].xRot = Mth.sin(walk * 1.1f + (i % 2 + i / 2) * Mth.PI) * speed;
+                int sign = (i % 2 + i / 2) % 2 == 0 ? 1 : -1;
+                legs[i].xRot = sign * swing * (cap ? .72f : .54f);
+                legs[i].y -= .69f * Math.max(0, sign * lift);
+                if (!cap) legs[i].yRot = (i % 2 == 0 ? 1 : -1) * ((i / 2 - 1) * .24f + .21f * sign * swing);
             }
-            face.y += Mth.sin(age * .19f) * .32f + charge * (cap ? -1 : 1);
+            float bob = Mth.sin(age * .19f) * .26f + charge * (cap ? -1 : 1);
+            face.y += bob;
             face.yRot = Mth.clamp(yaw, -24, 24) * Mth.DEG_TO_RAD;
             face.xRot = pitch * .006f;
             eyes.copyFrom(face);
@@ -67,9 +80,15 @@ final class CaveHunterRenderer extends MobRenderer<CaveHunter, CaveHunterRendere
             for (int i = 0; i < 2; i++) {
                 if (cap) {
                     plates[i].copyFrom(face);
-                    plates[i].zRot = .09f * Mth.cos(age * .13f) + charge * .14f * Mth.sin(age);
+                    plates[i].zRot = .07f * Mth.cos(age * .13f) + charge * .075f * Mth.sin(age * .32f);
                     plates[i].xScale = plates[i].zScale = 1 + charge * .17f;
-                } else plates[i].zRot = (i == 0 ? 1 : -1) * (.12f + charge * .55f);
+                } else {
+                    plates[i].y += bob;
+                    plates[i].x += (i==0 ? -1 : 1)*.61f*charge;
+                    plates[i].yRot = face.yRot;
+                    plates[i].xRot = face.xRot;
+                    plates[i].zRot = (i == 0 ? 1 : -1) * (.12f + charge * .55f);
+                }
             }
         }
     }

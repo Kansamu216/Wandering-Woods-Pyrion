@@ -468,6 +468,7 @@ public final class Pyrion {
         ForgingPlan.register(bus);
         ResearchPlan.register(bus);
         RainCache.register(bus);
+        LossaTrials.register(bus);
         BLOCKS.register(bus);
         PyrionSounds.register(bus);
         PARTICLES.register(bus);
@@ -475,6 +476,7 @@ public final class Pyrion {
         DrivenTools.register();
         PyrionShield.register();
         NeoForge.EVENT_BUS.addListener(PyrionArmor::onPlayerTick);
+        NeoForge.EVENT_BUS.addListener(SampleVial::salvage);
         NeoForge.EVENT_BUS.addListener(PyrionCompass::tick);
         NeoForge.EVENT_BUS.addListener(PyrionArmor::onFall);
         ITEMS.register(bus);

@@ -14,7 +14,11 @@ record JournalOpening(Set<String> found, boolean smelting, boolean crystal, bool
         return smelting == other.smelting && crystal == other.crystal && steel == other.steel && woods == other.woods
                 && focus().equals(other.focus()) && hint(focus()).equals(other.hint(other.focus()))
                 && complete("totem") == other.complete("totem") && complete("jade") == other.complete("jade")
-                && complete("study") == other.complete("study") && complete("frame") == other.complete("frame");
+                && complete("study") == other.complete("study") && complete("frame") == other.complete("frame")
+                && equipmentStep().equals(other.equipmentStep()) && hint("gear").equals(other.hint("gear"))
+                && complete("material/glue") == other.complete("material/glue")
+                && complete("material/thread") == other.complete("material/thread")
+                && found.contains("steel_gear") == other.found.contains("steel_gear");
     }
 
     boolean complete(String key) {
@@ -24,11 +28,18 @@ record JournalOpening(Set<String> found, boolean smelting, boolean crystal, bool
             case "gate" -> woods;
             case "study" -> found.contains("glue");
             case "material/glue" -> found.contains("made_glue");
+            case "material/thread" -> found.contains("thread");
             case "hammer" -> found.contains("journal_copper") && found.contains("journal_iron");
             case "steel" -> steel || found.contains("furnace");
             case "ingot" -> steel;
             default -> found.contains(key);
         };
+    }
+
+    private String equipmentStep() {
+        if (complete("material/thread")) return found.contains("made_thread") || found.contains("handle") ? "gear" : "material/thread";
+        if (complete("study") || found.contains("steel_gear")) return "material/thread";
+        return "study";
     }
 
     String focus() {
@@ -46,6 +57,8 @@ record JournalOpening(Set<String> found, boolean smelting, boolean crystal, bool
                     : found.contains("journal_crucible") ? "study" : "crucible";
             case "material/glue" -> !crystal && !complete(key) ? "need_crystal"
                     : found.contains("journal_kettle") || complete(key) ? key : "kettle";
+            case "material/thread" -> complete(key) ? key : "study_thread";
+            case "gear" -> found.contains("handle") ? key : "handle";
             case "steel" -> steel ? "ingot" : complete(key) && complete("crank") ? "smelt_steel" : key;
             case "crank" -> complete(key) ? "smelt_steel" : found.contains("journal_shaft") ? "crank" : "shaft";
             default -> key;
@@ -72,13 +85,17 @@ record JournalOpening(Set<String> found, boolean smelting, boolean crystal, bool
         }
         if (chapter == JournalChapters.BASICS && !smelting && !complete("jade")) return null;
         if (chapter == JournalChapters.ALCHEMY) {
-            if (book.article("material/glue") != null && !complete("material/glue")) return crystal ? "material/glue" : "ore";
+            if (book.article("material/glue") != null && !complete("material/glue") && !complete("material/thread")) {
+                return crystal ? "material/glue" : "ore";
+            }
+            if (steel && book.article("material/thread") != null && !complete("material/thread")) return "material/thread";
             if (book.article("study") != null && !complete("study")) return "study";
+            if (steel && complete("material/thread") && !found.contains("steel_gear")) return equipmentStep();
             return book.entries(chapter).isEmpty() ? focus() : null;
         }
         if (steel) {
-            if (!complete("study")) return "study";
-            if (chapter == JournalChapters.MECHANICS) return "gear";
+            if (!found.contains("steel_gear")) return equipmentStep();
+            if (chapter == JournalChapters.MECHANICS) return null;
             if (!woods) return complete("totem") ? "gate" : "totem";
             return null;
         }
@@ -93,12 +110,17 @@ record JournalOpening(Set<String> found, boolean smelting, boolean crystal, bool
             case "jade" -> steel ? "frame" : complete("jade") ? focus() : null;
             case "frame" -> steel || found.contains("study") ? "study" : focus();
             case "study" -> complete(key) ? (crystal ? "material/glue" : "ore") : null;
-            case "material/glue" -> complete(key) ? focus() : !crystal ? "ore" : null;
+            case "material/glue" -> {
+                if (steel) yield equipmentStep();
+                yield complete(key) || !crystal ? focus() : null;
+            }
+            case "material/thread" -> !steel ? focus() : complete(key) ? "gear" : null;
             case "hammer", "tank" -> focus();
             case "kiln" -> "steel";
             case "steel" -> steel ? "ingot" : "crank";
             case "crank" -> steel ? "ingot" : complete("kiln") ? "steel" : "kiln";
-            case "ingot" -> complete("study") ? "gear" : "study";
+            case "ingot", "stock" -> equipmentStep();
+            case "gear" -> complete("material/thread") ? "material/thread" : equipmentStep();
             default -> null;
         };
     }

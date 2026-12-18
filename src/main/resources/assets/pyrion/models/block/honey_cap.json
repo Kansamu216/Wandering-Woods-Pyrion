@@ -1,7 +1,9 @@
 {
   "parent": "pyrion:block/forest_cap",
   "textures": {
-    "leaf": "minecraft:block/yellow_wool",
-    "petal": "minecraft:block/orange_wool"
+    "leaf": "pyrion:block/cap_gold",
+    "petal": "pyrion:block/cap_gold",
+    "stem": "pyrion:block/fungus_stem",
+    "gill": "pyrion:block/fungus_gills"
   }
 }

@@ -535,7 +535,13 @@ final class ForgeRig {
         }
         float walk = mob.walkAnimation.speed(partial)*(move==IDLE ? 1 : 1-Curve.ease(at,0,5));
         float cycle = mob.walkAnimation.position(partial)*.48f;
-        float gait = walk*Mth.sin(cycle);
+        float stridePhase = Mth.sin(cycle);
+        float gait = walk*stridePhase;
+        // A positive cosine lifts the right foot. Shift the pelvis to the planted side.
+        float support = -walk*Mth.cos(cycle);
+        float footfall = walk*stridePhase*stridePhase;
+        float clothPhase = Mth.sin(cycle-.43f);
+        float clothSwing = walk*clothPhase;
         float breath = Mth.sin(clock*.125f)*stand;
         float shift = attack.sidestep()*Curve.hold(at,0,4,7,12)*mix;
         float vent = move==EXPOSED ? Curve.hold(t,0,6,30,42) : attack==EXPOSED ? Curve.hold(at,0,6,30,42)*mix : 0;
@@ -682,7 +688,7 @@ final class ForgeRig {
         float pivotStep=Curve.hold(at,spinAt-11,spinAt-6,spinAt+5,spinAt+10)*spinWeight;
         float idle = 1-Math.max(active,Math.max(vent,Math.abs(shift)));
         float sway = idle*Mth.sin(clock*.081f)*stand;
-        float weightX = 1.03f*sway + 3.44f*transfer + 2.3f*shift + 1.5f*gait - 2.8f*drop + 1.9f*hipTurn;
+        float weightX = 1.03f*sway + 3.44f*transfer + 2.3f*shift + 1.48f*support - 2.8f*drop + 1.9f*hipTurn;
         float weightZ = -3.34f*coil + 4.45f*extend + 1.22f*follow - 3.22f*recoilShot - 1.5f*recoil
                 - 1.6f*draw + 2.61f*clap - 1.6f*press - 1.35f*dip + 3.4f*thrust;
         weightX+=2.4f*hammer-3.7f*plunge+1.8f*rise-1.5f*rip;
@@ -691,12 +697,12 @@ final class ForgeRig {
         weightZ-=1.48f*gather+.95f*deflect;
         float sink = 1.65f-.39f*breath + 2.08f*coil + 2.13f*plant + 3.6f*follow + 2.5f*brake + 2.8f*brace
                 + Math.max(vent*4,Math.max(low*3,drop*5)) + 2.2f*Math.abs(shift)
-                + 1.36f*Math.abs(gait) + rush*2.5f - .72f*glide
+                + 1.36f*footfall + rush*2.5f - .72f*glide
                 + 4.1f*clap + 2.44f*spread + 2.4f*back + 2*shoot + 2.25f*dip;
         sink+=1.52f*gather+1.36f*deflect;
         sink=Math.max(.6f,sink+5.9f*jump+2.4f*hop+2.35f*rise-2.5f*rip+5.2f*planted+2.4f*kick+.81f*settle);
         sink=Mth.lerp(kneel,sink,13.5f+1.4f*Curve.hold(death,8,12,12,16));
-        float bank = .047f*sway - .21f*transfer - .23f*shift + .24f*drop - .1f*gait -.15f*press+.14f*shoot;
+        float bank = .047f*sway - .21f*transfer - .23f*shift + .24f*drop - .09f*support -.15f*press+.14f*shoot;
         bank=bank*(1-shoot)+.24f*rise-.24f*rip-.28f*hammer+.24f*plunge;
         bank+=.14f*deflect-.11f*gather;
         p.pushPose();
@@ -747,12 +753,12 @@ final class ForgeRig {
         p.mulPose(Axis.ZP.rotation(beltBank));
         out.part(HIPS,p);
         p.translate(0,-2,6.6);
-        p.mulPose(Axis.XP.rotation(-.15f-Math.abs(gait)*.41f-.55f*follow-.32f*vent-.42f*rush-.1f*breath-.36f*airborne-.43f*plunge));
-        p.mulPose(Axis.ZP.rotation(.18f*transfer+.26f*lag+.34f*shift-.13f*glide));
+        p.mulPose(Axis.XP.rotation(-.15f-clothSwing*clothPhase*.41f-.55f*follow-.32f*vent-.42f*rush-.1f*breath-.36f*airborne-.43f*plunge));
+        p.mulPose(Axis.ZP.rotation(.18f*transfer+.26f*lag+.34f*shift-.13f*glide+.08f*clothSwing));
         out.part(APRON,p);
         p.translate(0,-9,0);
         p.mulPose(Axis.XP.rotation(-.27f*settle+.21f*lag-.21f*airborne-.18f*kick));
-        p.mulPose(Axis.ZP.rotation(.29f*lag-.19f*hipTurn+.11f*brake));
+        p.mulPose(Axis.ZP.rotation(.29f*lag-.19f*hipTurn+.11f*brake+.12f*walk*Mth.sin(cycle-.87f)));
         p.translate(0,9,0);
         out.part(SKIRT,p);
         p.popPose();
@@ -775,8 +781,8 @@ final class ForgeRig {
         p.pushPose();
         p.translate(0,16.6,0);
         p.mulPose(Axis.YP.rotation(.11f*reach+.22f*lag));
-        p.mulPose(Axis.XP.rotation(-.14f*settle-.13f*kick));
-        p.mulPose(Axis.ZP.rotation(.08f+.15f*transfer+.07f*breath));
+        p.mulPose(Axis.XP.rotation(-.14f*settle-.13f*kick+.09f*(bladeBounce+headBounce)));
+        p.mulPose(Axis.ZP.rotation(.08f+.15f*transfer+.07f*breath+.052f*clothSwing));
         out.part(MANTLE,p);
         p.popPose();
         p.pushPose();
@@ -826,7 +832,7 @@ final class ForgeRig {
             out.part(SHUTTER,p);
             p.popPose();
             p.pushPose();
-            p.translate(side*9,16+drive*5+2*Mth.sin(spin*2+side)+5*plant+6*guard+7*fill,-8.6);
+            p.translate(side*9,16+drive*5+(1.3f+.48f*drive)*Mth.sin(spin*2+side)+5*plant+6*guard+7*fill,-8.6);
             out.part(RAM,p);
             p.popPose();
             p.pushPose();
@@ -835,7 +841,7 @@ final class ForgeRig {
             float armYaw = side>0 ? reach+.19f*shift-.41f*guard : .26f*transfer+.42f*shoot+.6f*guard;
             float roll = side*(.19f+.19f*active+.24f*recoil+.05f*breath+1.02f*spread+.34f*fill+.31f*back)
                     -.5f*guard+.19f*shoot-.18f*shift;
-            float pump = .37f*gait+.15f*glide;
+            float pump = .37f*walk*Mth.sin(cycle-.18f)+.15f*glide;
             float shoulder = side>0 ? -.16f-.28f*active-.73f*lift+.2f*low+.24f*vent
                     +.48f*coil-.72f*extend-.26f*follow+.29f*rush+.04f*sway+pump-1.82f*crush-.79f*clap
                     : -.22f-.72f*fill-pump-.82f*guard+.18f*follow-1.8f*press-.64f*drop

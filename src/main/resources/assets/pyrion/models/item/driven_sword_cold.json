@@ -12,28 +12,28 @@
   },
   "perspectives": {
     "firstperson_righthand": {
-      "parent": "pyrion:item/pyrion_steel_sword_held",
+      "parent": "pyrion:item/driven_sword_held",
       "textures": {
         "layer0": "pyrion:item/driven_sword_cold",
         "particle": "pyrion:item/driven_sword_cold"
       }
     },
     "firstperson_lefthand": {
-      "parent": "pyrion:item/pyrion_steel_sword_held",
+      "parent": "pyrion:item/driven_sword_held",
       "textures": {
         "layer0": "pyrion:item/driven_sword_cold",
         "particle": "pyrion:item/driven_sword_cold"
       }
     },
     "thirdperson_righthand": {
-      "parent": "pyrion:item/pyrion_steel_sword_held",
+      "parent": "pyrion:item/driven_sword_held",
       "textures": {
         "layer0": "pyrion:item/driven_sword_cold",
         "particle": "pyrion:item/driven_sword_cold"
       }
     },
     "thirdperson_lefthand": {
-      "parent": "pyrion:item/pyrion_steel_sword_held",
+      "parent": "pyrion:item/driven_sword_held",
       "textures": {
         "layer0": "pyrion:item/driven_sword_cold",
         "particle": "pyrion:item/driven_sword_cold"

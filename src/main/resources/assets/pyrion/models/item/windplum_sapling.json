@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "pyrion:block/windplum_sapling"
+    "layer0": "pyrion:item/windplum_sapling"
   }
 }

@@ -27,7 +27,7 @@ final class AdvancedBrewing {
     static void register() {
         add(Essence.ECHO, Essence.ECHO.vial, WorkshopMaterials.SAND, Pyrion.FOCUS, InlayCore.AMPLIFY, 500);
         add(Essence.TIDE, Essence.TIDE.vial, ForestFlora.RAIN_CUP.block, Pyrion.FOCUS, InlayCore.TIDE, 750);
-        add(Essence.NIGHT, HorizonTrees.Species.BRINEWOOD.log, ForestFlora.MOON_CORAL.block,
+        add(Essence.NIGHT, HorizonMaterials.REEF_WOOD, ForestFlora.MOON_CORAL.block,
                 Pyrion.FOCUS, InlayCore.CHAIN, 500);
         add(Essence.WIND, Essence.WIND.vial, Pyrion.FRUIT_HUSK, Pyrion.FOCUS, InlayCore.FLIGHT, 750);
         add(Essence.FEATHER, HorizonMaterials.CLOUD_BLOOM, WorkshopTrees.FAN_FERN, Pyrion.FOCUS, InlayCore.SPREAD, 500);

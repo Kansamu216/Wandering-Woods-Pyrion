@@ -58,8 +58,12 @@ final class ResearchNote extends Item {
         if (player.isSpectator() || !WorkshopKnowledge.valid(key)) return InteractionResultHolder.pass(stack);
         if (player instanceof ServerPlayer reader) {
             boolean known = WorkshopKnowledge.known(reader).contains(key);
-            boolean learned = known || WorkshopKnowledge.learn(reader, key);
-            if (learned && !known) stack.shrink(1);
+            // A pending entry persists across death and grants the topic once its prerequisites are met.
+            boolean learned = known;
+            if (!known && !FieldJournal.notes(reader).getBoolean(key)) {
+                learned = WorkshopKnowledge.learn(reader, key);
+                stack.shrink(1);
+            }
             ResearchNoteMenu.read(reader, key, learned);
             reader.playNotifySound(PyrionSounds.GUIDE_READ.get(), SoundSource.PLAYERS, .65f, 1f);
         }

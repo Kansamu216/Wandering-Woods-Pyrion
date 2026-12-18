@@ -153,7 +153,7 @@ final class WorkshopGuideScreen extends Screen {
             if (article != null) openArticle(chapters.id(article));
         } else if (resume == null) {
             turn(JournalChapters.BASICS);
-        } else if (first && !resume.progress().steel() && !resume.progress().sameRoute(openingGuide)) {
+        } else if (first && !resume.progress().sameRoute(openingGuide)) {
             // Keep the reader in their subject. Its footnote links directly to the new discovery.
             turn(resume.place().chapter());
         } else {
@@ -455,17 +455,36 @@ final class WorkshopGuideScreen extends Screen {
     }
 
     private String relatedPage() {
-        if (opening()) return openingGuide.next(current().key());
+        if (opening() || current().key().equals("material/thread")) return openingGuide.next(current().key());
         if (section().title().equals("index")) {
             return switch (current().key()) {
                 case "ore" -> "kiln";
-                case "stock" -> "study";
-                case "steel" -> openingGuide.next("steel");
-                case "gear" -> openingGuide.complete("study") ? "stock" : "study";
+                case "stock", "steel", "gear" -> openingGuide.next(current().key());
+                case "assembly" -> "enricher";
+                case "enricher" -> "horizontal";
+                case "horizontal" -> "tower";
                 default -> null;
             };
         }
+        if (current().study() == FieldStudy.WOOD || current().study() == FieldStudy.STEEL) {
+            return openingGuide.steel() ? openingGuide.next("ingot") : openingGuide.focus();
+        }
         if (current().study() != null) return current().study().nextArticle(achievements.journal());
+        if (section().title().equals("forging") || section().title().equals("trials")) {
+            return switch (current().key()) {
+                case "stag" -> "bearing";
+                case "lossa" -> FieldStudy.TIDE.article();
+                case "bearing" -> "assembly";
+                case "golem" -> "armor";
+                case "armor", "tools", "recoil", "hunt" -> "outfitting";
+                case "outfitting" -> "refill";
+                case "refill" -> "flask";
+                case "bench" -> "parts";
+                case "parts" -> "drive";
+                case "drive" -> "tools";
+                default -> null;
+            };
+        }
         var known = achievements.discoveries();
         var essence = current().essence();
         if (current().material()) {
@@ -553,7 +572,7 @@ final class WorkshopGuideScreen extends Screen {
         instruction(new ItemStack(Pyrion.RESEARCH_TABLE.get()), key,
                 List.of(new ItemStack(Pyrion.CRUCIBLE.get()), specimen));
         if (!learned) deskNote("quill", new ItemStack(Pyrion.JOURNAL.get()));
-        else deskNote("mechanize", new ItemStack(Pyrion.MECHANICAL_POT.get()));
+        else if (chapters.article("kettle") != null) deskNote("mechanize", new ItemStack(Pyrion.MECHANICAL_POT.get()));
     }
 
     private void readSample(Alchemy.Essence property) {
