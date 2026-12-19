@@ -48,18 +48,6 @@ record ForestRelief(DensityFunction.NoiseHolder relief) implements DensityFuncti
             double slope = 74 + 19 * ridge + 10 * rain + 6 * detail;
             natural = Mth.lerp(foothills, natural, Math.max(67, slope));
         }
-        double gorge = WoodlandAtlas.gorgeWeight(x, z);
-        if (gorge > 0) {
-            double edge = Math.abs(x - WoodlandAtlas.inletX(z)) - WoodlandAtlas.creekWidth(z, rain);
-            double bend = Math.sin(z / 16.0 + 2 * rain) * Math.signum(x - WoodlandAtlas.inletX(z));
-            double shelf = 63.65 + 0.8 * detail + 0.35 * Math.sin(x * .52 + z * .31);
-            double bed = Mth.lerp(WoodlandAtlas.fade(edge, -3.8, 2.5), 60.1 + 0.6 * detail, shelf);
-            double toe = 10 + 4 * bend + 3 * detail;
-            double cliff = WoodlandAtlas.fade(edge, toe, toe + 17 + 7 * bend);
-            double shoulder = WoodlandAtlas.fade(edge, 18, 56);
-            double relief = bed + cliff * (13 + 7 * detail - 4 * bend) + shoulder * (10 + 9 * rain);
-            natural = Mth.lerp(gorge, natural, relief);
-        }
         double west = WoodlandAtlas.fade(-x, 48, 156) * WoodlandAtlas.fade(column.toValley(), 30, 100);
         if (west > 0) {
             double crag = ForestFloor.noise(0x7b71L, x + 28 * rain, z + 11 * detail, 57);
@@ -72,19 +60,34 @@ record ForestRelief(DensityFunction.NoiseHolder relief) implements DensityFuncti
         }
         double trunk = Math.hypot(x - Underwood.TREE_X, z - Underwood.TREE_Z);
         natural = Mth.lerp(WoodlandAtlas.fade(trunk, 10, 27), 82.5, natural);
-        double spring = Math.hypot(x - Underwood.SINK_X, z - Underwood.SINK_Z);
-        natural = Mth.lerp(WoodlandAtlas.fade(spring, 7, 13), 66.5, natural);
         double cove = Math.hypot((x - 248) * .82, z - 408);
         natural = Mth.lerp(WoodlandAtlas.fade(cove + 3 * detail, 11, 36), 59 + detail, natural);
         double ridge = Math.hypot((x + 296) * .52, z - 160);
         natural = Mth.lerp(WoodlandAtlas.fade(ridge, 17, 37), 79 + 5 * detail, natural);
         natural = VeyraRelief.height(x, z, natural, rain, detail);
+        natural = VeyraRelief.valley(x, z, natural, column, rain, detail);
+        double spring = Math.hypot(x - Underwood.SINK_X, z - Underwood.SINK_Z);
+        natural = Mth.lerp(WoodlandAtlas.fade(spring, 7, 13), 66.5, natural);
         natural = ForestSanctuary.grade(x,z,natural);
         double fork = Math.hypot(x - FigSite.ARCH.getX(), z - FigSite.ARCH.getZ());
         natural = Mth.lerp(WoodlandAtlas.fade(fork, 18, 39), FigSite.ARCH.getY() - .5, natural);
         double glade = Math.hypot(x - CrownStone.SITE.getX(), z - CrownStone.SITE.getZ());
         natural = Mth.lerp(WoodlandAtlas.fade(glade, 26, 48), CrownStone.SITE.getY() - .5, natural);
         natural = HighwoodPlan.grade(x, z, natural);
+        // Carve the stream through the old trail's broad, flattened shoulder.
+        // Keep the path dry where it descends to the water.
+        if (z > 65 && z < HighwoodPlan.INLET_Z) {
+            double across = Math.abs(x - WoodlandAtlas.inletX(z));
+            double shore = column.toWater();
+            double blend = WoodlandAtlas.fade(z, 65, 92) * (1 - WoodlandAtlas.fade(across, 17, 39));
+            double road = Math.hypot(x - HighwoodPlan.roadX(z), Math.max(0, z - HighwoodPlan.TRAIL_END));
+            blend *= WoodlandAtlas.fade(road, 5, 11) * (1 - WoodlandAtlas.fade(z, 334, HighwoodPlan.INLET_Z));
+            double terrace = 63.9 + .8 * detail + .55 * Math.sin(x * .39 + z * .25);
+            double pool = Mth.lerp(WoodlandAtlas.fade(shore, -4, 2), 58.7 + .6 * detail, terrace);
+            double wall = WoodlandAtlas.fade(shore + detail * 2, 8, 23 + 4 * Math.sin(z * .09));
+            double bluff = x < WoodlandAtlas.inletX(z) ? 23 + 9 * rain : 9 + 4 * detail;
+            natural = Mth.lerp(blend, natural, pool + bluff * wall);
+        }
         if (interior < 40) natural = Horizons.relief(x,z,natural,rain,detail);
         return Mth.clamp(natural, minValue(), maxValue());
     }

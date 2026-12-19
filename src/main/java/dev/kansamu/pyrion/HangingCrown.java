@@ -43,6 +43,7 @@ final class HangingCrown {
                 if (Math.hypot(x - cx, z - cz) > 40 || Math.hypot(x + 40, z - 136) < 25
                         || Math.hypot(x - 43, z - 180) < 25 || Math.hypot(x + 200, z - 307) < 25
                         || Math.hypot(x + 104, z - 232) < 49 || Math.hypot(x - 104, z - 200) < 47
+                        || LuminousFungi.inGrotto(x, z) || DeepWonders.inClearing(x, z)
                         || Math.hypot(x - Underwood.SINK_X, z - Underwood.SINK_Z) < 22
                         || Math.hypot(x - Underwood.TREE_X, z - Underwood.TREE_Z) < 26) continue;
                 plant(slice, x, z, false);

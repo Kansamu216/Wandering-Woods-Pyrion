@@ -190,6 +190,7 @@ public final class PyrionClient {
         event.registerSpriteSet(Pyrion.RISING_FRUIT.get(), RisingFruit.Provider::new);
         event.registerSpriteSet(Pyrion.DRIFT_SEED.get(), DriftSeed.Provider::new);
         event.registerSpriteSet(Pyrion.GROVE_FIREFLY.get(), GroveFirefly.Provider::new);
+        event.registerSpriteSet(Pyrion.CAP_SPORE.get(), GroveFirefly.Provider::new);
     }
 
     @SubscribeEvent

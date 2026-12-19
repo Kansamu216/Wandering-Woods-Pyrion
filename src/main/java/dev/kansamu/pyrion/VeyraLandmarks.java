@@ -36,8 +36,95 @@ final class VeyraLandmarks {
                 }
                 AmberGrove.scatter(slice, x, z);
                 if (north) crown(slice, x, z);
+                if (x >= 87 && x <= 136 && z >= 470 && z <= 519) cascade(slice, x, z);
                 if (x < -235 && z < 206 || x > 202 && z < 128 || z > 380 && x > 208) {
                     surface(slice, x, z);
+                }
+            }
+        }
+    }
+
+    // A split spring on the outside of the bend, between the two southern root bridges.
+    // The lip, falling water and plunge pool are all evaluated in the owning column.
+    private static void cascade(UndergroveFeature.Slice slice, int x, int z) {
+        int dz = z - 495;
+        long seed = slice.world.getSeed();
+        double grain = ForestFloor.noise(seed ^ 0x8931L, x, z, 4.6);
+        double seam = ForestFloor.noise(seed ^ 0x2f68L, x, z, 2.1);
+        double pool = Math.min(Math.hypot((x - 96) * .57, dz - 1.8 * Math.sin(x * .48)),
+                Math.hypot((x - 101) * .82, dz - 4) + 1.2) + 1.4 * grain;
+        boolean main = dz >= -2 && dz <= 1;
+        boolean side = dz == 5 || dz == 6;
+        int lip = main ? 104 : 107;
+        int high = main ? 82 : 76;
+        boolean curtain = (main || side) && x == lip;
+        boolean throat = (main || side) && x > lip && x <= lip + 4;
+        double face = 105 + 3.5 * Math.sin(dz * .38) + 1.6 * grain;
+        double apron = WoodlandAtlas.fade(x, face - 10, face - 2);
+        double flank = 1 - WoodlandAtlas.fade(Math.abs(dz) + grain * 3, 8, 21);
+        double weight = flank * (1 - WoodlandAtlas.fade(x, 114, 134));
+        if (weight == 0 || x < 89 && pool > 7) return;
+        int old = slice.world.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, x, z) - 1;
+        double crest = 65 + 8 * apron + 16 * WoodlandAtlas.fade(x, face - 1, face + 2)
+                + 4 * grain + 2 * Math.sin(dz * .63 + .27 * x);
+        double bed = 59 + 2 * grain + 1.4 * seam;
+        double bank = Mth.lerp(WoodlandAtlas.fade(pool, 5, 11), bed, crest);
+        int top = (int)Math.round(Mth.lerp(weight * WoodlandAtlas.fade(x, 87, 91), old, bank));
+        if ((main || side) && x <= lip) top = Math.min(top, 60 + (int)(1.5 * grain));
+        // Wrap the spring heads in a continuous shoulder; both chutes drain west.
+        double wall = Math.max(0, 1 - Math.abs(dz + 1) / 13.0);
+        double saddle = WoodlandAtlas.fade(x + grain, 99, 105) * (1 - WoodlandAtlas.fade(x, 109, 121));
+        if (x > lip || !main && !side) top = Math.max(top, (int)(59 + (25 + 6 * grain) * wall * saddle));
+        if (throat) top = high - 1;
+        if (x >= 105 && x <= 109 && (dz == -3 || dz == 2)) top = Math.max(83, top);
+        if (x >= 108 && x <= 112 && (dz == 4 || dz == 7)) top = Math.max(77, top);
+        if (x == lip + 5 && (main || side)) top = Math.max(high + 1, top);
+        if (top == old && !curtain && !throat && (weight < .4 || x < 91)) return;
+        var slate = Pyrion.DUSK_SLATE.get().defaultBlockState();
+        var stone = Pyrion.CREEKSTONE.get().defaultBlockState();
+        var water = Blocks.WATER.defaultBlockState();
+        for (int y = Math.min(old, top) - 2; y <= Math.max(62, Math.max(old, top)); y++) {
+            if (y > top) {
+                slice.set(x, y, z, y < 63 ? water : Blocks.AIR.defaultBlockState());
+            } else {
+                double band = Math.sin(y * .64 + z * .24 + grain) + seam * .6;
+                var layer = band < -.62 ? slate : band < -.25 ? Blocks.TUFF.defaultBlockState() : stone;
+                if (top - y <= 2 && grain + .6 * seam > .16) layer = Blocks.MOSS_BLOCK.defaultBlockState();
+                slice.set(x, y, z, layer);
+            }
+        }
+        if (curtain) {
+            var falling = net.minecraft.world.level.material.Fluids.FLOWING_WATER.getFlowing(8, true).createLegacyBlock();
+            for (int y = 63; y <= high; y++) slice.set(x, y, z, falling);
+        } else if (throat) {
+            slice.set(x, high, z, water);
+            if (x >= lip + 3) {
+                int ceiling = high + (x == lip + 3 ? 4 : 3);
+                for (int y = ceiling; y <= Math.max(ceiling + 2, old); y++) slice.set(x, y, z, stone);
+                slice.set(x, Math.max(ceiling + 3, old + 1), z, Blocks.MOSS_BLOCK.defaultBlockState());
+                if (dz == -2 || dz == 6) slice.drape(x, ceiling, z, 2, false);
+            }
+        } else if (top >= 63) {
+            slice.set(x, top, z, (grain + seam < -.73 ? Blocks.MOSSY_COBBLESTONE : Blocks.MOSS_BLOCK).defaultBlockState());
+            var plant = seam > .32 ? ForestFlora.RAIN_CUP.block.get() : WorkshopTrees.FAN_FERN.get();
+            long key = RootWalk.siteKey(seed, x, z);
+            if (top > 64 && Math.abs(dz) > 3 && grain - .55 * seam > .33 && slice.empty(x, top + 1, z)) {
+                var shrub = WorkshopTrees.JADEVEIN.leaves.get().defaultBlockState().setValue(LeavesBlock.PERSISTENT, true);
+                slice.set(x, top + 1, z, shrub);
+                if (grain > .52 && slice.empty(x, top + 2, z)) slice.set(x, top + 2, z, shrub);
+            } else {
+                ForestFloor.cover(slice.world, new BlockPos(x, top + 1, z), plant, 2.6);
+            }
+            // The projecting shelves carry vegetation down the cliff beside the two springs.
+            if (x >= 98 && x <= 110 && !main && !side && Math.abs(dz) <= 12) {
+                int edge = 101 + (int)Math.round(2.3 * Math.sin(dz * .72));
+                int rim = (int)Math.round(78 + 4 * Math.sin(dz * .41));
+                if (x >= edge && top < rim) {
+                    int bottom = x < edge + 3 ? Math.max(top + 1, rim - 1) : top + 1;
+                    for (int y = bottom; y <= rim; y++) slice.set(x, y, z, y < rim - 1 && seam < .2 ? slate : stone);
+                    slice.set(x, rim + 1, z, Blocks.MOSS_BLOCK.defaultBlockState());
+                    ForestFloor.cover(slice.world, new BlockPos(x, rim + 2, z), plant, 2.8);
+                    if ((key & 3) != 0) slice.drape(x, bottom, z, 2 + Math.floorMod(key >> 6, 8), (key & 28) == 0);
                 }
             }
         }

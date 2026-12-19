@@ -194,7 +194,8 @@ final class GroveFeature extends Feature<NoneFeatureConfiguration> {
                 if (world.isOutsideBuildHeight(pos) || !world.ensureCanWrite(pos)) return false;
                 if (checkForestLandmarks && world instanceof net.minecraft.server.level.WorldGenRegion) {
                     int x = pos.getX(), z = pos.getZ();
-                    if (ForestSanctuary.near(x, z, 1) || CrownStone.within(x, z, 26)) return false;
+                    if (ForestSanctuary.blocksTree(pos)) return false;
+                    if (CrownStone.within(x, z, 26)) return false;
                     // Only optional leaf tips extend beyond an ordinary cloudcrown's owned skeleton.
                     if (tree == WorkshopTrees.CLOUDCROWN && !sameChunk(pos)) continue;
                     if (Math.abs(z - GroveArch.Z) <= 3 && x >= GroveArch.X - 4 && x <= GroveArch.X + 7
@@ -209,6 +210,9 @@ final class GroveFeature extends Feature<NoneFeatureConfiguration> {
                     if (ground.is(Blocks.COARSE_DIRT) || ground.is(Blocks.ROOTED_DIRT)) {
                         if (world instanceof net.minecraft.server.level.WorldGenRegion) return false;
                     }
+                    // A crown can reach the hollow hill entrance from a trunk beyond its footprint.
+                    if (checkForestLandmarks && (ground.is(Blocks.MOSS_BLOCK) || ground.is(Pyrion.CREEKSTONE.get())
+                            || ground.is(Pyrion.DUSK_SLATE.get())) && WoodlandClearance.structure(world, pos)) return false;
                     if (!ground.isAir() && !ground.canBeReplaced()) break;
                 }
                 var old = world.getBlockState(pos);

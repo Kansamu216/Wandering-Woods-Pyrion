@@ -28,6 +28,9 @@ public final class CloudcrownSurvey {
         var world = test.getLevel().getServer().getLevel(GroveTravel.WOODS);
         int z0 = CreekTree.crossingZ(world.getSeed(), 5);
         int x0 = (int) Math.round(WoodlandAtlas.inletX(z0));
+        var starts = world.getChunk(x0 >> 4, z0 >> 4).getAllStarts();
+        test.assertTrue(starts.entrySet().stream().anyMatch(entry -> entry.getKey() instanceof CreekTree
+                && entry.getValue().isValid()), "Missing natural creek crossing");
         var equipment = Set.of(Pyrion.CORE.get(), Pyrion.STEEL_FURNACE.get(), Pyrion.FORGING_TABLE.get(), Pyrion.TANK.get(),
                 Pyrion.PRECISION_HUB.get(), Pyrion.PIPE.get(), Pyrion.GEARBOX.get(),
                 Pyrion.WHEEL.get(), Pyrion.SHAFT.get(), Pyrion.CRANK.get(), Pyrion.HUB.get(), Pyrion.STILL.get(),
