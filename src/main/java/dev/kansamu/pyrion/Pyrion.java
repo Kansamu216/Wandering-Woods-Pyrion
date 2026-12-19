@@ -117,6 +117,7 @@ public final class Pyrion {
     static final DeferredBlock<FanFern> CUPLEAF = BLOCKS.register("cupleaf", () -> new FanFern(BlockBehaviour.Properties.ofFullCopy(Blocks.FERN).lightLevel(state -> 5)));
     static final Supplier<SimpleParticleType> DRIFT_SEED = PARTICLES.register("drift_seed", () -> new SimpleParticleType(false));
     static final Supplier<SimpleParticleType> GROVE_FIREFLY = PARTICLES.register("grove_firefly", () -> new SimpleParticleType(false));
+    static final Supplier<SimpleParticleType> CAP_SPORE = PARTICLES.register("cap_spore", () -> new SimpleParticleType(false));
     static final DeferredBlock<Block> RING_ORE = BLOCKS.registerSimpleBlock("ring_iron_ore", BlockBehaviour.Properties.ofFullCopy(Blocks.IRON_ORE).sound(PyrionSounds.ORE));
     static final DeferredBlock<Block> CREEKSTONE = BLOCKS.registerSimpleBlock("creekstone",
             BlockBehaviour.Properties.ofFullCopy(Blocks.TUFF).mapColor(MapColor.COLOR_CYAN));

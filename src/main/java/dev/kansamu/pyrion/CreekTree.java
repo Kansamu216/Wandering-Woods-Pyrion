@@ -41,6 +41,8 @@ final class CreekTree extends Structure {
     }
 
     static int crossingZ(long seed, int reach) {
+        if (reach == 1) return 125 + Math.floorMod(RootWalk.siteKey(seed, reach, 462019), 11);
+        if (reach == 2) return 230 + Math.floorMod(RootWalk.siteKey(seed, reach, 462019), 15);
         return reach * 96 + 68 + Math.floorMod(RootWalk.siteKey(seed, reach, 462019), 18);
     }
 
@@ -55,7 +57,7 @@ final class CreekTree extends Structure {
         var generator = context.chunkGenerator();
         int sea = generator.getSeaLevel();
         if (floor(context, x, z) >= sea) return Optional.empty();
-        int side = context.random().nextBoolean() ? 1 : -1;
+        int side = z < 192 ? -1 : context.random().nextBoolean() ? 1 : -1;
         var trunk = bank(context, x, z, side, 10);
         var toe = bank(context, x, z, -side, 9);
         if (trunk == null || toe == null || Math.abs(trunk.getY() - toe.getY()) > 4) return Optional.empty();

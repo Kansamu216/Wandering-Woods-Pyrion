@@ -11,13 +11,14 @@ final class HighwoodPlan {
     static final int CREEK_X = CREEK.getMiddleBlockX();
     static final int CREEK_Z = CREEK.getMiddleBlockZ();
     static final int TRAIL_END = 316;
-    static final int INLET_Z = 389;
+    static final int INLET_Z = CREEK_Z;
+    static final int FIRST_BEND = 389;
 
     private HighwoodPlan() {}
 
     static boolean conflictsWithPit(int x, int z) {
         return RegionMap.interior(x, z) < 32 || Math.hypot(x - FigSite.ARCH.getX(), z - FigSite.ARCH.getZ()) < 54
-                || ForestSanctuary.near(x,z,38)
+                || ForestSanctuary.near(x,z,38) || WoodlandAtlas.headwater(x, z, 36, 49) > .1
                 || onRoad(x, z, 48) || CrownStone.within(x, z, 58);
     }
 

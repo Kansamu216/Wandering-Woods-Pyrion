@@ -103,13 +103,28 @@ final class CreekTreePiece extends StructurePiece {
             double arch = 10 + random.nextInt(3);
             int bend = random.nextBoolean() ? 1 : -1;
             int rise = foot.getY() - base.getY();
-            limb(0, arch + 2, 0, span * .42, arch, bend, 3.65, 2.35);
-            limb(span * .42, arch, bend, span * .83, rise + 6, 0, 2.35, 2.03);
+            int reach = Math.floorDiv(base.getZ(), 96);
+            if (reach == 1) arch += 3;
+            if (reach == 2) arch -= 2;
+            int sweep = bend * (reach == 2 ? 4 : 2);
+            limb(0, arch + 2, 0, span * .42, arch, sweep, 3.65, 2.35);
+            limb(span * .42, arch, sweep, span * .83, rise + 6, 0, 2.35, 2.03);
             limb(span * .83, rise + 6, 0, span, rise - 3, -1, 2.16, 2.45);
             limb(span * .77, rise + 6.3, 0, span + side * 3, rise - 2, 5, 1.7, 1.3);
             limb(span * .79, rise + 6, 0, span - side, rise - 2, -5, 1.45, .94);
             limb(side * 2, arch, -1, span * .54, arch - 2.5, bend - 1, 1.65, 1.1);
             limb(span * .54, arch - 2.5, bend - 1, span * .85, rise + 4.8, -1, 1.15, .9);
+            if (reach == 1 || reach == 4) {
+                // A second strand twists over the crown of the arch and buries its far end.
+                limb(0, arch + 6, -4, span * .32, arch + 3, -2, 2.2, 1.5);
+                limb(span * .32, arch + 3, -2, span * .65, arch - 1, sweep, 1.5, 1.25);
+                limb(span * .65, arch - 1, sweep, span - side, rise - 2, 5, 1.25, 1.85);
+            }
+            if (reach == 2) {
+                limb(0, 18, 0, span * .46, 14, -6, 2.55, 1.7);
+                limb(span * .46, 14, -6, span * .85, 8, -9, 1.7, 1.25);
+                limb(span * .85, 8, -9, span + side * 2, rise - 4, -11, 1.25, 2.1);
+            }
             for (int i = 0; i < 16; i++) {
                 double a = twist + 2.4 * i;
                 double distance = 8 + random.nextInt(6);
@@ -133,8 +148,10 @@ final class CreekTreePiece extends StructurePiece {
 
         private void crown(double x, double y, double z) {
             branchTip.set((int) Math.round(x), (int) y, (int) Math.round(z));
-            ball(x, y + 1, z, 4.45, 2.64, leaves);
+            double width = 4.3 + .65 * Math.sin(x * .6 + z);
+            ball(x, y + 1, z, width, 2.64, leaves);
             ball(x + 2, y, z - 1, 2.8, 1.9, leaves);
+            ball(x - 2, y - 1, z + 1, 2.4, 1.6, leaves);
         }
 
         private void limb(double x, double y, double z, double endX, double endY, double endZ, double r0, double r1) {
@@ -308,28 +325,47 @@ final class CreekTreePiece extends StructurePiece {
                         boolean wood = state.is(bark.getBlock());
                         if (!wood && !state.is(leaves.getBlock())) continue;
                         long hash = Mth.getSeed(cursor) ^ seed;
-                        if (h > 4 && world.isEmptyBlock(cursor.below()) && Math.floorMod(hash, h < 17 ? 6 : 28) == 0) {
+                        boolean arch = wood && h >= 6 && h < 17 && Math.abs(z - base.getZ()) <= 5;
+                        if (h > 4 && world.isEmptyBlock(cursor.below()) && Math.floorMod(hash, arch ? 4 : 28) == 0) {
                             int length = Math.min(h - 3, 2 + Math.floorMod(hash >> 9, h < 17 ? 6 : 14));
                             boolean bloom = ((hash >> 17) & 3) == 0;
-                            if (wood && h >= 6 && h < 15 && Math.abs(z - base.getZ()) <= 4) {
-                                // Drop a few blossoms below the arch to light the banks at night.
-                                bloom |= (hash & 4) == 0;
-                                if (bloom) length = h - 3;
+                            if (arch) {
+                                // Let the long tassels collect along the two shoulders. Keep the centre open.
+                                double bank = WoodlandAtlas.fade(Math.abs(x - WoodlandAtlas.inletX(z)), 2, 8);
+                                int reach = 2 + (int)Math.round((h - 5) * (.4 + .6 * bank));
+                                length = Math.min(reach, 2 + Math.floorMod(hash >> 10, h - 3));
+                                // Lower the lit tips towards the two banks so the water catches
+                                // the reflection, leaving the open centre of the arch in silhouette.
+                                bloom = Math.floorMod(hash >> 20, bank > .4 ? 2 : 8) == 0;
+                                if (bloom && bank > .4) length = Math.max(length, h - 4 - (int)(hash >> 27 & 1));
                             }
                             LeafdropVine.hang(world, cursor, length, bloom);
                         }
                         if (!wood || h > 17) continue;
                         if (world.isEmptyBlock(cursor.above()) && (hash & 3) != 0) {
-                            var moss = (hash & 8) == 0 ? Blocks.MOSS_BLOCK : Blocks.MOSS_CARPET;
+                            double wet = ForestFloor.noise(seed, x, z, 3.6);
+                            var moss = wet > .08 ? Blocks.MOSS_BLOCK : Blocks.MOSS_CARPET;
                             world.setBlock(cursor.above(), moss.defaultBlockState(), 2);
+                            if (wet > .08) {
+                                var plant = h <= 5 ? ForestFlora.HONEY_CAP.block.get() : ForestFlora.FIG_ORCHID.block.get();
+                                ForestFloor.cover(world, cursor.above(2), plant, 2.2);
+                            }
                         }
                         if (h < 2 || Math.floorMod(hash >> 4, 5) != 0) continue;
                         for (var face : Direction.Plane.HORIZONTAL) {
                             var front = cursor.relative(face);
                             if (!clip.isInside(front) || !world.isEmptyBlock(front)) continue;
                             if ((hash & 3) == 0) ApricotBracket.attach(world, cursor, face);
-                            else world.setBlock(front, Blocks.VINE.defaultBlockState()
-                                    .setValue(VineBlock.getPropertyForFace(face.getOpposite()), true), 2);
+                            else {
+                                var vine = Blocks.VINE.defaultBlockState()
+                                        .setValue(VineBlock.getPropertyForFace(face.getOpposite()), true);
+                                int span = 1 + Math.floorMod(hash >> 8, 4);
+                                for (int i = 0; i < span && i < h; i++) {
+                                    var at = front.below(i);
+                                    if (!world.isEmptyBlock(at) || !world.getBlockState(cursor.below(i)).is(bark.getBlock())) break;
+                                    world.setBlock(at, vine, 2);
+                                }
+                            }
                             break;
                         }
                     }

@@ -25,7 +25,14 @@ public final class WoodlandSky extends DimensionSpecialEffects.OverworldEffects 
     public void adjustLightmapColors(ClientLevel level, float partialTick, float skyDarken, float flicker,
                                      float skyLight, int block, int sky, Vector3f colors) {
         Camera camera = Minecraft.getInstance().gameRenderer.getMainCamera();
-        if (block >= 12 || sky >= 9 || !camera.isInitialized()) return;
+        if (block >= 12 || !camera.isInitialized()) return;
+        float night = forestNight(camera);
+        if (night > 0) {
+            // Cool reflected skylight under the leaves. Keep block-lit clearings warm.
+            float bounce = night * (1 - block / 12f) * (1 - .62f * sky / 15f);
+            colors.add(.054f * bounce, .088f * bounce, .115f * bounce);
+        }
+        if (sky >= 9) return;
         float shade = depth(camera) * (1 - block / 12f) * (1 - sky / 9f);
         if (camera.getFluidInCamera() == FogType.WATER && camera.getEntity() instanceof LivingEntity living
                 && !living.hasEffect(MobEffects.BLINDNESS) && !living.hasEffect(MobEffects.DARKNESS)) {
@@ -51,6 +58,17 @@ public final class WoodlandSky extends DimensionSpecialEffects.OverworldEffects 
         return y < 44;
     }
 
+    private static float forestNight(Camera camera) {
+        if (camera.getFluidInCamera() != FogType.NONE || !(camera.getEntity() instanceof LivingEntity living)
+                || living.level().dimension() != GroveTravel.WOODS || living.level().getSkyDarken() < 4
+                || living.hasEffect(MobEffects.BLINDNESS) || living.hasEffect(MobEffects.DARKNESS)
+                || living.hasEffect(MobEffects.NIGHT_VISION)) return 0;
+        var eye = camera.getPosition();
+        if (eye.y < 40 || RegionMap.at(eye.x, eye.z) != RegionMap.Region.VEYRA) return 0;
+        return (float) (WoodlandAtlas.fade(living.level().getSkyDarken(), 3, 11)
+                * WoodlandAtlas.fade(eye.y, 40, 61) * (1 - WoodlandAtlas.fade(eye.y, 118, 164)));
+    }
+
     private static float depth(Camera camera) {
         var entity = camera.getEntity();
         if (entity == null || entity.level().dimension() != GroveTravel.WOODS
@@ -63,6 +81,12 @@ public final class WoodlandSky extends DimensionSpecialEffects.OverworldEffects 
     @SubscribeEvent
     public static void horizon(ViewportEvent.ComputeFogColor event) {
         Camera camera = event.getCamera();
+        float night = forestNight(camera);
+        if (night > 0) {
+            event.setRed(event.getRed() + .018f * night);
+            event.setGreen(event.getGreen() + .048f * night);
+            event.setBlue(event.getBlue() + .074f * night);
+        }
         if (camera.getFluidInCamera() == FogType.WATER && camera.getEntity() instanceof LivingEntity living
                 && living.level().dimension() == GroveTravel.WOODS && !living.hasEffect(MobEffects.BLINDNESS)
                 && !living.hasEffect(MobEffects.DARKNESS) && !living.hasEffect(MobEffects.NIGHT_VISION)) {

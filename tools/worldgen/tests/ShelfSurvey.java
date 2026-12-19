@@ -23,8 +23,26 @@ public class ShelfSurvey {
         int below = 0;
         int samples = 0;
         var placement = new HollowHill.Placement();
+        var crossing = world.registryAccess().registryOrThrow(Registries.STRUCTURE).get(Pyrion.id("creek_tree"));
+        var creekPlacement = new CreekTree.Placement();
         var varied = new java.util.HashSet<net.minecraft.world.level.ChunkPos>();
         long[] seeds = {0, 1, 2, 3, 4, 5, 6, 7, 123456789, -999, Long.MIN_VALUE, Long.MAX_VALUE};
+        for (long seed : new long[]{20261219L, 0L, 1L, -999L, Long.MAX_VALUE}) {
+            var state = RandomState.create(gen.generatorSettings().value(), noises, seed);
+            int bridges = 0;
+            for (int reach : new int[]{1, 2, 4, 5}) {
+                int z = CreekTree.crossingZ(seed, reach);
+                int x = (int)Math.round(WoodlandAtlas.inletX(z));
+                var chunk = creekPlacement.getPotentialStructureChunk(seed, x >> 4, z >> 4);
+                var start = crossing.generate(world.registryAccess(), gen, gen.getBiomeSource(), state,
+                        world.getStructureManager(), seed, chunk, 0, world, crossing.biomes()::contains);
+                if (reach == 1) test.assertTrue(start.isValid(), "Missing early crossing, seed " + seed);
+                if (!start.isValid()) continue;
+                bridges++;
+                if (seed == 20261219L) System.out.println("PLAN bridge seed=" + seed + " x=" + x + " z=" + z);
+            }
+            test.assertTrue(bridges >= 3, "Missing root crossings, seed " + seed);
+        }
         for (long seed : seeds) {
             for (var site : java.util.List.of(HollowHill.WET_SITE, HollowHill.ORE_SITE)) {
                 test.assertTrue(site.equals(placement.getPotentialStructureChunk(seed, site.x, site.z)),
@@ -69,7 +87,7 @@ public class ShelfSurvey {
                 test.assertTrue(RootPit.approachFits(QuarryTrail.HEIGHT, approach, top), "Quarry approach seed " + seed);
             }
             int stream = 0;
-            for (int z = HighwoodPlan.INLET_Z; z < 1100; z += 8) {
+            for (int z = 96; z < 1100; z += 8) {
                 int x = (int) Math.round(WoodlandAtlas.inletX(z));
                 if (z > WoodlandAtlas.channel(x)) break;
                 int bed = gen.getBaseHeight(x, z, floor, world, state);

@@ -138,13 +138,13 @@ final class RainUnderstory extends Feature<NoneFeatureConfiguration> {
                 }
             }
             if (!besideRoot) continue;
-            // Nearby positions share a patch centre, with sparse gaps along its edge.
-            var patch = new BlockPos(site.pos.getX() >> 2, 0, site.pos.getZ() >> 2);
-            long seed = level.getSeed() ^ net.minecraft.util.Mth.getSeed(patch);
-            if ((seed & 3) == 0) continue;
-            long fleck = net.minecraft.util.Mth.getSeed(site.pos) ^ seed;
+            int x = site.pos.getX(), z = site.pos.getZ();
+            double damp = ForestFloor.drift(level.getSeed(), x, z);
+            if (damp < -.5) continue;
+            long fleck = RootWalk.siteKey(level.getSeed() ^ 0x73e1L, x, z);
             if ((fleck & 3) == 0) continue;
-            if ((fleck & 4) == 0) plant(level, site, Blocks.FERN);
+            if (damp > .54) plant(level, site, ForestFlora.WOVEN_PALM.block.get());
+            else if ((fleck & 4) == 0) plant(level, site, WorkshopTrees.FAN_FERN.get());
             else site.used = carpet(level, site);
         }
     }
@@ -154,14 +154,13 @@ final class RainUnderstory extends Feature<NoneFeatureConfiguration> {
         for (var site : sites) {
             if (site.used) continue;
             var pos = site.pos;
-            long patch = level.getSeed() ^ net.minecraft.util.Mth.getSeed(pos.getX() >> 2, 0, pos.getZ() >> 2);
-            if ((patch & 3) == 0 || ((net.minecraft.util.Mth.getSeed(pos) ^ patch) & 3) == 0) continue;
+            if ((RootWalk.siteKey(level.getSeed() ^ 0xb208L, pos.getX(), pos.getZ()) & 3) == 0) continue;
             if (!openWaterBeside(level, pos)) continue;
-            if (site.shade) {
-                plant(level, site, Blocks.FERN);
-            } else if (!plant(level, site, Blocks.SUGAR_CANE)) {
-                site.used = carpet(level, site);
-            }
+            double damp = ForestFloor.drift(level.getSeed(), pos.getX(), pos.getZ());
+            if (damp < -.42) continue;
+            if (site.shade) plant(level, site, damp > .25 ? WorkshopTrees.FAN_FERN.get() : Blocks.FERN);
+            else if (damp > .08) plant(level, site, ForestFlora.RIVER_RUSH.block.get());
+            else site.used = carpet(level, site);
         }
     }
 

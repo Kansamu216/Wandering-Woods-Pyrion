@@ -12,27 +12,22 @@ import net.minecraft.util.Mth;
 
 /** A warm, slowly blinking firefly. The provider is registered on the client only. */
 final class GroveFirefly extends TextureSheetParticle {
-    private static final float MAX_DRIFT = 0.65F;
-    private final double originX;
-    private final double originZ;
     private final float phase;
     private final float blinkRate;
+    private final float orbitRate;
+    private final float scale;
+    private final boolean spore;
 
-    private GroveFirefly(ClientLevel level, double x, double y, double z, SpriteSet sprites) {
+    private GroveFirefly(ClientLevel level, double x, double y, double z, SpriteSet sprites, boolean spore) {
         super(level, x, y, z);
-        this.originX = x;
-        this.originZ = z;
+        this.spore = spore;
         this.phase = this.random.nextFloat() * Mth.TWO_PI;
         this.blinkRate = 0.035F + this.random.nextFloat() * 0.025F;
+        this.orbitRate = (random.nextBoolean() ? 1 : -1) * (.032f + random.nextFloat() * .018f);
+        this.scale = .84f + .35f * random.nextFloat();
         this.setAlpha(0);
-        this.setLifetime(60 + this.random.nextInt(41));
-        this.quadSize = 0.135F;
-        this.gravity = 0.0F;
-        this.friction = 1.0F;
-        this.setColor(1.0F, 0.94F, 0.78F);
-        float angle = this.random.nextFloat() * Mth.TWO_PI;
-        float speed = 0.004F + this.random.nextFloat() * 0.0025F;
-        this.setParticleSpeed(Mth.cos(angle) * speed, 0.0005, Mth.sin(angle) * speed);
+        this.setLifetime((spore ? 100 : 60) + this.random.nextInt(41));
+        this.setSize(.09f, .09f);
         this.pickSprite(sprites);
     }
 
@@ -47,22 +42,25 @@ final class GroveFirefly extends TextureSheetParticle {
 
     @Override public void tick() {
         float cycle = age * blinkRate + phase;
-        float pulse = .17f + .83f * FxClip.ease(.32f + .68f * Mth.sin(cycle));
-        yd = .0023 * Mth.cos(cycle * 2);
-        quadSize = .094f + .07f * pulse;
-        setColor(1, .77f + .18f * pulse, .36f + .31f * pulse);
+        float pulse = .2f + .8f * FxClip.ease(.46f + .54f * Mth.sin(cycle));
+        // A slow arc around the perch, with a short lift as the light comes up.
+        float orbit = phase + age * orbitRate;
+        xd = .009 * Mth.cos(orbit);
+        zd = .009 * Mth.sin(orbit);
+        if (spore) {
+            yd = -.023 + .008 * Mth.cos(cycle);
+            quadSize = scale * .096f;
+            pulse = .52f + .24f * pulse;
+            if (y < 44) setColor(.48f, .94f, 1);
+            else setColor(1, .85f, .54f);
+        } else {
+            yd = .005 * Mth.cos(cycle * 2);
+            quadSize = scale * (.096f + .095f * pulse);
+            setColor(1, .77f + .18f * pulse, .36f + .31f * pulse);
+        }
         this.setAlpha(pulse * FxClip.envelope((age + 1f) / lifetime));
         super.tick();
-        if (this.removed) return;
-        double dx = this.x - this.originX;
-        double dz = this.z - this.originZ;
-        double distance = Math.sqrt(dx * dx + dz * dz);
-        if (distance > MAX_DRIFT) {
-            this.setPos(this.originX + dx / distance * MAX_DRIFT, this.y, this.originZ + dz / distance * MAX_DRIFT);
-            this.xd = 0.0;
-            this.zd = 0.0;
-        }
-        if (!this.level.noCollision(null, this.getBoundingBox().inflate(1.0E-3))) this.remove();
+        if (!removed && !level.noCollision(null, getBoundingBox().inflate(1.0E-3))) remove();
     }
 
     static final class Provider implements ParticleProvider<SimpleParticleType> {
@@ -74,7 +72,7 @@ final class GroveFirefly extends TextureSheetParticle {
 
         @Override public Particle createParticle(SimpleParticleType type, ClientLevel level, double x, double y, double z,
                                                  double xSpeed, double ySpeed, double zSpeed) {
-            return new GroveFirefly(level, x, y, z, this.sprites);
+            return new GroveFirefly(level, x, y, z, sprites, type == Pyrion.CAP_SPORE.get());
         }
     }
 }

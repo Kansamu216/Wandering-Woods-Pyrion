@@ -36,11 +36,12 @@ final class ForestPockets extends Feature<NoneFeatureConfiguration> {
             long key = RootWalk.siteKey(seed ^ 0x1fab4L, x, z);
             double roll = (key & 65535) * 0x1.0p-16;
             // Reject most columns before sampling several octaves or looking below a canopy.
-            if (roll >= .39 || RegionMap.interior(x, z) < 0) continue;
+            if (roll >= .56 || RegionMap.interior(x, z) < 0) continue;
             double bed = ForestFloor.bed(seed, x, z);
             double drift = ForestFloor.drift(seed, x, z);
-            double density = .08 + .05 * west(x) + .15 * WoodlandAtlas.fade(bed, -.65, .65)
-                    + .11 * WoodlandAtlas.fade(drift, .08, .76);
+            // Long dry gaps separate dense fern beds. Flowers only occur in the wettest pockets.
+            double moisture = WoodlandAtlas.fade(.72 * drift + .48 * bed, -.35, .65);
+            double density = .07 + .04 * west(x) + .45 * moisture;
             if (roll >= density || Underwood.pit(x, z) || CrownStone.within(x, z, 27)
                     || WoodlandClearance.reserved(world, cursor.set(x, 76, z))) continue;
 
@@ -55,8 +56,10 @@ final class ForestPockets extends Feature<NoneFeatureConfiguration> {
             var surface = world.getBlockState(cursor.set(x, y, z));
             if (!soft && surface.is(WorkshopTrees.BANNERFIG.log.get())) forage.fig(cursor);
             if (!surface.isAir() || !world.ensureCanWrite(cursor) || RainUnderstory.resinAccess(world, cursor)) continue;
-            if (!soft && roll < ForestFloor.bloomChance(drift)) {
+            if (!soft && roll < ForestFloor.bloomChance(drift) && moisture > .54) {
                 plant(world, cursor, accent(world, cursor));
+            } else if (!soft && moisture > .82 && bed > .18 && (key >>> 19 & 3) == 0) {
+                plant(world, cursor, ForestFlora.WOVEN_PALM);
             } else {
                 var state = ForestFloor.groundCover(bed, key, soft).defaultBlockState();
                 if (state.canSurvive(world, cursor)) world.setBlock(cursor, state, Block.UPDATE_CLIENTS);
@@ -64,6 +67,7 @@ final class ForestPockets extends Feature<NoneFeatureConfiguration> {
         }
         forage.place();
         ForestSanctuary.place(world, chunk);
+        LuminousFungi.surface(world, chunk);
         return true;
     }
 
@@ -153,7 +157,8 @@ final class ForestPockets extends Feature<NoneFeatureConfiguration> {
             if (biome.is(Pyrion.id("firefly_wood"))) return choice == 2 ? Kind.SPLINTER : Kind.CAPS;
             if (biome.is(Pyrion.id("plum_glade"))) return choice == 2 ? Kind.STUMP : Kind.FLOWERS;
             if (biome.is(Pyrion.id("fig_bank")) || biome.is(Pyrion.id("flooded_valley"))) {
-                return choice == 2 ? Kind.PALMS : Kind.REED_BANK;
+                // The bank biome also reaches high up the cliffs. Keep reeds in the floodplain.
+                return choice == 3 && center.getY() <= world.getSeaLevel() + 2 ? Kind.REED_BANK : Kind.PALMS;
             }
             return choice == 2 ? Kind.STUMP : Kind.CAPS;
         }
