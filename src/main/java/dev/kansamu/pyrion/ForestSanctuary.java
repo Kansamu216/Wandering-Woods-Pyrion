@@ -2,6 +2,7 @@ package dev.kansamu.pyrion;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.util.Mth;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
@@ -12,44 +13,87 @@ import net.minecraft.world.level.levelgen.Heightmap;
 final class ForestSanctuary {
     private static final BlockPos POOL=new BlockPos(-218,77,350);
     private static final BlockPos BRIDGE=new BlockPos(203,84,-36);
+    private static final int CLEARANCE = 13;
 
-    static boolean near(int x,int z,int margin) {
-        return ForestDetours.near(x,z,margin) || Math.hypot(x-POOL.getX(),z-POOL.getZ())<16+margin
-                || Math.hypot((x-BRIDGE.getX())*.7,z-BRIDGE.getZ())<14+margin;
+    private static double edge(BlockPos site, int x, int z) {
+        int u = x - site.getX(), v = z - site.getZ();
+        if (site == POOL) {
+            double ledge = Math.hypot((u + 1) * .75, v + 8) - 5.8;
+            return Math.min(ledge, poolEdge(u, v) - 2.4);
+        }
+        // Keep the old ascent and the space beneath the two arches open to the player.
+        double deck = Math.hypot(Math.max(0, Math.abs(u) - 14), v) - 3.5;
+        double ascent = Math.hypot(u + 7, Math.max(0, Math.abs(v + 6) - 4)) - 3;
+        double passage = Math.hypot((u + 1) * 1.3, v) - 7.4;
+        return Math.min(deck, Math.min(ascent, passage));
+    }
+
+    private static double poolEdge(int u, int v) {
+        double bay = Math.hypot((u - 3) * .85, v + .42 * u - 2) - 4.4;
+        double inlet = Math.hypot(u + 3, (v + 1) * .76) - 3.9;
+        return Math.min(bay, inlet) + 1.25 * ForestFloor.noise(875L, u, v, 3.7);
+    }
+
+    static boolean near(int x, int z, int margin) {
+        return FallenCloudcrown.near(x, z, margin) || ForestDetours.near(x, z, margin) || nearSanctuary(x, z, margin);
+    }
+
+    private static boolean nearSanctuary(int x, int z, int margin) {
+        BlockPos site = z > 100 ? POOL : BRIDGE;
+        int dx = x - site.getX(), dz = z - site.getZ();
+        if (margin > 1) {
+            // Large neighbouring structures need a setback around the full hill.
+            return site == POOL ? Math.hypot(dx, dz) < 16 + margin : Math.hypot(dx * .7, dz) < 14 + margin;
+        }
+        if (Math.abs(dx) > 20 + margin || Math.abs(dz) > 16 + margin) return false;
+        return edge(site, x, z) <= margin;
+    }
+
+    static boolean blocksTree(BlockPos pos) {
+        if (ForestDetours.blocksTree(pos) || FallenCloudcrown.blocksTree(pos)) return true;
+        BlockPos site = pos.getZ() > 100 ? POOL : BRIDGE;
+        return pos.getY() < site.getY() + CLEARANCE && nearSanctuary(pos.getX(), pos.getZ(), 1);
     }
 
     static double grade(int x,int z,double natural) {
+        natural = FallenCloudcrown.grade(x, z, natural);
         natural = ForestDetours.grade(x,z,natural);
-        double r=Math.hypot(x-POOL.getX(),z-POOL.getZ());
-        if (r<29) return net.minecraft.util.Mth.lerp(WoodlandAtlas.fade(r,14,29),POOL.getY()-.5,natural);
-        double d=Math.hypot((x-BRIDGE.getX())*.7,z-BRIDGE.getZ());
-        return net.minecraft.util.Mth.lerp(WoodlandAtlas.fade(d,13,26),BRIDGE.getY()-.5,natural);
+        BlockPos site = z > 100 ? POOL : BRIDGE;
+        if (Math.abs(x - site.getX()) > 38 || Math.abs(z - site.getZ()) > 34) return natural;
+        double distance = edge(site, x, z);
+        double back = WoodlandAtlas.fade(site.getZ() - z, 4, 19);
+        double slope = site.getY() - .5 + back * WoodlandAtlas.fade(distance, -2, 9) * 7;
+        return Mth.lerp(WoodlandAtlas.fade(distance, 0, 18), slope, natural);
     }
 
     static void place(WorldGenLevel world, ChunkPos chunk) {
         int cx=chunk.getMiddleBlockX(),cz=chunk.getMiddleBlockZ();
-        if (!near(cx,cz,13)) return;
         ForestDetours.place(world,chunk);
+        FallenCloudcrown.place(world, chunk);
         var site=cz>100 ? POOL : BRIDGE;
+        if (Math.abs(cx - site.getX()) > 28 || Math.abs(cz - site.getZ()) > 24) return;
         for (int i=0;i<256;i++) {
             int x=chunk.getBlockX(i&15),z=chunk.getBlockZ(i>>4);
             int u=x-site.getX(),v=z-site.getZ();
+            if (edge(site, x, z) > 0) continue;
             var base=new BlockPos(x,site.getY(),z);
-            double rough = ForestFloor.noise(world.getSeed() ^ 41L, x, z, 4.3);
-            double edge = Math.hypot(site == POOL ? u : u * .7, v) + 1.4 * rough;
-            if (edge>13) continue;
             long key=RootWalk.siteKey(world.getSeed(),x,z);
-            clear(world,base);
+            clear(world, base, CLEARANCE);
             double soil = ForestFloor.drift(world.getSeed() ^ 29L, x, z);
             Block surface = soil < -.58 ? Blocks.ROOTED_DIRT : soil < .12 ? Blocks.GRASS_BLOCK : Blocks.MOSS_BLOCK;
             for (int h=-4;h<0;h++) put(world,base,h,h==-1 ? surface : Blocks.DIRT);
-            if (site==POOL) spring(world,base,u,v,edge,key);
-            else crossing(world,base,u,v,edge,key);
+            if (site==POOL) spring(world,base,u,v,key);
+            else crossing(world,base,u,v,key);
         }
     }
 
     static void clear(WorldGenLevel world,BlockPos base) {
-        int top=world.getHeight(Heightmap.Types.WORLD_SURFACE_WG,base.getX(),base.getZ());
+        clear(world, base, world.getMaxBuildHeight() - base.getY());
+    }
+
+    static void clear(WorldGenLevel world, BlockPos base, int clearance) {
+        int top = Math.min(base.getY() + clearance,
+                world.getHeight(Heightmap.Types.WORLD_SURFACE_WG, base.getX(), base.getZ()));
         for (int y=base.getY();y<top;y++) {
             var p=base.atY(y);
             if (!world.isEmptyBlock(p)) world.setBlock(p,Blocks.AIR.defaultBlockState(),Block.UPDATE_CLIENTS);
@@ -60,27 +104,37 @@ final class ForestSanctuary {
         world.setBlock(base.above(height),block.defaultBlockState(),Block.UPDATE_CLIENTS);
     }
 
-    private static void spring(WorldGenLevel world,BlockPos base,int u,int v,double edge,long key) {
+    private static void spring(WorldGenLevel world,BlockPos base,int u,int v,long key) {
         double shore = ForestFloor.noise(world.getSeed() ^ 875L, u, v, 4);
-        double pool = Math.hypot(u*.84, v) + shore * 1.25;
-        if ((pool < 6 || u == 4 && v == 0) && !(v <= -6 && Math.abs(u) <= 3)) {
-            int depth=pool<3 ? 3 : 2;
-            put(world,base,-depth,(key&7)==0 ? Pyrion.GLOW_AMBER.get() : Pyrion.CREEKSTONE.get());
+        double pool = poolEdge(u, v);
+        if (pool < 0 && !(v <= -5 && Math.abs(u) <= 3)) {
+            int depth = Mth.clamp(2 + (int)(-pool * .66 + shore), 2, 4);
+            boolean amber = Math.abs(u - 3 - .6 * v + 2 * shore) < 1 && pool < -1.2 && (key & 3) != 0;
+            double bar = Math.min(Math.hypot(u + 3, v - .4 * u - 4), Math.hypot(u - 1, v + 3));
+            if (bar + shore < 1.85) depth = 2;
+            put(world,base,-depth,amber ? Pyrion.GLOW_AMBER.get() : Pyrion.CREEKSTONE.get());
             for (int h=1;h<depth;h++) put(world,base,-h,Blocks.WATER);
-            if (Math.abs(u + Math.round(1.6 * shore)) <= 1 && (key & 3) != 0 && u != 4) put(world,base,-1,Pyrion.CREEKSTONE.get());
+            if (bar + shore < 1.35) put(world,base,-1,(key & 1) == 0 ? Blocks.MOSS_BLOCK : Blocks.MOSSY_COBBLESTONE);
             else if ((key&15)==0) put(world,base,0,Blocks.LILY_PAD);
             return;
         }
-        if (v <= -5 && Math.abs(u) <= 8 && Math.abs(u) - shore*2 < 8) {
-            int height = (int)(9 - .82*Math.abs(u+1) - .84*Math.abs(v+8) + 1.6*shore);
-            if (Math.abs(u)<=2 && v>=-10) height = Math.max(5, height);
+        if (v <= -4) {
+            double ledge = Math.hypot((u + 1) * .75, v + 8);
+            int height = (int)Math.round((9 - 1.17 * ledge + 1.7 * shore) * WoodlandAtlas.fade(5.8 - ledge, 0, 2));
+            double arch = Math.hypot(u - .22 * (v + 7), (v + 6) * .8) - .5 * shore;
+            boolean niche = v >= -9 && (arch < 3.7 || Math.abs(u) <= 2);
+            if (Math.abs(u) <= 2 && v >= -10 && v <= -6) height = Math.max(6, height);
             if (height>0) {
-                for (int h=0;h<height;h++) {
-                    boolean niche=Math.abs(u)<=2 && h<4 && v>=-9;
-                    if (!niche) put(world,base,h,h==3 && v==-10 && u==0 ? Pyrion.GLOW_AMBER.get() :
+                int ceiling = niche ? Math.max(2, (int)Math.round(4.6 - .87 * arch + shore)) : 0;
+                if (height <= ceiling) return;
+                for (int h = ceiling; h < height; h++) {
+                    put(world,base,h,h==3 && v==-10 && u==0 ? Pyrion.GLOW_AMBER.get() :
                             shore + .2*h < .26 ? Pyrion.DUSK_SLATE.get() : Pyrion.CREEKSTONE.get());
                 }
                 put(world,base,height,Blocks.MOSS_BLOCK);
+                if (niche && Math.abs(u) >= 2 && (key & 1) == 0) {
+                    LeafdropVine.hang(world, base.above(ceiling), ceiling - 1, (key & 12) == 0);
+                }
                 ForestFloor.cover(world, base.above(height+1), ForestFlora.HONEY_CAP.block.get(), .9);
                 if (v == -9 && u == 1) {
                     world.setBlock(base, RainCache.state(Direction.SOUTH, 0, true), Block.UPDATE_CLIENTS);
@@ -89,15 +143,19 @@ final class ForestSanctuary {
                 return;
             }
         }
-        double bank = Math.min(Math.hypot(u+9, (v-2)*.65), Math.hypot(u-8, v-6));
-        int rise = (int)Math.max(0, 3.7 - bank + shore);
+        double bank = Math.min(Math.hypot(u+8, (v-2)*.65), Math.hypot(u-7, v-5));
+        int rise = (int)Math.max(0, 4.3 - bank + shore);
         for (int i=0; i<rise; i++) put(world, base, i, i+1 == rise ? Blocks.MOSS_BLOCK : Pyrion.CREEKSTONE.get());
-        Block plant = pool < 7.6 ? ForestFlora.POND_STAR.block.get() :
+        if (rise > 0 || pool > .5 && shore > -.4) {
+            ForestFloor.cover(world, base.above(rise), WorkshopTrees.FAN_FERN.get(), 2.6);
+            return;
+        }
+        Block plant = pool < 1.6 ? ForestFlora.POND_STAR.block.get() :
                 shore > .2 ? ForestFlora.EMBER_TIP.block.get() : ForestFlora.HONEY_CAP.block.get();
-        ForestFloor.cover(world, base.above(rise), plant, pool < 7.6 ? 1.3 : .85);
+        ForestFloor.cover(world, base.above(rise), plant, pool < 1.6 ? 1.6 : 1.15);
     }
 
-    private static void crossing(WorldGenLevel world,BlockPos base,int u,int v,double edge,long key) {
+    private static void crossing(WorldGenLevel world,BlockPos base,int u,int v,long key) {
         int a = Math.abs(u), b = Math.abs(v);
         double erosion = ForestFloor.noise(world.getSeed() ^ 0x286L, u, v, 3.6);
         if (b <= 2 && a <= 16) {
@@ -128,7 +186,7 @@ final class ForestSanctuary {
             for (int i=0; i<rise; i++) put(world, base, i, i==rise-1 ? Blocks.MOSS_BLOCK : WorkshopTrees.CLOUDCROWN_WOOD.get());
             return;
         }
-        int hill = (int)Math.max(0, (edge-7) * (.23+.36*erosion));
+        int hill = (int)Math.max(0, (a-7) * (.23+.36*erosion));
         for (int i=0; i<hill; i++) put(world,base,i,i+1==hill ? Blocks.MOSS_BLOCK : Blocks.DIRT);
         if (b > 2) {
             Block bloom = erosion > .25 ? ForestFlora.GOLD_POPPY.block.get() : ForestFlora.CREAM_STAR.block.get();

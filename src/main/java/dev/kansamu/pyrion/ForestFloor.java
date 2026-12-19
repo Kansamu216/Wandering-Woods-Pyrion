@@ -36,9 +36,16 @@ final class ForestFloor {
     }
 
     static double canopy(long seed, int x, int z) {
-        double margin = WoodlandAtlas.fade(RegionMap.interior(x,z), 6, 32);
-        double patch = noise(seed ^ 0x9217L, x,z,39) + .48 * noise(seed ^ 0x49a2L, x,z,16);
-        return margin * VeyraRelief.openness(x, z) * WoodlandAtlas.fade(patch, -.60, .19);
+        double margin = WoodlandAtlas.fade(RegionMap.interior(x, z), 6, 32) * VeyraRelief.openness(x, z);
+        double patch = noise(seed ^ 0x9217L, x, z, 39) + .48 * noise(seed ^ 0x49a2L, x, z, 16);
+        double density = WoodlandAtlas.fade(patch, -.60, .19);
+        if (density >= .7 || margin == 0) return margin * density;
+        // Let tree lines continue over the shoulders beyond the riverbank stands. Keep meadow
+        // and lookout clearings, and leave the very driest pockets open between ridges.
+        double edge = WoodlandAtlas.sample(x, z, 0).toWater();
+        double shoulder = WoodlandAtlas.fade(edge, 43, 76) * (1 - WoodlandAtlas.fade(edge, 108, 158));
+        double fill = .7 * shoulder * WoodlandAtlas.fade(patch, -1.03, -.18);
+        return margin * Math.max(density, fill);
     }
 
     static boolean grows(long seed, int x, int z, WorkshopTrees tree) {

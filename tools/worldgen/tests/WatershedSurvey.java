@@ -85,6 +85,27 @@ public class WatershedSurvey {
         var tree = ForestDetours.ORCHARD.center;
         var seam = ForestDetours.SPLIT_RIDGE.center.east(2).above();
         test.assertTrue(level.getBlockState(spring.south(2).below(5)).is(Pyrion.GLOW_AMBER.get()),"Missing spring floor");
+        int flowers = 0, pool = 0, roots = 0, open = 0;
+        for (int x = -14; x <= 14; x++) for (int z = -14; z <= 14; z++) {
+            var bank = spring.offset(x, 0, z);
+            if (!ForestDetours.near(bank.getX(), bank.getZ(), 0)) {
+                open++;
+                continue;
+            }
+            if (level.getFluidState(bank.below()).isSource()) {
+                pool++;
+                for (var direction : net.minecraft.core.Direction.Plane.HORIZONTAL) {
+                    test.assertTrue(!level.isEmptyBlock(bank.below().relative(direction)), "Leaking bank at " + bank);
+                }
+            }
+            for (int h = 0; h <= 10; h++) {
+                var state = level.getBlockState(bank.above(h));
+                if (state.is(Pyrion.RING_BLOOM.get())) flowers++;
+                if (state.is(WorkshopTrees.CLOUDCROWN_WOOD.get())) roots++;
+            }
+        }
+        System.out.println("PLAN spring water=" + pool + " free=" + open + " roots=" + roots + " blooms=" + flowers);
+        test.assertTrue(pool > 50 && open > 400 && roots > 0 && flowers > 0, "Bare or dry backwater");
         test.assertTrue(level.getBlockState(tree.north().above(10)).is(Pyrion.DRIFTFRUIT.get()),"Missing fruit");
         test.assertTrue(level.getBlockState(seam).is(Pyrion.CHIME_STONE.get()) && ChimeStone.resonates(level,seam),"Unreachable seam");
         for (var p : BlockPos.betweenClosed(CrownStone.SITE.offset(-18,0,-18),CrownStone.SITE.offset(18,2,18))) {
@@ -94,6 +115,35 @@ public class WatershedSurvey {
                     && !b.is(WorkshopTrees.FAN_FERN.get()),"Arena overgrown at "+p);
         }
         System.out.println("FRONTIER verified bounds, five regions, three detours and stag floor");
+        for (int x = -391; x <= -315; x++) {
+            var ridge = FallenCloudcrown.ridge(x);
+            for (int dz = -1; dz <= 1; dz++) {
+                var path = ridge.offset(0, 0, dz);
+                var tread = level.getBlockState(path);
+                test.assertTrue(tread.is(WorkshopTrees.CLOUDCROWN_WOOD.get()) || tread.is(Blocks.MOSS_BLOCK)
+                        || tread.is(WorkshopTrees.CLOUDCROWN.log.get()), "Broken windthrow at " + path);
+                test.assertTrue(level.isEmptyBlock(path.above()) && level.isEmptyBlock(path.above(2)),
+                        "Blocked windthrow at " + path);
+            }
+        }
+        int glow = 0, skin = 0;
+        for (var pos : BlockPos.betweenClosed(-204, -82, 174, -184, 25, 194)) {
+            var state = level.getBlockState(pos);
+            if (state.is(Blocks.SHROOMLIGHT)) glow++;
+            if (state.is(Blocks.WARPED_WART_BLOCK)) skin++;
+        }
+        test.assertTrue(glow > 0 && skin > 150, "Grotto missing lit caps");
+        for (int y = -79; y <= -76; y++) {
+            var waterway = new BlockPos(30, y, 357);
+            test.assertTrue(level.getBlockState(waterway).getCollisionShape(level, waterway).isEmpty(),
+                    "Blocked underground river at " + waterway);
+        }
+        int spar = 0;
+        for (int y = -80; y < 20; y++) {
+            if (level.getBlockState(new BlockPos(149, y, 292)).is(Blocks.CALCITE)) spar++;
+        }
+        test.assertTrue(spar > 5, "Eastern spar missing");
+        System.out.println("WONDERS crossing=77x3 gills=" + glow + " caps=" + skin + " spar=" + spar);
         test.succeed();
     }
 }

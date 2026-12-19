@@ -35,6 +35,7 @@ final class CaveThickets {
                 int y = cave.floor();
                 if (cave.roof() - y < 29 || y < Underwood.WATER - 1 || cave.wall() > .33
                         || Underwood.rockFace(x, z) || Math.hypot(x + 104, z - 232) < 29
+                        || LuminousFungi.inGrotto(x, z) || DeepWonders.inClearing(x, z)
                         || Math.hypot(x - Underwood.TREE_X, z - Underwood.TREE_Z) < 22
                         || Math.hypot(x - Underwood.SINK_X, z - Underwood.SINK_Z) < 19
                         || Math.hypot(x - 104, z - 200) < 47) continue;

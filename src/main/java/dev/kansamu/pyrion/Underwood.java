@@ -7,6 +7,7 @@ import net.minecraft.world.level.levelgen.synth.SimplexNoise;
 /** Shared by the quart biome sampler and the block-resolution cave pass. Heights are solid blocks. */
 final class Underwood {
     static final int WATER = -80;
+    static final int MAX_ROOF = 43;
     static final int TREE_X = -184, TREE_Z = 72;
     // East bank, upstream of the first possible creek crossing.
     static final int SINK_X = 66, SINK_Z = 428;
@@ -103,7 +104,7 @@ final class Underwood {
             floor = Mth.lerp(edge, Math.min(floor, bridgeY(x) - 4), floor);
         }
         double vault = 21 + 5 * fold + 8 * rain + 11 * RELIEF.getValue(z * .022, -x * .022) - rubble;
-        double roof = Math.min(43, Math.max(floor + 12, vault));
+        double roof = Math.min(MAX_ROOF, Math.max(floor + 12, vault));
         if (outflow < 18) roof = Mth.lerp(WoodlandAtlas.fade(outflow, 7, 18), 30, roof);
         // Steep scarps alternate with shallower collapses. The toe and cap recede independently.
         double toe = 1 - WoodlandAtlas.fade(hall, 0, .19 + .10 * crag);

@@ -70,7 +70,7 @@ public class WoodlandRouteSurvey {
   WildFigSurvey.verify(test, w);
   QuarrySurvey.verify(test, w, resin);
   int wetCount=0;
-  for(int z=HighwoodPlan.INLET_Z;z<=780;z++){
+  for(int z=96;z<=780;z++){
     int x=(int)Math.round(WoodlandAtlas.inletX(z));
     if(z>WoodlandAtlas.channel(x))break;
     var p=new BlockPos(x,62,z);
@@ -78,7 +78,10 @@ public class WoodlandRouteSurvey {
     else throw new IllegalStateException("dry tributary at "+p);
   }
   System.out.println("STREAM water="+wetCount);
-  test.assertTrue(wetCount>250,"short stream");
+  test.assertTrue(wetCount>480,"short stream");
+  for (int y = 63; y <= 82; y++) {
+    test.assertTrue(w.getFluidState(new BlockPos(104,y,495)).is(net.minecraft.tags.FluidTags.WATER), "Broken falls at " + y);
+  }
   test.succeed();
  }
 }

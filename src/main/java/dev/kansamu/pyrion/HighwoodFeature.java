@@ -6,6 +6,7 @@ import net.minecraft.server.level.WorldGenRegion;
 import net.minecraft.util.Mth;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
@@ -83,35 +84,73 @@ final class HighwoodFeature extends Feature<NoneFeatureConfiguration> {
     private static boolean wildCloudcrown(WorldGenLevel world, BlockPos origin) {
         int x = (origin.getX() & ~15) + 6;
         int z = (origin.getZ() & ~15) + 6;
-        double weight = WoodlandAtlas.forestWeight(x, z) * ForestFloor.canopy(world.getSeed(), x, z);
-        if (weight <= 0) return false;
+        double valley = WoodlandAtlas.forestWeight(x, z);
+        double ridge = ForestFloor.noise(world.getSeed() ^ 0xd351L, x, z, 53);
+        double grove = .55 * WoodlandAtlas.fade(ridge, .09, .74);
+        double weight = Math.max(valley, grove) * ForestFloor.canopy(world.getSeed(), x, z);
+        double bank = bankCover(world.getSeed(), x, z);
+        if (weight <= 0 && bank <= 0) return false;
         var random = RandomSource.create(world.getSeed() ^ Mth.getSeed(x, 0, z));
-        boolean grown = random.nextFloat() < .72 * weight && canopy(world, x, z, random);
+        boolean grown = random.nextFloat() < (.62 + .3 * ridge) * weight && canopy(world, x, z, random);
         int remaining = grown ? 1 : 2;
-        for (int i = 0; i < 7 && remaining > 0; i++) {
+        for (int i = 0; weight > 0 && i < 7 && remaining > 0; i++) {
             int bx = x - 3 + random.nextInt(10), bz = z - 3 + random.nextInt(10);
             double distance = streamDistance(bx, bz);
             if (distance < 9 || random.nextFloat() > weight * (distance < 16 ? .32 : .88)) continue;
             var foot = FigSite.forestFloor(world, bx, bz);
             if (!TrailGrade.soil(world, foot.below()) || !TrailGrade.clear(world, foot)) continue;
-            if (youngTree(world, foot, random)) {
+            if (youngTree(world, foot, random, false)) {
                 remaining--;
+                grown = true;
+            }
+        }
+        // Separate wet stands fill gaps in the taller trees, especially where a
+        // narrow ledge can support a single root but not the giant's broad base.
+        if (bank <= 0) return grown;
+        var stand = RandomSource.create(RootWalk.siteKey(world.getSeed() ^ 0x45bcL, x, z));
+        int count = (int)(bank * 3.4 + stand.nextFloat());
+        for (int i = 0; i < 8 && count > 0; i++) {
+            int bx = x - 5 + stand.nextInt(14), bz = z - 5 + stand.nextInt(14);
+            if (streamDistance(bx, bz) < 12) continue;
+            var foot = FigSite.forestFloor(world, bx, bz);
+            if (foot.getY() < world.getSeaLevel() + 3 || !TrailGrade.soil(world, foot.below())
+                    || !TrailGrade.clear(world, foot) || WoodlandClearance.reserved(world, foot)) continue;
+            if (youngTree(world, foot, stand, true)) {
+                count--;
                 grown = true;
             }
         }
         return grown;
     }
 
-    private static double streamDistance(int x, int z) {
-        return z < HighwoodPlan.INLET_Z ? Double.POSITIVE_INFINITY : Math.abs(x - WoodlandAtlas.inletX(z));
+    private static double bankCover(long seed, int x, int z) {
+        // Follow the actual bend, western outlet and lake rims, including diagonal reaches.
+        double edge = WoodlandAtlas.sample(x, z, 0).toWater();
+        double belt = WoodlandAtlas.fade(edge, 0, 17) * (1 - WoodlandAtlas.fade(edge, 56, 97));
+        if (belt == 0) return 0;
+        double margin = WoodlandAtlas.fade(RegionMap.interior(x, z), 6, 32) * VeyraRelief.openness(x, z);
+        double stand = ForestFloor.noise(seed ^ 0x9356L, x, z, 27)
+                + .46 * ForestFloor.noise(seed ^ 0x5bc3L, x, z, 12);
+        return margin * belt * WoodlandAtlas.fade(stand, -.86, .24);
     }
 
-    private static boolean youngTree(WorldGenLevel world, BlockPos foot, RandomSource random) {
+    private static double streamDistance(int x, int z) {
+        return z < 86 ? Double.POSITIVE_INFINITY
+                : Math.abs(x - WoodlandAtlas.inletX(z)) + Math.max(0, z - WoodlandAtlas.channel(x));
+    }
+
+    private static boolean youngTree(WorldGenLevel world, BlockPos foot, RandomSource random, boolean bank) {
         var across = Direction.Plane.HORIZONTAL.getRandomDirection(random);
-        var plan = new GroveFeature.Plan(WorkshopTrees.CLOUDCROWN, foot, across);
-        int height = 10 + random.nextInt(13);
+        // The bank pass also uses the outer rows of the chunk. Turn the limbs
+        // inward so only optional leaves can cross a chunk boundary.
+        if (bank && !new ChunkPos(foot).equals(new ChunkPos(foot.relative(across, 3)))) {
+            across = across.getOpposite();
+        }
+        int height = bank ? 8 + random.nextInt(10) : 10 + random.nextInt(13);
+        var tree = bank && height < 12 ? WorkshopTrees.BANNERFIG : WorkshopTrees.CLOUDCROWN;
+        var plan = new GroveFeature.Plan(tree, foot, across);
         upright(plan, 0, 0, 0, height);
-        int fork = height - 3 - random.nextInt(4);
+        int fork = Math.max(4, height - 3 - random.nextInt(4));
         for (int i = 1; i <= 3; i++) {
             plan.log(i, fork, 0, across.getAxis());
             if (i == 2) {
@@ -120,12 +159,24 @@ final class HighwoodFeature extends Feature<NoneFeatureConfiguration> {
             }
         }
         int bend = random.nextBoolean() ? 1 : -1;
+        if (bank && !plan.sameChunk(plan.at(0, 0, 2 * bend))) bend = -bend;
         plan.log(0, height - 2, bend, across.getClockWise().getAxis());
         plan.log(0, height - 2, 2 * bend, across.getClockWise().getAxis());
         fan(plan, 3, fork, 0, 3);
-        fan(plan, 0, height - 2, 2 * bend, 2);
-        fan(plan, 0, height, 0, 3);
+        fan(plan, 0, height - 2, 2 * bend, bank ? 3 : 2);
+        if (bank) {
+            // Offset the crown away from the lower fork so separate trees meet at their leaf tips.
+            fan(plan, -1, height, 0, 3 + random.nextInt(2));
+        } else {
+            fan(plan, 0, height, 0, 3);
+        }
         if (!plan.place(world)) return false;
+        if (bank) {
+            if (fork >= 8 && random.nextBoolean()) {
+                LeafdropVine.hang(world, plan.at(3, fork, 0), 2 + random.nextInt(4), false);
+            }
+            return true;
+        }
         LeafdropVine.hang(world, plan.at(3, fork, 0), 3 + random.nextInt(5), random.nextInt(5) == 0);
         var tip = plan.at(4, fork, 1);
         if (plan.sameChunk(tip) && world.getBlockState(tip).is(WorkshopTrees.CLOUDCROWN.leaves.get())) {
@@ -170,7 +221,8 @@ final class HighwoodFeature extends Feature<NoneFeatureConfiguration> {
     }
 
     private static boolean cloudcrown(GroveFeature.Plan plan, WorldGenLevel world, RandomSource random, Direction across) {
-        int top = 32 + random.nextInt(13);
+        int top = 27 + random.nextInt(19);
+        int prevailing = random.nextInt(4);
         for (int x = -1; x <= 1; x++) {
             for (int z = -1; z <= 1; z++) {
                 int low = 0;
@@ -193,9 +245,10 @@ final class HighwoodFeature extends Feature<NoneFeatureConfiguration> {
                 if (!world.getBlockState(plan.at(dx * i, -1, dz * i)).is(BlockTags.DIRT)) break;
                 upright(plan, dx * i, dz * i, 0, (reach - i) * (reach - i) + random.nextInt(2));
             }
-            for (int tier = 0; tier < 2; tier++) {
-                int y = top - 5 - tier * 8 - random.nextInt(4);
-                int reachOut = 4 + tier + random.nextInt(2);
+            int tiers = side == prevailing || random.nextBoolean() ? 2 : 1;
+            for (int tier = 0; tier < tiers; tier++) {
+                int y = top - 4 - tier * 8 - random.nextInt(6);
+                int reachOut = side == prevailing ? 6 : 3 + random.nextInt(3);
                 var axis = dx == 0 ? across.getClockWise().getAxis() : across.getAxis();
                 int x = 0, z = 0;
                 for (int step = 1; step <= reachOut; step++) {
@@ -204,16 +257,18 @@ final class HighwoodFeature extends Feature<NoneFeatureConfiguration> {
                     plan.log(x, y, z, axis);
                     if (step % 2 == 0) plan.log(x, ++y, z, Direction.Axis.Y);
                     if (step == 3) {
-                        int bend = tier == 0 ? 1 : -1;
+                        int bend = random.nextBoolean() ? 1 : -1;
                         x -= dz * bend;
                         z += dx * bend;
                         plan.log(x, y, z, dx == 0 ? across.getAxis() : across.getClockWise().getAxis());
                     }
                 }
+                int width = side == prevailing ? 4 : 3;
                 plan.spray(x, y, z, 2, 2);
-                plan.spray(x, y + 1, z, 3, 3);
-                plan.spray(x, y + 2, z, 2, 2);
-                plan.spray(x, y + 3, z, 1, 1);
+                plan.spray(x, y + 1, z, dx == 0 ? width : 3, dz == 0 ? width : 3);
+                plan.spray(x + dx, y + 2, z + dz, 2, 2);
+                plan.spray(x + dx, y + 3, z + dz, 1, 1);
+                if (side == prevailing) plan.spray(x - dx, y + 2, z - dz, 2, 2);
                 anchors.add(plan.at(x + dx, y, z + dz));
                 anchors.add(plan.at(x + 2 * dz, y, z - 2 * dx));
             }
@@ -241,7 +296,7 @@ final class HighwoodFeature extends Feature<NoneFeatureConfiguration> {
     }
 
     private static void willow(GroveFeature.Plan plan, RandomSource random, Direction across) {
-        int top = 5 + random.nextInt(2);
+        int top = 5 + random.nextInt(5);
         upright(plan, 0, 0, 0, top);
         plan.spray(0, top + 1, 0, 2, 2);
         for (int side = 0; side < 4; side++) {
@@ -310,7 +365,7 @@ final class HighwoodFeature extends Feature<NoneFeatureConfiguration> {
     }
 
     private static void fig(GroveFeature.Plan plan, RandomSource random, Direction across) {
-        int top = 7 + random.nextInt(3);
+        int top = 6 + random.nextInt(7);
         upright(plan, 0, 0, 0, top);
         int lowSide = random.nextBoolean() ? 1 : -1;
         for (int side : new int[]{-1, 1}) {

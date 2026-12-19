@@ -45,6 +45,9 @@ final class CavernRelief {
         // Leave the channel navigable and keep the crossing clear even at low ceilings.
         if (cave.floor() < Underwood.WATER + 1) buttress -= .56;
         if (x >= -169 && x <= 82 && Math.abs(z - Underwood.bridgeZ(x)) <= 6) buttress -= .58;
+        // Pull the buttresses back from each alcove but retain a broken rim.
+        buttress -= .94 * LuminousFungi.clearing(x, z);
+        buttress -= DeepWonders.clearance(x, z);
         return buttress;
     }
 
@@ -127,6 +130,9 @@ final class CavernRelief {
             return Pyrion.LANTERN_BED.get().defaultBlockState().setValue(GroveCutting.AGE, age);
         }
         if (shore && y < -44) {
+            // Warm patches on the upper ledges give way to pale light at the waterline.
+            if (y <= Underwood.WATER + 7 && colony < -.28 && cover > .3 && random.nextInt(3) == 0)
+                return ForestFlora.MOON_CORAL.block.get().defaultBlockState();
             if (colony > -.18) return Pyrion.CUPLEAF.get().defaultBlockState();
         } else if (colony < -.32) {
             if (cover > .55 && random.nextInt(4) == 0) return Pyrion.ROOT_BLOOM.get().defaultBlockState();

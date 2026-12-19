@@ -105,6 +105,7 @@ final class UndergroveFeature extends Feature<NoneFeatureConfiguration> {
                     double patch = relief.patch(x, z);
                     excavate(x, z, cave, wet, patch);
                     relief.shape(x, z, cave, wet, random);
+                    DeepWonders.place(this, x, z, cave, patch);
                     plants(x, z, cave, wet, patch, random);
                 }
                 if (Underwood.pit(x, z) || x >= 70 && x <= 80 && Math.abs(z - 205) <= 4) {
@@ -128,6 +129,7 @@ final class UndergroveFeature extends Feature<NoneFeatureConfiguration> {
             HangingCrown.grow(this);
             CaveThickets.grow(this);
             VeyraLandmarks.place(this);
+            LuminousFungi.grow(this);
             ForestPockets.underground(this);
             ForgeCourt.place(this);
             seedFauna();
