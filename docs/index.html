@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="zh-CN" data-region="lossa">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#0b1224">
+  <title>漂泊之森：燃素 · Pyrion</title>
+  <meta name="description" content="走进维拉密林的地下矿坑，潜入洛萨沉城。探索漂泊之森的五片土地，用旅途中的收获搭起自己的燃素工坊。Minecraft 1.21.1 NeoForge 模组。">
+  <meta property="og:image" content="https://kansamu216.github.io/Wandering-Woods-Pyrion/media/ruins.webp">
+  <link rel="icon" href="media/items/pyrion_crystal.png">
+  <link rel="stylesheet" href="style.css">
+  <script src="site.js" defer></script>
+</head>
+<body>
+  <header>
+    <a class="brand" href="#home"><img class="sprite" src="media/items/pyrion_crystal.png" alt=""><span>漂泊之森<b>燃素</b></span></a>
+    <nav id="links" aria-label="主导航">
+      <a href="#home" aria-current="location">首页</a>
+      <a href="#world">世界</a>
+      <a href="#craft">工坊</a>
+      <a href="#boss">首领</a>
+      <a href="#gear">装备</a>
+      <a href="#start">游玩指南</a>
+    </nav>
+    <a class="source" href="https://github.com/Kansamu216/Wandering-Woods-Pyrion">GitHub <span>↗</span></a>
+    <button class="menu" aria-label="导航菜单" aria-controls="links" aria-expanded="false"></button>
+  </header>
+  <main>
+    <section id="home" class="hero">
+      <img class="landscape" src="media/ruins.webp" fetchpriority="high" alt="光束掠过洛萨沉城的水下遗迹">
+      <div class="cover">
+        <div class="intro">
+          <p class="version">Minecraft 1.21.1　/　NeoForge</p>
+          <h1 aria-live="polite">洛萨沉城</h1>
+          <p class="lead"></p>
+          <div class="actions">
+            <a class="play" href="#lossa"></a>
+            <button class="caption" data-zoom>放大实景</button>
+          </div>
+        </div>
+        <a class="feature" href="#boss">
+          <span class="art" aria-hidden="true"></span>
+          <span class="tag"></span>
+        </a>
+      </div>
+      <div class="viewbar">
+        <button class="backdrop-prev" aria-label="上一个区域">‹</button>
+        <div class="thumbs" role="group" aria-label="选择区域"></div>
+        <button class="backdrop-next" aria-label="下一个区域">›</button>
+      </div>
+    </section>
+    <section id="world" aria-label="探索世界">
+      <article class="expedition" id="veyra">
+        <div class="story">
+          <h2>维拉密林</h2>
+          <p aria-live="polite"></p>
+          <div class="steps" aria-label="密林取景"></div>
+        </div>
+        <button class="photo" data-zoom><img loading="lazy" alt=""><span></span></button>
+      </article>
+      <article class="expedition" id="lossa">
+        <div class="story">
+          <h2>洛萨沉城</h2>
+          <p aria-live="polite"></p>
+          <div class="steps" aria-label="沉城取景"></div>
+        </div>
+        <button class="photo" data-zoom><img loading="lazy" alt=""><span></span></button>
+      </article>
+      <div class="frontier" id="frontier">
+        <h2>更远的地方</h2>
+        <p>群岛、雪国与峡谷已经可以到访。当地的特产可以带回工坊，新的挑战还在筹备中。</p>
+        <div class="places"></div>
+      </div>
+    </section>
+    <section id="craft" class="paper">
+      <div class="wrap">
+        <h2>燃素工坊</h2>
+        <div class="stations" aria-label="工坊设备"></div>
+        <article class="bench">
+          <button class="photo" data-zoom><img loading="lazy" alt=""></button>
+          <div aria-live="polite"><h3></h3><p></p><div class="specimens"></div></div>
+        </article>
+      </div>
+    </section>
+    <section id="boss">
+      <div class="wrap">
+        <h2>首领挑战</h2>
+        <div class="encounter">
+          <div class="foes" aria-label="选择首领"></div>
+          <article>
+            <button class="photo" data-zoom><img loading="lazy" alt=""></button>
+            <div class="tactic" aria-live="polite"><div><h3></h3><small></small></div><p></p></div>
+          </article>
+        </div>
+      </div>
+    </section>
+    <section id="gear" class="paper">
+      <div class="wrap"><h2>武器与装备</h2><div class="inventory"></div></div>
+    </section>
+    <section id="start" class="wrap">
+      <div>
+        <img class="sprite" src="media/items/workshop_guide.png" alt="">
+        <h2>游玩指南</h2>
+        <p>漂泊之森 · 燃素　早期测试版</p>
+        <a class="repo" href="https://github.com/Kansamu216/Wandering-Woods-Pyrion#readme">源码与构建指南 ↗</a>
+      </div>
+      <div class="guide">
+        <details open>
+          <summary>准备游戏</summary>
+          <p>使用 Java 21、Minecraft 1.21.1、NeoForge 21.1.268 或更高的 21.1 版本，并安装 Curios API 9.6.1 及以上的 9.x 版本。早期测试版可按仓库说明从源码构建，把模组放入 mods 文件夹后，新建开启结构生成的世界。</p>
+        </details>
+        <details>
+          <summary>翻开燃素手记，炼出第一锭钢</summary>
+          <p>右键翻开手记。拿石镐去找燃素矿，回程时留意挂着灯果的挑灯木。用熔炉烧出三颗晶石，两颗砌进燃素高炉。面朝炉门，把高炉贴在燃素熔炼炉右边，往身前错开一格。看到侧口间的短管后，给熔炼炉加燃料和最后一颗晶石。往高炉添铁锭和煤炭，按住右键摇动曲柄，到正面托盘上取钢。</p>
+        </details>
+        <details>
+          <summary>打开林门，前往维拉密林</summary>
+          <p>用一颗钻石和四颗燃素晶石做门枕，穿风原木作柱，挑灯原木作梁。照手记补齐门槛，留出宽两格、高三格的门洞。用燃素图腾轻触门枕，记住抵达时身边那扇返程门。</p>
+        </details>
+        <details>
+          <summary>把工坊接进已有的世界</summary>
+          <p>工坊自带水车和传动轴。安装机械动力后，还能接入粉碎轮、鼓风机和自动化产线。悬停在燃素图腾上，按住 W 观看思索。JEI 可查阅工艺配方，森罗物语会让林中的果实和花朵多出几种吃法。</p>
+        </details>
+      </div>
+    </section>
+  </main>
+  <footer class="wrap"><span>© 2026 Kansamu</span><a href="#home">返回顶部 ↑</a></footer>
+  <dialog aria-label="实机截图">
+    <button class="close" aria-label="关闭">×</button>
+    <img alt="">
+    <div><button class="prev" aria-label="上一张">←</button><span aria-live="polite"></span><button class="next" aria-label="下一张">→</button></div>
+  </dialog>
+</body>
+</html>

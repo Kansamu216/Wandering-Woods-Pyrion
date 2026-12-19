@@ -3,4 +3,5 @@
 *.jar binary
 *.nbt binary
 *.png binary
+*.webp binary
 *.ogg binary
