@@ -10,6 +10,7 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.EntityType;
@@ -18,6 +19,8 @@ import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.storage.loot.LootTable;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -68,6 +71,15 @@ enum LossaTrials {
         }
         TYPES.register(bus);
         bus.addListener(LossaTrials::attributes);
+        NeoForge.EVENT_BUS.addListener(LossaTrials::swim);
+    }
+
+    private static void swim(PlayerTickEvent.Post event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        var level = player.serverLevel();
+        var guard = level.dimension() == GroveTravel.WOODS && level.getEntity(GUARD.guardianId) instanceof LossaGuardian boss
+                ? boss : null;
+        LossaTide.current(player, guard);
     }
 
     private static void attributes(EntityAttributeCreationEvent event) {

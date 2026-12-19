@@ -3,13 +3,11 @@ package dev.kansamu.pyrion;
 import dev.kansamu.boss.CombatRead;
 import dev.kansamu.boss.Encounter;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.projectile.Snowball;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
-import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
@@ -26,7 +24,7 @@ import net.minecraft.world.phys.Vec3;
 
 final class CrownStag extends Monster {
     private static final EntityDataAccessor<Integer> ACTION = SynchedEntityData.defineId(CrownStag.class, EntityDataSerializers.INT);
-    private final ServerBossEvent bar = new ServerBossEvent(getName(), BossEvent.BossBarColor.GREEN, BossEvent.BossBarOverlay.PROGRESS);
+    private final EncounterBar bar = new EncounterBar(this, BossEvent.BossBarColor.GREEN);
     private static final EntityDataAccessor<Long> START = SynchedEntityData.defineId(CrownStag.class, EntityDataSerializers.LONG);
     private static final EntityDataAccessor<Float> AIM = SynchedEntityData.defineId(CrownStag.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Integer> PHASE = SynchedEntityData.defineId(CrownStag.class, EntityDataSerializers.INT);
@@ -127,11 +125,6 @@ final class CrownStag extends Monster {
         return Math.max(0, getHealth() - (float)(getMaxHealth() * fight.nextThreshold()));
     }
 
-    private void channelTitle(int ticks) {
-        int seconds = (StagMove.RENEW.duration() - ticks + 19) / 20;
-        bar.setName(Component.translatable("pyrion.stag.channel", seconds, fight.pressure(), StagMove.ROOT_BIND.focus()));
-    }
-
     private void resetBalance() {
         balance.reset();
         entityData.set(STRAIN, 0);
@@ -152,7 +145,6 @@ final class CrownStag extends Monster {
         publish();
         getNavigation().stop();
         setDeltaMovement(0, getDeltaMovement().y, 0);
-        bar.setName(Component.translatable("pyrion.stag.broken"));
         bar.setColor(BossEvent.BossBarColor.WHITE);
         playSound(PyrionSounds.STAG_BREAK.get(), 2, .65f);
         invulnerableTime = 0;
@@ -170,7 +162,6 @@ final class CrownStag extends Monster {
         if (outcome == Encounter.Counter.WEAKENED) {
             entityData.set(BROKEN_ROOTS, fight.pressure());
             playSound(PyrionSounds.STAG_SAP.get(), 2, .9f + .35f * fight.pressure());
-            channelTitle((int)elapsed(0));
             return true;
         }
         stagger();
@@ -255,12 +246,10 @@ final class CrownStag extends Monster {
         if (!fight.advance(tick, (double)getHealth() / getMaxHealth())) return;
         if (before != fight.frame()) {
             publish();
-            bar.setName(getName());
             if (move() == StagMove.RENEW) {
                 getNavigation().stop();
                 setDeltaMovement(0, getDeltaMovement().y, 0);
                 playSound(PyrionSounds.STAG_BLOOM.get(), 1.7f, .75f);
-                channelTitle(0);
             } else if (before.move() == StagMove.RENEW) {
                 setHealth(getMaxHealth());
                 playSound(PyrionSounds.STAG_BLOOM.get(), 1.5f, 1.2f);
@@ -281,7 +270,6 @@ final class CrownStag extends Monster {
         });
         if (move() == StagMove.RENEW) {
             int age = (int)elapsed(0);
-            if (age % 20 == 0) channelTitle(age);
             if (age > 0 && age % (age >= 80 ? 10 : 20) == 0) playSound(PyrionSounds.STAG_SAP.get(), 2, .6f + age * .012f);
         }
         if (!CrownStone.inside(blockPosition())) {
@@ -333,7 +321,6 @@ final class CrownStag extends Monster {
 
     private void stopCast(long tick) {
         fight.cancel(tick);
-        bar.setName(getName());
         publish();
         setDeltaMovement(0, getDeltaMovement().y, 0);
         getNavigation().stop();

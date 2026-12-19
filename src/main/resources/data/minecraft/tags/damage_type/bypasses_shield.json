@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "pyrion:forge_surge"
+    "pyrion:forge_surge",
+    "pyrion:lossa_flood"
   ]
 }

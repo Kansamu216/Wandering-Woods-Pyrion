@@ -145,6 +145,7 @@ public final class CrownStone extends Block {
         float limit = switch (event.getEntity()) {
             case CrownStag stag -> stag.damageLimit();
             case ForgeGolem golem -> golem.damageLimit();
+            case LossaGuardian guardian when guardian.kind() == LossaGuardian.Kind.GUARD -> guardian.damageLimit();
             default -> Float.MAX_VALUE;
         };
         if (event.getNewDamage() > limit) event.setNewDamage(limit);

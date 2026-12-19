@@ -23,6 +23,35 @@ import static dev.kansamu.pyrion.WardenMove.*;
 @GameTestHolder(Pyrion.ID)
 @PrefixGameTestTemplate(false)
 public final class BossBalanceGameTest {
+    @GameTest(template = "kiln_test")
+    public static void openingFollowsTheRootWave(GameTestHelper test) {
+        var tide = StagMove.TIDE;
+        for (int age=tide.impact; age<68; age++) {
+            var cue = tide.cues(age).getFirst();
+            double radius = StagMove.tideRadius(age)+.6;
+            float facing = 1.17f;
+            for (int lane=0; lane<StagMove.FLOWER_PATHS; lane++) {
+                double path = facing + StagMove.pathAngle(lane);
+                for (double offset : new double[]{-1.7,-1.4,0,1.4,1.7}) {
+                    double a = path + Math.asin(offset/radius);
+                    boolean hit = tide.connects(cue,age,radius*Math.sin(a),radius*Math.cos(a),0,facing);
+                    test.assertTrue(hit == (Math.abs(offset)>1.55), "Root opening drifted away from the flowers");
+                }
+            }
+        }
+        test.succeed();
+    }
+
+    @GameTest(template = "kiln_test")
+    public static void pressurePlateNeedsFootContact(GameTestHelper test) {
+        var valve = CrownStone.FLOOR_CENTER.east(6);
+        var feet = net.minecraft.world.phys.Vec3.atBottomCenterOf(valve);
+        test.assertTrue(ForgeCourt.onValve(valve,feet.add(1,0,0)), "Missed edge of pressure plate");
+        test.assertTrue(!ForgeCourt.onValve(valve,feet.add(0,1,0)), "Pressed from above");
+        test.assertTrue(!ForgeCourt.onValve(valve,feet.add(1,0,1)), "Pressed outside plate");
+        test.succeed();
+    }
+
     private static Player raise(GameTestHelper test, ItemStack shield, int ticks) {
         var player = test.makeMockPlayer(GameType.SURVIVAL);
         player.setPos(test.absolutePos(new net.minecraft.core.BlockPos(1, 2, 1)).getCenter());
