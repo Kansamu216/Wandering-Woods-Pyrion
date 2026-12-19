@@ -16,7 +16,6 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.DamageTypeTags;
@@ -49,6 +48,9 @@ final class ForgeGolem extends Monster {
     private static final EntityDataAccessor<Integer> MOVE = SynchedEntityData.defineId(ForgeGolem.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> PHASE = SynchedEntityData.defineId(ForgeGolem.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> INTERRUPTS = SynchedEntityData.defineId(ForgeGolem.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<BlockPos> VALVE = SynchedEntityData.defineId(ForgeGolem.class, EntityDataSerializers.BLOCK_POS);
+    private static final EntityDataAccessor<Integer> HELD = SynchedEntityData.defineId(ForgeGolem.class, EntityDataSerializers.INT);
+    private int operator = -1;
     private static final EntityDataAccessor<Long> DEFLECTED = SynchedEntityData.defineId(ForgeGolem.class, EntityDataSerializers.LONG);
     private static final EntityDataAccessor<Integer> STRAIN = SynchedEntityData.defineId(ForgeGolem.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Long> START = SynchedEntityData.defineId(ForgeGolem.class, EntityDataSerializers.LONG);
@@ -70,7 +72,7 @@ final class ForgeGolem extends Monster {
     private final ArenaPresence arena = new ArenaPresence();
     private final BossBalance balance = new BossBalance(fight, this::parried, arena::contribute);
     private final ForgeTactics tactics = new ForgeTactics();
-    private final ServerBossEvent bar = new ServerBossEvent(getName(), BossEvent.BossBarColor.YELLOW, BossEvent.BossBarOverlay.NOTCHED_6);
+    private final EncounterBar bar = new EncounterBar(this, BossEvent.BossBarColor.YELLOW);
     private int cycle, recovery = 32;
     private WardenMove previous = IDLE;
     private int markedTarget = -1;
@@ -102,6 +104,8 @@ final class ForgeGolem extends Monster {
         data.define(MOVE, 0);
         data.define(PHASE, 0);
         data.define(INTERRUPTS, 0);
+        data.define(VALVE, BlockPos.ZERO);
+        data.define(HELD, 0);
         data.define(DEFLECTED, 0L);
         data.define(STRAIN, 0);
         data.define(START, 0L);
@@ -125,6 +129,9 @@ final class ForgeGolem extends Monster {
     int cutAt() { return entityData.get(CUT_AT); }
     int phase() { return entityData.get(PHASE); }
     int interrupts() { return entityData.get(INTERRUPTS); }
+    BlockPos valve() { return entityData.get(VALVE); }
+    boolean hasValve() { return !valve().equals(BlockPos.ZERO); }
+    int held() { return entityData.get(HELD); }
     float recoil(float partial) {
         return BossBalance.recoil(level().getGameTime()-entityData.get(DEFLECTED)+partial, entityData.get(STRAIN));
     }
@@ -212,6 +219,11 @@ final class ForgeGolem extends Monster {
         entityData.set(START, frame.start());
         entityData.set(AIM, frame.yaw());
         entityData.set(INTERRUPTS, fight.pressure());
+        if (move()!=INFUSE && !(move()==EXPOSED && held()==ForgeCourt.HOLD_TICKS)) {
+            operator = -1;
+            entityData.set(VALVE, BlockPos.ZERO);
+            entityData.set(HELD, 0);
+        }
         if (frame.transforming() || move()==EXPOSED) resetBalance();
         if (frame.transforming() || move()==EXPOSED || move()==INFUSE) stopSeeker();
         getNavigation().stop();
@@ -517,7 +529,10 @@ final class ForgeGolem extends Monster {
             previous = next;
             if (next==INTERCEPT) nextIntercept = tick+140;
             if (next.handShot()) nextShot = tick+80-phase()*8;
-            else if (next==INFUSE) cycle = 0;
+            else if (next==INFUSE) {
+                cycle = 0;
+                entityData.set(VALVE, ForgeCourt.valve(world, target.position(), position()));
+            }
             else cycle = Math.min(5,cycle+1);
             publish();
         }
@@ -633,7 +648,30 @@ final class ForgeGolem extends Monster {
         tactics.missileHit(player.getId(),level().getGameTime());
     }
 
+    private boolean pressValve(ServerLevel world) {
+        ServerPlayer standing = null;
+        for (var player : world.players()) {
+            if (!player.isAlive() || !player.onGround() || !ForgeCourt.onValve(valve(), player.position()) || !canAttack(player)) continue;
+            standing = player;
+            if (player.getId() == operator) break;
+        }
+        if (standing == null) {
+            operator = -1;
+            entityData.set(HELD, 0);
+            return false;
+        }
+        int progress = standing.getId() == operator ? held() + 1 : 1;
+        operator = standing.getId();
+        entityData.set(HELD, progress);
+        if (progress == 1) playSound(PyrionSounds.GOLEM_LOCK.get(), 1.1f, .78f);
+        if (progress < ForgeCourt.HOLD_TICKS || !fight.interrupt(fight.frame(), world.getGameTime(), EXPOSED)) return false;
+        arena.contribute(standing);
+        vent();
+        return true;
+    }
+
     private void perform(ServerLevel world, int age) {
+        if (move()==INFUSE && hasValve() && age < IGNITION && pressValve(world)) return;
         setYRot((float)-Math.toDegrees(aim()));
         setYBodyRot(getYRot());
         setYHeadRot(getYRot());

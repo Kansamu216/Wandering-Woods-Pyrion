@@ -11,10 +11,12 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.neoforged.neoforge.common.util.FakePlayer;
 
 final class LossaTrialSurvey {
@@ -124,6 +126,9 @@ final class LossaTrialSurvey {
                         && !LossaTrials.guarded(level, center.south(site.radius + 1))
                         && !LossaTrials.guarded(level, center.atY(site.bottom - 3)), "Protection bounds " + site);
                 var boss = bosses.getFirst();
+                if (site == LossaTrials.GUARD && round == 0) {
+                    checkTideLanes(test, level, boss);
+                }
                 if (site == LossaTrials.EEL && round == 0) {
                     var eel = (LossaEel)boss.behavior;
                     for (int t = 0; t < 120; t++) {
@@ -139,7 +144,18 @@ final class LossaTrialSurvey {
                         && level.getBlockState(site.cache).getValue(LossaCache.ACTIVE), "Duplicate activation " + site);
                 diver.setPos(center.east(2).getBottomCenter());
                 diver.baseTick();
-                test.assertTrue(boss.hurt(level.damageSources().playerAttack(diver), 500) && boss.isDeadOrDying(),
+                var strike = level.damageSources().playerAttack(diver);
+                if (site == LossaTrials.GUARD) {
+                    test.assertTrue(boss.hurt(strike, 1000) && boss.getHealth() == boss.getMaxHealth() / 2,
+                            "A lethal strike skipped the guard's shield fracture");
+                    boss.engage(level, diver);
+                    test.assertTrue(boss.breached() && boss.move() == LossaGuardian.Move.RUPTURE,
+                            "Guard did not enter the second phase");
+                    // The timed combat test covers the animation. Resume here to verify death and loot.
+                    boss.begin(LossaGuardian.Move.SWIM);
+                    boss.invulnerableTime = 0;
+                }
+                test.assertTrue(boss.hurt(strike, 1000) && boss.isDeadOrDying(),
                         "Underwater player could not defeat " + site);
                 var loot = level.getEntitiesOfClass(ItemEntity.class, boss.getBoundingBox().inflate(2),
                         item -> item.getItem().is(drop.asItem()));
@@ -174,6 +190,31 @@ final class LossaTrialSurvey {
         interact(level, pos, second);
         test.assertTrue(second.getInventory().isEmpty() && level.getBlockState(pos).getValue(RainCache.STAGE) == 2,
                 "Another diver claimed the cache again at " + pos);
+    }
+
+    private static void checkTideLanes(GameTestHelper test, ServerLevel level, LossaGuardian boss) {
+        var tide = ((LossaGuardCombat)boss.behavior).tide;
+        int initial = boss.sluice();
+        int checked = 0;
+        do {
+            boss.begin(LossaGuardian.Move.TIDECALL);
+            var gate = tide.gate();
+            var core = tide.coreCenter(1);
+            var shelter = tide.flow().scale(3);
+            var cover = tide.origin(1).add(shelter);
+            test.assertTrue(level.isWaterAt(BlockPos.containing(gate)) && level.isWaterAt(BlockPos.containing(core))
+                    && level.isWaterAt(BlockPos.containing(cover)) && tide.sheltered(shelter),
+                    "Dry sluice, core or shelter at " + gate);
+            var flow = level.clip(new ClipContext(gate, tide.shield(1),
+                    ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, boss));
+            var strike = level.clip(new ClipContext(cover, core,
+                    ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, boss));
+            test.assertTrue(flow.getType() == HitResult.Type.MISS && strike.getType() == HitResult.Type.MISS,
+                    "Blocked current or dorsal core at " + gate);
+            boss.begin(LossaGuardian.Move.SWIM);
+            checked++;
+        } while (boss.sluice() != initial && checked < 3);
+        test.assertTrue(checked == 3 && boss.sluice() == initial, "Expected three distinct sluice directions");
     }
 
     private static FakePlayer diver(ServerLevel level, BlockPos pos) {

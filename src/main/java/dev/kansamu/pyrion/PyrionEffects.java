@@ -19,7 +19,8 @@ import static dev.kansamu.pyrion.ResearchTableRenderer.Scene;
 final class PyrionEffects {
     static final FxLibrary LIBRARY = new FxLibrary(Pyrion.ID);
     private static final FxBudget DESK = new FxBudget(640);
-    private static final FxBudget COMBAT = new FxBudget(512);
+    static final FxBudget COMBAT = new FxBudget(512);
+    private static final FxBudget ARENA = new FxBudget(384);
     static final FxBudget WORKSHOP = new FxBudget(768);
     static final FxBudget FOREST = new FxBudget(256);
     static final ResourceLocation GLOW = Pyrion.id("block/fx/bloom");
@@ -179,6 +180,13 @@ final class PyrionEffects {
         if (canvas.stride() == 1) canvas.ribbon(INK, path, tail, head, 1.95f, color, strength * .44f);
         canvas.light(GLOW, p.x, p.y, p.z, 4.2f, color, strength * .8f);
         canvas.light(STAR, p.x, p.y, p.z, 1.75f, 0xfff6d0, strength);
+    }
+
+    // Each arena may be rendered in more than one shader pass. Keep the encounter cues in every pass.
+    static FxCanvas arena(PoseStack pose, MultiBufferSource buffers, Vec3 origin) {
+        ARENA.reset(COMBAT.stride());
+        var camera = Minecraft.getInstance().gameRenderer.getMainCamera();
+        return new FxCanvas(pose, buffers, ARENA, 0, camera.getPosition().distanceToSqr(origin));
     }
 
     static void stag(StagMove move, float age, Vec3 world, PoseStack pose, MultiBufferSource buffers) {

@@ -23,9 +23,9 @@ import net.neoforged.neoforge.entity.PartEntity;
 final class LossaEel extends LossaBehavior {
     static final int LINKS = 14;
     static final double PITCH = 1.52;
-    private static final Cue DISCHARGE = new Cue(0, 0, 0, 7, new Pattern.Arc(0, 4.75), 13, 4.75);
-    private static final Cue RUSH = new Cue(0, 0, 0, 14, new Pattern.Arc(0, 1.55), 8, 1.55);
-    private static final Cue FANGS = new Cue(0, 0, 7, 11, new Pattern.Arc(0, 3.9, 1.03), 12, 3.9);
+    private static final Cue DISCHARGE = new Cue(0, 0, 0, 7, new Pattern.Arc(0, 4.75), 24, 4.75);
+    private static final Cue RUSH = new Cue(0, 0, 0, 14, new Pattern.Arc(0, 1.55), 14, 1.55);
+    private static final Cue FANGS = new Cue(0, 0, 7, 11, new Pattern.Arc(0, 3.9, 1.03), LossaGuardian.Kind.EEL.attack, 3.9);
     final Segment[] links = new Segment[LINKS];
     private final LossaGuardian boss;
     // Track only the path of the spine. Feeding the previous lateral stroke back into the
