@@ -1,7 +1,6 @@
 package dev.kansamu.pyrion;
 
 import com.mojang.authlib.GameProfile;
-import java.util.List;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -10,7 +9,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.ItemInteractionResult;
-import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
@@ -129,23 +127,7 @@ final class LossaTrialSurvey {
                         && !LossaTrials.guarded(level, center.atY(site.bottom - 3)), "Protection bounds " + site);
                 var boss = bosses.getFirst();
                 if (site == LossaTrials.GUARD && round == 0) {
-                    var tide = ((LossaGuardCombat)boss.behavior).tide;
-                    for (int i = 0; i < tide.cores.length; i++) {
-                        var stone = BlockPos.containing(tide.stone(i));
-                        var port = BlockPos.containing(tide.port(i));
-                        test.assertTrue(level.isWaterAt(stone) && level.isWaterAt(port),
-                                "Pillar or firing port buried in the ruins: " + stone + ", " + port);
-                        var ray = level.clip(new ClipContext(tide.port(i), center.getCenter(),
-                                ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, boss));
-                        test.assertTrue(ray.getType() == HitResult.Type.MISS,
-                                "Blocked pearl firing lane at " + port);
-                        var cover = tide.stone(i).add(tide.stone(i).subtract(tide.port(i)).normalize().scale(3));
-                        var shot = level.clip(new ClipContext(tide.port(i), cover,
-                                ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, boss));
-                        test.assertTrue(shot.getType() == HitResult.Type.MISS && level.isWaterAt(BlockPos.containing(cover)),
-                                "No clear swim lane behind pearl " + i + " at " + cover);
-                    }
-                    checkTideShots(test, level, boss, tide);
+                    checkTideLanes(test, level, boss);
                 }
                 if (site == LossaTrials.EEL && round == 0) {
                     var eel = (LossaEel)boss.behavior;
@@ -162,7 +144,18 @@ final class LossaTrialSurvey {
                         && level.getBlockState(site.cache).getValue(LossaCache.ACTIVE), "Duplicate activation " + site);
                 diver.setPos(center.east(2).getBottomCenter());
                 diver.baseTick();
-                test.assertTrue(boss.hurt(level.damageSources().playerAttack(diver), 500) && boss.isDeadOrDying(),
+                var strike = level.damageSources().playerAttack(diver);
+                if (site == LossaTrials.GUARD) {
+                    test.assertTrue(boss.hurt(strike, 1000) && boss.getHealth() == boss.getMaxHealth() / 2,
+                            "A lethal strike skipped the guard's shield fracture");
+                    boss.engage(level, diver);
+                    test.assertTrue(boss.breached() && boss.move() == LossaGuardian.Move.RUPTURE,
+                            "Guard did not enter the second phase");
+                    // The timed combat test covers the animation. Resume here to verify death and loot.
+                    boss.begin(LossaGuardian.Move.SWIM);
+                    boss.invulnerableTime = 0;
+                }
+                test.assertTrue(boss.hurt(strike, 1000) && boss.isDeadOrDying(),
                         "Underwater player could not defeat " + site);
                 var loot = level.getEntitiesOfClass(ItemEntity.class, boss.getBoundingBox().inflate(2),
                         item -> item.getItem().is(drop.asItem()));
@@ -199,36 +192,29 @@ final class LossaTrialSurvey {
                 "Another diver claimed the cache again at " + pos);
     }
 
-    private static void checkTideShots(GameTestHelper test, ServerLevel level, LossaGuardian boss, LossaTide tide) {
-        // NeoForge's FakePlayer is invulnerable. Record the hit before that damage filter.
-        var swimmer = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "TideSurvey")) {
-            int impacts;
-            @Override public boolean hurt(DamageSource source, float amount) {
-                test.assertTrue(source.getEntity() == boss && amount == 11, "Unexpected pearl damage");
-                impacts++;
-                return true;
-            }
-        };
-        var players = List.of(swimmer);
-        var initial = boss.center.above().getCenter();
-        for (int i = 0; i < tide.cores.length; i++) {
+    private static void checkTideLanes(GameTestHelper test, ServerLevel level, LossaGuardian boss) {
+        var tide = ((LossaGuardCombat)boss.behavior).tide;
+        int initial = boss.sluice();
+        int checked = 0;
+        do {
             boss.begin(LossaGuardian.Move.TIDECALL);
-            swimmer.setPos(initial);
-            swimmer.baseTick();
-            int age = LossaTide.RISE + i * LossaTide.PERIOD;
-            tide.channel(level, swimmer, age);
-            if (i < 2) {
-                swimmer.setPos(initial.add(0, i == 0 ? -4 : 4, 0));
-                swimmer.baseTick();
-            }
-            test.assertTrue(boss.participant(swimmer), "Target left water during dodge");
-            for (int t = 0; t < LossaTide.PERIOD - LossaTide.RELEASE; t++) {
-                tide.advanceBolt(level, players, i, t);
-            }
-            test.assertTrue(swimmer.impacts == (i == 2 ? 1 : 0)
-                    && boss.boltDirection().lengthSqr() == 0, "Incorrect shot collision at " + tide.port(i));
-        }
-        boss.begin(LossaGuardian.Move.SWIM);
+            var gate = tide.gate();
+            var core = tide.coreCenter(1);
+            var shelter = tide.flow().scale(3);
+            var cover = tide.origin(1).add(shelter);
+            test.assertTrue(level.isWaterAt(BlockPos.containing(gate)) && level.isWaterAt(BlockPos.containing(core))
+                    && level.isWaterAt(BlockPos.containing(cover)) && tide.sheltered(shelter),
+                    "Dry sluice, core or shelter at " + gate);
+            var flow = level.clip(new ClipContext(gate, tide.shield(1),
+                    ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, boss));
+            var strike = level.clip(new ClipContext(cover, core,
+                    ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, boss));
+            test.assertTrue(flow.getType() == HitResult.Type.MISS && strike.getType() == HitResult.Type.MISS,
+                    "Blocked current or dorsal core at " + gate);
+            boss.begin(LossaGuardian.Move.SWIM);
+            checked++;
+        } while (boss.sluice() != initial && checked < 3);
+        test.assertTrue(checked == 3 && boss.sluice() == initial, "Expected three distinct sluice directions");
     }
 
     private static FakePlayer diver(ServerLevel level, BlockPos pos) {

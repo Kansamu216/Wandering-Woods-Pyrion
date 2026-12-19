@@ -15,6 +15,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.CustomizeGuiOverlayEvent;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.event.RenderGuiEvent;
+import net.neoforged.neoforge.client.event.ViewportEvent;
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent;
@@ -30,7 +31,6 @@ public final class BossHud {
     private static Component hint;
     private static float opacity;
     private static int bottom;
-    private static int hintBottom;
 
     @SubscribeEvent
     public static void register(RegisterGuiLayersEvent event) {
@@ -56,11 +56,51 @@ public final class BossHud {
         if (event.getLevel().isClientSide()) bosses.clear();
     }
 
+    // Use the tracked encounter, independent of the HUD, camera direction and which player is targeted.
+    @SubscribeEvent
+    public static void arenaImpact(ViewportEvent.ComputeCameraAngles event) {
+        if (bosses.isEmpty()) return;
+        var viewer = event.getCamera().getEntity();
+        if (viewer == null || !viewer.isAlive()) return;
+        float scale = Minecraft.getInstance().options.screenEffectScale().get().floatValue();
+        if (scale <= 0) return;
+        float partial = (float)event.getPartialTick();
+        for (var entity : bosses.values()) {
+            if (!entity.isAlive() || entity.level() != viewer.level()) continue;
+            if (entity instanceof LossaGuardian guard && guard.kind() == LossaGuardian.Kind.GUARD
+                    && guard.inside(viewer.getBoundingBox().getCenter())) {
+                LossaTideRenderer.shake(event, guard, scale);
+                return;
+            }
+            if (entity instanceof CrownStag stag && CrownStone.inside(viewer.blockPosition())) {
+                float age = stag.elapsed(partial);
+                if (stag.move() == StagMove.EVOLVE) impact(event, age - 39, 13, .85f * scale);
+                if (stag.move() == StagMove.TIDE) impact(event, age - StagMove.TIDE.impact, 8, .49f * scale);
+                if (stag.move() == StagMove.STAGGER) impact(event, age, 7, .43f * scale);
+                return;
+            }
+            if (entity instanceof ForgeGolem golem && CrownStone.inForge(viewer.blockPosition())) {
+                float age = golem.elapsed(partial);
+                if (golem.move().transforming()) impact(event, age - ForgeSalvo.FIRST_LAUNCH, 11, .8f * scale);
+                if (golem.move() == WardenMove.INFUSE) impact(event, age - WardenMove.IGNITION, 14, 1.1f * scale);
+                if (golem.move() == WardenMove.EXPOSED) impact(event, age, 8, .53f * scale);
+                return;
+            }
+        }
+    }
+
+    static void impact(ViewportEvent.ComputeCameraAngles event, float time, float duration, float strength) {
+        if (time <= 0 || time >= duration) return;
+        float decay = 1 - time / duration;
+        float force = strength * decay * decay;
+        event.setPitch(event.getPitch() + force * Mth.sin(1.68f * time));
+        event.setRoll(event.getRoll() + force * .39f * Mth.sin(2.41f * time));
+    }
+
     @SubscribeEvent
     public static void begin(RenderGuiEvent.Pre event) {
         hint = null;
         bottom = 0;
-        hintBottom = 0;
     }
 
     @SubscribeEvent
@@ -153,20 +193,23 @@ public final class BossHud {
         pose.popPose();
     }
 
-    // Use the synchronized cast clock. Opening a menu or breaking one pearl cannot restart a cue.
     private static void cue(Monster boss, float partial) {
         if (hint != null) return;
         float age;
         String key;
         if (boss instanceof LossaGuardian guard && guard.move() == LossaGuardian.Move.TIDECALL) {
-            age = guard.elapsed(partial);
+            age = guard.elapsed(partial) - LossaTide.BRACE;
+            if (age < 0) return;
             key = "pyrion.lossa_guard.tide";
         } else if (boss instanceof CrownStag stag && stag.move() == StagMove.RENEW) {
             age = stag.elapsed(partial);
             key = "pyrion.stag.channel";
+        } else if (boss instanceof CrownStag stag && stag.move() == StagMove.TIDE) {
+            age = stag.elapsed(partial);
+            key = "pyrion.stag.tide";
         } else if (boss instanceof ForgeGolem golem && golem.move() == WardenMove.INFUSE) {
             age = golem.elapsed(partial);
-            key = "pyrion.golem.infuse";
+            key = golem.hasValve() ? "pyrion.golem.valve" : "pyrion.golem.infuse";
         } else return;
         if (age >= HINT_TICKS) return;
         opacity = Math.min(1, Math.min(age / 4, (HINT_TICKS - age) / 10));
@@ -179,7 +222,6 @@ public final class BossHud {
         int center = gui.guiWidth() / 2;
         int middle = Math.max(bottom + 13, Math.round(gui.guiHeight() * .195f));
         int half = Math.min(center - 22, Minecraft.getInstance().font.width(hint) / 2 + 12);
-        hintBottom = middle + 9;
         gui.drawManaged(() -> {
             int ink = Math.round(166 * opacity) << 24 | 0x101827;
             gui.fill(center - half, middle - 8, center + half, middle + 9, ink);
@@ -192,7 +234,4 @@ public final class BossHud {
         centered(gui, hint, center, middle - 4, 1, half * 2 - 12, Math.round(255 * opacity) << 24 | 0xfff8ec);
     }
 
-    static int markerTop() {
-        return Math.max(bottom, hintBottom) + 10;
-    }
 }

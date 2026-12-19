@@ -100,20 +100,4 @@ final class BossInk {
             point(x*r+z*w,h,z*r-x*w,hot);
         }
     }
-
-    // A faceted current. Wide enough to see from the side without a billboard facing the camera.
-    void current(float time, int strand, float span, float height, float twist, float radius, int color) {
-        double base = strand*2*Math.PI/3 + time*.032;
-        for (int i=0;i<30;i++) {
-            for (int j=0;j<4;j++) {
-                double f = (i+(j>=2 ? 1 : 0))/30.0;
-                double angle = base+f*twist;
-                double pulse = .5+.5*Math.cos(f*14-time*.39);
-                double side = j==1 || j==2 ? 1 : -1;
-                double r = Mth.lerp(f,span,radius) + side*(.027+.054*pulse);
-                int hue = pulse>.92 ? 0xffecae : color;
-                point(Math.sin(angle)*r,.085+f*f*height+side*.036,Math.cos(angle)*r,tint(hue,.46+.46*pulse));
-            }
-        }
-    }
 }

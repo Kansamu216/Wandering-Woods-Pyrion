@@ -116,6 +116,21 @@ public enum StagMove implements Encounter.ChainedMove {
     static double tideRadius(double age) {
         return Math.max(3.5, 16 - Math.max(0,age-TIDE.impact)*.5);
     }
+
+    static final int FLOWER_PATHS = 3;
+    static double pathAngle(int lane) {
+        return .54 + lane * (2 * Math.PI / FLOWER_PATHS);
+    }
+
+    // Keep the opening a walkable width even at the end of the inward sweep.
+    static boolean flowerGap(double right, double forward) {
+        for (int lane = 0; lane < FLOWER_PATHS; lane++) {
+            double angle = pathAngle(lane);
+            double sin = Math.sin(angle), cos = Math.cos(angle);
+            if (right * sin + forward * cos > 0 && Math.abs(right * cos - forward * sin) <= 1.55) return true;
+        }
+        return false;
+    }
     boolean stomp() { return this == STAMP || this == HEAVY || this == ECHO; }
     boolean heavy(int pulse) {
         return this == CHARGE || this == HEAVY || (this == ECHO || this == BUCK) && pulse == 1;
@@ -157,6 +172,7 @@ public enum StagMove implements Encounter.ChainedMove {
         double right=x*cos-z*sin, forward=x*sin+z*cos;
         if (this==BUCK && cue.pulse()==1) return cue.hits(age,-right,-forward,height);
         if (!cue.hits(age,right,forward,height)) return false;
+        if (this==TIDE) return !flowerGap(right,forward);
         if (this==FORK) {
             var line=(Pattern.Strip)cue.shape();
             double dx=line.endX()-line.x(), dz=line.endZ()-line.z();

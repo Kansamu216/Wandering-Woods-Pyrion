@@ -1,16 +1,13 @@
 package dev.kansamu.pyrion;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import dev.kansamu.boss.Curve;
+import dev.kansamu.fx.FxBudget;
 import dev.kansamu.fx.minecraft.FxCanvas;
 import dev.kansamu.pyrion.LossaGuardian.Move;
-import java.util.function.DoubleFunction;
-import net.minecraft.client.model.geom.ModelPart;
-import net.minecraft.client.model.geom.PartPose;
-import net.minecraft.client.model.geom.builders.CubeListBuilder;
-import net.minecraft.client.model.geom.builders.LayerDefinition;
-import net.minecraft.client.model.geom.builders.MeshDefinition;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -18,116 +15,290 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.client.event.ViewportEvent;
 
-/** Reuse the sentinel's shell, gilt and luminous inlay swatches for the submerged architecture. */
+import static dev.kansamu.pyrion.BossHud.impact;
+
+/** Water peels off the shield along the outside of the playable lee. */
 final class LossaTideRenderer {
     private static final int SEA_GLASS = 0x66ffdb;
-    static int color(int index) {
-        return switch (index) {
-            case 0 -> 0xffc34c;
-            case 1 -> 0xff719c;
-            default -> 0x55efff;
-        };
-    }
-
-    private final RenderType surface;
-    private final ModelPart shaft, socket, jewel, dart;
+    private static final int SPINDRIFT = 0xd6f9ff;
+    private static final ResourceLocation BUBBLE = Pyrion.id("block/fx/ripple");
+    private static final ResourceLocation GRIT = Pyrion.id("block/fx/coal");
+    // Dense samples at impact, longer facets downstream. Distances are relative to the shield face.
+    private static final float[] SLICES = {-16, -10, -6, -3, -1.3f, -.5f, -.23f, 0, .35f, .85f, 1.55f, 2.5f, 3.6f,
+            4.8f, 6.1f, 7.6f, (float) LossaTide.LENGTH};
+    private final RenderType water;
+    private final LossaCurrentRenderer current = new LossaCurrentRenderer();
+    // Iris can draw the entity again in a shadow pass. Keep the two damaging jets and core
+    // readable in every pass, even when debris has spent the shared particle allowance.
+    private final FxBudget signals = new FxBudget(128);
 
     LossaTideRenderer(ResourceLocation skin) {
-        surface = RenderType.entityCutout(skin);
-        var mesh = new MeshDefinition();
-        var root = mesh.getRoot();
-        root.addOrReplaceChild("shaft", CubeListBuilder.create()
-                .texOffs(0, 32).addBox(-6, 0, -6, 12, 14, 12)
-                .texOffs(0, 0).addBox(-7, 14, -7, 14, 2, 14)
-                .texOffs(64, 0).addBox(-1, 0, -6.5f, 2, 14, 1)
-                .texOffs(64, 0).addBox(-1, 0, 5.5f, 2, 14, 1), PartPose.ZERO);
-        var socketShape = CubeListBuilder.create()
-                .texOffs(0, 0).addBox(-7, -11, -7, 14, 5, 14)
-                .texOffs(64, 0).addBox(-8, -8, -8, 16, 2, 16)
-                .texOffs(0, 64).addBox(-6, -6, -6, 12, 2, 12);
-        for (int x : new int[]{-7, 5}) {
-            for (int z : new int[]{-7, 5}) {
-                socketShape.texOffs(0, 32).addBox(x, -6, z, 2, 8, 2)
-                        .texOffs(64, 0).addBox(x, 2, z, 2, 3, 2);
+        // Both sides are visible when the camera crosses the current. The filament fades at its V edges.
+        water = RenderType.entityTranslucentEmissive(skin.withPath("textures/" + PyrionEffects.INK.getPath() + ".png"), false);
+    }
+
+    static void shake(ViewportEvent.ComputeCameraAngles event, LossaGuardian boss, float scale) {
+        float age = boss.elapsed((float) event.getPartialTick());
+        switch (boss.move()) {
+            case TIDECALL -> {
+                impact(event, age - LossaTide.BRACE, 6, .36f * scale);
+                float elapsed = age - LossaTide.SURGE;
+                float strength = elapsed < LossaTide.SURGE_INTERVAL ? .88f : .38f;
+                impact(event, elapsed % LossaTide.SURGE_INTERVAL, 10, strength * scale);
             }
+            case RUPTURE -> {
+                impact(event, age - LossaTide.FRACTURE, 15, 1.42f * scale);
+                impact(event, age - LossaTide.FRACTURE - 11, 10, .46f * scale);
+            }
+            case FLOOD -> impact(event, age, 14, 1.24f * scale);
+            case BROKEN -> impact(event, age, 7, .53f * scale);
+            default -> { }
         }
-        root.addOrReplaceChild("socket", socketShape, PartPose.ZERO);
-        root.addOrReplaceChild("jewel", CubeListBuilder.create()
-                .texOffs(0, 32).addBox(-3, -3, -3, 6, 6, 6)
-                .texOffs(64, 0).addBox(-3.5f, -.5f, -3.5f, 7, 1, 7), PartPose.ZERO);
-        root.addOrReplaceChild("dart", CubeListBuilder.create()
-                .texOffs(0, 32).addBox(-2, -2, -6, 4, 4, 11)
-                .texOffs(64, 0).addBox(-2.5f, -2.5f, -4, 5, 5, 2)
-                .texOffs(64, 64).addBox(-1, -1, 5, 2, 2, 4)
-                .texOffs(0, 32).addBox(-5, -.5f, -8, 10, 1, 5)
-                .texOffs(0, 32).addBox(-.5f, -5, -8, 1, 10, 5), PartPose.ZERO);
-        var parts = LayerDefinition.create(mesh, 128, 128).bakeRoot();
-        shaft = parts.getChild("shaft");
-        socket = parts.getChild("socket");
-        jewel = parts.getChild("jewel");
-        dart = parts.getChild("dart");
     }
 
     void render(LossaGuardian boss, LossaTide tide, float partial, PoseStack pose, MultiBufferSource buffers, int light) {
+        LossaSluiceRenderer.render(boss, tide, partial, pose, buffers, light);
         var move = boss.move();
-        if (move == Move.SWEEP || move == Move.CLEAVE) {
+        if (move == Move.SWEEP || move == Move.CLEAVE || move == Move.UPPERCUT) {
             bladeWake(boss, partial, pose, buffers);
+            return;
+        }
+        if (move == Move.PURSUIT && boss.breached()) {
+            undertow(boss, partial, pose, buffers);
             return;
         }
         if (move != Move.TIDECALL && move != Move.FLOOD && move != Move.BROKEN) return;
         float age = boss.elapsed(partial);
-        var origin = boss.getPosition(partial);
-        var center = boss.center.getCenter().subtract(origin);
+        boolean casting = move == Move.TIDECALL;
+        if (!casting && age >= 22) return;
+        var flow = tide.flow();
+        if (flow.lengthSqr() < .5) return;
+        var shield = tide.shield(partial);
+        var relative = shield.subtract(boss.getPosition(partial));
+        var eye = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().subtract(shield);
+        var distance = eye.lengthSqr();
+        var right = new Vec3(flow.z, 0, -flow.x).normalize();
+        var up = flow.cross(right);
+        float time = age - LossaTide.SURGE;
+        float release = casting ? 0 : Curve.ease(age, 0, 16);
+        current.render(boss, tide, pose, buffers, water, partial, casting ? time : age, release);
         pose.pushPose();
-        pose.translate(center.x, center.y, center.z);
-        var fx = new FxCanvas(pose, buffers, PyrionEffects.COMBAT, 0, PyrionEffects.distance(boss.center.getCenter()));
-        if (move == Move.TIDECALL) {
-            int firing = tide.firingPort((int)age);
-            float flight = LossaTide.shotAge(age);
-            float rise = Curve.ease(age, 0, LossaTide.RISE);
-            for (int i = 0; i < tide.cores.length; i++) {
-                if (!tide.intact(i)) continue;
-                var top = tide.risingStone(i, rise).subtract(boss.center.getCenter());
-                var mouth = tide.port(i).subtract(boss.center.getCenter());
-                boolean aiming = firing == i && flight < 0;
-                float charge = aiming ? Curve.ease(flight, -LossaTide.RELEASE, 0) : 0;
-                float beat = .5f + .5f * Mth.sin(age * (age > 280 ? .6f : .18f));
-                float base = boss.bottom() - boss.center.getY() - 3;
-                pillar(top, base, pose, buffers, light);
-                int tint = color(i);
-                lamp(top, age, beat, charge, tint, fx, pose, buffers);
-                pose.pushPose();
-                pose.translate(mouth.x, mouth.y, mouth.z);
-                // Recess the socket into the spiral wall, diagonal gate or south colonnade.
-                pose.mulPose(Axis.YP.rotationDegrees(-90 - 45 * i));
-                pose.mulPose(Axis.XP.rotationDegrees(90));
-                pose.scale(1.8f, 2.6f, 1.8f);
-                var vertices = buffers.getBuffer(surface);
-                socket.render(pose, vertices, light, OverlayTexture.NO_OVERLAY);
-                pose.translate(0, -1 - 11 / 16d, 0);
-                shaft.render(pose, vertices, light, OverlayTexture.NO_OVERLAY);
-                pose.popPose();
-                lamp(mouth, age, beat, charge, tint, fx, pose, buffers);
-                if (rise > .2f) {
-                    float pulse = aiming ? (flight + LossaTide.RELEASE) / LossaTide.RELEASE : (age + i * 13) % 48 / 48;
-                    link(fx, top, mouth, pulse, tint, aiming, rise);
+        pose.translate(relative.x, relative.y, relative.z);
+        float front = casting ? time * .72f : (float) LossaTide.LENGTH;
+        if (front > SLICES[0] && release < 1) {
+            // The wave phase survives an early interrupt. Only its extent follows the cast clock.
+            var localEye = new Vec3(eye.dot(right), eye.dot(up), eye.dot(flow));
+            curtains(pose, buffers, flow, boss.tickCount + partial, front, release, localEye);
+        }
+
+        if (casting) {
+            signals.reset(PyrionEffects.COMBAT.stride());
+            var markers = new FxCanvas(pose, buffers, signals, 0, distance);
+            if (age >= LossaTide.OPEN - 8) {
+                var core = tide.coreCenter(partial).subtract(shield);
+                float open = Curve.ease(age, LossaTide.OPEN - 8, LossaTide.OPEN);
+                float flash = tide.flash(partial);
+                float pulse = .48f + .11f * Mth.sin(time * .29f);
+                markers.light(PyrionEffects.GLOW, core.x, core.y, core.z, 1.65f + flash, SEA_GLASS, open * (pulse + flash));
+                if (flash > 0) markers.light(PyrionEffects.STAR, core.x, core.y, core.z, 1.45f, 0xffedb5, flash);
+            }
+            if (boss.breached()) leaks(markers, tide, shield, partial, age);
+        }
+        var fx = new FxCanvas(pose, buffers, PyrionEffects.COMBAT, 0, distance);
+        if (casting) {
+            if (age >= LossaTide.BRACE) drift(fx, flow, right, up, time, front);
+        } else {
+            scatter(fx, flow, right, up, age, move == Move.FLOOD);
+        }
+        pose.popPose();
+    }
+
+    // A pair of curved, two-sided sheets with the gaps above and below the shield left open.
+    private void curtains(PoseStack pose, MultiBufferSource buffers, Vec3 flow,
+                          float time, float front, float release, Vec3 eye) {
+        // The silhouette of the playable wake is arena geometry, visible even at minimal particles.
+        boolean detailed = eye.lengthSqr() < 24 * 24 && PyrionEffects.COMBAT.stride() == 1;
+        int columns = detailed ? 4 : 2;
+        int rows = 0;
+        while (rows < SLICES.length - 1 && SLICES[rows] < front + 1) rows++;
+        pose.pushPose();
+        pose.mulPose(Axis.YP.rotation((float) Math.atan2(flow.x, flow.z)));
+        pose.mulPose(Axis.XP.rotation((float) -Math.atan2(flow.y, flow.horizontalDistance())));
+        var vertices = buffers.getBuffer(water);
+        for (int side = -1; side <= 1; side += 2) {
+            // The whitecaps sit just outside the translucent sheets. Write them first so
+            // their depth survives the emissive pass when viewed from outside the stream.
+            for (int band = -1; band <= 1; band++) {
+                if (band == 0 && !detailed) continue;
+                for (int i = 1; i <= rows; i++) {
+                    float z = SLICES[i - 1];
+                    float end = SLICES[i];
+                    crestPoint(vertices, pose.last(), side, band, z, -1, time, front, release, eye);
+                    crestPoint(vertices, pose.last(), side, band, z, 1, time, front, release, eye);
+                    crestPoint(vertices, pose.last(), side, band, end, 1, time, front, release, eye);
+                    crestPoint(vertices, pose.last(), side, band, end, -1, time, front, release, eye);
                 }
             }
-            if (firing >= 0 && flight >= 0 && boss.boltDirection().lengthSqr() > .5) {
-                var at = tide.bolt(firing, flight).subtract(boss.center.getCenter());
-                projectile(at, boss.boltDirection(), flight, color(firing), fx, pose, buffers);
-            }
-        } else if (age < 20) {
-            float progress = age / 20;
-            float radius = move == Move.FLOOD ? 26 * Curve.ease(age, 0, 20) : 5 * (1 - progress);
-            for (int i = 0; i < 48; i++) {
-                float angle = Mth.TWO_PI * i / 48;
-                fx.light(PyrionEffects.GLOW, radius * Mth.cos(angle), 1.8 + Mth.sin(angle * 3 + age * .2f),
-                        radius * Mth.sin(angle), move == Move.FLOOD ? 4 : 1.2f, SEA_GLASS, .9f * (1 - progress));
+            for (int column = 0; column < columns; column++) {
+                float a = (float) column / columns;
+                float b = (float) (column + 1) / columns;
+                for (int i = 1; i <= rows; i++) {
+                    float z = SLICES[i - 1];
+                    float end = SLICES[i];
+                    sheetPoint(vertices, pose.last(), side, z, a, time, front, release, eye);
+                    sheetPoint(vertices, pose.last(), side, z, b, time, front, release, eye);
+                    sheetPoint(vertices, pose.last(), side, end, b, time, front, release, eye);
+                    sheetPoint(vertices, pose.last(), side, end, a, time, front, release, eye);
+                }
             }
         }
         pose.popPose();
+    }
+
+    private static double wakeRadius(float z) {
+        if (z >= 0) return LossaTide.radius(z);
+        return Mth.lerp(Curve.ease(z, -.9f, 0), .58, LossaTide.radius(0)) + 1.3 * Curve.ease(-z, 1, 16);
+    }
+
+    // Offset the foam along the arc of the shield. Each crest narrows to a thread between
+    // successive waves, with the brightest foam rolling away from the point of impact.
+    private static void crestPoint(VertexConsumer out, PoseStack.Pose pose, int side, int band,
+                                   float z, int edge, float time, float front, float release, Vec3 eye) {
+        float phase = z * 1.24f - time * (.45f + band * .039f) + side * 1.3f + band * 2.7f;
+        float roll = .5f + .5f * Mth.sin(phase);
+        float impact = 1 - Curve.ease(Math.abs(z), 0, 1.55f);
+        float plume = roll * roll + .55f * impact;
+        float radius = (float) wakeRadius(z) + .14f + .09f * plume + release * 1.85f;
+        float spread = .69f + .33f * Curve.ease(z, -.5f, 2);
+        float angle = band * spread + .16f * Mth.sin(phase * .69f + side)
+                + edge * (.032f + .14f * plume) / radius + release * side * .38f;
+        float x = side * Mth.cos(angle);
+        float y = Mth.sin(angle);
+        float fade = Curve.hold(z, SLICES[0], -4, 6.1f, (float) LossaTide.LENGTH)
+                * Curve.ease(front - z, -1, 1) * (1 - release);
+        float opacity = Math.min(1, .37f + .65f * plume) * fade * cameraFade(eye, radius * x, radius * y, z + 2 * release);
+        int color = Math.round(255 * opacity) << 24 | (edge == side ? 0x46cee7 : SPINDRIFT);
+        out.addVertex(pose.pose(), radius * x, radius * y, z + 2 * release).setColor(color)
+                .setUv(.5f, edge < 0 ? .28f : .72f).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT)
+                .setNormal(pose, x, y, 0);
+    }
+
+    private static float cameraFade(Vec3 eye, float x, float y, float z) {
+        return Curve.ease((float) eye.distanceToSqr(x, y, z), 1.4f, 6.25f);
+    }
+
+    private static void sheetPoint(VertexConsumer out, PoseStack.Pose pose, int side,
+                                   float z, float v, float time, float front, float release, Vec3 eye) {
+        float crest = 1 - Curve.ease(Math.abs(z + .1f), 0, 1.15f);
+        float ripple = Mth.sin(z * 1.6f - time * .46f + v * 8 + side);
+        float angle = (v - .5f) * 2.7f + .12f * ripple + release * side * .38f;
+        float x = side * Mth.cos(angle);
+        float y = Mth.sin(angle);
+        float radius = (float) wakeRadius(z) + (.07f + .06f * ripple) * (1 - crest)
+                + release * (1.7f + ripple * .45f);
+        float ends = Curve.hold(z, SLICES[0], -2, 5, (float) LossaTide.LENGTH) * Curve.ease(front - z, -1, 1);
+        float shine = Mth.sin(2.1f * z - time * .72f - v * 5);
+        float alpha = (.29f + .33f * crest + .11f * ripple + .08f * shine) * ends * (1 - release);
+        alpha *= cameraFade(eye, radius * x, radius * y, z + 2 * release);
+        int color = Math.round(255 * alpha) << 24 | (crest > .5f ? SPINDRIFT : 0x36b5df);
+        out.addVertex(pose.pose(), radius * x, radius * y, z + 2 * release).setColor(color)
+                .setUv(.5f, v).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT)
+                .setNormal(pose, x, y, 0);
+    }
+
+    private static void drift(FxCanvas fx, Vec3 flow, Vec3 right, Vec3 up, float time, float front) {
+        float force = Curve.ease(time, -10, 4);
+        // The first flecks of grit pull towards the shield before the main surge arrives.
+        float travel = time < 0 ? time * .13f : time * .46f;
+        float span = (float) LossaTide.LENGTH - SLICES[0];
+        for (int i = 0; i < 20; i += fx.stride()) {
+            float phase = Mth.frac((travel * (.86f + .045f * (i % 7)) + i * 6.73f) / span);
+            float z = span * phase + SLICES[0];
+            float alpha = Curve.hold(phase, 0, .13f, .84f, 1) * Curve.ease(Math.max(0, front) - z, 0, 2);
+            if (alpha <= 0) continue;
+            float angle = i * 2.39996f + .19f * Mth.sin(z * .94f + i);
+            double r = wakeRadius(z) + .15 + (i % 5) * .61;
+            Vec3 p = flow.scale(z).add(right.scale(r * Mth.cos(angle))).add(up.scale(r * Mth.sin(angle)));
+            if (i % 3 == 0) {
+                fx.draw(GRIT, false, p.x, p.y, p.z, .17f + .06f * (i % 4), time * .17f + i,
+                        0xbaada0, .66f * alpha);
+            } else {
+                fx.light(BUBBLE, p.x, p.y, p.z, .08f + .035f * (i % 4), SPINDRIFT, alpha * (.42f + force * .4f));
+            }
+        }
+        if (force <= 0) return;
+        for (int i = 0; i < 28; i += fx.stride()) {
+            float phase = Mth.frac(time * .076f + i * .582f);
+            float z = 3.6f * phase * phase - .26f;
+            float angle = 2.39996f * i + .34f * phase;
+            double r = wakeRadius(z) + .19 * phase;
+            Vec3 p = flow.scale(z).add(right.scale(r * Mth.cos(angle))).add(up.scale(r * Mth.sin(angle)));
+            float alpha = Curve.hold(phase, 0, .16f, .4f, 1) * force;
+            fx.light(PyrionEffects.GLOW, p.x, p.y, p.z, .48f - .15f * phase, SPINDRIFT, .6f * alpha);
+            fx.light(BUBBLE, p.x, p.y + .08 * phase, p.z, .22f - .12f * phase, SPINDRIFT, alpha);
+        }
+    }
+
+    private static void leaks(FxCanvas fx, LossaTide tide, Vec3 shield, float partial, float age) {
+        float power = LossaTide.leakPower(age);
+        if (power <= 0) return;
+        for (int side = -1; side <= 1; side += 2) {
+            var from = tide.leak(partial, side).subtract(shield);
+            var axis = tide.leakAxis(side);
+            fx.light(PyrionEffects.GLOW, from.x, from.y, from.z, .92f, SPINDRIFT, power);
+            fx.ribbon(PyrionEffects.INK, t -> from.add(axis.scale(5.6 * (1 - t))), 0, 1, .7f, SPINDRIFT, power);
+            if (fx.stride() < 4) {
+                var across = axis.cross(new Vec3(0, 1, 0)).normalize();
+                var up = axis.cross(across);
+                fx.ribbon(PyrionEffects.INK, t -> {
+                    double turn = t * 16 - age * .92;
+                    return from.add(axis.scale(5.6 * t)).add(across.scale(.12 * Math.cos(turn)))
+                            .add(up.scale(.12 * Math.sin(turn)));
+                }, 0, 1, .43f, 0x9de7ff, power * .86f);
+            }
+            for (int i = 0; i < 9; i += fx.stride()) {
+                float t = Mth.frac(age * .134f + i * .115f);
+                var p = from.add(axis.scale(t * 5.6));
+                fx.light(BUBBLE, p.x, p.y + .085 * Mth.sin(23 * t + side), p.z,
+                        .12f + .16f * t, SPINDRIFT, power * (1 - t * t));
+            }
+        }
+    }
+
+    private static void scatter(FxCanvas fx, Vec3 flow, Vec3 right, Vec3 up, float age, boolean flood) {
+        float t = age / 22;
+        float spread = 1 - (1 - t) * (1 - t);
+        for (int i = 0; i < 54; i += fx.stride()) {
+            float angle = 2.39996f * i;
+            double r = 1.1 + spread * (flood ? 13 + i % 6 : 1.5 + .48 * (i % 7));
+            double z = spread * (flood ? 3 - i % 7 : 2 + i % 4);
+            var p = flow.scale(z).add(right.scale(r * Mth.cos(angle))).add(up.scale(r * Mth.sin(angle)));
+            float size = flood ? 1.4f + 2 * t : .64f;
+            fx.light(PyrionEffects.GLOW, p.x, p.y, p.z, size, SPINDRIFT, .82f * (1 - t));
+            fx.light(BUBBLE, p.x, p.y + .86 * t, p.z, size * .34f, SPINDRIFT, 1 - t);
+        }
+    }
+
+    private static void undertow(LossaGuardian boss, float partial, PoseStack pose, MultiBufferSource buffers) {
+        float age = boss.elapsed(partial);
+        float intensity = Curve.hold(age, 0, LossaGuardCombat.CHASE, LossaGuardCombat.CATCH - 3, Move.PURSUIT.ticks);
+        float yaw = Mth.rotLerp(partial, boss.yRotO, boss.getYRot());
+        Vec3 axis = Vec3.directionFromRotation(boss.guardPitch(), yaw);
+        Vec3 right = Vec3.directionFromRotation(0, yaw - 90);
+        Vec3 up = axis.cross(right);
+        var fx = new FxCanvas(pose, buffers, PyrionEffects.COMBAT, 0, PyrionEffects.distance(boss.position()));
+        float tip = Math.min(3.5f, LossaGuardCombat.tip(Move.PURSUIT, age, boss.reach()));
+        for (int side = -1; side <= 1; side += 2) {
+            float offset = age * .4f + side * Mth.HALF_PI;
+            fx.ribbon(PyrionEffects.INK, t -> {
+                double r = 3.6 - 3.28 * t;
+                double angle = offset + 6.4 * t;
+                return axis.scale(Mth.lerp(t, -3, tip)).add(right.scale(r * Math.cos(angle)))
+                        .add(up.scale(r * Math.sin(angle))).add(0, boss.getBbHeight() * .5, 0);
+            }, 0, 1, .72f, 0x97edff, .78f * intensity);
+        }
     }
 
     private static void bladeWake(LossaGuardian boss, float partial, PoseStack pose, MultiBufferSource buffers) {
@@ -143,64 +314,5 @@ final class LossaTideRenderer {
                 .add(0, boss.getBbHeight() / 2, 0), start, end, .84f, SEA_GLASS, .86f * fade);
         fx.ribbon(PyrionEffects.INK, t -> LossaGuardCombat.cutTip(move, yaw, (float)t)
                 .scale(.9).add(0, boss.getBbHeight() / 2, 0), start, end, .22f, 0xe2ffff, fade);
-    }
-
-    private static void link(FxCanvas fx, Vec3 core, Vec3 port, float pulse, int tint, boolean aiming, float rise) {
-        DoubleFunction<Vec3> arc = t -> core.lerp(port, t).add(0, 2 * Math.sin(t * Math.PI), 0);
-        fx.ribbon(PyrionEffects.INK, arc, 0, 1, aiming ? .54f : .32f, tint, rise * (aiming ? .86f : .48f));
-        fx.ribbon(PyrionEffects.INK, arc, Math.max(0, pulse - .25), pulse, aiming ? .8f : .45f, tint, rise);
-        var head = arc.apply(pulse);
-        fx.light(PyrionEffects.STAR, head.x, head.y, head.z, aiming ? 1.3f : .58f, tint, rise);
-    }
-
-    private void pillar(Vec3 at, float base, PoseStack pose, MultiBufferSource buffers, int light) {
-        pose.pushPose();
-        pose.translate(at.x, at.y, at.z);
-        pose.scale(2, 2, 2);
-        var vertices = buffers.getBuffer(surface);
-        socket.render(pose, vertices, light, OverlayTexture.NO_OVERLAY);
-        pose.translate(0, -11 / 16d, 0);
-        for (double y = at.y - 1.375; y > base; y -= 2) {
-            pose.translate(0, -1, 0);
-            pose.mulPose(Axis.YP.rotationDegrees(90));
-            shaft.render(pose, vertices, light, OverlayTexture.NO_OVERLAY);
-        }
-        pose.popPose();
-    }
-
-    private void lamp(Vec3 at, float age, float beat, float charge, int tint,
-                      FxCanvas fx, PoseStack pose, MultiBufferSource buffers) {
-        float size = 2.85f + .23f * beat + charge;
-        pose.pushPose();
-        pose.translate(at.x, at.y, at.z);
-        pose.mulPose(Axis.YP.rotation(age * .055f));
-        pose.mulPose(Axis.ZP.rotationDegrees(45));
-        pose.scale(size, size, size);
-        jewel.render(pose, buffers.getBuffer(surface), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0xff000000 | tint);
-        pose.popPose();
-        fx.light(PyrionEffects.GLOW, at.x, at.y, at.z, size * 1.4f, tint, .67f + charge * .33f);
-        if (charge > 0) {
-            for (int n = 0; n < 5; n++) {
-                float angle = age * .16f + n * Mth.TWO_PI / 5;
-                double r = 2.3 - charge * 1.7;
-                fx.light(PyrionEffects.STAR, at.x + r * Mth.cos(angle), at.y + .7 * Mth.sin(angle * 2),
-                        at.z + r * Mth.sin(angle), .65f, tint, .94f);
-            }
-        }
-    }
-
-    private void projectile(Vec3 at, Vec3 direction, float flight, int tint, FxCanvas fx, PoseStack pose, MultiBufferSource buffers) {
-        pose.pushPose();
-        pose.translate(at.x, at.y, at.z);
-        pose.mulPose(Axis.YP.rotation((float)Math.atan2(direction.x, direction.z)));
-        pose.mulPose(Axis.XP.rotation((float)-Math.atan2(direction.y, direction.horizontalDistance())));
-        pose.mulPose(Axis.ZP.rotation(flight * .22f));
-        pose.scale(1.65f, 1.65f, 1.65f);
-        dart.render(pose, buffers.getBuffer(surface), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0xff000000 | tint);
-        pose.popPose();
-        for (int i = 0; i < 7; i++) {
-            var wake = at.subtract(direction.scale(i * .47));
-            fx.light(PyrionEffects.GLOW, wake.x, wake.y, wake.z, 1.9f - i * .18f, tint, .92f - i * .1f);
-        }
     }
 }

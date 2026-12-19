@@ -7,7 +7,9 @@ import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
@@ -20,8 +22,8 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder(Pyrion.ID)
 @PrefixGameTestTemplate(false)
 public final class LossaGuardGameTest {
-    @GameTest(template = "kiln_test", timeoutTicks = 410)
-    public static void breakTheTideOrPayForStandingPillars(GameTestHelper test) {
+    @GameTest(template = "kiln_test", timeoutTicks = 450)
+    public static void breakTheMovingWakeOrFaceTheFlood(GameTestHelper test) {
         var level = test.getLevel();
         var center = test.absolutePos(new BlockPos(2, 5, 2));
         var guard = LossaTrials.type(Kind.GUARD).create(level);
@@ -31,54 +33,50 @@ public final class LossaGuardGameTest {
         var combat = (LossaGuardCombat)guard.behavior;
         var tide = combat.tide;
         var diver = test.makeMockPlayer(GameType.SURVIVAL);
-        level.setBlockAndUpdate(center.east(2), Blocks.WATER.defaultBlockState());
-        diver.setPos(center.east(2).getBottomCenter());
-        diver.baseTick();
         var source = level.damageSources().playerAttack(diver);
-        test.assertTrue(combat.nextMove() == Move.TIDECALL && guard.getParts().length == 3,
-                "Third approach did not wake the ruins");
+        test.assertTrue(combat.nextMove() == Move.TIDECALL && guard.getParts().length == 1, "Missing dorsal core");
         guard.begin(Move.TIDECALL);
         tide.bind(diver);
-        test.assertFalse(tide.cores[0].isPickable(), "Submerged pearl could be attacked before surfacing");
+        var core = tide.parts[0];
+        test.assertFalse(core.isPickable(), "Core could be attacked before the back opened");
         long start = level.getGameTime();
         test.onEachTick(() -> {
             int age = (int)(level.getGameTime() - start);
             guard.engage(level, diver);
-            if (age == LossaTide.RISE) {
-                test.assertTrue(tide.firingPort(age) == 0 && guard.boltDirection().lengthSqr() > .99,
-                        "First pearl failed to lock on");
-                for (int i = 0; i < 3; i++) {
-                    var core = tide.cores[i];
-                    test.assertTrue(core.getId() == guard.getId() + i + 1 && core.isPickable()
-                            && core.getBoundingBox().getCenter().distanceToSqr(tide.stone(i)) < .001,
-                            "Pillar target and model disagree");
-                    test.assertTrue(core.hurt(source, 6) && !core.hurt(source, 6), "Pearl shattered twice");
-                    test.assertTrue(tide.firingPort(age + i * LossaTide.PERIOD) == -1, "Broken pillar can still fire");
-                }
-                test.assertTrue(guard.move() == Move.BROKEN && !tide.bound(diver) && guard.boltDirection().equals(Vec3.ZERO)
-                        && guard.getHealth() == guard.getMaxHealth(), "Interrupt failed or damaged the parent");
-                guard.setHealth(100);
-                guard.begin(Move.TIDECALL);
-                tide.bind(diver);
+            guard.setPos(guard.position().add(guard.getDeltaMovement()));
+            tide.positionCore();
+            var body = guard.getBoundingBox().getCenter();
+            if (age == LossaTide.OPEN - 1) test.assertFalse(core.isPickable(), "Early hit window");
+            if (age == LossaTide.OPEN) {
+                test.assertTrue(core.getId() == guard.getId() + 1 && core.isPickable()
+                        && core.getBoundingBox().getCenter().distanceToSqr(tide.coreCenter(1)) < .001,
+                        "Back plate and hit target disagree");
+                dive(level, diver, body.subtract(tide.flow().scale(2)));
+                test.assertFalse(core.hurt(source, 13), "Struck the dorsal core through the shield");
+                dive(level, diver, body.add(tide.flow().scale(2)));
+                test.assertTrue(core.hurt(source, 6) && guard.hurt(source, 6)
+                        && guard.move() == Move.TIDECALL, "One swing hit both the core and the body");
             }
-            if (age == 2 * LossaTide.RISE) {
-                test.assertTrue(tide.cores[0].hurt(source, 3) && tide.intact(0) && tide.cores[0].hurt(source, 3)
-                        && !tide.intact(0) && Integer.bitCount(guard.pillars()) == 2, "Partial damage did not accumulate");
-                guard.begin(Move.FLOOD);
-                combat.engage(level, diver, 0, Vec3.ZERO);
-                test.assertTrue(guard.getHealth() == 116 && !tide.bound(diver) && diver.getHealth() < diver.getMaxHealth()
-                        && guard.pillars() == 0, "Partial flood paid out twice or missed its victim");
+            if (age == LossaTide.OPEN + 8) {
+                test.assertTrue(guard.hurt(source, 6) && !core.isPickable() && guard.move() == Move.BROKEN
+                        && !tide.bound(diver) && guard.getHealth() == guard.getMaxHealth(), "Failed to break on a second hit");
+                guard.setHealth(220);
                 guard.begin(Move.TIDECALL);
             }
-            if (age == 2 * LossaTide.RISE + Move.TIDECALL.ticks) {
-                test.assertTrue(guard.move() == Move.FLOOD && guard.getHealth() == 140
-                        && !tide.cores[1].isPickable(), "Deadline failed to release all three pillars");
-                guard.begin(Move.TIDECALL);
+            if (age == LossaTide.OPEN + 8 + Move.TIDECALL.ticks) {
+                test.assertTrue(guard.move() == Move.FLOOD && guard.getHealth() == 220 && !core.isPickable(),
+                        "Tide deadline, health or part cleanup was wrong");
                 guard.begin(Move.SWIM);
-                test.assertTrue(guard.pillars() == 0, "Abandoned trial left active targets");
+                test.assertFalse(tide.bound(diver), "An abandoned tide still owned a player");
                 test.succeed();
             }
         });
+    }
+
+    private static void dive(ServerLevel world, Player player, Vec3 at) {
+        player.setPos(at.add(0, -player.getBbHeight() * .5, 0));
+        world.setBlockAndUpdate(player.blockPosition(), Blocks.WATER.defaultBlockState());
+        player.baseTick();
     }
 
     @GameTest(template = "kiln_test")
@@ -94,7 +92,7 @@ public final class LossaGuardGameTest {
         var defender = test.makeMockPlayer(GameType.SURVIVAL);
         var observer = test.makeMockPlayer(GameType.SURVIVAL);
         var reference = test.makeMockPlayer(GameType.SURVIVAL);
-        reference.hurt(level.damageSources().mobAttack(guard), 9);
+        reference.hurt(level.damageSources().mobAttack(guard), LossaTide.FLOOD_DAMAGE);
         float damage = reference.getMaxHealth() - reference.getHealth();
         test.assertTrue(damage > 0, "Expected a damaging difficulty");
         level.setBlockAndUpdate(center.north(), Blocks.WATER.defaultBlockState());
@@ -122,7 +120,6 @@ public final class LossaGuardGameTest {
         test.assertTrue(defender.invulnerableTime > 10 && defender.isUsingItem(), "Missing parry or hurt cooldown");
         float swimmerHealth = swimmer.getHealth();
         float defenderHealth = defender.getHealth();
-        guard.pillars(1);
         guard.begin(Move.FLOOD);
         test.assertTrue(swimmerHealth - swimmer.getHealth() == damage, "Retreating shield user escaped the tide");
         test.assertTrue(defenderHealth - defender.getHealth() == damage, "Parry or hurt cooldown absorbed the tide");
@@ -130,21 +127,17 @@ public final class LossaGuardGameTest {
         test.succeed();
     }
 
-    @GameTest(template = "kiln_test", batch = "lossa_pearl")
-    public static void swimBehindPearlAndRedirectShot(GameTestHelper test) {
+    @GameTest(template = "kiln_test", timeoutTicks = 290)
+    public static void shieldSplitsOnceAndCarriesTheWakeDown(GameTestHelper test) {
         var world = test.getLevel();
-        // The port is 18 blocks from the altar. Keep the shot above neighbouring fixtures and their barriers.
-        var center = test.absolutePos(new BlockPos(2, 48, 2));
+        var center = test.absolutePos(new BlockPos(2, 5, 2));
         var guard = LossaTrials.type(Kind.GUARD).create(world);
         guard.setPos(center.getCenter());
         guard.anchor(center);
         var tide = ((LossaGuardCombat)guard.behavior).tide;
         var diver = test.makeMockPlayer(GameType.SURVIVAL);
-        var bearing = tide.stone(0).subtract(tide.port(0)).normalize();
-        var cover = tide.stone(0).add(bearing.scale(3)).add(0, -diver.getBbHeight() / 2, 0);
-        world.setBlockAndUpdate(BlockPos.containing(cover), Blocks.WATER.defaultBlockState());
-        diver.setPos(cover);
-        diver.baseTick();
+        var source = world.damageSources().playerAttack(diver);
+        dive(world, diver, center.getCenter().add(0, 0, 2));
         var speed = diver.getAttribute(NeoForgeMod.SWIM_SPEED);
         double initial = speed.getValue();
         LossaTide.current(diver, guard);
@@ -154,24 +147,58 @@ public final class LossaGuardGameTest {
         LossaTide.current(diver, guard);
         test.assertTrue(normal > initial && speed.getValue() > normal
                 && Math.abs(speed.getValue() - initial - 1) < .001, "Current failed to change or stacked");
-        test.runAfterDelay(LossaTide.RISE, () -> {
-            test.assertTrue(tide.cores[0].isPickable(), "Pearl still submerged at lock");
-            tide.channel(world, diver, LossaTide.RISE);
-            for (int t = 0; t < LossaTide.PERIOD - LossaTide.RELEASE; t++) {
-                tide.advanceBolt(world, List.of(diver), 0, t);
+        var axis = tide.flow();
+        test.assertTrue(axis.y == 0 && tide.sheltered(axis.scale(3)) && !tide.sheltered(axis.scale(-3))
+                && tide.push(axis.scale(3), Vec3.ZERO).equals(Vec3.ZERO)
+                && tide.push(axis.scale(-3), Vec3.ZERO).dot(axis) > 0, "Flow did not split around the shield");
+        test.assertTrue(tide.sheltered(axis.scale(3).add(0, 2.7, 0))
+                && !tide.sheltered(axis.scale(3).add(0, 2.8, 0))
+                && tide.sheltered(axis.scale(7.6)) && !tide.sheltered(axis.scale(7.7)),
+                "The wake should span 5.5 blocks at its widest and extend 9 blocks from the shield");
+        guard.begin(Move.PRESS);
+        guard.hurt(source, 1000);
+        test.assertTrue(guard.getHealth() == guard.getMaxHealth() / 2, "Large hit skipped transition");
+        long start = world.getGameTime();
+        test.onEachTick(() -> {
+            guard.engage(world, diver);
+            guard.setPos(guard.position().add(guard.getDeltaMovement()));
+            int age = (int)(world.getGameTime() - start);
+            if (age == 42) {
+                test.assertTrue(guard.breached() && guard.move() == Move.RUPTURE && !guard.hurt(source, 14),
+                        "Shield fracture should have its own invulnerable animation");
+                test.assertTrue(tide.flow().y < -.6 && tide.gate().y > center.getY() + 10, "No overhead breach");
             }
-            test.assertTrue(!tide.intact(0) && tide.intact(1) && tide.intact(2)
-                    && diver.getHealth() == diver.getMaxHealth(), "The pearl failed to intercept its own gun");
-            tide.cores[1].hurt(world.damageSources().playerAttack(diver), 10);
-            int next = LossaTide.RISE + LossaTide.PERIOD;
-            tide.channel(world, diver, next);
-            test.assertTrue(tide.firingPort(next) == 2 && guard.boltDirection().lengthSqr() > .99,
-                    "Surviving gun skipped the next volley");
-            diver.setPos(center.east(30).getCenter());
-            LossaTide.current(diver, guard);
-            test.assertTrue(speed.getValue() == initial, "Current leaked outside the arena");
-            test.succeed();
+            if (age == 265) {
+                var delta = guard.getBoundingBox().getCenter().subtract(center.getCenter());
+                test.assertTrue(guard.move() == Move.TIDECALL && delta.y < -1 && delta.dot(tide.flow()) > 2,
+                        "Broken shield stayed fixed during the second tide");
+                var back = tide.flow().scale(2.2);
+                dive(world, diver, guard.getBoundingBox().getCenter().add(back));
+                test.assertTrue(tide.sheltered(back) && guard.hurt(source, 13) && guard.move() == Move.BROKEN,
+                        "The moving shelter did not carry the weak point");
+                diver.setPos(center.east(30).getCenter());
+                LossaTide.current(diver, guard);
+                test.assertTrue(speed.getValue() == initial, "Current leaked outside the arena");
+                test.succeed();
+            }
         });
+    }
+
+    @GameTest(template = "kiln_test")
+    public static void guardReadsTheAttackPlaneAndTurnsToBash(GameTestHelper test) {
+        var world = test.getLevel();
+        var guard = LossaTrials.type(Kind.GUARD).create(world);
+        guard.anchor(test.absolutePos(BlockPos.ZERO));
+        guard.cycle = 1;
+        guard.setYRot(0);
+        var combat = (LossaGuardCombat)guard.behavior;
+        var diver = test.makeMockPlayer(GameType.SURVIVAL);
+        guard.begin(Move.PRESS);
+        for (int tick = 0; tick < 7; tick++) combat.engage(world, diver, tick, new Vec3(0, 2, 2));
+        test.assertTrue(combat.nextMove() == Move.UPPERCUT, "No response to repeated high approaches");
+        for (int tick = 0; tick < 7; tick++) combat.engage(world, diver, tick, new Vec3(0, 0, -2));
+        test.assertTrue(combat.nextMove() == Move.RIPOSTE, "No response to flanking");
+        test.succeed();
     }
 
     @GameTest(template = "kiln_test")

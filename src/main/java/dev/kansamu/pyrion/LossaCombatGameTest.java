@@ -5,6 +5,7 @@ import dev.kansamu.pyrion.LossaGuardian.Move;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
@@ -56,7 +57,15 @@ public final class LossaCombatGameTest {
                 case 40 -> {
                     test.assertTrue(marlin.move() == Move.AIM && guard.move() == Move.SHELL && eel.move() == Move.HUNT,
                             "Missing distinct opening warnings");
+                }
+                case 51 -> {
+                    guard.setYRot(-90);
                     test.assertTrue(guard.hurt(source, 10) && guard.getHealth() >= guard.getMaxHealth() - 2, "Shield failed to brace");
+                    guard.invulnerableTime = 0;
+                    float health = guard.getHealth();
+                    guard.setYRot(90);
+                    test.assertTrue(guard.hurt(source, 10) && guard.getHealth() < health - 6, "Raised shield protected the back");
+                    guard.setYRot(-90);
                 }
                 case 55 -> diver.setPos(center.north(2).getCenter());
                 case 68 -> {
@@ -89,6 +98,11 @@ public final class LossaCombatGameTest {
         var guard = guardian(test, Kind.GUARD, center);
         var combat = (LossaGuardCombat)guard.behavior;
         guard.setHealth(guard.getMaxHealth() / 2);
+        // Start in the second phase, as on a reload after the fracture animation.
+        var state = new CompoundTag();
+        guard.addAdditionalSaveData(state);
+        state.putBoolean("SluiceBreached", true);
+        guard.readAdditionalSaveData(state);
         var diver = test.makeMockPlayer(GameType.SURVIVAL);
         diver.setPos(center.getCenter().add(9, 4, 0));
         var bearing = diver.getBoundingBox().getCenter().subtract(guard.getBoundingBox().getCenter()).normalize();

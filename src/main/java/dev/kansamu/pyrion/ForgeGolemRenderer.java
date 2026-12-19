@@ -82,6 +82,7 @@ final class ForgeGolemRenderer extends EntityRenderer<ForgeGolem> {
         var move = mob.move();
         if (move==WardenMove.IDLE) return;
         float age = mob.elapsed(partial);
+        ForgeCourtEffects.draw(mob,partial,pose,buffers,light);
         pose.pushPose();
         if (!move.transforming()) pose.mulPose(Axis.YP.rotation(mob.aim()));
         var vertices = buffers.getBuffer(RenderType.debugQuads());
