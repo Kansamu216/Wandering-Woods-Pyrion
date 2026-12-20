@@ -1,11 +1,11 @@
 package dev.kansamu.pyrion;
 
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import dev.engine_room.flywheel.api.vertex.VertexList;
+import com.mojang.blaze3d.vertex.PoseStack;
 import java.util.ArrayList;
 
 /** Captures a rigid part once during mesh baking. All storage is owned by the mesh. */
-final class RigVertices implements VertexConsumer, VertexList {
+class RigVertices implements VertexConsumer {
     private static final class Vertex {
         float x, y, z, u, v, normalX, normalY, normalZ;
         float r = 1, g = 1, b = 1, a = 1;
@@ -55,19 +55,28 @@ final class RigVertices implements VertexConsumer, VertexList {
         return this;
     }
 
-    @Override public int vertexCount() { return vertices.size(); }
-    @Override public float x(int i) { return vertices.get(i).x; }
-    @Override public float y(int i) { return vertices.get(i).y; }
-    @Override public float z(int i) { return vertices.get(i).z; }
-    @Override public float r(int i) { return vertices.get(i).r; }
-    @Override public float g(int i) { return vertices.get(i).g; }
-    @Override public float b(int i) { return vertices.get(i).b; }
-    @Override public float a(int i) { return vertices.get(i).a; }
-    @Override public float u(int i) { return vertices.get(i).u; }
-    @Override public float v(int i) { return vertices.get(i).v; }
-    @Override public int overlay(int i) { return vertices.get(i).overlay; }
-    @Override public int light(int i) { return vertices.get(i).light; }
-    @Override public float normalX(int i) { return vertices.get(i).normalX; }
-    @Override public float normalY(int i) { return vertices.get(i).normalY; }
-    @Override public float normalZ(int i) { return vertices.get(i).normalZ; }
+    // Drive meshes are white and receive the current world light and damage overlay at draw time.
+    void drawDrive(PoseStack.Pose pose, VertexConsumer out, int light, int overlay) {
+        for (int i = 0; i < vertices.size(); i++) {
+            var v = vertices.get(i);
+            out.addVertex(pose.pose(), v.x, v.y, v.z).setColor(-1).setUv(v.u, v.v)
+                    .setOverlay(overlay).setLight(light).setNormal(pose, v.normalX, v.normalY, v.normalZ);
+        }
+    }
+
+    public int vertexCount() { return vertices.size(); }
+    public float x(int i) { return vertices.get(i).x; }
+    public float y(int i) { return vertices.get(i).y; }
+    public float z(int i) { return vertices.get(i).z; }
+    public float r(int i) { return vertices.get(i).r; }
+    public float g(int i) { return vertices.get(i).g; }
+    public float b(int i) { return vertices.get(i).b; }
+    public float a(int i) { return vertices.get(i).a; }
+    public float u(int i) { return vertices.get(i).u; }
+    public float v(int i) { return vertices.get(i).v; }
+    public int overlay(int i) { return vertices.get(i).overlay; }
+    public int light(int i) { return vertices.get(i).light; }
+    public float normalX(int i) { return vertices.get(i).normalX; }
+    public float normalY(int i) { return vertices.get(i).normalY; }
+    public float normalZ(int i) { return vertices.get(i).normalZ; }
 }

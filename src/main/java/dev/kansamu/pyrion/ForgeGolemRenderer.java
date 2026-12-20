@@ -72,7 +72,7 @@ final class ForgeGolemRenderer extends EntityRenderer<ForgeGolem> {
             ForgeRig.pose(mob,partial,pose,new MachineAnimation.Direct(buffers,0x00b00090,OverlayTexture.NO_OVERLAY));
             return;
         }
-        if (!BossVisual.active(mob)) {
+        if (!RenderBackend.active(mob.level())) {
             ForgeRig.pose(mob,partial,pose,new MachineAnimation.Direct(buffers,0x00b00090,OverlayTexture.NO_OVERLAY),buffers);
         } else if (mob.move()==WardenMove.FLASH || mob.move().boost(mob.elapsed(partial))>0
                 || mob.elapsed(partial)<10 && (mob.outgoing()==WardenMove.FLASH || mob.outgoing().ignition()>=0)) {

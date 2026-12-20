@@ -16,7 +16,7 @@ const version = read('gradle.properties').match(/^mod_version=(\S+)/m)[1];
 const jar = `build/libs/pyrion-${version}.jar`;
 const entries = new Set(execFileSync('jar', ['tf', jar], {encoding:'utf8'}).trim().split(/\r?\n/));
 const required = new Set([
-    'META-INF/MANIFEST.MF', 'META-INF/neoforge.mods.toml', 'META-INF/jarjar/metadata.json',
+    'META-INF/MANIFEST.MF', 'META-INF/neoforge.mods.toml',
     'LICENSE', 'dev/kansamu/pyrion/Pyrion.class', 'dev/kansamu/pyrion/PyrionClient.class',
     'dev/kansamu/fx/FxClip.class', 'dev/kansamu/fx/FxBudget.class',
     'dev/kansamu/fx/minecraft/FxLibrary.class', 'dev/kansamu/fx/minecraft/FxCanvas.class',
@@ -25,17 +25,16 @@ const required = new Set([
     'data/curios/tags/item/necklace.json', 'data/pyrion/curios/slots/necklace.json',
     'data/curios/tags/item/bracelet.json', 'data/pyrion/curios/slots/bracelet.json'
 ]);
-const flywheel = /^META-INF\/jarjar\/flywheel-neoforge-[\d.]+-[\w.-]+\.jar$/;
 const resource = /^(?:assets\/(?:minecraft|pyrion)\/[\w./-]+\.(?:json|png|mcmeta|ogg|nbt)|assets\/pyrion_journal\/lang\/[a-z_]+\.json|data\/(?:minecraft|pyrion|c)\/[\w./-]+\.(?:json|nbt)|pack\.mcmeta|META-INF\/accesstransformer\.cfg)$/;
 const development = /GameTest|Survey|NaturalWorld|CreateSteelLine|DebugCommand|_test\.nbt$|world_preset\/flat\.json$|(?:^|\/)(?:\.|docs\/|downloads\/)/i;
 for (const name of entries) {
     if (name.endsWith('/')) continue;
     const projectClass = /^dev\/kansamu\/(?:boss|fx|pyrion)\/[\w$/]+\.class$/.test(name);
     const mesh = /^assets\/pyrion\/models\/[\w./-]+\.(?:obj|mtl)$/.test(name);
-    const allowed = required.has(name) || projectClass || flywheel.test(name) || resource.test(name) || mesh;
+    const allowed = required.has(name) || projectClass || resource.test(name) || mesh;
     if (!allowed || retired.test(name) || development.test(name)) failed.add(`Unexpected JAR entry ${name}`);
 }
-if (![...entries].some(name => flywheel.test(name))) failed.add('Missing embedded Flywheel JAR');
+if (!/modId="flywheel"\s+type="optional"/.test(read("src/main/templates/META-INF/neoforge.mods.toml"))) failed.add("Flywheel must be optional");
 for (const name of required) {
     if (!entries.has(name)) failed.add(`Missing from JAR ${name}`);
 }

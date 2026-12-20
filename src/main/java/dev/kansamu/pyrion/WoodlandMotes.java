@@ -27,7 +27,7 @@ public final class WoodlandMotes {
         var level = client.level;
         if (level == null || level.dimension() != GroveTravel.WOODS || client.isPaused()) return;
         var quality = client.options.particles().get();
-        int interval = quality == ParticleStatus.ALL ? 3 : 6;
+        int interval = Math.max(quality == ParticleStatus.ALL ? 3 : 6, 3 * RenderPolicy.current().quality().stride);
         if (quality == ParticleStatus.MINIMAL || level.getGameTime() % interval != 0) return;
         var camera = client.gameRenderer.getMainCamera();
         if (!camera.isInitialized() || camera.getFluidInCamera() != FogType.NONE) return;
@@ -62,8 +62,7 @@ public final class WoodlandMotes {
             for (int rise = 0; rise < 14; rise++) {
                 var cap = level.getBlockState(cursor.set(x, y + rise, z));
                 if (cap.isAir()) continue;
-                if (rise >= 2 && (cap.is(Blocks.SHROOMLIGHT) || cap.is(Blocks.WARPED_WART_BLOCK)
-                        || cap.is(Blocks.BROWN_MUSHROOM_BLOCK) || cap.is(Blocks.MUSHROOM_STEM))) {
+                if (rise >= 2 && FungalBlocks.isFungus(cap)) {
                     level.addParticle(Pyrion.CAP_SPORE.get(), x + RANDOM.nextDouble(), y + rise - .18,
                             z + RANDOM.nextDouble(), 0, 0, 0);
                     return;

@@ -87,7 +87,8 @@ final class JournalRecipes {
             read(level, ResourceLocation.withDefaultNamespace(name));
         }
         if (reader != null) {
-            boolean early = !GuideRoute.hasSteel(reader) && reader.flags() == 0 && reader.exit().isEmpty();
+            // The return gate has no coordinates back in the Overworld. Keep discoveries on the trip home.
+            boolean early = !GuideRoute.hasSteel(reader) && reader.flags() == 0 && !reader.enteredWoods();
             pages.values().removeIf(page -> {
                 boolean powered = page.station().is(Pyrion.MECHANICAL_POT.get().asItem());
                 if (powered && early) return true;

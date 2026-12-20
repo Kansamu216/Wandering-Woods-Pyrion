@@ -11,8 +11,8 @@ import net.minecraft.world.level.levelgen.Heightmap;
 /** Honey caps on the damp banks, and their much larger relatives in the western cavern. */
 final class LuminousFungi {
     private static final int GROTTO_X = -194, GROTTO_Z = 184;
-    private static final BlockState STEM = Blocks.MUSHROOM_STEM.defaultBlockState();
-    private static final BlockState LIGHT = Blocks.SHROOMLIGHT.defaultBlockState();
+    private static final BlockState STEM = FungalBlocks.STEM.get().defaultBlockState();
+    private static final BlockState LIGHT = FungalBlocks.GILLS.get().defaultBlockState();
 
     private LuminousFungi() {}
 
@@ -140,7 +140,7 @@ final class LuminousFungi {
         }
 
         void open(WorldGenLevel world, ChunkPos chunk, boolean deep) {
-            var skin = deep ? Blocks.WARPED_WART_BLOCK.defaultBlockState() : Blocks.BROWN_MUSHROOM_BLOCK.defaultBlockState();
+            var skin = (deep ? FungalBlocks.VEIL_CAP : FungalBlocks.HONEY_CAP).get().defaultBlockState();
             var cursor = new BlockPos.MutableBlockPos();
             for (int px = Math.max(x - radius, chunk.getMinBlockX()); px <= Math.min(x + radius, chunk.getMaxBlockX()); px++) {
                 for (int pz = Math.max(z - radius, chunk.getMinBlockZ()); pz <= Math.min(z + radius, chunk.getMaxBlockZ()); pz++) {

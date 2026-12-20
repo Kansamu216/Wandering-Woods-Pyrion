@@ -86,7 +86,9 @@ record GuideRoute(String title, List<Node> nodes) {
         for (var section : archive(progress)) {
             switch (section.title()) {
                 case "forest" -> {
-                    if (gate) visible.add(section.forest(visited, trees, stone, fruit));
+                    boolean farther = known.contains("lossa") || FieldStudy.ALL.stream()
+                            .anyMatch(study -> study.infusion != null && study.evidence(journal) != 0);
+                    if (gate) visible.add(section.forest(visited, trees, stone, fruit, farther));
                 }
                 case "index", "forging" -> {
                     if (!metalwork && !forge) continue;
@@ -162,7 +164,7 @@ record GuideRoute(String title, List<Node> nodes) {
         return new GuideRoute("beginning", List.copyOf(start));
     }
 
-    private GuideRoute forest(boolean visited, boolean trees, boolean stone, boolean fruit) {
+    private GuideRoute forest(boolean visited, boolean trees, boolean stone, boolean fruit, boolean farther) {
         var found = new ArrayList<Node>();
         found.add(nodes.getFirst()); // The gate stays available on either side of the crossing.
         if (visited) {
@@ -170,6 +172,10 @@ record GuideRoute(String title, List<Node> nodes) {
             found.add(new Node("trail_trees", 1, 0, 0, WorkshopTrees.BANNERFIG.sapling.get(), null));
             found.add(new Node("trail_stone", 1, 2, 0, Items.STONE_PICKAXE, null));
             found.add(new Node("trail_ruins", 0, 2, 0, Items.MOSSY_STONE_BRICKS, null));
+            // Offer bearings after the first find, without revealing trials or granting research.
+            if (trees || stone || fruit || farther) {
+                found.add(new Node("trail_beyond", 2, 0, 2, Items.MAP, null));
+            }
             var indices = new java.util.HashMap<Integer, Integer>();
             for (int i = 1; i < nodes.size(); i++) {
                 var node = nodes.get(i);

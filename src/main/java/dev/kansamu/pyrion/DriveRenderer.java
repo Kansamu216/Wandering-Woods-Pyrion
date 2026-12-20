@@ -23,15 +23,37 @@ final class DriveRenderer<T extends BlockEntity & DriveRotor> implements BlockEn
     private static final MachineAnimation.Part HUB = model(RiverParts.HUB);
     private static final MachineAnimation.Part BUCKET = model(RiverParts.BUCKET);
     // Hub and buckets form a single rigid mesh in the Flywheel cache.
-    private static final MachineAnimation.Part WHEEL = (pose, vertices, light, overlay) -> {
-        HUB.draw(pose, vertices, light, overlay);
-        for (int i = 0; i < 8; i++) {
-            pose.pushPose();
-            pose.mulPose(Axis.XP.rotationDegrees(i * 45));
-            BUCKET.draw(pose, vertices, light, overlay);
-            pose.popPose();
+    private static final MachineAnimation.Part WHEEL = wheel(HUB, BUCKET);
+    // Keep eight separate scoops and the original rim diameter at all distances.
+    private static final MachineAnimation.Part RIM = wheel(HUB, MachineAnimation.Part.boxes(parts -> {
+        parts.box(OAK, -1.5f, 3.8f, -1.4f, 1.5f, 15, 1.4f);
+        parts.box(Pyrion.id("block/forge/river"), -4, 15, -5, 4, 17, 5);
+        parts.box(OAK, -4, 17, -5, 4, 22, -3.5f);
+        parts.box(KEY, -4, 22, -5, 4, 23, -3.5f);
+        for (int side : new int[]{-6, 4}) {
+            parts.box(DARK, side, 14, -5.79f, side + 2, 16, 5.79f);
+            parts.box(Pyrion.id("block/forge/wave_band"), side, 16, -5, side + 2, 22, 5);
         }
-    };
+    }));
+    private static final MachineAnimation.Part DISTANT = wheel(
+            MachineAnimation.Part.boxes(parts -> parts.box(DARK, -5, -4, -4, 5, 4, 4)),
+            MachineAnimation.Part.boxes(parts -> {
+                parts.box(OAK, -1.5f, 4, -1.4f, 1.5f, 15, 1.4f);
+                parts.box(Pyrion.id("block/forge/river"), -6, 15, -5, 6, 22, 5);
+                parts.box(KEY, -4, 22, -5, 4, 23, -3.5f);
+            }));
+
+    private static MachineAnimation.Part wheel(MachineAnimation.Part hub, MachineAnimation.Part bucket) {
+        return (pose, vertices, light, overlay) -> {
+            hub.draw(pose, vertices, light, overlay);
+            for (int i = 0; i < 8; i++) {
+                pose.pushPose();
+                pose.mulPose(Axis.XP.rotationDegrees(i * 45));
+                bucket.draw(pose, vertices, light, overlay);
+                pose.popPose();
+            }
+        };
+    }
     private static final MachineAnimation.Part BEARING = MachineAnimation.Part.boxes(parts -> {
         parts.box(DARK, -3.2f, -3.4f, 2.6f, 3.2f, 3.4f, 5);
         parts.box(COPPER, -2.5f, -2.5f, 5, 2.5f, 2.5f, 6);
@@ -63,7 +85,7 @@ final class DriveRenderer<T extends BlockEntity & DriveRotor> implements BlockEn
     }
 
     @Override public void render(T unit, float partial, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
-        animate(unit, partial, pose, new MachineAnimation.Direct(buffers, light, overlay));
+        animate(unit, partial, pose, new NativeDrive(buffers, light, overlay));
     }
 
     static <T extends BlockEntity & DriveRotor> void animate(T unit, float partial, PoseStack pose, MachineAnimation.Output output) {
@@ -126,7 +148,10 @@ final class DriveRenderer<T extends BlockEntity & DriveRotor> implements BlockEn
                 output.part(GRIP, pose);
             }
             case SHAFT -> output.part(SHAFT, pose);
-            case WHEEL -> output.part(WHEEL, pose);
+            case WHEEL -> {
+                int detail = output.detail(unit);
+                output.part(detail == 2 ? DISTANT : detail == 1 ? RIM : WHEEL, pose);
+            }
         }
         pose.popPose();
     }

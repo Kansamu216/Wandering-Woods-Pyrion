@@ -36,10 +36,13 @@ public final class PyrionClient {
     @SubscribeEvent
     public static void registerEffects(RegisterClientReloadListenersEvent event) {
         event.registerReloadListener(PyrionEffects.LIBRARY);
+        event.registerReloadListener((net.minecraft.server.packs.resources.ResourceManagerReloadListener)
+                resources -> NativeDrive.invalidate());
     }
 
     @SubscribeEvent
     public static void beginEffectsFrame(RenderFrameEvent.Pre event) {
+        RenderPolicy.beginFrame();
         PyrionEffects.beginFrame();
     }
 
@@ -120,15 +123,13 @@ public final class PyrionClient {
                 ItemProperties.register(item.get(), Pyrion.id("depleted"),
                         (stack, level, holder, seed) -> HuntingGear.ready(stack) ? 0f : 1f);
             }
-            MachineVisual.register();
+            RenderBackend.register();
             top.theillusivec4.curios.api.client.CuriosRendererRegistry.register(
                     Pyrion.LANTERN.get().asItem(), LanternRenderer::new);
             for (var item : java.util.List.of(Pyrion.WIND_PENDANT, Pyrion.ANTLER_PENDANT,
                     Pyrion.AMBER_BRACELET, Pyrion.RING_IRON_CUFF)) {
                 top.theillusivec4.curios.api.client.CuriosRendererRegistry.register(item.get(), WoodlandCurioRenderer::new);
             }
-            BossVisual.register(WoodlandFauna.STAG.get(), StagEffects::emitRoots);
-            BossVisual.register(WoodlandFauna.GOLEM.get(), ForgeRig::pose);
             if (Pyrion.withCreate()) WorkshopPonder.register();
         });
     }

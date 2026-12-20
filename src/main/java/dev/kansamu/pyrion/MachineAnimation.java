@@ -26,6 +26,7 @@ interface MachineAnimation<T extends BlockEntity> {
     }
 
     interface Output {
+        default int detail(BlockEntity unit) { return RenderPolicy.current().directDetail(unit); }
         void part(Part part, PoseStack pose);
         void block(BlockState state, PoseStack pose);
     }

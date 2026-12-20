@@ -264,6 +264,7 @@ public final class Pyrion {
                 output.accept(WorkshopTrees.LEAFDROP.get());
                 output.accept(WorkshopTrees.FAN_FERN.get());
                 for (var plant : ForestFlora.values()) output.accept(plant.block.get());
+                for (var block : FungalBlocks.ALL) output.accept(block.get());
                 output.accept(DRIFTFRUIT.get());
                 output.accept(STRANDED_FRUIT.get());
                 output.accept(FRUIT_HUSK.get());
@@ -381,6 +382,7 @@ public final class Pyrion {
         ITEMS.registerSimpleBlockItem(WorkshopTrees.CLOUDCROWN_WOOD);
         ITEMS.registerSimpleBlockItem(WorkshopTrees.LEAFDROP);
         ITEMS.registerSimpleBlockItem(WorkshopTrees.FAN_FERN);
+        for (var block : FungalBlocks.ALL) ITEMS.registerSimpleBlockItem(block);
         ITEMS.registerSimpleBlockItem(DRIFTFRUIT);
         ITEMS.register("stranded_fruit", () -> new PlaceOnWaterBlockItem(STRANDED_FRUIT.get(), new Item.Properties()));
         ITEMS.register("fruit_husk", () -> new PlaceOnWaterBlockItem(FRUIT_HUSK.get(), new Item.Properties()));
@@ -454,7 +456,8 @@ public final class Pyrion {
 
     static boolean withCreate() { return net.neoforged.fml.ModList.get().isLoaded("create"); }
 
-    public Pyrion(IEventBus bus) {
+    public Pyrion(IEventBus bus, net.neoforged.fml.ModContainer container) {
+        container.registerConfig(net.neoforged.fml.config.ModConfig.Type.CLIENT, RenderConfig.SPEC);
         COMPONENTS.register(bus);
         if (withCreate()) {
             CreateFurnaceArms.register(bus);

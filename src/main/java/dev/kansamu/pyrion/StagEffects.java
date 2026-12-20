@@ -60,7 +60,7 @@ final class StagEffects {
         }
         pose.popPose();
         PyrionEffects.stag(move, time, stag.getPosition(partial), pose, buffers);
-        if (!BossVisual.active(stag)) {
+        if (!RenderBackend.active(stag.level())) {
             emitRoots(stag,partial,pose,new MachineAnimation.Direct(buffers,0x00b00090,OverlayTexture.NO_OVERLAY));
         }
         if (move==StagMove.TIDE) {

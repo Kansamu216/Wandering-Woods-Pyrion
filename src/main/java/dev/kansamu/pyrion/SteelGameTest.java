@@ -734,6 +734,63 @@ public final class SteelGameTest {
         test.succeed();
     }
 
+    @GameTest(template = "kiln_test")
+    public static void journalBeyondTheForest(GameTestHelper test) {
+        var traveler = test.makeMockPlayer(GameType.SURVIVAL);
+        FieldJournal.remember(traveler, "woods");
+        var arrival = new JournalChapters(GuideRoute.book(guideProgress(traveler)));
+        test.assertTrue(arrival.article("trail_beyond") == null, "Keep the four arrival clues");
+        FieldJournal.receive(traveler, new ItemStack(WorkshopTrees.BANNERFIG.log.get()));
+        var atlas = new JournalChapters(GuideRoute.book(guideProgress(traveler)));
+        var clue = atlas.article("trail_beyond");
+        test.assertTrue(clue != null && atlas.chapter(clue) == JournalChapters.EXPLORATION
+                && atlas.article("lossa") == null && WorkshopKnowledge.known(traveler).isEmpty(),
+                "A forest find should give bearings without unlocking recipes or seals");
+        assertJournalLayout(test, GuideRoute.book(guideProgress(traveler)));
+        test.succeed();
+    }
+
+    @GameTest(template = "kiln_test")
+    public static void journalRegionalResearch(GameTestHelper test) {
+        for (var study : List.of(FieldStudy.ECHO, FieldStudy.TIDE, FieldStudy.DRIFT, FieldStudy.RIME, FieldStudy.CINDER)) {
+            // Start each trip separately so a prior discovery cannot mask a missing unlock.
+            var player = test.makeMockPlayer(GameType.SURVIVAL);
+            FieldJournal.remember(player, "woods");
+            var region = study.infusion;
+            var sample = new ItemStack(region.sample.get());
+            var key = region.essence().key();
+            var extract = new ItemStack(region.essence().vial.get());
+            var core = new ItemStack(region.module.get());
+            FieldJournal.receive(player, sample);
+            var field = guideProgress(player);
+            var guide = new JournalChapters(GuideRoute.book(field));
+            var locked = new JournalRecipes(test.getLevel(), field);
+            test.assertTrue(guide.article("trail_beyond") != null && guide.article(study.article()) != null
+                    && locked.making(extract).isEmpty() && locked.making(core).isEmpty()
+                    && guide.article("sample/" + key) == null && !WorkshopKnowledge.known(player).contains(key),
+                    "Finding " + sample + " should give a lead, not the recipe");
+            test.assertTrue(WorkshopKnowledge.study(player, new ItemStack(Pyrion.CRUCIBLE.get()), sample),
+                    "Research failed for " + sample);
+            var learned = guideProgress(player);
+            var book = new JournalChapters(GuideRoute.book(learned));
+            var recipes = new JournalRecipes(test.getLevel(), learned);
+            var pages = recipes.pagesFor(book.node(book.article(study.article())));
+            test.assertTrue(WorkshopKnowledge.known(player).contains(key) && book.article("sample/" + key) != null
+                    && pages.stream().anyMatch(p -> p.result().is(extract.getItem())), "Missing extract for " + key);
+            test.assertTrue(pages.stream().anyMatch(p -> p.result().is(core.getItem())), "Missing core for " + key);
+            var novice = new WorkshopGuide.Progress(0, learned.journal(), "", "", true, List.of(key));
+            test.assertTrue(new JournalRecipes(test.getLevel(), novice).making(core).isEmpty(),
+                    "Research alone must not reveal powered recipes before steel or exploration");
+            FieldJournal.receive(player, core);
+            var result = guideProgress(player);
+            test.assertTrue((study.evidence(result.journal()) & FieldStudy.APPLICATION) != 0
+                    && new JournalChapters(GuideRoute.book(result)).article("outfitting") != null,
+                    "Missing equipment instructions for " + key);
+            assertJournalLayout(test, GuideRoute.book(result));
+        }
+        test.succeed();
+    }
+
     private static void checkSuggestion(GameTestHelper test, Player player, String expected) {
         var progress = guideProgress(player);
         var routes = GuideRoute.book(progress);

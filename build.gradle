@@ -161,17 +161,10 @@ tasks.named('compileJava') { dependsOn unpackCreateApi }
 
 dependencies {
     implementation('top.theillusivec4.curios:curios-neoforge:9.6.1+1.21.1') { transitive = false }
-    // Share one NeoForge-selected Flywheel with Create, including its original license.
+    // Compile against Flywheel without packaging it. Create provides its own copy.
     def flywheel = 'dev.engine-room.flywheel:flywheel-neoforge-1.21.1'
     def flywheelVersion = '1.0.7'
     compileOnly("$flywheel:$flywheelVersion") { transitive = false }
-    jarJar(flywheel) {
-        version {
-            strictly '[1.0.7,2.0)'
-            prefer flywheelVersion
-        }
-        transitive = false
-    }
     def createVersion = '6.0.11-346'
     def localCreate = file(".gradle/pyrion-api/create-1.21.1-${createVersion}.jar")
     if (localCreate.exists()) {
@@ -183,7 +176,7 @@ dependencies {
     compileOnly fileTree(layout.buildDirectory.dir('create-api')) { include '**/*.jar' }
     if (providers.gradleProperty('testWithCreate').isPresent()) {
         localRuntime files(configurations.createApi)
-    } else {
+    } else if (providers.gradleProperty('testWithFlywheel').isPresent()) {
         localRuntime("$flywheel:$flywheelVersion") { transitive = false }
     }
     // Compile against the matching development jar when available. JEI stays optional at runtime.

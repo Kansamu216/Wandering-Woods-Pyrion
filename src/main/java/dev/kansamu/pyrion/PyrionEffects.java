@@ -51,6 +51,7 @@ final class PyrionEffects {
         };
         DESK.reset(stride);
         COMBAT.reset(stride);
+        stride = Math.max(stride, RenderPolicy.current().quality().stride);
         WORKSHOP.reset(stride);
         FOREST.reset(stride);
     }

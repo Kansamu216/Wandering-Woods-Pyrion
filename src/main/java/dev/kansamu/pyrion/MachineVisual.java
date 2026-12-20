@@ -5,7 +5,6 @@ import dev.engine_room.flywheel.api.instance.Instance;
 import dev.engine_room.flywheel.api.model.Model;
 import dev.engine_room.flywheel.api.visual.DynamicVisual;
 import dev.engine_room.flywheel.api.visualization.VisualizationContext;
-import dev.engine_room.flywheel.api.visualization.VisualizationManager;
 import dev.engine_room.flywheel.lib.instance.InstanceTypes;
 import dev.engine_room.flywheel.lib.instance.TransformedInstance;
 import dev.engine_room.flywheel.lib.material.Materials;
@@ -48,14 +47,13 @@ final class MachineVisual<T extends BlockEntity> extends AbstractBlockEntityVisu
                 .apply();
     }
 
-    static boolean active(BlockEntity machine) {
-        return machine.getLevel() != null && VisualizationManager.supportsVisualization(machine.getLevel());
-    }
-
     static Model mesh(MachineAnimation.Part part) { return MODELS.get(part); }
 
+    private static final class FlywheelVertices extends RigVertices
+            implements dev.engine_room.flywheel.api.vertex.VertexList {}
+
     private static Model bake(MachineAnimation.Part part) {
-        var vertices = new RigVertices();
+        var vertices = new FlywheelVertices();
         part.draw(new PoseStack(), vertices, 0, OverlayTexture.NO_OVERLAY);
         if (vertices.isEmpty() || vertices.vertexCount() % 4 != 0) {
             throw new IllegalStateException("Incomplete workshop mesh: " + part);
@@ -71,6 +69,10 @@ final class MachineVisual<T extends BlockEntity> extends AbstractBlockEntityVisu
     private final PoseStack pose = new PoseStack();
     private int light;
     private int cursor;
+    private int detail;
+    private long nextUpdate;
+
+    @Override public int detail(BlockEntity unit) { return detail; }
 
     private MachineVisual(VisualizationContext context, T entity, float partial, MachineAnimation<T> animation) {
         super(context, entity, partial);
@@ -87,6 +89,18 @@ final class MachineVisual<T extends BlockEntity> extends AbstractBlockEntityVisu
         // Sable embeds the entire plot. Culling its local coordinates against the world camera freezes the rig.
         if (onShip || context.frustum().testSphere(visualPos.getX() + .5f, visualPos.getY() + .5f,
                 visualPos.getZ() + .5f, radius)) {
+            var policy = RenderPolicy.current();
+            int target = onShip ? 0 : policy.quality().detail(policy.distanceSq(blockEntity), detail);
+            if (target == detail && target > 0 && policy.millis() < nextUpdate) return;
+            detail = target;
+            // Sample the shared absolute clock, never integrate a reduced number of ticks.
+            int interval = switch (policy.quality()) {
+                case LOW -> detail == 2 ? 66 : 33;
+                case BALANCED -> detail == 2 ? 33 : 16;
+                case HIGH -> detail == 2 ? 16 : 0;
+                default -> 0;
+            };
+            nextUpdate = policy.millis() + (detail == 0 ? 0 : interval);
             applyPose(context.partialTick());
         }
     }

@@ -3,7 +3,6 @@ package dev.kansamu.pyrion;
 import com.mojang.blaze3d.vertex.PoseStack;
 import dev.engine_room.flywheel.api.visual.DynamicVisual;
 import dev.engine_room.flywheel.api.visualization.VisualizationContext;
-import dev.engine_room.flywheel.api.visualization.VisualizationManager;
 import dev.engine_room.flywheel.lib.instance.InstanceTypes;
 import dev.engine_room.flywheel.lib.instance.TransformedInstance;
 import dev.engine_room.flywheel.lib.model.Models;
@@ -39,10 +38,6 @@ final class BossVisual<T extends Entity> extends AbstractEntityVisual<T> impleme
         SimpleEntityVisualizer.builder(type)
                 .factory((context, entity, partial) -> new BossVisual<>(context, entity, partial, emitter))
                 .neverSkipVanillaRender().apply();
-    }
-
-    static boolean active(Entity entity) {
-        return VisualizationManager.supportsVisualization(entity.level());
     }
 
     private BossVisual(VisualizationContext context, T entity, float partial, Emitter<T> emitter) {

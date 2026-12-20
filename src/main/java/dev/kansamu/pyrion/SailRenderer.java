@@ -33,10 +33,10 @@ final class SailRenderer implements BlockEntityRenderer<SailRotor> {
             return;
         }
         if (unit.assembly == null) return;
-        if (!MachineVisual.active(unit)) {
+        if (!RenderBackend.active(unit.getLevel())) {
             animate(unit, partial, pose, new MachineAnimation.Direct(buffers, light, overlay));
         }
-        if (unit.collecting && !unit.mistPath.isEmpty() && unit.getLevel() != null) {
+        if (!RenderPolicy.skipDecorativePass() && unit.collecting && !unit.mistPath.isEmpty() && unit.getLevel() != null) {
             int preview = WorkshopRenderer.previewTime(unit);
             var camera = preview >= 0 ? net.minecraft.world.phys.Vec3.ZERO : Minecraft.getInstance().gameRenderer.getMainCamera().getPosition()
                     .subtract(SableBridge.worldPoint(unit.getLevel(), unit.getBlockPos().getCenter()));

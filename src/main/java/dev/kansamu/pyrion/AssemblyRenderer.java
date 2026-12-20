@@ -157,7 +157,7 @@ final class AssemblyRenderer implements BlockEntityRenderer<AssemblyTable> {
                                  int light, int overlay) {
         var item = table.display();
         var motion = motion(table, partial);
-        if (!MachineVisual.active(table)) {
+        if (!RenderBackend.active(table.getLevel())) {
             animate(table, motion, pose, new MachineAnimation.Direct(buffers, light, overlay));
         }
         pose.pushPose();

@@ -4,6 +4,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.AmethystClusterBlock;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 
 import static dev.kansamu.pyrion.WoodlandAtlas.fade;
 
@@ -33,6 +35,55 @@ final class DeepWonders {
                 && Underwood.faultDistanceSq(x, z) > 12 && cave.roof() - cave.floor() > 26) {
             fault(slice, x, z, cave, patch);
         }
+        if (cave.roof() - cave.floor() > 12) lightBeds(slice, x, z, cave, patch);
+    }
+
+    // Broken ribbons of growth follow the waterline, rock seams and damp hollows.
+    // Evaluate only natural floor columns, before the ordinary undergrowth fills the gaps.
+    private static void lightBeds(UndergroveFeature.Slice slice, int x, int z, Underwood.Column cave, double patch) {
+        int floor = cave.floor();
+        int tide = floor - Underwood.WATER;
+        boolean river = cave.shore() && tide >= -4 && tide <= 7;
+        boolean grotto = LuminousFungi.inGrotto(x, z);
+        boolean fault = x > 118 && x < 178 && z > 262 && z < 339 && inClearing(x, z);
+        if (!river && !grotto && !fault) return;
+        if (Underwood.faultDistanceSq(x, z) <= 24 || Underwood.pit(x, z) || CrownStone.within(x, z, 34)) return;
+
+        long seed = slice.world.getSeed();
+        long key = RootWalk.siteKey(seed ^ 0x56bbL, x, z);
+        int density = grotto || inClearing(x, z) ? 4 : 1;
+        if ((key & 7) >= density) return;
+        double humidity = ForestFloor.noise(seed ^ 0xbceaL, x, z, 4.8) + .4 * patch;
+        if (humidity < .24) return;
+        var base = new BlockPos(x, floor, z);
+        var support = slice.world.getBlockState(base);
+        if (!support.isFaceSturdy(slice.world, base, Direction.UP)) return;
+        if (tide < 0) {
+            // Preserve the top layer of water for wood, fruit and boats.
+            if (tide < -1 && slice.world.getBlockState(base.above()).is(Blocks.WATER)) {
+                var lichen = Blocks.GLOW_LICHEN.defaultBlockState().setValue(BlockStateProperties.DOWN, true)
+                        .setValue(BlockStateProperties.WATERLOGGED, true);
+                slice.set(x, floor + 1, z, lichen);
+            }
+            return;
+        }
+        if (!slice.empty(x, floor + 1, z) || !slice.empty(x, floor + 2, z)) return;
+        BlockState growth;
+        if (fault) {
+            // Rust-red blooms at the foot of the white crystals; leave the ore cuts exposed.
+            growth = humidity > .58 ? ForestFlora.COAL_BLOSSOM.block.get().defaultBlockState()
+                    : Blocks.MOSS_CARPET.defaultBlockState();
+        } else if (grotto) {
+            growth = humidity > .72 && (key & 1) == 0 ? GroveCutting.ripe(Pyrion.LANTERN_BED.get())
+                    : humidity > .48 ? ForestFlora.VIOLET_SHELF.block.get().defaultBlockState()
+                    : Pyrion.CUPLEAF.get().defaultBlockState();
+        } else {
+            growth = humidity > .54 ? ForestFlora.MOON_CORAL.block.get().defaultBlockState()
+                    : tide <= 2 ? ForestFlora.RIVER_RUSH.block.get().defaultBlockState()
+                    : Pyrion.CUPLEAF.get().defaultBlockState();
+        }
+        slice.set(x, floor, z, Blocks.MOSS_BLOCK.defaultBlockState());
+        slice.set(x, floor + 1, z, growth);
     }
 
     // Split the roof above each bank into offset stone fins. The outer lip reaches lower
@@ -96,8 +147,11 @@ final class DeepWonders {
                 if (shelf && distance > 0 && !above && y < cave.roof() - 1 && slice.empty(x, y + 1, z)) {
                     slice.set(x, y, z, Blocks.MOSS_BLOCK.defaultBlockState());
                     if ((key & 3) != 0) {
-                        var plant = ((key ^ y) & 7) == 5 ? GroveCutting.ripe(Pyrion.LANTERN_BED.get())
-                                : (key & 2) == 0 ? Pyrion.CUPLEAF.get().defaultBlockState()
+                        // Colonies spread around the curve of a ledge; leave dark bark between them.
+                        double damp = slice.relief.patch(x + side * 13, z - y);
+                        var plant = damp > .36 && (key & 1) != 0 ? GroveCutting.ripe(Pyrion.LANTERN_BED.get())
+                                : damp > .12 ? ForestFlora.MOON_CORAL.block.get().defaultBlockState()
+                                : damp > -.42 ? Pyrion.CUPLEAF.get().defaultBlockState()
                                 : WorkshopTrees.FAN_FERN.get().defaultBlockState();
                         slice.set(x, y + 1, z, plant);
                     }
@@ -112,7 +166,8 @@ final class DeepWonders {
                         slice.set(x, y, z, Pyrion.DRIFTFRUIT.get().defaultBlockState());
                     } else if ((roll & 3) == 1) {
                         int length = Math.min(y - bank - 3, 3 + Math.floorMod(roll >>> 7, 11));
-                        slice.drape(x, y + 1, z, length, (roll & 12) == 4);
+                        boolean fruiting = (roll & 12) == 4 || (y < -42 && patch > .12);
+                        slice.drape(x, y + 1, z, length, fruiting);
                     }
                 }
                 above = false;
@@ -169,9 +224,13 @@ final class DeepWonders {
         }
         int tip = base + (height + 1) * step;
         long key = RootWalk.siteKey(slice.world.getSeed() ^ base, x, z);
-        if (height > 0 && (reach > 25 || (key & 7) == 0) && slice.empty(x, tip, z)) {
+        if (height <= 0 || !slice.empty(x, tip, z)) return;
+        if (reach > 25 || (key & 7) == 0) {
             slice.set(x, tip, z, Pyrion.RING_BLOOM.get().defaultBlockState()
                     .setValue(AmethystClusterBlock.FACING, direction));
+        } else if (patch > .28 && (key & 3) == 1) {
+            var face = step > 0 ? BlockStateProperties.DOWN : BlockStateProperties.UP;
+            slice.set(x, tip, z, Blocks.GLOW_LICHEN.defaultBlockState().setValue(face, true));
         }
     }
 }

@@ -59,11 +59,11 @@ final class CondenserRenderer {
         if (!compact) model.fittings(unit, front);
         float age = unit.dropTicks > 0 ? SailRotor.DROP_TIME - unit.dropTicks + partial : -1;
         float angle = filterAngle(unit, partial);
-        if (!MachineVisual.active(unit)) {
+        if (!RenderBackend.active(unit.getLevel())) {
             mechanism(pose, angle, new MachineAnimation.Direct(buffers, light, overlay));
         }
         float mist = 0;
-        if (unit.filterSpeed > .02f || age >= 0) {
+        if ((unit.filterSpeed > .02f || age >= 0) && !RenderPolicy.skipDecorativePass()) {
             var camera = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
             mist = WorkshopRenderer.previewTime(unit) >= 0 ? 1 : SailFlow.visibility(
                     SableBridge.worldPoint(unit.getLevel(), unit.getBlockPos().getCenter()).distanceToSqr(camera));

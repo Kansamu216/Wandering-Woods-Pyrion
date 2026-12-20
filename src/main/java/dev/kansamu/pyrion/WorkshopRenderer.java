@@ -194,7 +194,7 @@ final class WorkshopRenderer<T extends BlockEntity> implements BlockEntityRender
 
     @Override public void render(T entity, float partialTick, PoseStack pose, MultiBufferSource buffers,
                                  int light, int overlay) {
-        if (!MachineVisual.active(entity)) {
+        if (!RenderBackend.active(entity.getLevel())) {
             animate(entity, partialTick, pose, new MachineAnimation.Direct(buffers, light, overlay));
         }
         var state = entity.getBlockState();
