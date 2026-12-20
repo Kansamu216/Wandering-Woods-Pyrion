@@ -14,9 +14,7 @@
 !/docs/media/
 /docs/media/*
 !/docs/media/*.webp
-!/docs/media/items/
-/docs/media/items/*
-!/docs/media/items/*.png
+!/docs/mark.svg
 !/build.gradle
 !/settings.gradle
 !/gradle.properties
@@ -33,8 +31,12 @@
 !/src/main/
 /src/main/*
 !/src/main/java/
-!/src/main/resources/
 !/src/main/templates/
+/src/main/templates/*
+!/src/main/templates/pyrion.mixins.json
+!/src/main/templates/META-INF/
+/src/main/templates/META-INF/*
+!/src/main/templates/META-INF/neoforge.mods.toml
 !/src/boss-engine/
 !/src/effects-engine/
 /src/*-engine/*
@@ -66,3 +68,22 @@
 .env*
 *.iml
 .DS_Store
+
+# Publish source and the standalone guide only. Do not import the game pack.
+**/resources/
+**/assets/
+**/data/
+*.png
+*.mcmeta
+*.jpg
+*.jpeg
+*.webp
+!/docs/media/*.webp
+*.ogg
+*.wav
+*.obj
+*.mtl
+*.nbt
+*.zip
+*.jar
+!/gradle/wrapper/gradle-wrapper.jar

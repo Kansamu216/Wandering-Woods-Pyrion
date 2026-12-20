@@ -1,8 +1,10 @@
 # 漂泊之森：燃素 · Wandering Woods: Pyrion
 
-[浏览五区实景与工坊图鉴](https://kansamu216.github.io/Wandering-Woods-Pyrion/) · [安装与开局](#安装与开局) · [第一锭燃素钢](#第一锭燃素钢) · [本地构建与验证](#本地构建与验证)
+[浏览五区实景与工坊图鉴](https://kansamu216.github.io/Wandering-Woods-Pyrion/) · [安装与开局](#安装与开局) · [第一锭燃素钢](#第一锭燃素钢) · [编译与验证](#编译与验证)
 
 在主世界搭起一间工坊，炼出第一锭燃素钢。穿过林门后，带回林中的矿花、海里的潮珠和雪地里的晶兰。研究台上记下的发现，能变成釜中的样品、装备上的核心和下一次远行的工具。
+
+> **公开源码说明**　本仓库提供 Java 源码、构建配置、测试工具及独立图鉴。模组的美术、声音、语言文件和游戏数据均未随源码提供，单独编译的 JAR 无法作为完整模组使用。以下游玩说明适用于完整测试版。
 
 ## 安装与开局
 
@@ -61,17 +63,28 @@
 
 航空学 1.3.3 联动测试使用 Create 6.0.10、Sable 2.0.6 和 Flywheel 1.0.7。实测搭配 Create 6.0.11 时，航空学随附的 Simulated 在加载数码管时发生冲突。
 
-## 本地构建与验证
+## 从哪里开始读
 
-使用 JDK 21 和项目内的 Gradle Wrapper。产物位于 `build/libs`。验证脚本使用 Node.js 24，需能在命令行调用 JDK 的 java、javac 和 jar。
+- [模组入口](src/main/java/dev/kansamu/pyrion/Pyrion.java)负责注册方块、物品和其他游戏内容。
+- [首领战引擎](src/boss-engine/src/main/java/dev/kansamu/boss)管理招式、连段与战斗提示，可以独立运行测试。
+- [特效引擎](src/effects-engine/src/main/java/dev/kansamu/fx)处理特效时间线和渲染预算。
+
+## 编译与验证
+
+安装 JDK 21，确保可以在终端中运行 java、javac 和 jar。在项目根目录执行以下命令。首轮编译需要下载 Gradle 和构建依赖。
 
 ~~~powershell
-.\gradlew.bat build runGameTestServer
-node tools/alpha-audit.cjs
-node tools/boss/verify.cjs
-node tools/worldgen/verify.cjs --create
+.\gradlew.bat compileJava
 ~~~
 
-世界生成联测会在 build 目录中创建独立副本。依赖已缓存时，可为 Gradle 和世界生成脚本加 `--offline`。
+在 macOS 和 Linux 上使用 `./gradlew compileJava`。安装 Node.js 24 后，还可以单独验证首领战逻辑。
 
-作者 Kansamu。源代码使用 [MIT 许可证](LICENSE)。美术、模型和声音请参阅[素材说明](ASSETS.md)。
+~~~sh
+node tools/boss/verify.cjs
+~~~
+
+游戏内测试、资源检查与世界生成联测需要完整项目资源。公开仓库保留了 Mixin 配置和世界生成测试使用的超平坦预设。
+
+## 许可
+
+作者 Kansamu。源代码采用 [MIT 许可证](LICENSE)。图鉴截图与游戏素材的使用和署名见[素材说明](ASSETS.md)。

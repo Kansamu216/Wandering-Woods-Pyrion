@@ -31,7 +31,7 @@ a:hover { color: var(--accent) }
 button { border: 0; font: inherit; color: inherit; background: none; cursor: pointer; padding: 0 }
 :focus-visible { outline: 3px solid #ff6794; outline-offset: 5px }
 img { display: block; max-width: 100% }
-.sprite { image-rendering: pixelated }
+.sprite { display: block; height: auto; aspect-ratio: 1; flex-shrink: 0 }
 .wrap { width: min(1180px,100% - 2 * var(--gutter)); margin-inline: auto }
 .wrap:not(footer),.frontier { padding-block: clamp(60px,7vw,128px) }
 header,nav,.brand,.viewbar,.thumbs,.actions,.play,.source,.stations button,.foes button,.tactic,.inventory article,.inventory article div,.specimens,footer,dialog div {
@@ -126,9 +126,9 @@ h1::after {
 .cut::before { content:""; display:block; height:100%; background: radial-gradient(#0003 1px,transparent 1.5px) 0 0/5px 5px }
 .tag { position: absolute; bottom: 6%; right: 0; background: white; transform: rotate(-15deg); align-items: center; font-size: 16px; padding: 10px 20px; gap: 8px }
 .feature:hover .tag { background: var(--accent) }
-.souvenir img { position: absolute; width: 57%; top: 22%; left: 24%; filter: var(--outline) drop-shadow(5px 6px var(--ink)) }
-.souvenir img:nth-child(2) { width: 35%; top: 4%; left: 3%; transform: rotate(-26deg) }
-.souvenir img:nth-child(3) { width: 29%; top: 58%; left: 2%; transform: rotate(10deg) }
+.souvenir .sprite { position: absolute; width: 57%; top: 22%; left: 24%; filter: var(--outline) drop-shadow(5px 6px var(--ink)) }
+.souvenir .sprite:nth-child(2) { width: 35%; top: 4%; left: 3%; transform: rotate(-26deg) }
+.souvenir .sprite:nth-child(3) { width: 29%; top: 58%; left: 2%; transform: rotate(10deg) }
 @keyframes pop { from { transform: scale(.86) rotate(-9deg) } }
 .viewbar { justify-content: center; gap: 3vw }
 .viewbar > button { font: bold 44px/1 Arial,sans-serif; width: 45px; color: white; text-shadow: 2px 3px var(--ink); transform: translateY(-22%) }
@@ -268,18 +268,18 @@ h1::after {
 .paper { background: var(--paper); color: var(--ink) }
 .stations { display: flex; gap: 4%; margin-top: 26px; border-bottom: 1px solid #23365842 }
 .stations button { gap: 12px; font-weight: 700; font-size: 17px; padding: 14px 0; border-bottom: 3px solid transparent }
-.stations img,.specimens img,.inventory img { width: 42px; transition: transform .2s; filter: var(--outline) drop-shadow(1px 3px #141f3c33) }
+.stations .sprite,.specimens .sprite,.inventory .sprite { width: 42px; transition: transform .2s; filter: var(--outline) drop-shadow(1px 3px #141f3c33) }
 .stations button:hover,.stations [aria-pressed=true] { color: var(--hue); border-color: currentColor }
-.stations button:hover img,.specimens img:hover,.inventory img:hover { transform: translateY(-6px) rotate(-7deg) scale(1.15) }
+.stations button:hover .sprite,.specimens .sprite:hover,.inventory .sprite:hover { transform: translateY(-6px) rotate(-7deg) scale(1.15) }
 .bench { display: grid; grid-template-columns: 63% 1fr; gap: 5%; margin-top: 36px; align-items: center }
 .bench .photo,.encounter .photo { aspect-ratio: 16/9 }
 .bench .photo { border: 7px solid white; transform: rotate(-2deg); box-shadow: 6px 7px var(--hue) }
 .bench .photo::before { content: ""; position: absolute; z-index: 1; top: -2%; right: 5%; background: #ffeb94ce; width: 19%; height: 6%; transform: rotate(5deg) }
 .bench p { margin: 15px 0 26px }
 .specimens { gap: 22px }
-.specimens img { width: 52px; animation: reveal .38s backwards }
-.specimens img:nth-child(2) { animation-delay: .07s }
-.specimens img:nth-child(3) { animation-delay: .14s }
+.specimens .sprite { width: 52px; animation: reveal .38s backwards }
+.specimens .sprite:nth-child(2) { animation-delay: .07s }
+.specimens .sprite:nth-child(3) { animation-delay: .14s }
 @keyframes reveal {
   from { opacity: 0; transform: translateY(9px) rotate(-6deg) }
 }
@@ -373,7 +373,7 @@ dialog div { justify-content: center; gap: 20px }
   .tactic,.inventory article { flex-direction: column; align-items: flex-start; gap: 14px }
   .inventory h3,.inventory article div { flex-basis: auto }
   .inventory article div { gap: 14px }
-  .inventory img { width: 38px }
+  .inventory .sprite { width: 38px }
   .repo { margin-top: 12px }
   p { font-size: 15px }
   summary { font-size: 16px }

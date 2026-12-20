@@ -1,6 +1,52 @@
 const $ = selector => document.querySelector(selector);
 const photo = id => "media/" + id + ".webp";
-const sprite = id => '<img class="sprite" alt="" src="media/items/' + id + '.png">';
+// Small vector signs for the field guide. The site is independent of the game pack.
+const shapes = {
+  gem: "M3 9 8 4H16L21 9 12 21Z M3 9H21M8 4 10 9 12 21 14 9 16 4",
+  leaf: "M5 18Q1 6 21 3Q20 22 5 18ZM3 21 15 9M10 14V10M10 14H15",
+  drop: "M12 2Q20 11 20 14A8 8 0 0 1 4 14Q4 11 12 2ZM8 14Q8 17 11 17",
+  pearl: "M21 12A9 9 0 1 1 3 12 9 9 0 1 1 21 12ZM7 11Q8 7 12 7",
+  wind: "M3 10Q4 3 10 6L14 8Q18 10 21 5Q22 13 15 15Q12 16 8 13ZM3 17Q8 14 11 19L6 21Z",
+  crystal: "M8 14 10 4 15 2 17 13 12 22Z M9 17 3 13 3 8 8 10 12 22 20 16 21 10 17 12 M10 4 13 7 15 2M13 7 12 19",
+  hammer: "M14 7 17 10 7 21 3 18ZM7 5 12 2 22 12 18 16Z M8 14 11 17",
+  note: "M5 3H16L20 7V21H5ZM15 3V8H20M9 11H16M9 15H14",
+  pot: "M4 8H20Q23 18 16 19H8Q1 18 4 8ZM3 8H21V5H3ZM8 19 7 21M16 19 17 21M8 12H12",
+  core: "M12 2 21 7V17L12 22 3 17V7ZM12 7 17 12 12 17 7 12Z",
+  vial: "M9 3H15V9L21 17 19 21H5L3 17 9 9ZM8 3H16M7 13H17",
+  ingot: "M2 14 7 6H19L22 12 16 18H4ZM2 14H15L19 6M15 14 16 18",
+  blade: "M7 14 16 4 22 2 20 8 10 17ZM4 12 12 20M8 16 3 21M2 19 5 22M12 12 17 7",
+  helm: "M3 18V10Q3 3 12 3T21 10V18L16 21V14H8V21ZM3 11H21M12 4V8",
+  shield: "M12 2 21 6 19 16 12 22 5 16 3 6ZM12 6V17M8 10H16",
+  hide: "M6 2Q12 7 18 2L22 6Q16 12 22 18L18 22Q12 17 6 22L2 18Q8 12 2 6ZM9 14 15 10",
+  charm: "M4 3 12 12 20 3 M12 10 18 16 12 22 6 16Z M12 15V17",
+  band: "M21 12A9 8 0 1 1 3 12 9 8 0 1 1 21 12ZM17 12A5 4 0 1 0 7 12 5 4 0 1 0 17 12ZM12 2 16 6 12 10 8 6Z"
+};
+const signs = {
+  glowfruit: ["leaf", "#b5ef69", "萤珀果"], tide_pearl: ["pearl", "#80e7ff", "潮珠"],
+  wind_floss: ["wind", "#ffbfe2", "风绒"], frost_resin: ["drop", "#9cdaff", "冻松脂"],
+  sulfur_crystal: ["crystal", "#ffce56", "硫黄晶簇"], ice_gem: ["gem", "#7adaff", "冰魄石"],
+  flight_core: ["core", "#ffacd4", "飞行核心"], tide_core: ["core", "#55dffd", "水息核心"],
+  wind_pendant: ["charm", "#90e3ba", "穿风木坠"], ice_pendant: ["charm", "#72d2ff", "冰魄吊坠"],
+  smithing_hammer: ["hammer", "#ffaf67", "锻造锤"], research_note: ["note", "#ffe59c", "研究笔记"],
+  crucible: ["pot", "#e78449", "药铜坩埚"], pyrion_drive_core: ["core", "#73e7bd", "燃素驱动核心"],
+  pyrion_crystal: ["crystal", "#54e7ce", "燃素晶石"], pyrion_steel_ingot: ["ingot", "#a0d2e8", "燃素钢锭"],
+  pyrion_ink: ["vial", "#8a92ee", "燃素墨水"], amber_glue: ["drop", "#ffaf3a", "琥珀胶"],
+  tide_vial: ["vial", "#62d2ff", "潮息露"], golem_core: ["core", "#ff8756", "傀儡核心"],
+  pyrion_focus: ["gem", "#67e8bc", "聚素晶片"], driven_helmet: ["helm", "#59dcc7", "燃素动力头盔"],
+  pyrion_steel_sword: ["blade", "#afd4ef", "燃素钢剑"], pyrion_steel_shield: ["shield", "#88bfd8", "燃素钢盾"],
+  pyrion_steel_helmet: ["helm", "#bcdcee", "燃素钢头盔"], wind_leather: ["hide", "#f4bd82", "风纹皮革"],
+  driven_sword: ["blade", "#52e4cc", "燃素动力剑"], reinforced_sword: ["blade", "#ff875c", "赤纹钢剑"],
+  reinforced_helmet: ["helm", "#f89271", "赤纹钢头盔"], streak_steel_ingot: ["ingot", "#ffa061", "赤纹钢锭"],
+  wind_eye: ["gem", "#9fe5aa", "风眼石"], antler_pendant: ["charm", "#ffbe89", "鹿王角坠"],
+  tide_bracelet: ["band", "#7dd7fa", "潮汐手环"], ring_iron_cuff: ["band", "#c9b4ff", "鸣铁护腕"],
+  amber_bracelet: ["band", "#ffc050", "萤珀手串"]
+};
+function sprite(id) {
+  const [shape, fill, name] = signs[id];
+  return `<svg class="sprite" viewBox="0 0 24 24" role="img" aria-label="${name}">
+    <title>${name}</title><path d="${shapes[shape]}" fill="${fill}" fill-rule="evenodd"
+    stroke="#10192e" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
+}
 
 const regions = [
   {
