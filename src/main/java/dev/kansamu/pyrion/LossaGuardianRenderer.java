@@ -18,9 +18,30 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 
 final class LossaGuardianRenderer extends EntityRenderer<LossaGuardian> {
-    private final ResourceLocation skin;
-    private final RenderType glow;
-    private final ModelPart body;
+    private record Variant(ModelPart body, ResourceLocation skin, RenderType glow) {
+        static Variant bake(Kind kind, String id, int slot) {
+            return bake(kind, id, slot, false);
+        }
+
+        static Variant bake(Kind kind, String id, int slot, boolean spirit) {
+            var mesh = new MeshDefinition();
+            var root = mesh.getRoot();
+            switch (kind) {
+                case MARLIN -> {
+                    if (spirit) LossaSpiritModel.build(root, slot);
+                    else LossaMarlinModel.build(root, slot);
+                }
+                case GUARD -> LossaGuardModel.build(root);
+                case EEL -> LossaEelModel.build(root);
+            }
+            return new Variant(LayerDefinition.create(mesh, 128, 128).bakeRoot(),
+                    Pyrion.id("textures/entity/" + id + ".png"),
+                    RenderType.eyes(Pyrion.id("textures/entity/" + id + "_glow.png")));
+        }
+    }
+
+    private final Variant base;
+    private final Variant[] twins, spirits;
     private final ModelPart[] joints;
     private final LossaTideRenderer tide;
     private final float scale;
@@ -28,17 +49,15 @@ final class LossaGuardianRenderer extends EntityRenderer<LossaGuardian> {
     LossaGuardianRenderer(EntityRendererProvider.Context context, Kind kind) {
         super(context);
         var id = BuiltInRegistries.ENTITY_TYPE.getKey(LossaTrials.type(kind)).getPath();
-        skin = Pyrion.id("textures/entity/" + id + ".png");
-        glow = RenderType.eyes(Pyrion.id("textures/entity/" + id + "_glow.png"));
-        var mesh = new MeshDefinition();
-        var root = mesh.getRoot();
-        switch (kind) {
-            case MARLIN -> LossaMarlinModel.build(root);
-            case GUARD -> LossaGuardModel.build(root);
-            case EEL -> LossaEelModel.build(root);
-        }
-        body = LayerDefinition.create(mesh, 128, 128).bakeRoot();
-        tide = kind == Kind.GUARD ? new LossaTideRenderer(skin) : null;
+        base = Variant.bake(kind, id, -1);
+        twins = kind == Kind.MARLIN ? new Variant[]{
+                Variant.bake(kind, id + "_surge", 0),
+                Variant.bake(kind, id + "_depth", 1)
+        } : new Variant[0];
+        spirits = kind == Kind.MARLIN ? new Variant[]{
+                Variant.bake(kind, "tide_spirit_surge", 0, true), Variant.bake(kind, "tide_spirit_depth", 1, true)
+        } : new Variant[0];
+        tide = kind == Kind.GUARD ? new LossaTideRenderer(base.skin) : null;
         scale = switch (kind) {
             case EEL -> 2.22f;
             case MARLIN -> 1.95f;
@@ -50,30 +69,49 @@ final class LossaGuardianRenderer extends EntityRenderer<LossaGuardian> {
         } : new ModelPart[0];
     }
 
-    @Override public ResourceLocation getTextureLocation(LossaGuardian guardian) { return skin; }
+    private Variant variant(LossaGuardian guardian) {
+        int slot = guardian.duoSlot();
+        return slot < 0 ? base : guardian.sharedLife() ? spirits[slot] : twins[slot];
+    }
+
+    @Override public ResourceLocation getTextureLocation(LossaGuardian guardian) { return variant(guardian).skin; }
+
+    @Override protected boolean shouldShowName(LossaGuardian guardian) {
+        return !guardian.duo() && super.shouldShowName(guardian);
+    }
 
     @Override public void render(LossaGuardian guardian, float yaw, float partial, PoseStack pose,
                                  MultiBufferSource buffers, int light) {
+        var variant = variant(guardian);
+        var body = variant.body;
         float time = guardian.tickCount + partial;
         float beat = time * .13f;
         float progress = guardian.progress(partial);
         Move move = guardian.move();
-        switch (guardian.kind()) {
+        var spirit = guardian.sharedLife() ? LossaStroke.sample(guardian, partial) : null;
+        if (spirit != null) LossaSpiritModel.dance(body, spirit);
+        else switch (guardian.kind()) {
             case MARLIN -> LossaMarlinModel.animate(body, guardian, beat, partial);
             case GUARD -> LossaGuardModel.animate(body, guardian, beat, partial);
             case EEL -> LossaEelModel.animate(body, guardian, beat, partial);
         }
         pose.pushPose();
-        pose.translate(0, guardian.getBbHeight() * .5 + .08 * Mth.sin(beat * .6f), 0);
-        pose.mulPose(Axis.YP.rotationDegrees(180 - yaw));
-        pose.mulPose(Axis.XP.rotationDegrees(-Mth.lerp(partial, guardian.xRotO, guardian.getXRot())));
+        float bob = spirit != null ? spirit.bob() : .08f * Mth.sin(beat * .6f);
+        pose.translate(0, guardian.getBbHeight() * .5 + bob, 0);
+        float facing = guardian.sharedLife() ? Mth.rotLerp(partial, guardian.yRotO, guardian.getYRot()) : yaw;
+        pose.mulPose(Axis.YP.rotationDegrees(180 - facing));
+        pose.mulPose(Axis.XP.rotationDegrees((spirit != null ? -.22f : -1) * Mth.lerp(partial, guardian.xRotO, guardian.getXRot())));
         float bank = Mth.clamp(Mth.wrapDegrees(guardian.getYRot() - guardian.yRotO) * 3, -12, 12);
-        if (move == Move.RECOVER) bank += 24 * Mth.sin(Mth.PI * progress);
+        if (guardian.sharedLife()) bank = ((LossaMarlin)guardian.behavior).bank(partial) * .32f;
+        else if (move == Move.RECOVER) bank += 24 * Mth.sin(Mth.PI * progress);
         if (guardian.kind() != Kind.GUARD) pose.mulPose(Axis.ZP.rotationDegrees(bank));
-        pose.scale(-scale, -scale, scale);
+        float size = guardian.sharedLife() ? LossaStroke.SIZE : guardian.duo() ? LossaMarlin.DUO_SIZE : scale;
+        pose.scale(-size, -size, size);
         int ambient = LightTexture.pack(Math.max(guardian.kind() == Kind.GUARD ? 12 : 8, LightTexture.block(light)), LightTexture.sky(light));
-        draw(body, pose, buffers, ambient);
+        draw(variant, body, pose, buffers, ambient);
         pose.popPose();
+        if (guardian.duo() && guardian.isAlive() && guardian.behavior instanceof LossaMarlin)
+            LossaDuetRenderer.render(guardian, partial, pose, buffers, spirit);
         if (guardian.behavior instanceof LossaEel eel) {
             renderSpine(guardian, eel, partial, pose, buffers, ambient);
         }
@@ -83,9 +121,9 @@ final class LossaGuardianRenderer extends EntityRenderer<LossaGuardian> {
         super.render(guardian, yaw, partial, pose, buffers, light);
     }
 
-    private void draw(ModelPart part, PoseStack pose, MultiBufferSource buffers, int light) {
-        part.render(pose, buffers.getBuffer(RenderType.entityCutout(skin)), light, OverlayTexture.NO_OVERLAY);
-        part.render(pose, buffers.getBuffer(glow), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
+    private static void draw(Variant variant, ModelPart part, PoseStack pose, MultiBufferSource buffers, int light) {
+        part.render(pose, buffers.getBuffer(RenderType.entityCutout(variant.skin)), light, OverlayTexture.NO_OVERLAY);
+        part.render(pose, buffers.getBuffer(variant.glow), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
     }
 
     private void renderSpine(LossaGuardian boss, LossaEel eel, float partial, PoseStack pose,
@@ -113,7 +151,7 @@ final class LossaGuardianRenderer extends EntityRenderer<LossaGuardian> {
             pose.mulPose(Axis.YP.rotation((float)Math.atan2(direction.x, direction.z)));
             pose.mulPose(Axis.XP.rotation((float)-Math.atan2(direction.y, direction.horizontalDistance())));
             pose.scale(-width, -width, (float)direction.length() + .36f);
-            draw(segment, pose, buffers, light);
+            draw(base, segment, pose, buffers, light);
             pose.popPose();
             previous = center;
         }

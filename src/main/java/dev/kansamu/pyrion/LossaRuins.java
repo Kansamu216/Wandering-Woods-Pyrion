@@ -41,7 +41,7 @@ final class LossaRuins {
 
     static void place(WorldGenLevel world, ChunkPos chunk, BlockPos.MutableBlockPos cursor) {
         if (Math.abs(chunk.getMiddleBlockX() - Lossa.X) > 72
-                || Math.abs(chunk.getMiddleBlockZ() - Lossa.Z - 10) > 77) return;
+                || Math.abs(chunk.getMiddleBlockZ() - Lossa.Z) > 85) return;
         var ruins = new LossaRuins(world, cursor);
         for (int x = chunk.getMinBlockX(); x <= chunk.getMaxBlockX(); x++) {
             for (int z = chunk.getMinBlockZ(); z <= chunk.getMaxBlockZ(); z++) {
@@ -56,11 +56,13 @@ final class LossaRuins {
         floor = world.getHeight(Heightmap.Types.OCEAN_FLOOR, x, z) - 1;
         key = RootWalk.siteKey(world.getSeed() ^ 0x9092bL, x, z);
         int u = x - Lossa.X, v = z - Lossa.Z;
+        if (v >= -77 && v <= -49 && Math.abs(u + 5) <= 28) tideDial(u + 5, v + 62);
         if (u < -26 && v < -17 && v > -53) seaArch(u + 48, v + 36);
         if (Math.abs(v + 44) <= 2) bridge(u, v + 44);
         if (u >= -36 && u <= -13 && v >= -29 && v <= -14) arcade(u + 25, v + 21);
         if (v >= -16 && v <= 19 && u >= -31 && u <= -7) statueReef(u, v);
         if (u >= 9 && u <= 48 && v > -43 && v < -25) reefPassage(u, v);
+        if (u >= -18 && u <= 8 && v >= -37 && v <= -25) aqueduct(u + 4, v + 31);
         if (v >= -10 && v <= 10) head(u, v);
         if (Math.abs(v + 4) <= 4) street(u, v + 4);
         if (v >= 11 && v <= 41 && Math.abs(u) <= 29) dropoff(u, v);
@@ -69,6 +71,7 @@ final class LossaRuins {
         if (v >= 15 && v <= 29) grotto(u, v - 22);
         if (v >= 10 && v <= 24 && u >= 26 && u <= 36) hold(u - 31, v - 17);
         if (v >= 34) theatre(u, v - 54);
+        if (v >= 59 && v <= 76 && Math.abs(u) <= 17) conch(u, v - 54);
         if (u == 5 && v == 19 || u == -6 && v == 37) updraft();
         if (u == 9 && v == 54) {
             var ray = WoodlandFauna.RAY.get().create(world.getLevel());
@@ -176,6 +179,147 @@ final class LossaRuins {
                 if (wear > .46) world.setBlock(cursor.set(x, top + 2, z), leaf, Block.UPDATE_CLIENTS);
             } else if ((key & 3) <= 1) set(top + 1, wear > .2 ? Blocks.FERN : Blocks.SHORT_GRASS);
         }
+    }
+
+    // A tilted tide dial. Its gap faces the open water and the bridge is visible through the hub.
+    // Work in the plane of the dial so both faces and every radial rib meet across chunk seams.
+    private void tideDial(int dx, int dz) {
+        double along = dz - .16 * dx;
+        if (Math.abs(along) > 10) return;
+        double wear = ForestFloor.noise(world.getSeed() ^ 0x42e4L, x, z, 3.6);
+        double foot = Math.hypot((Math.abs(dx) - 16) * .83, along + 1.3) + 1.45 * wear;
+        int ground = floor;
+        if (foot < 8 && !world.getBlockState(cursor.set(x, floor, z)).is(Pyrion.PEARL_REEF.get())) {
+            int crest = (int)(68 + 3 * wear - Math.max(0, foot - 2.8) * 2.6);
+            if (crest > floor) {
+                fill(floor, crest - 3, stone);
+                fill(Math.max(floor, crest - 2), crest, shell);
+                ground = crest;
+            }
+        }
+        int top = ground;
+        for (int y = Math.max(60, ground); y <= 100; y++) {
+            int dy = y - 73;
+            if (dy < 0 && Math.abs(dx) < 11) continue;
+            double depth = Math.abs(along - .17 * dy);
+            if (depth > 3.8) continue;
+            double radius = Math.hypot(dx, dy);
+            if (radius < 11 || radius > 27) continue;
+            // A shear across the west quadrant exposes the two courses at different heights.
+            if (dx < 0 && dy > 6 + wear * 2 + depth && dx < -6 - .6 * (radius - 17) + wear * 2) continue;
+            double spoke = Math.abs(Math.sin(6 * Math.atan2(dy, dx))) * radius / 6;
+            boolean rib = spoke < 1.5;
+            double inner = rib ? 12 + 1.6 * spoke : 14.8;
+            double outer = 20.2 + .6 * wear + (rib ? (dy > 12 ? 6 : 4) * (1 - spoke / 1.6) : 0);
+            if (radius < inner || radius > outer) continue;
+            double rim = Math.abs(radius - 17.5);
+            double width = rib ? 3.6 - .45 * spoke : rim > 1.55 ? 2.8 : 2.15;
+            if (depth > width) continue;
+            Block material = rim > 1.65 ? shell : brick;
+            if (depth > width - 1.04) {
+                if (rib && spoke < .58 && rim < .65) material = pearl;
+                else if (rim < .8 || rib && spoke < .62 && radius > 16) material = blue;
+                else if (rim > 2.1 && !rib) material = stone;
+                else if (wear < -.28) material = Blocks.MOSSY_STONE_BRICKS;
+            }
+            set(y, material);
+            top = y;
+        }
+        if (top == floor) return;
+        if (top < 62) {
+            encrust(top + 1);
+        } else if (top == ground && top >= 64 && wear > -.26) {
+            set(top, Blocks.GRASS_BLOCK);
+            if ((key & 3) != 0) set(top + 1, Blocks.FERN);
+        } else if (top > 69 && wear > .12 && Math.abs(dx) > 3) {
+            set(top, Blocks.MOSS_BLOCK);
+            if ((key & 3) != 0) set(top + 1, Blocks.SHORT_GRASS);
+            if (wear > .38) {
+                var leaves = HorizonTrees.Species.BRINEWOOD.leaves.get().defaultBlockState()
+                        .setValue(LeavesBlock.PERSISTENT, true);
+                for (int i = 1; i <= 1 + (int)(wear * 3); i++) set(top + i, leaves);
+            }
+        }
+    }
+
+    // The broken upper street descends from the bridge to the baths. Its vault admits
+    // swimmers on the way down, and the sheared rim admits daylight from above.
+    private void aqueduct(int dx, int dz) {
+        int cross = dz - (int)Math.round(.25 * dx);
+        int side = Math.abs(cross);
+        if (side > 2) return;
+        int span = Math.abs(dx);
+        int deck = 48 - Math.floorDiv(dx + 2, 4);
+        int soffit = 45 - (dx * dx + 3) / 9 - Math.floorDiv(dx + 2, 4);
+        if (span >= 8) soffit = floor;
+        if (side == 2 && (span < 7 || span > 10)) return;
+        if (side == 2) deck -= cross < 0 ? 4 : 7;
+        if (span > 10) deck -= (span - 10) * 2;
+        if (cross > 0 && dx >= 2 && dx <= 5) deck -= dx == 3 ? 4 : 2;
+        if (floor >= deck || soffit > deck) return;
+        int low = Math.max(floor, soffit);
+        boolean breakRoof = span == 3 || span == 9 || cross == 0 && (key & 7) == 0;
+        if (side == 0) {
+            // The middle remains a source-water lane with three blocks of headroom.
+            int waterTop = Math.max(low + 2, deck - (breakRoof ? 1 : 3));
+            fill(low, waterTop, Blocks.WATER);
+            if (!breakRoof) {
+                set(deck - 2, blue);
+                set(deck - 1, brick);
+                set(deck, shell);
+            }
+            if ((key & 3) == 0 && !breakRoof) set(deck + 1, pearl);
+        } else if (side == 1) {
+            // Broken ribs touch the roof only every few columns. The gaps keep the lane legible.
+            if (Math.floorMod(dx + 14, 5) == 0) {
+                fill(low, deck - 3, stone);
+                set(deck - 2, blue);
+                set(deck - 1, brick);
+                set(deck, shell);
+            } else {
+                set(deck - 1, brick);
+                set(deck, shell);
+            }
+            if (cross < 0 && (span == 6 || dx == 0)) set(deck - 1, pearl);
+        } else {
+            // The outer feet sit on the collapsed banks and carry the visible rim.
+            fill(low, deck - 3, stone);
+            set(deck - 2, shell);
+            set(deck - 1, brick);
+            set(deck, shell);
+            if ((key & 1) == 0) set(deck + 1, Blocks.FIRE_CORAL_BLOCK);
+        }
+        if (side != 0 || !breakRoof && dx > 2) encrust(deck + 1);
+    }
+
+    // Only the shell's fluted ribs survive over the rear seats. They spread from a
+    // buried hinge, bow back over the stage and leave windows between their tips.
+    private void conch(int u, int v) {
+        int side = Math.abs(u);
+        int back = 17 - (int)Math.round(.031 * u * u);
+        if (Math.abs(v - back) > 8) return;
+        double wear = ForestFloor.noise(world.getSeed() ^ 0xac54L, x, z, 3);
+        int top = floor;
+        for (int y = Math.max(-32, floor); y <= -5; y++) {
+            int rise = y + 32;
+            double angle = Math.atan2(u, rise + 2);
+            double radius = Math.hypot(u, rise + 2);
+            double rib = Math.abs(Math.sin(angle * 12)) * radius / 12;
+            double edge = 25.5 - .024 * side * side - 2.4 * rib + wear;
+            if (u > 4) edge -= 2 + .4 * (u - 4);
+            if (radius > edge || Math.abs(angle) > 1.01) continue;
+            double depth = v - back + .025 * (rise - 8) * (rise - 8);
+            if (Math.abs(depth) > 1.8 || rib > 1.05 && rise > 6) continue;
+            Block course = depth > .65 ? stone : rib < .52 ? shell : brick;
+            if (depth < -.6 && rib < .52 && rise > 2) {
+                course = (rise == 5 || rise == 12 || radius > edge - 1.7) ? pearl : blue;
+            }
+            set(y, course);
+            top = y;
+        }
+        if (top <= floor) return;
+        if (top > -25 && (key & 3) == 0) set(top + 1, fan);
+        else if ((key & 3) == 1) encrust(top + 1);
     }
 
     private void reefPassage(int u, int v) {

@@ -1,5 +1,7 @@
 package dev.kansamu.pyrion;
 
+import dev.kansamu.fx.minecraft.FxFieldShader;
+import net.neoforged.neoforge.client.event.RegisterShadersEvent;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.item.ItemProperties;
 import net.minecraft.world.item.Item;
@@ -34,10 +36,19 @@ public final class PyrionClient {
     }
 
     @SubscribeEvent
+    public static void registerFieldShader(RegisterShadersEvent event) {
+        FxFieldShader.register(event, Pyrion.id("tide_field"));
+    }
+
+    @SubscribeEvent
     public static void registerEffects(RegisterClientReloadListenersEvent event) {
         event.registerReloadListener(PyrionEffects.LIBRARY);
         event.registerReloadListener((net.minecraft.server.packs.resources.ResourceManagerReloadListener)
-                resources -> NativeDrive.invalidate());
+                resources -> {
+                    NativeDrive.invalidate();
+                    ForgeStamp.reload();
+                    LossaWaterAtlas.reload();
+                });
     }
 
     @SubscribeEvent

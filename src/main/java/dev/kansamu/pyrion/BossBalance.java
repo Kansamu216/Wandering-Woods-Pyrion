@@ -53,7 +53,7 @@ final class BossBalance {
     static Hit hit(StagMove move, Cue cue) {
         if (move.heavy(cue.pulse())) return Hit.HEAVY;
         return switch (move) {
-            case FORK, TIDE -> Hit.UNBLOCKABLE;
+            case FORK, TIDE, BLOOM, SOW -> Hit.UNBLOCKABLE;
             case BOUND -> cue.pulse() == 0 ? Hit.NORMAL : Hit.UNBLOCKABLE;
             default -> Hit.NORMAL;
         };

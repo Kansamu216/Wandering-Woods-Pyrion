@@ -9,7 +9,6 @@ import java.util.Map;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -201,7 +200,7 @@ final class ForgeGolem extends Monster {
         return heading+delta*(1-Curve.ease(age,0,5));
     }
     float elapsed(float partial) {
-        return Math.clamp(level().getGameTime() - entityData.get(START) + partial, 0f, (float)move().duration());
+        return dev.kansamu.boss.AttackWindow.age(level().getGameTime(),entityData.get(START),partial,move().duration());
     }
     float driveAge(float partial) {
         return phase() < 2 ? 0 : Math.max(0,level().getGameTime()-entityData.get(DRIVE_START)+partial);
@@ -352,21 +351,9 @@ final class ForgeGolem extends Monster {
             CrownStone.releaseForge(world);
         }
     }
-    private static boolean restoring(Player player) {
-        if (!player.isUsingItem() || player.getHealth() >= player.getMaxHealth()) return false;
-        var item = player.getUseItem();
-        if (item.has(DataComponents.FOOD)) return true;
-        var potion = item.get(DataComponents.POTION_CONTENTS);
-        if (potion == null) return false;
-        for (var effect : potion.getAllEffects()) {
-            if (effect.is(MobEffects.HEAL) || effect.is(MobEffects.REGENERATION)) return true;
-        }
-        return false;
-    }
-
     private CombatRead.Habit observe(Player player, long tick) {
         return reads.computeIfAbsent(player.getUUID(),id -> new CombatRead())
-                .observeTarget(tick,getX(),getZ(),player.getX(),player.getZ(),player.isBlocking(),restoring(player));
+                .observeTarget(tick,getX(),getZ(),player.getX(),player.getZ(),player.isBlocking(),MinecraftCombat.restoring(player));
     }
 
     private Player opponent(ServerLevel world) {
@@ -509,7 +496,7 @@ final class ForgeGolem extends Monster {
                     && !before.transforming() && !connected && !tactics.pursuing(target.getId(),tick)
                     && random.nextInt(3)>=phase();
             if (reset && tick>=nextStep && distance>2 && distance<7.5 && onGround() && hasLineOfSight(target)
-                    && !restoring(target) && circle(world,target,tick,angle)) return;
+                    && !MinecraftCombat.restoring(target) && circle(world,target,tick,angle)) return;
             if (distance <= 3.8) getNavigation().stop();
             else if (tickCount % 5 == 0 || getNavigation().isDone()) {
                 double pace = 1.12 + .11*phase() + (distance>9 ? .32 : 0);

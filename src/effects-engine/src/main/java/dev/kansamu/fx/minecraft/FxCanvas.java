@@ -3,6 +3,7 @@ package dev.kansamu.fx.minecraft;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
+import dev.kansamu.fx.FxBatch;
 import dev.kansamu.fx.FxBudget;
 import dev.kansamu.fx.FxClip;
 import java.util.function.DoubleFunction;
@@ -10,6 +11,7 @@ import java.util.function.Function;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.Sheets;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.texture.TextureAtlas;
@@ -37,6 +39,28 @@ public final class FxCanvas implements FxClip.Sink<ResourceLocation> {
         atlas = client.getTextureAtlas(TextureAtlas.LOCATION_BLOCKS);
         // Defer until the opaque meshes have written depth, including instanced moving parts.
         vertices = buffers.getBuffer(Sheets.translucentCullBlockSheet());
+    }
+
+    /** One material switch per placement. Neither pass writes depth. Eye is local to this pose. */
+    public static void submit(FxBatch batch, ResourceLocation surface, ResourceLocation profile,
+                              PoseStack stack, MultiBufferSource buffers, Vec3 eye,
+                              double nearSq, double farSq) {
+        if (!(farSq > nearSq && nearSq >= 0)) throw new IllegalArgumentException("Invalid eye fade");
+        var transform = stack.last();
+        batch.flush((pass, count) -> {
+            boolean glow = pass == FxBatch.Pass.ADDITIVE;
+            var out = buffers.getBuffer(glow ? RenderType.eyes(profile)
+                    : RenderType.entityTranslucentEmissive(surface, false));
+            return (x, y, z, u, v, argb) -> {
+                float fade = FxClip.ease((float)((eye.distanceToSqr(x, y, z) - nearSq) / (farSq - nearSq)));
+                // The additive blend reads RGB even if vertex alpha is zero.
+                int color = glow ? 0xff000000 | FxRadiance.intensity(argb, fade)
+                        : Math.round((argb >>> 24) * fade) << 24 | (argb & 0xffffff);
+                out.addVertex(transform.pose(), x, y, z).setColor(color).setUv(u, v)
+                        .setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT)
+                        .setNormal(transform, 0, 1, 0);
+            };
+        });
     }
 
     public int stride() { return stride; }

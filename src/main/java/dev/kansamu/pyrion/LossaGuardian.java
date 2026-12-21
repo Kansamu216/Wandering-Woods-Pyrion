@@ -17,6 +17,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
@@ -51,9 +52,11 @@ final class LossaGuardian extends Monster {
         SWIM(36), AIM(32), DASH(14), SHELL(40), WAVE(38), HUNT(46), CHARGE(32), SHOCK(8), RECOVER(34),
         THROW(45), PURSUIT(24), DIVE(40), BREACH(48), STUN(38), COIL(86), ABYSS(58), BITE(18),
         TIDECALL(240), FLOOD(24), BROKEN(80), PRESS(15), SWEEP(30), CLEAVE(30), RESET(14),
-        RUPTURE(86), RIPOSTE(26), UPPERCUT(30);
+        RUPTURE(86), RIPOSTE(26), UPPERCUT(30),
+        TAIL_SWEEP(80), WATER_BLADES(80), PAS(112), SPIRAL(64), REPRISE(64), SHORT_VOLLEY(80);
 
         final int ticks;
+        int blades() { return this==WATER_BLADES ? LossaDuet.COUNT : this==SHORT_VOLLEY ? 2 : 0; }
         Move(int ticks) { this.ticks = ticks; }
         @Override public int duration() { return ticks; }
     }
@@ -69,6 +72,16 @@ final class LossaGuardian extends Monster {
     private static final EntityDataAccessor<Long> CORE_HIT = SynchedEntityData.defineId(LossaGuardian.class, EntityDataSerializers.LONG);
     private static final Encounter.BreakRule<Move> DISCHARGE = new Encounter.BreakRule<>(Move.CHARGE, Move.RECOVER, 2, 8);
     private static final EntityDataAccessor<Float> REACH = SynchedEntityData.defineId(LossaGuardian.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Integer> DOWN_SLOT = SynchedEntityData.defineId(LossaGuardian.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Boolean> SHARED = SynchedEntityData.defineId(LossaGuardian.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Float> WARD = SynchedEntityData.defineId(LossaGuardian.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Integer> MARK = SynchedEntityData.defineId(LossaGuardian.class, EntityDataSerializers.INT);
+    static final float WARD_CAPACITY = 72;
+    private int wardSince;
+    private boolean migratingPair;
+    private static final EntityDataAccessor<Long> DUO_END = SynchedEntityData.defineId(LossaGuardian.class, EntityDataSerializers.LONG);
+    private static final List<EntityDataAccessor<Vector3f>> BLADES = java.util.stream.IntStream.range(0, 2 * LossaDuet.COUNT)
+            .mapToObj(i -> SynchedEntityData.defineId(LossaGuardian.class, EntityDataSerializers.VECTOR3)).toList();
     private static final List<EntityDataAccessor<Vector3f>> SPINE = java.util.stream.IntStream.range(0, LossaEel.LINKS)
             .mapToObj(i -> SynchedEntityData.defineId(LossaGuardian.class, EntityDataSerializers.VECTOR3)).toList();
     static final int RING_TICKS = Move.WAVE.ticks / 2;
@@ -82,13 +95,14 @@ final class LossaGuardian extends Monster {
     BlockPos center;
     Vec3 heading = Vec3.ZERO;
     int cycle;
+    private int missingPartnerTicks;
 
     LossaGuardian(EntityType<? extends LossaGuardian> type, Level level, Kind kind) {
         super(type, level);
         this.kind = kind;
         fight = new Encounter<>(Move.SWIM, kind == Kind.GUARD
                 ? List.of(new Encounter.Threshold<>(.5, Move.RUPTURE)) : List.of());
-        balance = new BossBalance(fight, this::parried);
+        balance = new BossBalance(fight, this::parried, this::perfectGuard);
         site = LossaTrials.valueOf(kind.name());
         center = site.center;
         behavior = switch (kind) {
@@ -118,6 +132,12 @@ final class LossaGuardian extends Monster {
         data.define(SLUICE, 0);
         data.define(CORE_HIT, -100L);
         data.define(REACH, 0f);
+        data.define(DOWN_SLOT, -1);
+        data.define(SHARED, false);
+        data.define(WARD, -1f);
+        data.define(MARK, -1);
+        data.define(DUO_END, 0L);
+        for (var point : BLADES) data.define(point, new Vector3f());
         for (var axis : SPINE) data.define(axis, new Vector3f());
     }
 
@@ -138,6 +158,8 @@ final class LossaGuardian extends Monster {
     }
 
     @Override public AABB getBoundingBoxForCulling() {
+        if (move().blades()>0 || move() == Move.PAS || move() == Move.REPRISE || move() == Move.SPIRAL)
+            return new AABB(center).inflate(radius() + 3);
         if (behavior instanceof LossaEel eel) return eel.bounds();
         if (breached() || move() == Move.TIDECALL || move() == Move.FLOOD || move() == Move.BROKEN)
             return new AABB(center).inflate(radius() + 3);
@@ -146,6 +168,8 @@ final class LossaGuardian extends Monster {
     }
 
     Vec3 linkOffset(int index) { return new Vec3(entityData.get(SPINE.get(index))); }
+    Vec3 bladePoint(int index) { return new Vec3(entityData.get(BLADES.get(index))); }
+    void bladePoint(int index, Vec3 point) { entityData.set(BLADES.get(index), point.toVector3f()); }
     void linkOffset(int index, Vec3 offset) { entityData.set(SPINE.get(index), offset.toVector3f()); }
     void guardPitch(float pitch) { entityData.set(GUARD_PITCH, pitch); }
     void reach(float distance) { entityData.set(REACH, distance); }
@@ -164,21 +188,112 @@ final class LossaGuardian extends Monster {
     Move move() { return MOVES[entityData.get(ACTION)]; }
     float guardPitch() { return entityData.get(GUARD_PITCH); }
     boolean doubleWave() { return entityData.get(DOUBLE_WAVE); }
+    boolean duo() { return site.duo() && site.matches(this); }
+    int duoSlot() { return !duo() ? -1 : getUUID().equals(site.guardianId(0)) ? 0 : 1; }
+    int downSlot() { return entityData.get(DOWN_SLOT); }
+    boolean duoLocked() { return downSlot() >= 0 && downSlot() == duoSlot(); }
+    boolean duoEnraged() { return downSlot() >= 0 && downSlot() != duoSlot(); }
+    long duoWindowEnd() { return entityData.get(DUO_END); }
+    int duoWindow() { return Math.clamp(duoWindowEnd() - level().getGameTime(), 0, LossaTrials.DUO_WINDOW_TICKS); }
+
+    @Override public net.minecraft.world.entity.EntityDimensions getDefaultDimensions(net.minecraft.world.entity.Pose pose) {
+        return sharedLife() ? net.minecraft.world.entity.EntityDimensions.scalable(.9f, 1.8f)
+                : super.getDefaultDimensions(pose);
+    }
+
+    boolean sharedLife() { return entityData.get(SHARED); }
+
+    float ward() { return entityData.get(WARD); }
+    int marked() { return entityData.get(MARK); }
+    int wardAge() { return tickCount - wardSince; }
+
+    private void ward(float value, int mark) {
+        entityData.set(WARD, value);
+        entityData.set(MARK, mark);
+    }
+
+    // -1 is unspent, 0 is broken. Consume only damage that passed armor and hit cooldowns.
+    float absorbTide(float amount) {
+        if (!sharedLife() || amount <= 0 || ward() == 0 || !(level() instanceof ServerLevel world)) return amount;
+        float toHalf = Math.max(0, getHealth() - getMaxHealth() * .5f);
+        if (ward() < 0 && amount < toHalf) return amount;
+        var other = LossaTrials.companion(world, this);
+        if (other == null) return 0;
+        boolean raising = ward() < 0;
+        float before = raising ? WARD_CAPACITY : ward();
+        float absorbed = raising ? amount - toHalf : amount;
+        int mark = raising ? -1 : duoSlot();
+        boolean crossed = marked() >= 0 && marked() != duoSlot();
+        float left = crossed ? 0 : Math.max(0, before - absorbed);
+        ward(left, left == 0 ? -1 : mark);
+        other.ward(left, marked());
+        if (left == 0) playSound(SoundEvents.GLASS_BREAK, 1.65f, .84f);
+        else if (raising) playSound(SoundEvents.CONDUIT_ACTIVATE, 1.45f, 1.1f);
+        else playSound(SoundEvents.AMETHYST_BLOCK_HIT, .95f, 1.4f);
+        return (raising ? toHalf : 0) + Math.max(0, absorbed - before);
+    }
+
+    void configureDuo(boolean shared) {
+        entityData.set(SHARED, shared);
+        ward(-1, -1);
+        getAttribute(Attributes.MAX_HEALTH).setBaseValue(shared ? 480 : 240);
+        if (shared) bar.setName(net.minecraft.network.chat.Component.translatable("pyrion.lossa_marlin.duo"));
+        duoPhase(-1, 0);
+        setHealth(getMaxHealth());
+        bar.setProgress(1);
+    }
+
+    // Upgrade the old two 240-point pools once both saved entities are available.
+    void reconcileLife(LossaGuardian other) {
+        if (!sharedLife() || !other.sharedLife()) return;
+        float hp = migratingPair && other.migratingPair ? getHealth() + other.getHealth()
+                : migratingPair ? other.getHealth() : other.migratingPair ? getHealth() : Math.min(getHealth(), other.getHealth());
+        migratingPair = other.migratingPair = false;
+        if (getHealth() != hp) setHealth(hp);
+        if (other.getHealth() != hp) other.setHealth(hp);
+        if (ward() != other.ward() || marked() != other.marked()) {
+            // Chunks may be saved on opposite sides of a hit. Preserve the furthest progress.
+            if (ward() < 0 || other.ward() >= 0 && other.ward() < ward()) ward(other.ward(), other.marked());
+            else other.ward(ward(), marked());
+        }
+        bar.setProgress(getHealth() / getMaxHealth());
+        other.bar.setProgress(other.getHealth() / other.getMaxHealth());
+    }
+
+    // Both members carry the same deadline and slot, so either tracking packet can draw the HUD.
+    void duoPhase(int down, long end) {
+        entityData.set(DOWN_SLOT, down);
+        entityData.set(DUO_END, end);
+        getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(duoEnraged() ? 21 : 14);
+        getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(duoEnraged() ? .42 : .28);
+        heading = Vec3.ZERO;
+        if (duoLocked()) setHealth(1);
+        begin(duoLocked() ? Move.STUN : duoEnraged() ? Move.WAVE : Move.SWIM);
+        bar.setProgress(getHealth() / getMaxHealth());
+    }
+
     boolean enraged() { return getHealth() <= getMaxHealth() * .5f; }
     float elapsed(float partialTick) {
-        return Math.clamp(level().getGameTime() - entityData.get(START) + partialTick, 0f, (float)move().ticks);
+        return dev.kansamu.boss.AttackWindow.age(level().getGameTime(),entityData.get(START),partialTick,move().ticks);
     }
     float progress(float partialTick) { return elapsed(partialTick) / move().ticks; }
 
     void anchor(BlockPos pos) {
         center = pos.immutable();
         entityData.set(ANCHOR, center);
+        // The same slot identifies each twin on spawn and when loading an existing trial.
+        if (duo()) {
+            setCustomName(LossaTrials.duoName(duoSlot()));
+            bar.setName(getName());
+        }
         begin(Move.SWIM);
     }
 
     @Override public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
         super.onSyncedDataUpdated(key);
+        if (key == SHARED) refreshDimensions();
         if (key == ANCHOR) center = entityData.get(ANCHOR);
+        if (key == WARD && ward() > 0 && marked() < 0) wardSince = tickCount;
     }
 
     @Override public boolean canDrownInFluidType(FluidType type) { return false; }
@@ -189,6 +304,15 @@ final class LossaGuardian extends Monster {
         super.addAdditionalSaveData(tag);
         if (center != null) tag.putLong("TrialCenter", center.asLong());
         tag.putInt("TrialCycle", cycle);
+        if (duo() && !migratingPair) tag.putBoolean("SharedLife", sharedLife());
+        if (sharedLife()) {
+            tag.putFloat("TideWard", ward());
+            tag.putInt("TideMark", marked());
+        }
+        if (downSlot() >= 0) {
+            tag.putInt("DuoDownSlot", downSlot());
+            tag.putLong("DuoWindowEnd", duoWindowEnd());
+        }
         if (kind == Kind.GUARD) tag.putBoolean("SluiceBreached", breached());
         arena.save(tag);
     }
@@ -200,6 +324,14 @@ final class LossaGuardian extends Monster {
         if (kind == Kind.GUARD) fight.restore(tag.getBoolean("SluiceBreached") ? 1 : 0);
         // Replay the approach and windup when the arena reloads.
         if (tag.contains("TrialCenter")) anchor(BlockPos.of(tag.getLong("TrialCenter")));
+        if (duo()) {
+            float hp = getHealth();
+            migratingPair = !tag.contains("SharedLife") && site.sharedLife();
+            configureDuo(migratingPair || tag.getBoolean("SharedLife"));
+            setHealth(hp);
+            if (sharedLife() && tag.contains("TideWard")) ward(tag.getFloat("TideWard"), tag.getInt("TideMark"));
+            if (!sharedLife() && tag.contains("DuoDownSlot")) duoPhase(tag.getInt("DuoDownSlot"), tag.getLong("DuoWindowEnd"));
+        }
     }
 
     @Override public void stopSeenByPlayer(ServerPlayer player) {
@@ -217,7 +349,18 @@ final class LossaGuardian extends Monster {
         super.die(source);
         if (!dead || !(level() instanceof ServerLevel)) return;
         bar.removeAllPlayers();
-        if (source.getEntity() instanceof Player player && participant(player)) LossaTrials.victory(this, center);
+        if (source.getEntity() instanceof Player player && participant(player)) LossaTrials.victory(this, source);
+    }
+
+    // Settle the disabled member's normal loot only on a linked victory, without a second cache callback.
+    void finishDuo(DamageSource source) {
+        if (source.getEntity() instanceof Player player) {
+            setLastHurtByPlayer(player);
+            lastHurtByPlayerTime = 100;
+        }
+        setHealth(0);
+        super.die(source);
+        bar.removeAllPlayers();
     }
 
     boolean inside(Vec3 point) {
@@ -234,21 +377,37 @@ final class LossaGuardian extends Monster {
         return vulnerable(player) && inside(player.getBoundingBox().getCenter()) && player.isInWaterOrBubble();
     }
 
+    @Override public void heal(float amount) {
+        if (duoLocked()) return;
+        if (sharedLife() && level() instanceof ServerLevel world) {
+            var other = LossaTrials.companion(world, this);
+            if (other == null) return;
+            reconcileLife(other);
+            super.heal(amount);
+            other.setHealth(getHealth());
+        } else super.heal(amount);
+    }
+
     @Override public boolean hurt(DamageSource source, float damage) {
         return hurtLink(source, damage, -1);
     }
 
     float damageLimit() {
+        if (duo() && !sharedLife() && !duoEnraged()) return Math.max(0, getHealth() - 1) + getAbsorptionAmount();
         if (move() == Move.RUPTURE) return 0;
         if (fight.nextThreshold() == 0) return Float.MAX_VALUE;
         return Math.max(0, getHealth() - (float)(fight.nextThreshold() * getMaxHealth()));
     }
 
     boolean hurtLink(DamageSource source, float damage, int link) {
+        if (!(level() instanceof ServerLevel world)) return false;
         if (!(source.getEntity() instanceof Player player)) {
             return source.is(DamageTypeTags.BYPASSES_INVULNERABILITY) && super.hurt(source, damage);
         }
         if (!participant(player) || !inside(position())) return false;
+        var other = duo() ? LossaTrials.companion(world, this) : null;
+        if (duo() && (other == null || LossaTrials.resetIfExpired(this, other) || duoLocked())) return false;
+        if (sharedLife() && other != null) reconcileLife(other);
         boolean weak = link >= 0 && LossaEel.node(link);
         if (link >= 0) damage *= weak ? 1.35f : .65f;
         if (move() == Move.STUN) damage *= 1.5f;
@@ -259,7 +418,19 @@ final class LossaGuardian extends Monster {
         }
         if (kind == Kind.GUARD && move() == Move.RECOVER) damage *= 1.25f;
         if (move() == Move.BROKEN) damage *= 1.5f;
-        boolean landed = super.hurt(source, damage);
+        var team = source.getDirectEntity()==player && source.is(DamageTypes.PLAYER_ATTACK) ? teamCombat(world) : null;
+        var strike = team == null ? null : team.melee(player);
+        boolean landed = false;
+        try {
+            landed = super.hurt(source, strike == null ? damage : strike.damage(damage));
+        } finally {
+            if (strike != null) strike.finish(landed);
+        }
+        if (landed && sharedLife() && other != null && isAlive()) {
+            reconcileLife(other);
+        } else if (landed && other != null && isAlive() && getHealth() <= 1 && downSlot() < 0) {
+            LossaTrials.lockDuo(this, other);
+        }
         if (landed && isAlive() && move() == Move.CHARGE && damage >= 2 && source.getDirectEntity() == player) {
             var counter = fight.counter(DISCHARGE, level().getGameTime(), weak ? 2 : 1);
             if (counter == Encounter.Counter.BROKEN) {
@@ -270,7 +441,25 @@ final class LossaGuardian extends Monster {
         return landed;
     }
 
+    // Slot zero owns the per-player windows, even when the dancers exchange lanes.
+    private MinecraftCombat teamCombat(ServerLevel world) {
+        if (!sharedLife()) return null;
+        var lead = duoSlot()==0 ? this : LossaTrials.companion(world,this);
+        return lead!=null && lead.behavior instanceof LossaMarlin marlin ? marlin.duet.combat : null;
+    }
+
+    private void perfectGuard(Player player) {
+        if (level() instanceof ServerLevel world) {
+            var team = teamCombat(world);
+            if (team!=null) {
+                team.parry(player);
+                ((LossaMarlin)behavior).duet.exchange.parried(player.getUUID());
+            }
+        }
+    }
+
     private void parried(int strength) {
+        if (sharedLife()) return;
         if (strength == BossBalance.LIMIT && fight.interrupt(fight.frame(), level().getGameTime(), Move.RECOVER)) {
             publish();
             playSound(SoundEvents.TRIDENT_HIT, 1, .65f);
@@ -291,9 +480,14 @@ final class LossaGuardian extends Monster {
                 continue;
             }
             if (tide != null) tide.bind(player);
-            bar.addPlayer(player);
+            if (!sharedLife() || duoSlot() == 0) bar.addPlayer(player);
             arena.include(player);
             if (nearest == null || distanceToSqr(player) < distanceToSqr(nearest)) nearest = player;
+        }
+        if (sharedLife() && behavior instanceof LossaMarlin marlin) {
+            var locked=marlin.duet.exchange.target();
+            if (locked!=null && world.getEntity(locked) instanceof Player preferred
+                    && participant(preferred) && canAttack(preferred) && hasLineOfSight(preferred)) return preferred;
         }
         // Keep the countdown alive even when the last swimmer leaves the cylinder.
         return nearest != null ? nearest : retreating;
@@ -345,6 +539,18 @@ final class LossaGuardian extends Monster {
             discard();
             return;
         }
+        if (duo()) {
+            var other = LossaTrials.companion(world, this);
+            if (other == null) {
+                // Adjacent chunks can finish loading on different ticks. Never run a solo trial.
+                setDeltaMovement(Vec3.ZERO);
+                if (++missingPartnerTicks >= 100) discard();
+                return;
+            }
+            missingPartnerTicks = 0;
+            if (sharedLife()) reconcileLife(other);
+            LossaTrials.resetIfExpired(this, other);
+        }
         if (move() != Move.BREACH && (!inside(position()) || !world.isWaterAt(blockPosition()))) {
             if (!world.isWaterAt(center)) {
                 discard();
@@ -355,21 +561,34 @@ final class LossaGuardian extends Monster {
         }
         var target = opponent(world);
         if (target == null) {
-            if (arena.firstEmptyTick()) begin(Move.SWIM);
+            if (arena.firstEmptyTick() && !duoLocked()) begin(Move.SWIM);
             if (arena.expired(world)) discard();
             return;
         }
-        if (!arena.firstEmptyTick()) begin(Move.SWIM);
+        if (duoLocked()) {
+            arena.resume();
+            heading = Vec3.ZERO;
+            setDeltaMovement(Vec3.ZERO);
+            bar.setProgress(1 / getMaxHealth());
+            bar.setColor(BossEvent.BossBarColor.WHITE);
+            return;
+        }
+        if (!arena.firstEmptyTick()) begin(duoEnraged() ? Move.WAVE : Move.SWIM);
         arena.resume();
         engage(world, target);
         bar.setProgress(getHealth() / getMaxHealth());
         bar.setColor(move() == Move.RECOVER || move() == Move.STUN || move() == Move.BROKEN ? BossEvent.BossBarColor.WHITE :
-                enraged() ? BossEvent.BossBarColor.PURPLE : BossEvent.BossBarColor.BLUE);
+                duoEnraged() || enraged() ? BossEvent.BossBarColor.PURPLE : BossEvent.BossBarColor.BLUE);
     }
 
     void engage(ServerLevel world, Player target) {
+        if (duoLocked()) return;
         long now = world.getGameTime();
         if (!fight.advance(now, getHealth() / getMaxHealth())) return;
+        if (duo() && downSlot() < 0 && behavior instanceof LossaMarlin marlin) {
+            marlin.duet.engage(world, target);
+            return;
+        }
         if (fight.frame().transforming() && move() != Move.RUPTURE) {
             balance.reset();
             publish();
@@ -396,6 +615,10 @@ final class LossaGuardian extends Monster {
 
     @Override public void travel(Vec3 input) {
         if (!(level() instanceof ServerLevel world) || !isEffectiveAi() || center == null || !isAlive()) return;
+        if (duoLocked() || missingPartnerTicks > 0) {
+            setDeltaMovement(Vec3.ZERO);
+            return;
+        }
         if (heading.lengthSqr() > .01) {
             float yaw = (float)(-Math.atan2(heading.x, heading.z) * Mth.RAD_TO_DEG);
             float turn = move() == Move.SHELL ? 4 : move() == Move.RIPOSTE ? 24 : 16;
@@ -427,20 +650,35 @@ final class LossaGuardian extends Monster {
     }
 
     void strike(ServerLevel world, Cue cue, BossBalance.Hit hit, Predicate<Vec3> touches) {
+        strike(world, cue, hit, getBoundingBox().getCenter(), damageSources().mobAttack(this), touches);
+    }
+
+    void strike(ServerLevel world, Cue cue, BossBalance.Hit hit, Vec3 origin, DamageSource source, Predicate<Vec3> touches) {
         if (!cue.live(elapsed(0))) return;
         var frame = fight.frame();
-        var origin = getBoundingBox().getCenter();
         for (var player : world.players()) {
             if (!participant(player) || !canAttack(player)) continue;
             var delta = player.getBoundingBox().getCenter().subtract(origin);
-            if (!touches.test(delta) || !hasLineOfSight(player) || !balance.contact(player, cue)) continue;
-            hitPlayer(player, damageSources().mobAttack(this), cue.damage(), hit);
+            if (!touches.test(delta) || (source.getDirectEntity() == this && !hasLineOfSight(player))) continue;
+            resolveContact(player,source,cue,hit);
             if (fight.frame() != frame || !isAlive()) return;
         }
     }
 
+    void resolveContact(Player player, DamageSource source, Cue cue, BossBalance.Hit hit) {
+        if (balance.contact(player,cue)) hitPlayer(player,source,cue.damage(),hit);
+    }
+
     void hitPlayer(Player player, DamageSource source, float damage, BossBalance.Hit hit) {
-        PyrionShield.strike(player, source, damage, hit, balance);
+        var team = level() instanceof ServerLevel world ? teamCombat(world) : null;
+        long now = level().getGameTime();
+        // The cue already owns this contact. A second body cannot bank a hit for
+        // the first tick after protection expires, or strip a successful parry.
+        if (team!=null && team.windows.protectedAt(player.getUUID(),now)) return;
+        if (PyrionShield.strike(player, source, damage, hit, balance) && team!=null) {
+            team.windows.contact(player.getUUID(),now,8,0);
+            ((LossaMarlin)behavior).duet.exchange.landed(player.getUUID());
+        }
     }
 
     @Override public void tick() {
@@ -450,6 +688,7 @@ final class LossaGuardian extends Monster {
         if (behavior instanceof LossaGuardCombat guard && move() == Move.TIDECALL) {
             guard.tide.positionCore();
         }
+        if (sharedLife() && isAlive() && behavior instanceof LossaMarlin marlin) marlin.updateBank();
         if (level().isClientSide && isAlive()) behavior.effects((int)elapsed(0));
     }
 }

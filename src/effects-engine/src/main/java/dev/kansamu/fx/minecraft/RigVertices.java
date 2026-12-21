@@ -1,11 +1,11 @@
-package dev.kansamu.pyrion;
+package dev.kansamu.fx.minecraft;
 
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.PoseStack;
 import java.util.ArrayList;
 
 /** Captures a rigid part once during mesh baking. All storage is owned by the mesh. */
-class RigVertices implements VertexConsumer {
+public class RigVertices implements VertexConsumer {
     private static final class Vertex {
         float x, y, z, u, v, normalX, normalY, normalZ;
         float r = 1, g = 1, b = 1, a = 1;
@@ -56,7 +56,7 @@ class RigVertices implements VertexConsumer {
     }
 
     // Drive meshes are white and receive the current world light and damage overlay at draw time.
-    void drawDrive(PoseStack.Pose pose, VertexConsumer out, int light, int overlay) {
+    public void drawDrive(PoseStack.Pose pose, VertexConsumer out, int light, int overlay) {
         for (int i = 0; i < vertices.size(); i++) {
             var v = vertices.get(i);
             out.addVertex(pose.pose(), v.x, v.y, v.z).setColor(-1).setUv(v.u, v.v)

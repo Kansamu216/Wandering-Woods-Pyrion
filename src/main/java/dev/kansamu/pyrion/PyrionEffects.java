@@ -19,6 +19,8 @@ import static dev.kansamu.pyrion.ResearchTableRenderer.Scene;
 final class PyrionEffects {
     static final FxLibrary LIBRARY = new FxLibrary(Pyrion.ID);
     private static final FxBudget DESK = new FxBudget(640);
+    static final FxBudget FIELDS = new FxBudget(1536);
+    static final FxBudget RADIANCE = new FxBudget(4096);
     static final FxBudget COMBAT = new FxBudget(512);
     private static final FxBudget ARENA = new FxBudget(384);
     static final FxBudget WORKSHOP = new FxBudget(768);
@@ -52,6 +54,8 @@ final class PyrionEffects {
         DESK.reset(stride);
         COMBAT.reset(stride);
         stride = Math.max(stride, RenderPolicy.current().quality().stride);
+        RADIANCE.reset(stride);
+        FIELDS.reset(stride);
         WORKSHOP.reset(stride);
         FOREST.reset(stride);
     }
@@ -192,7 +196,8 @@ final class PyrionEffects {
 
     static void stag(StagMove move, float age, Vec3 world, PoseStack pose, MultiBufferSource buffers) {
         if (move.stomp()) {
-            combat(HOOF, (age - move.hoofImpact(age)) / 12, world, pose, buffers);
+            var timing=move.stompWindow(age);
+            combat(HOOF, timing.offset(age) / timing.span(), world, pose, buffers);
         } else if (move == StagMove.EVOLVE || move == StagMove.RENEW) {
             combat(CROWN, age / move.duration(), world, pose, buffers);
         }

@@ -17,7 +17,7 @@ import net.minecraft.world.entity.Mob;
 
 /** Use the undyed cloth swatch of the existing atlas as a grain for separately tinted parts. */
 abstract class WoodlandModel<T extends Mob> extends EntityModel<T> {
-    static final ResourceLocation GRAIN = Pyrion.id("textures/entity/silk_hare.png");
+    static final ResourceLocation GRAIN = ResourceLocation.fromNamespaceAndPath(Pyrion.ID,"textures/entity/silk_hare.png");
     private record Piece(ModelPart part, int dye, boolean lit, Piece parent) {
         void transform(PoseStack pose) {
             if (parent != null) parent.transform(pose);

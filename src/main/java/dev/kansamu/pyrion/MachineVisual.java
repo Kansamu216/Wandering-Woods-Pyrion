@@ -1,6 +1,7 @@
 package dev.kansamu.pyrion;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import dev.kansamu.fx.minecraft.RigVertices;
 import dev.engine_room.flywheel.api.instance.Instance;
 import dev.engine_room.flywheel.api.model.Model;
 import dev.engine_room.flywheel.api.visual.DynamicVisual;
@@ -94,13 +95,7 @@ final class MachineVisual<T extends BlockEntity> extends AbstractBlockEntityVisu
             if (target == detail && target > 0 && policy.millis() < nextUpdate) return;
             detail = target;
             // Sample the shared absolute clock, never integrate a reduced number of ticks.
-            int interval = switch (policy.quality()) {
-                case LOW -> detail == 2 ? 66 : 33;
-                case BALANCED -> detail == 2 ? 33 : 16;
-                case HIGH -> detail == 2 ? 16 : 0;
-                default -> 0;
-            };
-            nextUpdate = policy.millis() + (detail == 0 ? 0 : interval);
+            nextUpdate = policy.millis() + policy.quality().intervalMillis(detail);
             applyPose(context.partialTick());
         }
     }

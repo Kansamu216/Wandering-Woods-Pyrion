@@ -24,6 +24,40 @@ import static dev.kansamu.pyrion.WardenMove.*;
 @PrefixGameTestTemplate(false)
 public final class BossBalanceGameTest {
     @GameTest(template = "kiln_test")
+    public static void crownSeedsAndHollowBloom(GameTestHelper test) {
+        var bloom=StagMove.BLOOM;
+        var first=StagMove.CANOPY.getFirst();
+        var outer=StagMove.CANOPY.getLast();
+        test.assertTrue(StagMove.choose(false,1,4)==bloom && StagMove.choose(true,1,4)==StagMove.SOW,
+                "New casts never selected");
+        test.assertTrue(bloom.connects(first,28,0,4.75,0,0) && !bloom.connects(first,28,0,4.85,0,0)
+                && !bloom.connects(outer,55,0,4.75,0,0) && bloom.connects(outer,55,0,4.85,0,0)
+                && !bloom.connects(outer,60,0,5,0,0),"Bloom reversed its openings");
+        var fight=StagMove.create();
+        fight.cast(StagMove.SOW,0,0);
+        var cast=fight.frame();
+        int mask=0;
+        for (var cue:StagMove.SEEDS) {
+            int lane=cue.pulse();
+            double x=StagMove.seedX(lane),z=StagMove.seedZ(lane);
+            int hit=cue.impact();
+            test.assertTrue(!StagMove.tread(lane,17,0,x,z,0)
+                    && StagMove.tread(lane,hit-1,mask,x,z,0)
+                    && !StagMove.tread(lane,hit,mask,x,z,0)
+                    && !StagMove.tread(lane,hit-1,mask,x,z,2),"Seed counter window");
+            mask|=1<<lane;
+            test.assertFalse(StagMove.tread(lane,hit-1,mask,x,z,0),"Seed was claimed twice");
+            test.assertTrue(StagMove.SOW.connects(cue,hit,z,-x,0,(float)Math.PI/2)
+                    && !StagMove.SOW.connects(cue,hit,z+2.6,-x,0,(float)Math.PI/2),"Seed burst orientation");
+            if (lane==1) test.assertTrue(fight.interrupt(cast,hit-1,StagMove.STAGGER)
+                    && !fight.interrupt(cast,hit-1,StagMove.STAGGER),"Interruption repeated");
+        }
+        for (int n=0;n<=3;n++)
+            test.assertTrue(Math.abs(StagMove.renewFraction(n)-(.24-n*.08))<.00001,"Partial healing cost");
+        test.succeed();
+    }
+
+    @GameTest(template = "kiln_test")
     public static void openingFollowsTheRootWave(GameTestHelper test) {
         var tide = StagMove.TIDE;
         for (int age=tide.impact; age<68; age++) {

@@ -168,7 +168,7 @@ final class WorkshopJeiScene {
             float height = profile.height(plan.operation);
             float angle = tick < duration ? WorkshopMotion.forgingAngle(work, duration, height)
                     : WorkshopMotion.recovery(elapsed, height);
-            WorkshopRenderer.drawCoupling(pose, parts(), phase * 720, WorkshopMotion.clutchTravel(work, duration, true));
+            WorkshopRenderer.drawCoupling(pose, output, phase * 720, WorkshopMotion.clutchTravel(work, duration, true));
             var piece = new ForgeWorkpiece(parts(), profile);
             switch (plan.operation) {
                 case ROLLING -> piece.press();

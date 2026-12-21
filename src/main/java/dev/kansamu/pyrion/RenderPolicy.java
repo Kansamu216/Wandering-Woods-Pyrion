@@ -8,11 +8,11 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.Vec3;
 import org.lwjgl.opengl.GL;
 import org.lwjgl.opengl.GL11;
-import dev.kansamu.pyrion.RenderConfig.Quality;
+import dev.kansamu.fx.Quality;
 
 /** Only the render thread probes GL/Iris. Flywheel workers read an immutable snapshot. */
-record RenderPolicy(Quality quality, Vec3 eye, long millis) {
-    private static volatile RenderPolicy frame = new RenderPolicy(Quality.ULTRA, Vec3.ZERO, 0);
+record RenderPolicy(Quality quality, Vec3 eye, long millis, boolean shaderPack, boolean instanceGolem) {
+    private static volatile RenderPolicy frame = new RenderPolicy(Quality.ULTRA, Vec3.ZERO, 0, false, true);
     private static final Iris IRIS = Iris.find();
     private static Boolean limited;
 
@@ -28,16 +28,30 @@ record RenderPolicy(Quality quality, Vec3 eye, long millis) {
                     || gpu.contains("radeon graphics") || gpu.contains("vega 8");
         }
         Quality selected = RenderConfig.QUALITY.get();
+        boolean pack = IRIS.query(IRIS.active);
         if (selected == Quality.AUTO) {
-            selected = limited ? Quality.LOW : IRIS.query(IRIS.active) ? Quality.BALANCED : Quality.HIGH;
+            selected = limited ? Quality.LOW : pack ? Quality.BALANCED : Quality.HIGH;
         }
         if (selected != frame.quality) LogUtils.getLogger().info("Pyrion render quality {}", selected);
-        frame = new RenderPolicy(selected, mc.gameRenderer.getMainCamera().getPosition(), System.nanoTime() / 1_000_000);
+        // A lone golem has many unique meshes. One atlas batch was faster under Iris in RenderLab.
+        boolean instanceGolem = switch (RenderConfig.GOLEM.get()) {
+            case AUTO -> !pack;
+            case INSTANCED -> true;
+            case BATCHED -> false;
+        };
+        frame = new RenderPolicy(selected, mc.gameRenderer.getMainCamera().getPosition(),
+                System.nanoTime() / 1_000_000, pack, instanceGolem);
+    }
+
+    static boolean useFieldShader() {
+        return frame.quality != Quality.LOW && !frame.shaderPack && !IRIS.query(IRIS.shadow);
     }
 
     static boolean skipDecorativePass() {
-        return frame.quality != Quality.ULTRA && IRIS.query(IRIS.shadow);
+        return frame.quality != Quality.ULTRA && shadowPass();
     }
+
+    static boolean shadowPass() { return IRIS.query(IRIS.shadow); }
 
     double distanceSq(BlockEntity unit) {
         var pos = unit.getBlockPos();

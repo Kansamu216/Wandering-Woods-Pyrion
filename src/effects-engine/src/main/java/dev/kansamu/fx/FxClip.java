@@ -28,7 +28,13 @@ public record FxClip<S>(List<Layer<S>> layers) {
     }
 
     public record Layer<S>(Kind kind, S sprite, int rgb, float start, float end, float alpha,
-                           float size, float endSize, float y, float rise, float radius, float turns, int count) {
+                           float size, float endSize, float y, float rise, float radius, float turns, int count,
+                           FxCurve opacityCurve, FxCurve sizeCurve) {
+        public Layer(Kind kind, S sprite, int rgb, float start, float end, float alpha,
+                     float size, float endSize, float y, float rise, float radius, float turns, int count) {
+            this(kind, sprite, rgb, start, end, alpha, size, endSize, y, rise, radius, turns, count, null, null);
+        }
+
         public Layer {
             Objects.requireNonNull(kind);
             Objects.requireNonNull(sprite);
@@ -62,9 +68,10 @@ public record FxClip<S>(List<Layer<S>> layers) {
                     height = y + rise * 4 * u * (1 - u) * (1 - .57 * seed);
                 }
                 float angle = (float) (i * 2.39996323 + 2 * Math.PI * turns * u);
-                float diameter = size + (endSize - size) * ease(u);
+                float diameter = size + (endSize - size) * (sizeCurve == null ? ease(u) : sizeCurve.at(u));
+                float intensity = opacityCurve == null ? envelope(u) : opacityCurve.at(u);
                 sink.draw(sprite, kind == Kind.STAMP, Math.cos(angle) * distance, height,
-                        Math.sin(angle) * distance, diameter, angle, rgb, opacity * alpha * envelope(u));
+                        Math.sin(angle) * distance, diameter, angle, rgb, opacity * alpha * intensity);
             }
         }
     }

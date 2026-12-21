@@ -3,6 +3,7 @@ package dev.kansamu.pyrion;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import dev.kansamu.boss.Curve;
+import dev.kansamu.fx.minecraft.FxFieldShader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -72,7 +73,7 @@ final class ForgeGolemRenderer extends EntityRenderer<ForgeGolem> {
             ForgeRig.pose(mob,partial,pose,new MachineAnimation.Direct(buffers,0x00b00090,OverlayTexture.NO_OVERLAY));
             return;
         }
-        if (!RenderBackend.active(mob.level())) {
+        if (!RenderBackend.golemActive(mob.level())) {
             ForgeRig.pose(mob,partial,pose,new MachineAnimation.Direct(buffers,0x00b00090,OverlayTexture.NO_OVERLAY),buffers);
         } else if (mob.move()==WardenMove.FLASH || mob.move().boost(mob.elapsed(partial))>0
                 || mob.elapsed(partial)<10 && (mob.outgoing()==WardenMove.FLASH || mob.outgoing().ignition()>=0)) {
@@ -85,8 +86,25 @@ final class ForgeGolemRenderer extends EntityRenderer<ForgeGolem> {
         ForgeCourtEffects.draw(mob,partial,pose,buffers,light);
         pose.pushPose();
         if (!move.transforming()) pose.mulPose(Axis.YP.rotation(mob.aim()));
-        var vertices = buffers.getBuffer(RenderType.debugQuads());
-        var ink = new BossInk(pose,vertices);
+        boolean die=move==WardenMove.VAULT && FxFieldShader.available() && RenderPolicy.useFieldShader();
+        if (move==WardenMove.VAULT) {
+            var cue=move.combo.beats().getFirst().cue();
+            var area=(dev.kansamu.boss.Pattern.Arc)cue.shape();
+            // Subtract the interpolated trajectory to keep the target on the floor during the leap.
+            float travel=move.advance(cue.impact(),mob.stride())-move.advance(age,mob.stride());
+            pose.pushPose();
+            pose.translate(0,-move.airborne(age),travel);
+            if (die) FxFieldShader.submit(ForgeFields.vault(age,PyrionEffects.FIELDS.stride()),pose,buffers);
+            else if (ForgeStamp.available()) ForgeStamp.draw(pose,buffers,cue.window(),age,(float)area.outer());
+            else new BossInk(pose,buffers.getBuffer(RenderType.debugQuads())).impact(cue.window(),age,area,area.outer(),GOLD);
+            pose.popPose();
+        }
+        if (die) {
+            pose.popPose();
+            return;
+        }
+        var vertices=buffers.getBuffer(RenderType.debugQuads());
+        var ink=new BossInk(pose,vertices);
         switch (move) {
             case EXPOSED -> ink.burst(age,2.2f,3.3f,.79f,21,GOLD);
             case UNSEAL, OVERDRIVE -> {

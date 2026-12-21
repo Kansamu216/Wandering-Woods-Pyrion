@@ -2,7 +2,9 @@ package dev.kansamu.pyrion;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import dev.kansamu.boss.BodyMotion;
 import dev.kansamu.boss.Curve;
+import dev.kansamu.boss.RigMotion;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.resources.ResourceLocation;
@@ -15,7 +17,7 @@ import static dev.kansamu.pyrion.MachineAnimation.Part;
 
 /** Forge units are sixteenths of a block. The origin is between the feet, facing positive Z. */
 final class ForgeRig {
-    private static ResourceLocation finish(String key) { return Pyrion.id("block/forge/" + key); }
+    private static ResourceLocation finish(String key) { return ResourceLocation.fromNamespaceAndPath(Pyrion.ID,"block/forge/" + key); }
     private static final ResourceLocation IRON = finish("basalt"), DARK = finish("soot"), STEEL = finish("pewter");
     private static final ResourceLocation COPPER = finish("copper"), BONE = finish("ivory_slip"), EDGE = finish("steel_edge");
     private static final ResourceLocation BIND = finish("braid"), CLOTH = finish("sage_wrap"), WOOD = finish("ironwood");
@@ -356,15 +358,22 @@ final class ForgeRig {
         out.part(PULSE,p);
         p.popPose();
     }
+    // Both gear assemblies rotate as rigid bodies. Bake the twelve spokes once per reload.
+    private static final Part WHEEL = (p, vertices, light, overlay) -> {
+        HUB.draw(p, vertices, light, overlay);
+        p.pushPose();
+        for (int i=0;i<12;i++) {
+            p.mulPose(Axis.ZP.rotationDegrees(30));
+            SPOKE.draw(p, vertices, light, overlay);
+        }
+        p.popPose();
+    };
+
     private static void wheel(PoseStack p, MachineAnimation.Output out, float spin, float scale) {
         p.pushPose();
         p.mulPose(Axis.ZP.rotation(spin));
         p.scale(scale,scale,scale);
-        out.part(HUB,p);
-        for (int i=0;i<12;i++) {
-            p.mulPose(Axis.ZP.rotationDegrees(30));
-            out.part(SPOKE,p);
-        }
+        out.part(WHEEL,p);
         p.popPose();
     }
 
@@ -427,14 +436,14 @@ final class ForgeRig {
     private static final Curve.Track SPREAD = new Curve.Track(0,0, 17,.51f, 24,.83f, 28,1, 32,.38f, 38,0);
     private static final Curve.Track CRUSH = new Curve.Track(34,0, 42,.39f, 51,1, 56,.08f, 60,0);
     private static final Curve.Track JUMP = new Curve.Track(0,0, 9,.8f, 16,.08f, 23,.15f, 31,.94f, 39,.41f, 52,0);
-    private static final Curve.Track HAMMER = new Curve.Track(0,0, 9,.28f, 14,.83f, 21,1, 25,.95f, 28,.32f, 30,0);
+    private static final Curve.Track HAMMER = new Curve.Track(-30,0, -21,.28f, -16,.83f, -9,1, -5,.98f, -2,.63f, 0,0);
     private static final Curve.Track RETREAT = new Curve.Track(12,0, 16,.87f, 19,-.36f, 23,-.11f, 26,1, 30,.45f, 37,0);
-    private static final Curve.Track PLUNGE = new Curve.Track(25,0, 28,.42f, 30,1, 35,.86f, 40,.39f, 52,0);
+    private static final Curve.Track PLUNGE = new Curve.Track(-5,0, -2,.24f, 0,1, 2,.98f, 7,.90f, 12,.52f, 22,0);
     private static final Curve.Track LOCK = new Curve.Track(0,0, 6,.27f, 10,1, 14,.75f, 18,.45f, 25,.6f);
     private static final Curve.Track UNFOLD = new Curve.Track(0,0, 7,.04f, 10,.24f, 16,1.09f, 20,.96f, 24,1);
     private static final Curve.Track KICK = new Curve.Track(-5,0, -1,-.16f, 2,1, 5,.44f, 9,-.12f, 12,0);
     private static final Curve.Track SETTLE = new Curve.Track(-3,0, 1,.18f, 4,1, 8,-.38f, 12,.12f, 16,0);
-    private static final Curve.Track LAND = new Curve.Track(26,0, 31,.85f, 38,-.12f, 47,0);
+    private static final Curve.Track LAND = new Curve.Track(-4,0, -2,.13f, 1.4f,.94f, 4,.72f, 10,-.08f, 17,0);
 
     private static void seatBlade(PoseStack p, Matrix4f floor, float contact, float bounce) {
         var grip=new Matrix4f(floor).mul(p.last().pose());
@@ -499,30 +508,50 @@ final class ForgeRig {
     }
 
     static void pose(ForgeGolem mob, float partial, PoseStack p, MachineAnimation.Output out, MultiBufferSource buffers) {
-        var move = mob.move();
-        boolean dying=!mob.isAlive();
-        float death=dying ? mob.deathTime+partial : 0;
-        float wake=mob.wakeAge(partial);
+        if (mob.isAlive() && (buffers==null || out instanceof MachineAnimation.Direct)) ForgeMissile.render(mob,partial,p,out);
+        var pos=mob.getPosition(partial);
+        var input=new Frame(mob.move(),mob.outgoing(),mob.cutAt(),mob.elapsed(partial),mob.tickCount+partial,
+                mob.isAlive() ? 0 : mob.deathTime+partial,mob.wakeAge(partial),mob.driveAge(partial),mob.phase(),
+                mob.walkAnimation.position(partial),mob.walkAnimation.speed(partial),mob.recoil(partial),
+                mob.hurtTime-partial,mob.facing(partial),mob.stride(),mob.interrupts(),mob.seekerAge(partial),
+                pos.x,pos.z,(float)(pos.y-CrownStone.FLOOR_CENTER.getY()));
+        var body=BossPlayback.of(mob,JOINTS,2);
+        synchronized (body) {
+            pose(input,body,p,out,buffers);
+        }
+    }
+
+    static final int JOINTS=9;
+    record Frame(WardenMove move,WardenMove outgoing,int cutAt,float elapsed,float clock,
+                 float death,float wake,float driveAge,int phase,float walk,float speed,float recoil,
+                 float hurt,float facing,float stride,int interrupts,float seekerAge,double x,double z,float altitude) {}
+
+    static void pose(Frame input,BodyMotion body,PoseStack p,MachineAnimation.Output out,MultiBufferSource buffers) {
+        var move=input.move;
+        boolean dying=input.death>0;
+        float death=input.death,wake=input.wake;
         float stand=Curve.ease(wake,13,39);
         float kneel=Math.max(1-stand,Curve.ease(death,2,12));
         float power=1-Curve.ease(death,0,7);
-        if (!dying && (buffers==null || out instanceof MachineAnimation.Direct)) ForgeMissile.render(mob,partial,p,out);
-        float t = mob.elapsed(partial), clock = mob.tickCount+partial;
+        float t=input.elapsed,clock=input.clock;
         // Preserve the interrupted pose. Brake it over three ticks so the
         // outgoing action cannot start another swing during a phase change.
-        boolean carry=mob.outgoing()!=IDLE && t<10;
-        var attack=carry ? mob.outgoing() : move;
-        float mix=(carry ? 1-Curve.ease(t,0,10) : 1)*power;
+        boolean carry=input.outgoing!=IDLE && t<10;
+        var attack=carry ? input.outgoing : move;
+        float mix=(carry ? 1-RigMotion.weight(t,0,10) : 1)*power;
         float coast=Math.min(t,3);
         if (move==EXPOSED || move.transforming() || move==FLASH && attack==RUSH)
             coast=coast*(1-coast/6);
         else coast=t;
-        float at=carry ? mob.cutAt()+coast : t;
+        float at=carry ? input.cutAt+coast : t;
         float airborne=attack.airborne(at)*mix;
         float jump=attack==VAULT ? JUMP.at(at)*mix : 0;
-        float hammer=attack==VAULT ? HAMMER.at(at)*mix : 0;
-        float plunge=attack==VAULT ? PLUNGE.at(at)*mix : 0;
-        float settle=attack==VAULT ? LAND.at(at)*mix : 0;
+        float contact=VAULT.combo.beats().getFirst().cue().window().offset(at);
+        float hammer=attack==VAULT ? HAMMER.at(contact)*mix : 0;
+        float plunge=attack==VAULT ? PLUNGE.at(contact)*mix : 0;
+        float settle=attack==VAULT ? LAND.at(contact)*mix : 0;
+        float apron=attack==VAULT ? RigMotion.follow(LAND,contact,1.35f,.19f)*mix : 0;
+        float hem=attack==VAULT ? RigMotion.follow(LAND,contact,2.55f,.27f)*mix : 0;
         float hop=attack.disengages() ? RETREAT.at(at)*mix : 0;
         float rise=attack.rising() ? Curve.hold(at,0,9,11,16)*mix : 0;
         float rip=attack.rising() ? Curve.hold(at,10,15,17,24)*mix : 0;
@@ -533,20 +562,19 @@ final class ForgeRig {
         if (move.transforming()) {
             for (var beat:move.combo.beats()) kick+=KICK.at(t-beat.cue().impact()+ForgeSalvo.FUSE+ForgeSalvo.FLIGHT);
         }
-        float walk = mob.walkAnimation.speed(partial)*(move==IDLE ? 1 : 1-Curve.ease(at,0,5));
-        float cycle = mob.walkAnimation.position(partial)*.48f;
+        float walk = input.speed*(move==IDLE ? 1 : 1-Curve.ease(at,0,5));
+        float cycle = input.walk*.74f;
         float stridePhase = Mth.sin(cycle);
-        float gait = walk*stridePhase;
-        // A positive cosine lifts the right foot. Shift the pelvis to the planted side.
-        float support = -walk*Mth.cos(cycle);
+        // Lead with the hips just before the swinging boot leaves the floor.
+        float support = -walk*Mth.sin(cycle+.31f);
         float footfall = walk*stridePhase*stridePhase;
         float clothPhase = Mth.sin(cycle-.43f);
         float clothSwing = walk*clothPhase;
         float breath = Mth.sin(clock*.125f)*stand;
         float shift = attack.sidestep()*Curve.hold(at,0,4,7,12)*mix;
         float vent = move==EXPOSED ? Curve.hold(t,0,6,30,42) : attack==EXPOSED ? Curve.hold(at,0,6,30,42)*mix : 0;
-        float seal = move==UNSEAL ? UNFOLD.at(t) : mob.phase()>0 ? 1 : 0;
-        float drive = move==OVERDRIVE ? UNFOLD.at(t) : mob.phase()>1 ? 1 : 0;
+        float seal = move==UNSEAL ? UNFOLD.at(t) : input.phase>0 ? 1 : 0;
+        float drive = move==OVERDRIVE ? UNFOLD.at(t) : input.phase>1 ? 1 : 0;
         float fill = attack==INFUSE ? Curve.hold(at,0,60,64,79)*mix : 0;
         float draw = mix*switch (attack) {
             case DRAW -> LIFT.at(at);
@@ -564,20 +592,20 @@ final class ForgeRig {
         float rush = attack.rushing() ? Curve.hold(at,0,4,10,18)*mix : 0;
         float glide = attack.rushing() ? Curve.hold(at,2,7,10,16)*mix : 0;
         float brake = attack.rushing() ? Curve.hold(at,10,14,15,20)*mix : 0;
-        float age = mob.driveAge(partial);
+        float age = input.driveAge;
         float accelerate = Math.min(age,40);
         // Integrate the gear's first revolution so it joins the running clock at full speed.
         float ramp=Math.clamp(wake-9,0,24);
         float spin = .055f*(ramp*ramp/48+Math.max(0,wake-33)) + .15f*(accelerate*accelerate/80 + Math.max(0,age-40));
-        float flow = move==INFUSE ? (t%20)/20 : mob.phase()>0 ? (clock%42)/42 : -1;
+        float flow = move==INFUSE ? (t%20)/20 : input.phase>0 ? (clock%42)/42 : -1;
         if (dying) flow=-1;
         float guard = attack==GUARD ? Curve.hold(at,0,9,35,42)*mix : 0;
         float recoil = move==EXPOSED ? Curve.hold(t,0,3,4,13) : attack==EXPOSED ? Curve.hold(at,0,3,4,13)*mix : 0;
-        float deflect = mob.recoil(partial)*power;
+        float deflect = input.recoil*power;
         recoil += .85f*deflect;
         var beatInHand = attack.combo.active(at);
         float gather = beatInHand == null ? 0 : attack.gather(beatInHand, at)*mix;
-        float hit = Curve.hold(mob.hurtTime-partial,0,5,7,10);
+        float hit = Curve.hold(input.hurt,0,5,7,10);
         float press=0, drop=0, shoot=0, recoilShot=0;
         float headContact=0, headBounce=0, bladeContact=0, bladeBounce=0;
         boolean incomingPress=!dying && (move==PRESS || move==REHEAT);
@@ -588,7 +616,8 @@ final class ForgeRig {
             var cue=beat.cue();
             float offset=handTime-cue.impact();
             if (offhand.slam(beat) && beat.kind()!=Edge.LINE) {
-                headContact+=Curve.hold(offset,-4,0,4,10)*handWeight;
+                headContact+=(offhand==VAULT ? Curve.hold(offset,-2,0,7,13)
+                        : Curve.hold(offset,-4,0,4,10))*handWeight;
                 headBounce+=ForgeJoints.rebound(offset)*handWeight;
             }
             if (offhand==PRESS || offhand==REHEAT) {
@@ -662,7 +691,7 @@ final class ForgeRig {
         if (!dying && (move==FLASH || attack==FLASH)) {
             var cue=FLASH.combo.beats().getFirst().cue();
             broken=move==FLASH ? 0 : t;
-            flashAge=move==FLASH ? t : mob.cutAt();
+            flashAge=move==FLASH ? t : input.cutAt;
             float offset=flashAge-cue.impact();
             flash=Curve.hold(offset,-cue.impact(),-4,3,15)*(1-Curve.ease(broken,0,7));
             flick=sweep(cue,flashAge+.51f);
@@ -681,10 +710,10 @@ final class ForgeRig {
         float finish=-Mth.TWO_PI*Curve.ease(at,spinAt-13,spinAt-4)*spinWeight;
         // A parry in the second half of a revolution settles into the nearest
         // neutral pose, without rewinding the whole turn through the player.
-        if (carry && (attack==FLURRY || attack==LOW) && mob.cutAt()>=spinAt) finish=-Mth.TWO_PI;
+        if (carry && (attack==FLURRY || attack==LOW) && input.cutAt>=spinAt) finish=-Mth.TWO_PI;
         turn+=finish*(1-control);
         float pivot=-Mth.TWO_PI*Curve.ease(at,spinAt-9,spinAt+9)*spinWeight;
-        if (carry && (attack==FLURRY || attack==LOW) && mob.cutAt()>=spinAt) pivot-=Mth.TWO_PI*(1-mix);
+        if (carry && (attack==FLURRY || attack==LOW) && input.cutAt>=spinAt) pivot-=Mth.TWO_PI*(1-mix);
         float pivotStep=Curve.hold(at,spinAt-11,spinAt-6,spinAt+5,spinAt+10)*spinWeight;
         float idle = 1-Math.max(active,Math.max(vent,Math.abs(shift)));
         float sway = idle*Mth.sin(clock*.081f)*stand;
@@ -706,32 +735,27 @@ final class ForgeRig {
         bank=bank*(1-shoot)+.24f*rise-.24f*rip-.28f*hammer+.24f*plunge;
         bank+=.14f*deflect-.11f*gather;
         p.pushPose();
-        p.mulPose(Axis.YP.rotation(mob.facing(partial)));
+        p.mulPose(Axis.YP.rotation(input.facing));
         p.scale(.0625f,.0625f,.0625f);
         // Cancel the camera or Flywheel origin before measuring any height.
         var floor=new Matrix4f(p.last().pose()).invert();
-        float altitude=(float)(mob.getPosition(partial).y-CrownStone.FLOOR_CENTER.getY());
+        float altitude=input.altitude;
         floor.m31(floor.m31()+16*Math.clamp(altitude,0,2.5f));
-        p.translate(weightX,30-sink,weightZ);
-        p.mulPose(Axis.YP.rotation(pivot));
-        float beltYaw=.36f*Mth.sin(turn)+hipTurn+.105f*shoulderLead;
-        float beltBank=.33f*bank;
-        float groundX=weightX*Mth.cos(pivot)-weightZ*Mth.sin(pivot);
-        float groundZ=weightX*Mth.sin(pivot)+weightZ*Mth.cos(pivot);
+        body.begin(move,clock,move==FLASH ? 2.8f : 4.4f,input.x,input.z,input.facing+pivot,1f/16);
+        BodyMotion.Foot left=null,right=null;
         for (int side : new int[]{-1,1}) {
-            float across=side*7.83f-groundX;
-            float walkLift=Math.max(0,side*Mth.cos(cycle));
-            float turnLift=Math.max(0,side*Mth.sin(pivot));
-            float raised=3.9f*walk*walkLift*walkLift+glide*(side<0 ? 4.8f : 1.6f)
-                    +4.7f*pivotStep*turnLift*turnLift;
-            float forward=side*(2.65f+7.4f*gait+5*glide+1.6f*brake)-groundZ;
-            across+=side*(2.64f*planted+1.2f*plunge);
+            var stride=BodyMotion.stride(cycle/Mth.TWO_PI+(side<0 ? 0 : .5f),.55f,33.96f);
+            float walking=Curve.ease(walk,0,.4f);
+            float turnLift=Math.max(0,side*Mth.sin(2*pivot));
+            float raised=4.2f*walking*stride.lift()+glide*(side<0 ? 4.8f : 1.6f)
+                    +5.2f*pivotStep*turnLift*turnLift;
+            float across=side*(7.83f+2.64f*planted+1.2f*plunge);
+            float forward=side*(2.65f+5*glide+1.6f*brake)+stride.forward()*walking;
             raised+=Math.min(1,airborne)*(side<0 ? 6.5f : 2.4f);
             forward-=side*airborne*3.13f;
-            var step=ForgeJoints.step(attack,at,mob.stride(),side);
+            var step=ForgeJoints.step(attack,at,input.stride,side);
             across+=step.x()*mix;
-            forward+=step.z()*mix+6.3f*side*brace;
-            forward+=side*9*kneel;
+            forward+=step.z()*mix+side*(6.3f*brace+9*kneel);
             raised+=step.lift()*mix;
             if (attack.sidestep()!=0) {
                 float progress=stepFoot(at,side==attack.sidestep());
@@ -739,12 +763,62 @@ final class ForgeRig {
                 raised+=4.82f*Mth.sin(Mth.PI*progress)*mix;
             }
             float pitch=step.pitch()*mix+.32f*Math.max(0,-side*heel)+.15f*airborne
-                    -.41f*side*gait*walkLift+.19f*glide;
+                    -.023f*walking*stride.forward()*stride.lift()+.19f*glide;
             float yaw=.14f*side+.2f*hipTurn+.16f*pivotStep*side;
-            var ankle=ForgeJoints.roll(pitch);
-            var joint=ForgeJoints.solve(side,beltYaw,beltBank,across+ankle.forward()*Mth.sin(yaw),
-                    sink+raised+ankle.height()-30,forward+ankle.forward()*Mth.cos(yaw));
-            leg(p,out,side,joint,yaw,pitch);
+            // Place the boot ahead of the turn, so the belt can pass over a fixed
+            // sole. The last half-step squares up the trailing boot on recovery.
+            float turning=spinWeight*Curve.hold(at,spinAt-9,spinAt-5,spinAt+10,spinAt+14);
+            float advance=-.60f*turning*Mth.cos(2*pivot)*side;
+            if (side>0) advance*=1-Curve.ease(at,spinAt+4,spinAt+8);
+            if (side<0) raised+=2.6f*spinWeight*Curve.hold(at,spinAt+8,spinAt+10,spinAt+10,spinAt+14);
+            float footX=across*Mth.cos(advance)+forward*Mth.sin(advance);
+            float footZ=forward*Mth.cos(advance)-across*Mth.sin(advance);
+            var foot=body.foot(side<0 ? 0 : 1,footX,raised,footZ,yaw+advance,pitch,
+                    airborne>0 || kneel>.01f,15+9*turning);
+            if (side<0) left=foot; else right=foot;
+        }
+        var balance=body.support();
+        float supportX=balance.x()*Mth.cos(pivot)+balance.z()*Mth.sin(pivot);
+        float supportZ=balance.z()*Mth.cos(pivot)-balance.x()*Mth.sin(pivot);
+        // A wide crossing step can span nearly three blocks. Do not snap the
+        // frame between both boots as their support weights exchange.
+        supportX=7*(float)Math.tanh(supportX/9);
+        supportZ=6*(float)Math.tanh(supportZ/8);
+        float transferWeight=1-.82f*Math.abs(shift)-.65f*pivotStep;
+        supportX*=transferWeight;
+        supportZ*=transferWeight;
+        weightX+=.32f*supportX;
+        weightZ+=.21f*supportZ;
+        bank-=.012f*supportX;
+        // Transfer the load through the planted leg. Let the upper frame overshoot the belt.
+        sink+=.72f*Math.abs(left.load()-right.load())+.65f*headBounce;
+        float beltYaw=.36f*Mth.sin(turn)+hipTurn+.105f*shoulderLead;
+        float beltBank=.33f*bank;
+        float lean = .13f+.031f*breath+.48f*vent+.26f*low-.2f*lift+.19f*slam-.25f*recoil-.065f*hit
+                +.45f*back+.37f*drop+.33f*rush+.23f*extend-.23f*recoilShot+.1f*Math.abs(shift)
+                +.23f*follow+.38f*clap-.19f*crush-.2f*fill+.13f*dip+.18f*thrust;
+        lean=lean*(1-shoot)+.29f*rise-.38f*rip+.53f*plunge-.35f*hammer+.19f*hop+.29f*planted-.25f*deploy+.2f*kick;
+        lean+=.084f*settle-.097f*(bladeBounce+headBounce);
+        lean+=.14f*boost-.17f*brake+.48f*kneel;
+        var root=body.joint(0,weightX,sink,weightZ,lean,bank,-turn);
+        weightX=root.x(); sink=root.y(); weightZ=root.z();
+        lean=root.rotation().x(); bank=root.rotation().y(); turn=-root.rotation().z();
+        var belt=body.joint(1,0,0,0,0,beltBank,-beltYaw).rotation();
+        beltYaw=-belt.z(); beltBank=belt.y();
+        float groundX=weightX*Mth.cos(pivot)-weightZ*Mth.sin(pivot);
+        float groundZ=weightX*Mth.sin(pivot)+weightZ*Mth.cos(pivot);
+        for (int side : new int[]{-1,1}) {
+            var f=side<0 ? left : right;
+            sink=Math.max(sink,ForgeJoints.minimumSink(side,beltYaw,beltBank,f,groundX,groundZ));
+        }
+        p.translate(weightX,30-sink,weightZ);
+        p.mulPose(Axis.YP.rotation(pivot));
+        for (int side : new int[]{-1,1}) {
+            var f=side<0 ? left : right;
+            var ankle=ForgeJoints.roll(f.pitch());
+            var joint=ForgeJoints.solve(side,beltYaw,beltBank,f.x()-groundX+ankle.forward()*Mth.sin(f.yaw()),
+                    sink+f.lift()+ankle.height()-30,f.z()-groundZ+ankle.forward()*Mth.cos(f.yaw()));
+            leg(p,out,side,joint,f.yaw(),f.pitch());
         }
         // Pelvis drives the cut. The woven apron hangs from it, independently
         // of the upper frame, and swings through after the body has stopped.
@@ -753,22 +827,18 @@ final class ForgeRig {
         p.mulPose(Axis.ZP.rotation(beltBank));
         out.part(HIPS,p);
         p.translate(0,-2,6.6);
-        p.mulPose(Axis.XP.rotation(-.15f-clothSwing*clothPhase*.41f-.55f*follow-.32f*vent-.42f*rush-.1f*breath-.36f*airborne-.43f*plunge));
-        p.mulPose(Axis.ZP.rotation(.18f*transfer+.26f*lag+.34f*shift-.13f*glide+.08f*clothSwing));
+        var cloth=body.joint(2,0,0,0,-.15f-clothSwing*clothPhase*.41f-.55f*follow-.32f*vent-.42f*rush
+                -.1f*breath-.36f*airborne-.43f*plunge-.11f*apron,0,.18f*transfer+.26f*lag+.34f*shift-.13f*glide+.08f*clothSwing).rotation();
+        p.mulPose(Axis.XP.rotation(cloth.x()));
+        p.mulPose(Axis.ZP.rotation(cloth.z()));
         out.part(APRON,p);
         p.translate(0,-9,0);
-        p.mulPose(Axis.XP.rotation(-.27f*settle+.21f*lag-.21f*airborne-.18f*kick));
+        p.mulPose(Axis.XP.rotation(-.27f*hem+.21f*lag-.21f*airborne-.18f*kick));
         p.mulPose(Axis.ZP.rotation(.29f*lag-.19f*hipTurn+.11f*brake+.12f*walk*Mth.sin(cycle-.87f)));
         p.translate(0,9,0);
         out.part(SKIRT,p);
         p.popPose();
         thruster(p,out,buffers,at,boost,drive,attack==VAULT);
-        float lean = .13f+.031f*breath+.48f*vent+.26f*low-.2f*lift+.19f*slam-.25f*recoil-.065f*hit
-                +.45f*back+.37f*drop+.33f*rush+.23f*extend-.23f*recoilShot+.1f*Math.abs(shift)
-                +.23f*follow+.38f*clap-.19f*crush-.2f*fill+.13f*dip+.18f*thrust;
-        lean=lean*(1-shoot)+.29f*rise-.38f*rip+.53f*plunge-.35f*hammer+.19f*hop+.29f*planted-.25f*deploy+.2f*kick;
-        lean+=.084f*settle-.097f*(bladeBounce+headBounce);
-        lean+=.14f*boost-.17f*brake+.48f*kneel;
         p.mulPose(Axis.YP.rotation(turn-pivot));
         p.mulPose(Axis.ZP.rotation(bank));
         p.mulPose(Axis.XP.rotation(lean));
@@ -786,11 +856,14 @@ final class ForgeRig {
         out.part(MANTLE,p);
         p.popPose();
         p.pushPose();
-        p.translate(0,25.1-.91f*settle-2*kneel,2.9+.45f*settle);
+        var head=body.joint(3,0,25.1f-.91f*settle-2*kneel,2.9f+.45f*settle,
+                .09f+.26f*vent-.34f*fill+.07f*follow-.18f*recoil-.75f*lean+.14f*plant+.4f*planted-.58f*deploy+.16f*kick,
+                -.66f*bank,.94f*Mth.sin(turn)+.27f*shift+.13f*sway+.17f*transfer-.52f*back+.25f*hipTurn+.34f*lag);
+        p.translate(head.x(),head.y(),head.z());
         p.mulPose(Axis.XP.rotation(.49f*kneel-.28f*Curve.hold(wake,10,20,24,39)));
-        p.mulPose(Axis.YP.rotation(-.94f*Mth.sin(turn)-.27f*shift-.13f*sway-.17f*transfer+.52f*back-.25f*hipTurn-.34f*lag));
-        p.mulPose(Axis.ZP.rotation(-.66f*bank));
-        p.mulPose(Axis.XP.rotation(.09f+.26f*vent-.34f*fill+.07f*follow-.18f*recoil-.75f*lean+.14f*plant+.4f*planted-.58f*deploy+.16f*kick));
+        p.mulPose(Axis.YP.rotation(-head.rotation().z()));
+        p.mulPose(Axis.ZP.rotation(head.rotation().y()));
+        p.mulPose(Axis.XP.rotation(head.rotation().x()));
         out.part(MASK,p);
         float gaze=Curve.ease(wake,8,14)*power;
         if (gaze>0) {
@@ -808,12 +881,12 @@ final class ForgeRig {
         p.translate(0,10,9);
         float ignition=Curve.ease(wake,2,14)*power;
         if (ignition>0) {
-            p.scale(1,ignition*(1+fill*(.45f-.14f*mob.interrupts())),1);
+            p.scale(1,ignition*(1+fill*(.45f-.14f*input.interrupts)),1);
             out.part(CORE,p);
         }
         p.popPose();
         for (int side : new int[]{-1,1}) {
-            float pod=side<0 ? Curve.hold(mob.seekerAge(partial),0,7,10,16) : 0;
+            float pod=side<0 ? Curve.hold(input.seekerAge,0,7,10,16) : 0;
             ForgeMissile.rack(p,out,side,Math.max(deploy,pod),kick);
             if (drive>0 || vent>0 || back>0 || spread>0 || fill>0 || deploy>0) {
                 float flare = Math.max(deploy,Math.max(Math.max(spread,fill),Math.max(back,Math.max(drive,vent))));
@@ -836,8 +909,7 @@ final class ForgeRig {
             out.part(RAM,p);
             p.popPose();
             p.pushPose();
-            p.translate(side*16,(side<0 ? 15.5 : 13)+side*(2*coil-2.2f*extend)+3*crush-.92f*settle,
-                    side*(2.4f*shoulderLead-1.6f*transfer)+.86f*settle);
+
             float armYaw = side>0 ? reach+.19f*shift-.41f*guard : .26f*transfer+.42f*shoot+.6f*guard;
             float roll = side*(.19f+.19f*active+.24f*recoil+.05f*breath+1.02f*spread+.34f*fill+.31f*back)
                     -.5f*guard+.19f*shoot-.18f*shift;
@@ -885,6 +957,12 @@ final class ForgeRig {
             // Ease into the mechanical stop without a hard change in speed.
             if (elbow>-.25f) elbow=-.045f-.205f*(float)Math.exp(-(elbow+.25f)/.205f);
             elbow=Math.max(-2.27f,elbow);
+            // The rig applies X, Z, Y. Map this to the mixer's right-handed X, Z, -Y basis.
+            var upper=body.joint(side<0 ? 4 : 5,side*16,(side<0 ? 15.5f : 13)+side*(2*coil-2.2f*extend)+3*crush-.92f*settle,
+                    side*(2.4f*shoulderLead-1.6f*transfer)+.86f*settle,shoulder,roll,-armYaw);
+            shoulder=upper.rotation().x(); roll=upper.rotation().y(); armYaw=-upper.rotation().z();
+            elbow=body.joint(side<0 ? 6 : 7,0,0,0,elbow,0,0).rotation().x();
+            p.translate(upper.x(),upper.y(),upper.z());
             p.mulPose(Axis.YP.rotation(armYaw));
             p.mulPose(Axis.ZP.rotation(roll));
             p.mulPose(Axis.XP.rotation(shoulder));
@@ -951,7 +1029,9 @@ final class ForgeRig {
                         .rotateY(Mth.lerp(control,home+finish,bladeYaw)-turn)
                         .rotateZ(Mth.lerp(control,restPitch,bladePitch))
                         .rotateX(.38f*handLag-.23f*transfer+.14f*lag-.16f*settle);
-                p.mulPose(wrist);
+                var angles=wrist.getEulerAnglesZYX(new org.joml.Vector3f());
+                var grip=body.joint(8,0,0,0,angles.x,angles.y,angles.z).rotation();
+                p.mulPose(wrist.rotationZYX(grip.z(),grip.y(),grip.x()));
                 seatBlade(p,floor,bladeContact,bladeBounce);
                 out.part(GRIP,p);
                 out.part(BLADE,p);

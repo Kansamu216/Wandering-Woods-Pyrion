@@ -1,29 +1,14 @@
 package dev.kansamu.pyrion;
 
+import dev.kansamu.fx.FxFields;
+import dev.kansamu.fx.Quality;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 final class RenderConfig {
-    enum Quality {
-        AUTO(0, 0, 1), LOW(14, 32, 3), BALANCED(24, 48, 2), HIGH(36, 72, 1), ULTRA(0, 0, 1);
-
-        final int near, far, stride;
-
-        Quality(int near, int far, int stride) {
-            this.near = near;
-            this.far = far;
-            this.stride = stride;
-        }
-
-        int detail(double distanceSq, int previous) {
-            if (this == ULTRA || this == AUTO) return 0;
-            // Hysteresis prevents recreating instances at every small camera movement.
-            int outer = far - (previous == 2 ? 3 : 0);
-            int inner = near - (previous > 0 ? 3 : 0);
-            return distanceSq >= outer * outer ? 2 : distanceSq >= inner * inner ? 1 : 0;
-        }
-    }
-
+    enum GolemRender { AUTO, INSTANCED, BATCHED }
     static final ModConfigSpec SPEC;
+    static final ModConfigSpec.EnumValue<GolemRender> GOLEM;
+    static final ModConfigSpec.EnumValue<FxFields.Style> TIDE_STYLE;
     static final ModConfigSpec.EnumValue<Quality> QUALITY;
 
     static {
@@ -31,6 +16,12 @@ final class RenderConfig {
         QUALITY = builder.comment("AUTO adapts to the GPU and active shader pack. LOW reduces distant detail.",
                 "ULTRA retains full geometry and original animation rates. Does not override Flywheel.")
                 .defineEnum("renderQuality", Quality.AUTO);
+        GOLEM = builder.comment("Forge golem only. AUTO batches the model under shader packs.",
+                "INSTANCED requires an active Flywheel backend. BATCHED uses the native atlas.")
+                .defineEnum("golemRender", GolemRender.AUTO);
+        TIDE_STYLE = builder.comment("Lossa spirit materials. PIXEL uses local pixel grids and cubic spray.",
+                "FLOW keeps the soft water shader. Both use the same timing and hit volumes.")
+                .defineEnum("tideEffectStyle", FxFields.Style.PIXEL);
         SPEC = builder.build();
     }
 }

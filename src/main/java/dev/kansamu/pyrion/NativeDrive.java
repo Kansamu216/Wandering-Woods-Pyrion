@@ -1,6 +1,7 @@
 package dev.kansamu.pyrion;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import dev.kansamu.fx.minecraft.RigVertices;
 import java.util.IdentityHashMap;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;

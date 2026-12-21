@@ -14,7 +14,7 @@ import static dev.kansamu.pyrion.WardenMove.*;
 
 /** Nose at the origin, travelling along +Z. All launchers use the same folded shell. */
 final class ForgeMissile {
-    private static ResourceLocation finish(String name) { return Pyrion.id("block/forge/"+name); }
+    private static ResourceLocation finish(String name) { return ResourceLocation.fromNamespaceAndPath(Pyrion.ID,"block/forge/"+name); }
     private static final ResourceLocation IRON=finish("basalt"), COPPER=finish("copper"), SOOT=finish("soot");
     private static final ResourceLocation IVORY=finish("ivory_slip"), STEEL=finish("steel_edge"), GREEN=finish("sage_wrap");
     private static final ResourceLocation EMBER=finish("ember"), HOT=finish("pyrion"), PALE=finish("porcelain");

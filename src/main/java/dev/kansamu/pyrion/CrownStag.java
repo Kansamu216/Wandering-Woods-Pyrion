@@ -1,6 +1,7 @@
 package dev.kansamu.pyrion;
 
 import dev.kansamu.boss.CombatRead;
+import dev.kansamu.boss.AttackMemory;
 import dev.kansamu.boss.Encounter;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.projectile.Snowball;
@@ -31,6 +32,9 @@ final class CrownStag extends Monster {
     private static final EntityDataAccessor<Integer> BROKEN_ROOTS = SynchedEntityData.defineId(CrownStag.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Long> DEFLECTED = SynchedEntityData.defineId(CrownStag.class, EntityDataSerializers.LONG);
     private static final EntityDataAccessor<Integer> STRAIN = SynchedEntityData.defineId(CrownStag.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<org.joml.Vector3f> SOW_ORIGIN =
+            SynchedEntityData.defineId(CrownStag.class,EntityDataSerializers.VECTOR3);
+    private static final EntityDataAccessor<Integer> HARVEST = SynchedEntityData.defineId(CrownStag.class, EntityDataSerializers.INT);
     private static final StagMove[] MOVES = StagMove.values();
     private final Encounter<StagMove> fight = StagMove.create();
     private final ArenaPresence arena = new ArenaPresence();
@@ -38,6 +42,8 @@ final class CrownStag extends Monster {
     private int recovery = 35, cycle;
     private int markedTarget = -1, observedTarget = -1;
     private CombatRead read = new CombatRead();
+    private AttackMemory<StagMove> outcomes = new AttackMemory<>(220);
+    private boolean connected;
     private StagMove previous = StagMove.IDLE;
 
     CrownStag(EntityType<? extends CrownStag> type, Level level) {
@@ -57,6 +63,8 @@ final class CrownStag extends Monster {
         data.define(ACTION, 0);
         data.define(START, 0L);
         data.define(AIM, 0f);
+        data.define(SOW_ORIGIN,new org.joml.Vector3f());
+        data.define(HARVEST, 0);
         data.define(PHASE, 0);
         data.define(BROKEN_ROOTS, 0);
         data.define(DEFLECTED, 0L);
@@ -66,12 +74,14 @@ final class CrownStag extends Monster {
     StagMove move() { return MOVES[entityData.get(ACTION)]; }
     float aim() { return entityData.get(AIM); }
     boolean enraged() { return entityData.get(PHASE) > 0; }
+    Vec3 sowOrigin() { return new Vec3(entityData.get(SOW_ORIGIN)); }
+    int harvest() { return entityData.get(HARVEST); }
     int brokenRoots() { return entityData.get(BROKEN_ROOTS); }
     float recoil(float partial) {
         return BossBalance.recoil(level().getGameTime()-entityData.get(DEFLECTED)+partial, entityData.get(STRAIN));
     }
     float elapsed(float partial) {
-        return Math.clamp(level().getGameTime() - entityData.get(START) + partial, 0f, (float)move().duration());
+        return dev.kansamu.boss.AttackWindow.age(level().getGameTime(),entityData.get(START),partial,move().duration());
     }
 
     @Override public void tick() {
@@ -90,6 +100,8 @@ final class CrownStag extends Monster {
             resetBalance();
             markedTarget = -1;
         } else if (frame.move()==StagMove.IDLE) markedTarget=-1;
+        if (frame.move()==StagMove.SOW) entityData.set(SOW_ORIGIN,position().toVector3f());
+        entityData.set(HARVEST,0);
         entityData.set(PHASE, frame.phase());
         entityData.set(AIM, frame.yaw());
         entityData.set(START, frame.start());
@@ -221,9 +233,10 @@ final class CrownStag extends Monster {
         if (player.getId()!=observedTarget) {
             observedTarget=player.getId();
             read=new CombatRead();
+            outcomes=new AttackMemory<>(220);
         }
-        double angle=Math.atan2(player.getX()-getX(),player.getZ()-getZ());
-        return read.observe(tick,distanceTo(player),angle,player.isBlocking(),false);
+        return read.observeTarget(tick,getX(),getZ(),player.getX(),player.getZ(),
+                player.isBlocking(),MinecraftCombat.restoring(player));
     }
 
     private void track(ServerLevel world, long tick, int age) {
@@ -243,15 +256,20 @@ final class CrownStag extends Monster {
         var world = (ServerLevel) level();
         long tick = world.getGameTime();
         var before = fight.frame();
+        int severed=before.move()==StagMove.RENEW ? fight.pressure() : 0;
         if (!fight.advance(tick, (double)getHealth() / getMaxHealth())) return;
         if (before != fight.frame()) {
+            if (fight.frame().move()==StagMove.IDLE && markedTarget>=0 && markedTarget==observedTarget
+                    && world.getEntity(markedTarget) instanceof Player player && canAttack(player)
+                    && CrownStone.inside(player.blockPosition()) && hasLineOfSight(player))
+                outcomes.finish(previous,tick,connected);
             publish();
             if (move() == StagMove.RENEW) {
                 getNavigation().stop();
                 setDeltaMovement(0, getDeltaMovement().y, 0);
                 playSound(PyrionSounds.STAG_BLOOM.get(), 1.7f, .75f);
             } else if (before.move() == StagMove.RENEW) {
-                setHealth(getMaxHealth());
+                heal(getMaxHealth()*StagMove.renewFraction(severed));
                 playSound(PyrionSounds.STAG_BLOOM.get(), 1.5f, 1.2f);
                 recovery = 14;
             } else if (move() == StagMove.EVOLVE) {
@@ -283,6 +301,7 @@ final class CrownStag extends Monster {
             getNavigation().stop();
             if (arena.firstEmptyTick() && !fight.frame().transforming()) {
                 resetBalance();
+                observedTarget=-1;
                 stopCast(tick);
             }
             if (arena.expired(world)) discard();
@@ -303,8 +322,15 @@ final class CrownStag extends Monster {
         if (recovery > 0) { recovery--; return; }
         if (range > 17 || habit==null) return;
         var next = StagMove.select(enraged(), cycle, range, habit,previous);
+        next=StagMove.adjust(next,previous,range,habit,outcomes.misses(previous,tick));
         float angle = (float)Math.atan2(target.getX()-getX(), target.getZ()-getZ());
+        // Aim inwards near the boundary. A seed must be reachable without leaving the arena.
+        if (next==StagMove.SOW && !roomForSeeds(angle)) {
+            angle=(float)Math.atan2(CrownStone.SITE.getX()+.5-getX(),CrownStone.SITE.getZ()+.5-getZ());
+            if (!roomForSeeds(angle)) next=StagMove.ECHO;
+        }
         if (!fight.cast(next,tick,angle)) return;
+        connected=false;
         markedTarget=target.getId();
         previous=next;
         cycle++;
@@ -312,11 +338,44 @@ final class CrownStag extends Monster {
         publish();
         switch (next) {
             case CHARGE -> playSound(PyrionSounds.STAG_BREATH.get(), 1.1f, 1.15f);
-            case FORK, TIDE -> playSound(PyrionSounds.STAG_SAP.get(), 2, next==StagMove.TIDE ? .5f : 1.3f);
+            case SOW, BLOOM, FORK, TIDE -> playSound(PyrionSounds.STAG_SAP.get(), 2, next==StagMove.TIDE ? .5f : 1.3f);
             case HEAVY, ECHO -> playSound(PyrionSounds.STAG_BELLOW.get(), 1, .79f);
             default -> playSound(PyrionSounds.STAG_BREATH.get(), 1, 1.2f);
         }
         perform(world,0);
+    }
+
+    private boolean roomForSeeds(float angle) {
+        for (var cue:StagMove.SEEDS) {
+            var p=position().add(new Vec3(StagMove.seedX(cue.pulse()),0,StagMove.seedZ(cue.pulse())).yRot(angle));
+            if (!CrownStone.within((int)Math.floor(p.x),(int)Math.floor(p.z),23)) return false;
+        }
+        return true;
+    }
+
+    private boolean harvestSeeds(ServerLevel world,int age) {
+        if (age<StagMove.SPROUT) return false;
+        for (var cue:StagMove.SEEDS) {
+            int lane=cue.pulse();
+            if ((harvest() & (1<<lane))!=0) continue;
+            if (age==cue.impact()) playSound(PyrionSounds.STAG_ROOTS.get(),1.4f,1.12f+.17f*lane);
+            if (!StagMove.ripe(lane,age,harvest())) continue;
+            for (var player:world.players()) {
+                if (!canAttack(player) || !CrownStone.inside(player.blockPosition()) || !player.onGround()) continue;
+                var p=player.position().subtract(sowOrigin()).yRot(-aim());
+                if (!StagMove.tread(lane,age,harvest(),p.x,p.z,p.y)) continue;
+                int mask=harvest() | (1<<lane);
+                entityData.set(HARVEST,mask);
+                arena.contribute(player);
+                playSound(PyrionSounds.STAG_SAP.get(),1.5f,1.52f);
+                if (Integer.bitCount(mask)>=2 && fight.interrupt(fight.frame(),world.getGameTime(),StagMove.STAGGER)) {
+                    stagger();
+                    return true;
+                }
+                break;
+            }
+        }
+        return false;
     }
 
     private void stopCast(long tick) {
@@ -340,13 +399,16 @@ final class CrownStag extends Monster {
         setYRot((float)-Math.toDegrees(aim()));
         setYBodyRot(getYRot());
         setYHeadRot(getYRot());
+        if (move==StagMove.SOW && harvestSeeds(world,age)) return;
+        if (move==StagMove.BLOOM && age==StagMove.CANOPY.get(1).impact())
+            playSound(PyrionSounds.STAG_BLOOM.get(),1.65f,.75f);
         int hoofImpact = move.hoofImpact(age);
         boolean heavy = move.heavy(hoofImpact == StagMove.REBOUND ? 1 : 0);
         if (move.stomp() && age == hoofImpact-6)
             playSound(PyrionSounds.STAG_BREATH.get(), 1.35f, heavy ? .58f : .88f);
         if ((move == StagMove.CHARGE && age == move.impact-7) || (move == StagMove.BUCK && age == move.secondHit()-7))
             playSound(PyrionSounds.STAG_BELLOW.get(), 1.3f, .72f);
-        if (age == hoofImpact) {
+        if (age == hoofImpact && move!=StagMove.SOW) {
             switch (move) {
                 case SWEEP, RETURN, BUCK, BOUND -> playSound(PyrionSounds.STAG_SWEEP.get(), 1, .7f);
                 case CHARGE -> playSound(PyrionSounds.STAG_RUSH.get(), 1, .72f);
@@ -379,18 +441,20 @@ final class CrownStag extends Monster {
         }
         if (age < move.impact) return;
         var frame = fight.frame();
+        var origin=move==StagMove.SOW ? sowOrigin() : position();
         for (var cue : move.cues(age)) {
-            if (!cue.live(age)) continue;
+            if (!cue.live(age) || move==StagMove.SOW && (harvest() & (1<<cue.pulse()))!=0) continue;
             var type = BossBalance.hit(move, cue);
             var targets = world.players().stream()
                     .filter(player -> CrownStone.inside(player.blockPosition()) && canAttack(player))
-                    .filter(player -> move.connects(cue, age, player.getX()-getX(), player.getZ()-getZ(),
-                            player.getY()-getY(), aim()) && hasLineOfSight(player))
+                    .filter(player -> move.connects(cue, age, player.getX()-origin.x, player.getZ()-origin.z,
+                            player.getY()-origin.y, aim()) && hasLineOfSight(player))
                     .sorted(BossBalance.DEFENDERS_FIRST).toList();
             for (var player : targets) {
                 if (!balance.contact(player, cue)) continue;
                 boolean hit = PyrionShield.strike(player, damageSources().mobAttack(this), cue.damage(), type, balance);
                 if (fight.frame() != frame || !isAlive()) return;
+                if (hit && player.getId()==markedTarget) connected=true;
                 if (hit) player.knockback(.68, getX()-player.getX(), getZ()-player.getZ());
             }
         }

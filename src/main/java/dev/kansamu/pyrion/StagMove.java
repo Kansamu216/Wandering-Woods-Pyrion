@@ -1,5 +1,6 @@
 package dev.kansamu.pyrion;
 
+import dev.kansamu.boss.AttackWindow;
 import dev.kansamu.boss.Combo;
 import dev.kansamu.boss.CombatRead;
 import dev.kansamu.boss.Cue;
@@ -15,7 +16,8 @@ public enum StagMove implements Encounter.ChainedMove {
     BUCK(14,52,antlers(0,0,14),new Combo.Beat<>(Strike.KICK,
             new Cue(1,20,32,35,new Pattern.Arc(0,3.65,.86),7,2.15),Math.PI)),
     BOUND(14,61,antlers(0,0,14),new Combo.Beat<>(Strike.LAND,
-            new Cue(1,20,39,46,new Pattern.Arc(0,5.18),8,.64),0));
+            new Cue(1,20,39,46,new Pattern.Arc(0,5.18),8,.64),0)),
+    BLOOM(28,83), SOW(54,101);
 
     enum Strike { ANTLER, KICK, LAND }
     static final int REBOUND = 48;
@@ -26,6 +28,27 @@ public enum StagMove implements Encounter.ChainedMove {
     public static final List<Pattern.Strip> ROOTS = List.of(
             new Pattern.Strip(0,1,0,16,1.8), new Pattern.Strip(0,3,8,14,1.6),
             new Pattern.Strip(0,3,-8,14,1.6));
+
+    static float renewFraction(int severed) { return .08f*Math.clamp(ROOT_BIND.focus()-severed,0,ROOT_BIND.focus()); }
+    static final int SPROUT=18;
+    static final double SEED_TOUCH=1.15, SEED_BLAST=2.55;
+    static final List<Cue> SEEDS=List.of(seed(0,54),seed(1,67),seed(2,80));
+    private static Cue seed(int index,int at) {
+        return new Cue(index,SPROUT,at,at+4,new Pattern.Arc(0,SEED_BLAST),7,2.25);
+    }
+    static double seedX(int lane) { return (lane-1)*4.35; }
+    static double seedZ(int lane) { return lane==1 ? 6.15 : 4.35; }
+    static boolean ripe(int lane,double age,int mask) {
+        return (mask & (1<<lane))==0 && SEEDS.get(lane).window().warningAt(age);
+    }
+    static boolean tread(int lane,double age,int mask,double x,double z,double height) {
+        return ripe(lane,age,mask) && Math.abs(height)<1.35 &&
+                Math.hypot(x-seedX(lane),z-seedZ(lane))<=SEED_TOUCH;
+    }
+
+    static final List<Cue> CANOPY=List.of(
+            new Cue(0,0,28,32,new Pattern.Arc(0,4.8),7,2.75),
+            new Cue(1,32,55,60,new Pattern.Arc(4.8,11.6),9,2.75));
 
     public final int impact;
     private final Combo<Strike> combo;
@@ -43,9 +66,11 @@ public enum StagMove implements Encounter.ChainedMove {
     }
 
     public static StagMove choose(boolean evolved, int step, double range) {
+        if (!evolved && step%4==1 && range<=10) return BLOOM;
         if (evolved) {
             switch (step % 5) {
                 case 0: return FORK;
+                case 1: return SOW;
                 case 2: return range<=11 ? TIDE : CHARGE;
                 case 4: return range < 8 ? ECHO : FORK;
                 default: break;
@@ -58,11 +83,21 @@ public enum StagMove implements Encounter.ChainedMove {
 
     static StagMove select(boolean evolved, int step, double range, CombatRead.Habit habit, StagMove previous) {
         var next = choose(evolved,step,range);
-        if (next==TIDE || next==ECHO) return next;
+        if (next==TIDE || next==ECHO || next==SOW || next==BLOOM) return next;
         if (range<=4.6 && previous!=SWEEP && habit.circling()) return SWEEP;
         if (range<=6 && previous!=HEAVY && habit.bracing()) return HEAVY;
         if (range>5 && previous!=CHARGE && habit.withdrawing()) return CHARGE;
         return next;
+    }
+
+    // Avoid repeating a whiff at the same distance. Preserve authored phase beats.
+    static StagMove adjust(StagMove proposed, StagMove last, double range, CombatRead.Habit habit, int misses) {
+        if (proposed!=SWEEP && proposed!=HEAVY && proposed!=CHARGE && proposed!=STAMP) return proposed;
+        if (misses>0 && last==SWEEP && range<=4.5 && !habit.bracing()) return STAMP;
+        if (misses>0 && last==CHARGE && range<=4.6) return SWEEP;
+        if (last!=CHARGE && range>6.5 && habit.recovering()) return CHARGE;
+        if (misses>0 && last==HEAVY && range<=4.6 && !habit.bracing()) return SWEEP;
+        return proposed;
     }
 
     boolean antlerOpener() { return !combo.beats().isEmpty(); }
@@ -118,6 +153,7 @@ public enum StagMove implements Encounter.ChainedMove {
     }
 
     static final int FLOWER_PATHS = 3;
+    static final double PATH_HALF=1.55;
     static double pathAngle(int lane) {
         return .54 + lane * (2 * Math.PI / FLOWER_PATHS);
     }
@@ -127,7 +163,7 @@ public enum StagMove implements Encounter.ChainedMove {
         for (int lane = 0; lane < FLOWER_PATHS; lane++) {
             double angle = pathAngle(lane);
             double sin = Math.sin(angle), cos = Math.cos(angle);
-            if (right * sin + forward * cos > 0 && Math.abs(right * cos - forward * sin) <= 1.55) return true;
+            if (right * sin + forward * cos > 0 && Math.abs(right * cos - forward * sin) <= PATH_HALF) return true;
         }
         return false;
     }
@@ -136,15 +172,25 @@ public enum StagMove implements Encounter.ChainedMove {
         return this == CHARGE || this == HEAVY || (this == ECHO || this == BUCK) && pulse == 1;
     }
     int hoofImpact(double age) { return this == ECHO && age >= RESET_HOOVES ? REBOUND : impact; }
+    AttackWindow stompWindow(double age) {
+        int hit=hoofImpact(age);
+        return new AttackWindow(hit==impact ? 0 : RESET_HOOVES,hit,hit+13);
+    }
+
+    static Pattern.Arc waveArea(double elapsed, int span) {
+        double radius=.68*Math.clamp(elapsed+1,1,span);
+        return new Pattern.Arc(Math.max(0,radius-.94),radius+.42);
+    }
     private static Cue wave(int pulse, int start, int hit, int span, float damage, double age) {
-        double radius=.68*Math.clamp(age-hit+1,1,span);
-        var front=new Pattern.Arc(Math.max(0,radius-.94),radius+.42);
+        var front=waveArea(age-hit,span);
         return new Cue(pulse,start,hit,hit+span,front,damage,.64);
     }
 
     public List<Cue> cues(double age) {
         return switch (this) {
             case IDLE, EVOLVE, RENEW, STAGGER -> List.of();
+            case BLOOM -> CANOPY;
+            case SOW -> SEEDS;
             case SWEEP, RETURN, BUCK, BOUND -> {
                 var beat=combo.active(age);
                 if (beat==null) yield List.of();
@@ -154,10 +200,9 @@ public enum StagMove implements Encounter.ChainedMove {
             }
             case CHARGE -> List.of(new Cue(0,0,impact,impact+15,new Pattern.Strip(0,-1.2,0,2.75,3.6),9,2.5));
             case STAMP, HEAVY, ECHO -> {
-                int hit = hoofImpact(age);
-                boolean rebound = hit != impact;
-                int pulse = rebound ? 1 : 0;
-                yield List.of(wave(pulse,rebound ? RESET_HOOVES : 0,hit,13,heavy(pulse) ? 9 : 6,age));
+                var timing=stompWindow(age);
+                int pulse=timing.impact()==impact ? 0 : 1;
+                yield List.of(wave(pulse,timing.warning(),timing.impact(),timing.span(),heavy(pulse) ? 9 : 6,age));
             }
             case FORK -> ROOTS.stream().map(shape -> new Cue(0,0,impact,impact+FORK_TRAVEL+3,shape,8,2.7)).toList();
             case TIDE -> {
@@ -170,6 +215,7 @@ public enum StagMove implements Encounter.ChainedMove {
     boolean connects(Cue cue, int age, double x, double z, double height, float facing) {
         double sin=Math.sin(facing), cos=Math.cos(facing);
         double right=x*cos-z*sin, forward=x*sin+z*cos;
+        if (this==SOW) return cue.hits(age,right-seedX(cue.pulse()),forward-seedZ(cue.pulse()),height);
         if (this==BUCK && cue.pulse()==1) return cue.hits(age,-right,-forward,height);
         if (!cue.hits(age,right,forward,height)) return false;
         if (this==TIDE) return !flowerGap(right,forward);

@@ -16,6 +16,7 @@ import net.minecraft.world.item.CrossbowItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
+import net.neoforged.neoforge.common.NeoForge;
 
 import static dev.kansamu.pyrion.WeaponMotion.ease;
 import static dev.kansamu.pyrion.WeaponMotion.loaded;
@@ -32,6 +33,12 @@ public final class ThirdPersonWeaponPose {
     private float lift, recoil;
 
     public void animate(PlayerModel<?> model, LivingEntity entity, float walk, float speed, float age) {
+        equipment(model, entity, walk, speed, age);
+        if (age > 0 && entity instanceof AbstractClientPlayer player && player == Minecraft.getInstance().player)
+            NeoForge.EVENT_BUS.post(new PlayerPoseEvent(player, model, age));
+    }
+
+    private void equipment(PlayerModel<?> model, LivingEntity entity, float walk, float speed, float age) {
         weaponArm = null;
         shieldArm = null;
         sling = 0;

@@ -69,8 +69,10 @@ final class BossVisual<T extends Entity> extends AbstractEntityVisual<T> impleme
             pool.instances.add(instance);
         }
         var instance = pool.instances.get(pool.cursor++);
-        instance.setTransform(transform);
-        instance.setChanged();
+        if (!instance.pose.equals(transform.last().pose())) {
+            instance.setTransform(transform);
+            instance.setChanged();
+        }
     }
     @Override protected void _delete() {
         for (var pool : pools.values()) {

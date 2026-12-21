@@ -3,6 +3,7 @@ package dev.kansamu.pyrion;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import dev.kansamu.boss.Curve;
+import dev.kansamu.fx.minecraft.FxFieldShader;
 import dev.kansamu.boss.Pattern;
 import dev.kansamu.fx.minecraft.FxCanvas;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -47,22 +48,34 @@ final class StagEffects {
         if (move==StagMove.IDLE || stag.isInvisible()) return;
         float time = stag.elapsed(partial);
         pose.pushPose();
+        if (move==StagMove.SOW) {
+            var anchor=stag.sowOrigin().subtract(stag.getPosition(partial));
+            pose.translate(anchor.x,anchor.y,anchor.z);
+        }
         pose.mulPose(Axis.YP.rotation(stag.aim()));
-        var ink = new BossInk(pose,buffers.getBuffer(RenderType.debugQuads()));
-        if (move.stomp()) ink.burst(time-move.hoofImpact(time),.05f,4.1f,.94f,22,AMBER);
-        switch (move) {
-            case BOUND -> ink.burst(time-move.secondHit(),.08f,3.75f,1.14f,19,SAP);
-            case CHARGE -> ink.burst(time-35,.08f,2.18f,.6f,12,AMBER);
-            case FORK -> ink.burst(time-move.impact,.14f,2.45f,1.31f,14,SAP);
-            case EVOLVE -> ink.burst(time-39,4.45f,3.4f,.71f,18,SAP);
-            case STAGGER -> ink.burst(time,1.4f,3.6f,1.2f,26,SAP);
-            default -> { }
+        boolean pixel=FxFieldShader.available() && RenderPolicy.useFieldShader();
+        if (pixel) {
+            var fx=CrownFields.draw(move,time,stag.harvest(),stag.brokenRoots(),PyrionEffects.FIELDS.stride());
+            FxFieldShader.submit(fx,pose,buffers);
+        } else {
+            var vertices=buffers.getBuffer(RenderType.debugQuads());
+            CrownPattern.draw(move,time,stag.harvest(),pose,vertices);
+            var ink=new BossInk(pose,vertices);
+            switch (move) {
+                case BOUND -> ink.burst(time-move.secondHit(),.08f,3.75f,1.14f,19,SAP);
+                case CHARGE -> ink.burst(time-35,.08f,2.18f,.6f,12,AMBER);
+                case FORK -> ink.burst(time-move.impact,.14f,2.45f,1.31f,14,SAP);
+                case EVOLVE -> ink.burst(time-39,4.45f,3.4f,.71f,18,SAP);
+                case STAGGER -> ink.burst(time,1.4f,3.6f,1.2f,26,SAP);
+                default -> { }
+            }
         }
         pose.popPose();
-        PyrionEffects.stag(move, time, stag.getPosition(partial), pose, buffers);
+        if (!pixel) PyrionEffects.stag(move, time, stag.getPosition(partial), pose, buffers);
         if (!RenderBackend.active(stag.level())) {
             emitRoots(stag,partial,pose,new MachineAnimation.Direct(buffers,0x00b00090,OverlayTexture.NO_OVERLAY));
         }
+        if (pixel) return;
         if (move==StagMove.TIDE) {
             var fx = arena(pose,buffers,stag.getPosition(partial));
             flowers(stag, time, (i,x,z,size,growth) -> {

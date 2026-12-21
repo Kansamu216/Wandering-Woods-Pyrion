@@ -24,10 +24,12 @@ import net.neoforged.neoforge.event.level.LevelEvent;
 @EventBusSubscriber(modid = Pyrion.ID, value = Dist.CLIENT)
 public final class BossHud {
     private static final Map<UUID, Monster> bosses = new HashMap<>();
+    private static boolean drawnPair;
     private static final int INK = 0xff27202a;
     private static final int BRONZE = 0xffb98955;
     private static final int GOLD = 0xfff5d69b;
     private static final int HINT_TICKS = 60;
+    private static final int DUO_HINT_TICKS = 5 * 20;
     private static Component hint;
     private static float opacity;
     private static int bottom;
@@ -48,12 +50,15 @@ public final class BossHud {
 
     @SubscribeEvent
     public static void leave(EntityLeaveLevelEvent event) {
-        if (event.getLevel().isClientSide()) bosses.remove(event.getEntity().getUUID(), event.getEntity());
+        if (!event.getLevel().isClientSide()) return;
+        bosses.remove(event.getEntity().getUUID(), event.getEntity());
     }
 
     @SubscribeEvent
     public static void unload(LevelEvent.Unload event) {
-        if (event.getLevel().isClientSide()) bosses.clear();
+        if (event.getLevel().isClientSide()) {
+            bosses.clear();
+        }
     }
 
     // Use the tracked encounter, independent of the HUD, camera direction and which player is targeted.
@@ -67,6 +72,14 @@ public final class BossHud {
         float partial = (float)event.getPartialTick();
         for (var entity : bosses.values()) {
             if (!entity.isAlive() || entity.level() != viewer.level()) continue;
+            if (entity instanceof LossaGuardian marlin && marlin.kind() == LossaGuardian.Kind.MARLIN
+                    && marlin.sharedLife() && marlin.inside(viewer.getBoundingBox().getCenter())) {
+                float distance = (float)event.getCamera().getPosition().distanceTo(marlin.getPosition(partial));
+                var motion = LossaDuetCamera.sample(marlin.move(), marlin.duoSlot(), marlin.elapsed(partial),
+                        distance, marlin.radius(), scale);
+                event.setPitch(event.getPitch() + motion.pitch());
+                event.setRoll(event.getRoll() + motion.roll());
+            }
             if (entity instanceof LossaGuardian guard && guard.kind() == LossaGuardian.Kind.GUARD
                     && guard.inside(viewer.getBoundingBox().getCenter())) {
                 LossaTideRenderer.shake(event, guard, scale);
@@ -101,6 +114,7 @@ public final class BossHud {
     public static void begin(RenderGuiEvent.Pre event) {
         hint = null;
         bottom = 0;
+        drawnPair = false;
     }
 
     @SubscribeEvent
@@ -111,6 +125,35 @@ public final class BossHud {
             bottom = Math.max(bottom, event.getY() + event.getIncrement() - 10);
             return;
         }
+        if (boss instanceof LossaGuardian guard && guard.duo() && !guard.sharedLife()) {
+            event.setCanceled(true);
+            if (drawnPair) {
+                event.setIncrement(0);
+                return;
+            }
+            drawnPair = true;
+            event.setIncrement(45);
+            var gui = event.getGuiGraphics();
+            int center = gui.guiWidth() / 2;
+            int y = event.getY() - 7;
+            int half = Mth.clamp(Math.round(gui.guiWidth() * .1f), 44, 78);
+            centered(gui, Component.translatable("pyrion.lossa_marlin.duo"), center, y, 1.2f, half * 4 + 18, 0xfffff9eb);
+            centered(gui, Component.translatable(guard.getType().getDescriptionId() + ".epithet"),
+                    center, y + 12, .88f, half * 4, 0xfff0dfc2);
+            boolean active = guard.downSlot() >= 0 && guard.duoWindow() > 0;
+            for (int i = 0; i < 2; i++) {
+                var fish = bosses.get(guard.site.guardianId(i));
+                if (fish == null) continue;
+                int x = center + (i == 0 ? -1 : 1) * (half + 5);
+                boolean down = active && i == guard.downSlot();
+                int color = twinColor(i);
+                centered(gui, LossaTrials.duoName(i), x, y + 22, 1, half * 2, color);
+                healthTrack(gui, x, y + 35, half, fish.getHealth() / fish.getMaxHealth(), color, down);
+            }
+            bottom = y + 41;
+            cue(guard, event.getPartialTick().getGameTimeDeltaPartialTick(false));
+            return;
+        }
         event.setCanceled(true);
         event.setIncrement(35);
         var gui = event.getGuiGraphics();
@@ -118,9 +161,28 @@ public final class BossHud {
         int y = event.getY() - 7;
         int half = Mth.clamp(Math.round(gui.guiWidth() * .21f), 74, 148);
         var subtitle = Component.translatable(boss.getType().getDescriptionId() + ".epithet");
-        centered(gui, boss.getName(), center, y, 1.2f, half * 2, 0xfffff9eb);
+        var title = boss instanceof LossaGuardian guard && guard.sharedLife()
+                ? Component.translatable("pyrion.lossa_marlin.duo") : boss.getName();
+        centered(gui, title, center, y, 1.2f, half * 2, 0xfffff9eb);
         centered(gui, subtitle, center, y + 12, .88f, half * 2, 0xfff0dfc2);
-        int jewel = switch (boss) {
+        int jewel = jewel(boss);
+        healthTrack(gui, center, y + 25, half, bar.getProgress(), jewel);
+        if (boss instanceof LossaGuardian guard && guard.sharedLife() && guard.ward() > 0) {
+            int width = Math.round((2 * half - 4) * guard.ward() / LossaGuardian.WARD_CAPACITY);
+            int tint = guard.marked() < 0 ? 0xffc6ffff : twinColor(1 - guard.marked());
+            gui.fill(center - half + 2, y + 27, center - half + 2 + width, y + 29, tint);
+        }
+        bottom = y + 31;
+        cue(boss, event.getPartialTick().getGameTimeDeltaPartialTick(false));
+    }
+
+    // Match the sail and flank light even when the twins swap combat roles.
+    private static int twinColor(int slot) {
+        return slot == 0 ? 0xffffc252 : 0xff59edff;
+    }
+
+    private static int jewel(Monster boss) {
+        return switch (boss) {
             case CrownStag stag -> 0xffa7df86;
             case ForgeGolem golem -> 0xffffa552;
             case LossaGuardian guardian -> switch (guardian.kind()) {
@@ -130,9 +192,6 @@ public final class BossHud {
             };
             default -> GOLD;
         };
-        healthTrack(gui, center, y + 25, half, bar.getProgress(), jewel);
-        bottom = y + 31;
-        cue(boss, event.getPartialTick().getGameTimeDeltaPartialTick(false));
     }
 
     private static void centered(GuiGraphics gui, Component text, int x, int y, float size, int width, int color) {
@@ -148,18 +207,22 @@ public final class BossHud {
     }
 
     // Draw the stepped ends and inlays in one GUI batch, even on a wide display.
-    @SuppressWarnings("deprecation")
     private static void healthTrack(GuiGraphics gui, int center, int y, int half, float fraction, int jewel) {
+        healthTrack(gui, center, y, half, fraction, jewel, false);
+    }
+
+    @SuppressWarnings("deprecation")
+    private static void healthTrack(GuiGraphics gui, int center, int y, int half, float fraction, int jewel, boolean locked) {
         int left = center - half, right = center + half;
-        int edge = left + Math.round(2 * half * Mth.clamp(fraction, 0, 1));
+        int edge = left + (locked ? 5 : Math.round(2 * half * Mth.clamp(fraction, 0, 1)));
         gui.drawManaged(() -> {
             gui.fill(left + 2, y - 4, right - 2, y + 4, INK);
             gui.fill(left, y - 2, right, y + 2, INK);
             gui.fill(left + 3, y - 3, right - 3, y - 2, BRONZE);
             for (int row = -2; row <= 2; row++) {
                 int inset = Math.abs(row);
-                gui.fill(left + inset, y + row, right - inset, y + row + 1, 0xff482e39);
-                int color = switch (row) {
+                gui.fill(left + inset, y + row, right - inset, y + row + 1, locked ? 0xff292337 : 0xff482e39);
+                int color = locked ? jewel : switch (row) {
                     case -2 -> 0xffff9d80;
                     case 1 -> 0xffe6444a;
                     case 2 -> 0xffb32a41;
@@ -197,10 +260,25 @@ public final class BossHud {
         if (hint != null) return;
         float age;
         String key;
-        if (boss instanceof LossaGuardian guard && guard.move() == LossaGuardian.Move.TIDECALL) {
+        int down = -1;
+        if (boss instanceof LossaGuardian guard && guard.sharedLife() && guard.ward() > 0) {
+            age = guard.wardAge() + partial;
+            if (age >= HINT_TICKS) return;
+            opacity = Math.min(1, Math.min(age / 4, (HINT_TICKS - age) / 10));
+            hint = Component.translatable("pyrion.lossa_marlin.duo.ward");
+            return;
+        }
+        if (boss instanceof LossaGuardian guard && guard.duo() && guard.downSlot() >= 0) {
+            down = guard.downSlot();
+            age = LossaTrials.DUO_WINDOW_TICKS - guard.duoWindow() + partial;
+            key = "pyrion.lossa_marlin.duo.finish";
+        } else if (boss instanceof LossaGuardian guard && guard.move() == LossaGuardian.Move.TIDECALL) {
             age = guard.elapsed(partial) - LossaTide.BRACE;
             if (age < 0) return;
             key = "pyrion.lossa_guard.tide";
+        } else if (boss instanceof CrownStag stag && stag.move() == StagMove.SOW) {
+            age = stag.elapsed(partial);
+            key = "pyrion.stag.sow";
         } else if (boss instanceof CrownStag stag && stag.move() == StagMove.RENEW) {
             age = stag.elapsed(partial);
             key = "pyrion.stag.channel";
@@ -211,9 +289,13 @@ public final class BossHud {
             age = golem.elapsed(partial);
             key = golem.hasValve() ? "pyrion.golem.valve" : "pyrion.golem.infuse";
         } else return;
-        if (age >= HINT_TICKS) return;
-        opacity = Math.min(1, Math.min(age / 4, (HINT_TICKS - age) / 10));
-        hint = Component.translatable(key, Component.translatable(key + ".focus").withColor(0xffd37c));
+        int duration = down >= 0 ? DUO_HINT_TICKS : HINT_TICKS;
+        if (age >= duration) return;
+        opacity = Math.min(1, Math.min(age / 4, (duration - age) / 10));
+        hint = down >= 0
+                ? Component.translatable(key, LossaTrials.duoName(1 - down).withColor(twinColor(1 - down) & 0xffffff),
+                        LossaTrials.duoName(down).withColor(twinColor(down) & 0xffffff))
+                : Component.translatable(key, Component.translatable(key + ".focus").withColor(0xffd37c));
     }
 
     @SuppressWarnings("deprecation")
