@@ -69,7 +69,15 @@
 *.iml
 .DS_Store
 
-# Publish source and the standalone guide only. Do not import the game pack.
+# Only the standalone encrypted release archive is published. No loose game assets.
+!/assets-protected/
+/assets-protected/*
+!/assets-protected/resources.pya
+!/assets-protected/resources.pya.sha256
+!/gradle/protection.gradle
+!/tools/protection/
+/tools/protection/*
+!/tools/protection/VerifyResources.java
 **/resources/
 **/assets/
 **/data/

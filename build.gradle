@@ -280,3 +280,5 @@ tasks.named('jar', Jar) {
     }
     from('LICENSE')
 }
+
+apply from: 'gradle/protection.gradle'

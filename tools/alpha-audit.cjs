@@ -15,15 +15,24 @@ const retired = /kiln_(base|chimney|hood|outlet|wide)|OutletBlock|KilnShapes|boa
 const version = read('gradle.properties').match(/^mod_version=(\S+)/m)[1];
 const jar = `build/libs/pyrion-${version}.jar`;
 const entries = new Set(execFileSync('jar', ['tf', jar], {encoding:'utf8'}).trim().split(/\r?\n/));
+const encrypted = entries.has('META-INF/pyrion/resources.pya');
+if (!encrypted && fs.existsSync('assets-protected/resources.pya')) throw new Error('Missing encrypted resource pack');
+if (encrypted) {
+    execFileSync('java', ['-cp', ['build/protection-tool',jar].join(path.delimiter),
+        'dev.kansamu.pyrion.protection.VerifyResources',jar,'assets-protected/resources.pya'],
+        {stdio:'inherit'});
+}
 const required = new Set([
+    ...(encrypted ? ['META-INF/pyrion/resources.pya'] : []),
     'META-INF/MANIFEST.MF', 'META-INF/neoforge.mods.toml',
     'LICENSE', 'dev/kansamu/pyrion/Pyrion.class', 'dev/kansamu/pyrion/PyrionClient.class',
     'dev/kansamu/fx/FxClip.class', 'dev/kansamu/fx/FxBudget.class',
     'dev/kansamu/fx/minecraft/FxLibrary.class', 'dev/kansamu/fx/minecraft/FxCanvas.class',
-    'pyrion.mixins.json', 'data/curios/tags/item/belt.json', 'data/pyrion/curios/entities/player.json',
+    'pyrion.mixins.json',
+    ...(encrypted ? [] : ['data/curios/tags/item/belt.json', 'data/pyrion/curios/entities/player.json',
     'data/pyrion/curios/slots/belt.json',
     'data/curios/tags/item/necklace.json', 'data/pyrion/curios/slots/necklace.json',
-    'data/curios/tags/item/bracelet.json', 'data/pyrion/curios/slots/bracelet.json'
+    'data/curios/tags/item/bracelet.json', 'data/pyrion/curios/slots/bracelet.json'])
 ]);
 const resource = /^(?:assets\/(?:minecraft|pyrion)\/[\w./-]+\.(?:json|png|mcmeta|ogg|nbt)|assets\/pyrion_journal\/lang\/[a-z_]+\.json|data\/(?:minecraft|pyrion|c)\/[\w./-]+\.(?:json|nbt)|pack\.mcmeta|META-INF\/accesstransformer\.cfg)$/;
 const development = /GameTest|Survey|NaturalWorld|CreateSteelLine|DebugCommand|_test\.nbt$|world_preset\/flat\.json$|(?:^|\/)(?:\.|docs\/|downloads\/)/i;
@@ -42,6 +51,11 @@ const localGenerators = ['tools/workshop-models.cjs', 'tools/sail-assets.cjs'].f
 for (const file of [...files('src/main/java'), ...files('src/effects-engine/src/main/java'),
                     ...files('src/boss-engine/src/main/java'), ...localGenerators]) {
     if (retired.test(file) || retired.test(read(file))) failed.add(`Retired reference ${file}`);
+}
+if (encrypted) {
+    console.log('Public JAR checked. Loose source checks require the internal asset tree.');
+    for (const issue of failed) console.error(issue);
+    process.exit(failed.size ? 1 : 0);
 }
 const documents = new Map();
 for (const file of files(resources)) {

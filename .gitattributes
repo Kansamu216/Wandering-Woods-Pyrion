@@ -5,3 +5,4 @@
 *.png binary
 *.webp binary
 *.ogg binary
+/assets-protected/resources.pya binary

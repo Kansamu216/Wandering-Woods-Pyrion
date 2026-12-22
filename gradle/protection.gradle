@@ -1,0 +1,37 @@
+// Public checkouts use exactly one opaque distribution archive, even with local overrides.
+def archive = file('assets-protected/resources.pya')
+def digestFile = file('assets-protected/resources.pya.sha256')
+tasks.named('processResources') {
+    inputs.file(archive)
+    inputs.file(digestFile)
+    from(archive) { into 'META-INF/pyrion' }
+    doFirst {
+        def expected = digestFile.getText('US-ASCII').trim()
+        def actual = java.security.MessageDigest.getInstance('SHA-256').digest(archive.bytes).encodeHex().toString()
+        if (actual != expected) {
+            throw new GradleException('Invalid assets-protected/resources.pya. Restore the archive and checksum from the same revision.')
+        }
+    }
+}
+
+def release = tasks.named('jar', Jar) {
+    exclude 'assets/**', 'data/**'
+}
+def checkerClasses = layout.buildDirectory.dir('protection-tool')
+def modClasses = sourceSets.main.output.classesDirs
+def checker = tasks.register('compileResourceCheck', JavaCompile) {
+    source 'tools/protection/VerifyResources.java'
+    destinationDirectory = checkerClasses
+    classpath = files(modClasses)
+    javaCompiler = javaToolchains.compilerFor { languageVersion = JavaLanguageVersion.of(21) }
+}
+def verify = tasks.register('verifyProtectedResources', JavaExec) {
+    dependsOn release, checker
+    def artifact = release.get().archiveFile.get().asFile
+    inputs.files(artifact, archive)
+    classpath = files(checkerClasses, modClasses)
+    mainClass = 'dev.kansamu.pyrion.protection.VerifyResources'
+    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(21) }
+    args artifact.absolutePath, archive.absolutePath
+}
+tasks.named('check') { dependsOn verify }
