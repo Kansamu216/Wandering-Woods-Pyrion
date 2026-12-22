@@ -1,6 +1,6 @@
 # 漂泊之森：燃素 · Wandering Woods: Pyrion
 
-[浏览五区实景与工坊图鉴](https://kansamu216.github.io/Wandering-Woods-Pyrion/) · [安装与开局](#安装与开局) · [第一锭燃素钢](#第一锭燃素钢) · [编译与验证](#编译与验证)
+[浏览五区实景与工坊图鉴](https://kansamu216.github.io/Wandering-Woods-Pyrion/) · [安装与开局](#安装与开局) · [第一锭燃素钢](#第一锭燃素钢) · [编译与验证](#编译与验证) · [许可 / Licensing](ASSETS.md)
 
 在主世界搭起一间工坊，炼出第一锭燃素钢。穿过林门后，带回林中的矿花、海里的潮珠和雪地里的晶兰。研究台上记下的发现，能变成釜中的样品、装备上的核心和下一次远行的工具。
 
@@ -117,6 +117,8 @@ node tools/boss/verify.cjs
 
 开发专用的 GameTest 结构与原始素材保留在本地，完整的内部测试需要这些文件。构建和游玩无需它们。
 
-## 许可
+## 许可 / Licensing
 
-作者 Kansamu。源代码采用 [MIT 许可证](LICENSE)。图鉴截图与游戏素材的使用和署名见[素材说明](ASSETS.md)。
+作者 Kansamu。项目代码遵循 [MIT 许可](LICENSE)。原创素材遵循 [Pyrion Assets License 1.0 中文版](ASSETS.md#中文)。免费整合包可收录完整 JAR，须保留原样的加密资源包、两份许可和署名。允许正常的游戏直播与视频收益。另行分发素材或将其移植到其他项目需获得授权。第三方素材沿用原有条款。
+
+Project code is covered by the [MIT License](LICENSE). Original assets are covered by [Pyrion Assets License 1.0 in English](ASSETS.md#english). Free modpacks may include the complete JAR with the encrypted archive, both licenses and credits intact. Ordinary gameplay video and livestream monetization is allowed. Separate asset redistribution or reuse in other projects requires permission. Third-party materials retain their own terms.

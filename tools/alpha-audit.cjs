@@ -25,7 +25,7 @@ if (encrypted) {
 const required = new Set([
     ...(encrypted ? ['META-INF/pyrion/resources.pya'] : []),
     'META-INF/MANIFEST.MF', 'META-INF/neoforge.mods.toml',
-    'LICENSE', 'dev/kansamu/pyrion/Pyrion.class', 'dev/kansamu/pyrion/PyrionClient.class',
+    'LICENSE', 'ASSETS.md', 'dev/kansamu/pyrion/Pyrion.class', 'dev/kansamu/pyrion/PyrionClient.class',
     'dev/kansamu/fx/FxClip.class', 'dev/kansamu/fx/FxBudget.class',
     'dev/kansamu/fx/minecraft/FxLibrary.class', 'dev/kansamu/fx/minecraft/FxCanvas.class',
     'pyrion.mixins.json',

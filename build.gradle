@@ -278,7 +278,37 @@ tasks.named('jar', Jar) {
             throw new GradleException("Local path in ${entry.path}")
         }
     }
-    from('LICENSE')
+    from('LICENSE', 'ASSETS.md')
 }
+
+// Keep the code and asset terms readable without loading or decrypting the mod.
+def modJar = tasks.named('jar', Jar).flatMap { it.archiveFile }
+def notices = [file('LICENSE'), file('ASSETS.md')]
+def licenseLabel = mod_license
+def verifyJarLicenses = tasks.register('verifyJarLicenses') {
+    group = 'verification'
+    description = 'Verify both notices and their NeoForge declaration in the release JAR.'
+    inputs.file(modJar)
+    inputs.files(notices)
+    inputs.property('licenseLabel', licenseLabel)
+    doLast {
+        if (!licenseLabel.contains('MIT') || !licenseLabel.contains('Pyrion Assets License 1.0')) {
+            throw new GradleException('Declare both the code and asset licenses in mod_license')
+        }
+        new java.util.zip.ZipFile(modJar.get().asFile).withCloseable { zip ->
+            notices.each { notice ->
+                def entry = zip.getEntry(notice.name)
+                if (!entry || notice.length() == 0 || !Arrays.equals(notice.bytes, zip.getInputStream(entry).bytes)) {
+                    throw new GradleException("Missing or changed JAR license file ${notice.name}")
+                }
+            }
+            def metadata = zip.getEntry('META-INF/neoforge.mods.toml')
+            if (!metadata || !zip.getInputStream(metadata).getText('UTF-8').readLines().contains('license="' + licenseLabel + '"')) {
+                throw new GradleException('Incorrect license field in packaged neoforge.mods.toml')
+            }
+        }
+    }
+}
+tasks.named('check') { dependsOn verifyJarLicenses }
 
 apply from: 'gradle/protection.gradle'
