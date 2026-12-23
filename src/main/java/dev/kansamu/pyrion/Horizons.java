@@ -84,6 +84,7 @@ final class Horizons extends Feature<NoneFeatureConfiguration> {
             switch (region) {
                 case ELAN -> {
                     if (h >= 64 && noise > .06) put(world,pos,x,h,z,Pyrion.WIND_TUFF.get());
+                    ElanEcology.ground(world,pos,x,z,h,noise,hash);
                     for (var island : islands) island.place(world,pos,x,z,h,noise,hash);
                 }
                 case SOVA -> glacier(world,pos,x,z,h,noise,hash);
@@ -91,7 +92,10 @@ final class Horizons extends Feature<NoneFeatureConfiguration> {
                 case CANYON -> ThermalCanyon.column(world,pos,x,z,h,noise,hash);
             }
         }
+        RegionTransition.decorate(world, chunk, pos);
         var center = RegionMap.at(cx,cz);
+        if (HorizonOutposts.place(world, chunk, center)) return true;
+        if (center == RegionMap.Region.SOVA && SovaIceway.place(world, chunk, pos)) return true;
         if (center == RegionMap.Region.LOSSA) LossaRuins.place(world, chunk, pos);
         switch (center) {
             case CANYON -> ThermalCanyon.decorate(world,chunk,pos);
@@ -113,10 +117,15 @@ final class Horizons extends Feature<NoneFeatureConfiguration> {
                 Block layer = (y + (int)(noise * 6)) % 5 == 0 ? Blocks.BLUE_ICE : Pyrion.BANDED_ICE.get();
                 put(world,pos,x,y,z,layer);
             }
-            if (river > 13 && noise > .18 && (hash & 7) == 0) put(world,pos,x,surface,z,Pyrion.RESIN_ICE.get());
+            double weight = river < 40 ? SovaGlacier.interior(x, z) : 0;
+            if (weight > 0) {
+                SovaGlacier.margin(world, pos, x, z, surface, river, noise, hash, weight);
+            } else if (river > 13 && noise > .18 && (hash & 7) == 0) {
+                put(world,pos,x,surface,z,Pyrion.RESIN_ICE.get());
+            }
             return;
         }
-        boolean crag = h > 107 && noise < -.16;
+        boolean crag = h >= 77 && SovaGlacier.exposed(world, x, z, h, noise);
         put(world,pos,x,h-1,z,Pyrion.FROST_GNEISS.get());
         put(world,pos,x,h,z,crag ? Pyrion.FROST_GNEISS.get() : Blocks.SNOW_BLOCK);
         if (!crag && noise > .05) put(world,pos,x,h+1,z,Blocks.SNOW);

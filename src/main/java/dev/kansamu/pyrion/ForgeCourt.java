@@ -10,6 +10,7 @@ import net.minecraft.world.phys.Vec3;
 /** Remains of a circular forging floor among the old buttress roots. Each chunk writes its own columns. */
 final class ForgeCourt {
     static final int HOLD_TICKS = 12;
+    static final double VALVE_RADIUS = 1.25;
 
     // The outer ring needs more sockets, especially between the eight buttresses.
     static BlockPos valve(ServerLevel world, Vec3 target, Vec3 golem) {
@@ -36,7 +37,7 @@ final class ForgeCourt {
 
     static boolean onValve(BlockPos valve, Vec3 feet) {
         double x = feet.x - valve.getX() - .5, z = feet.z - valve.getZ() - .5;
-        return Math.abs(feet.y - valve.getY()) < .45 && x*x + z*z <= 1.25*1.25;
+        return Math.abs(feet.y - valve.getY()) < .45 && x*x + z*z <= VALVE_RADIUS*VALVE_RADIUS;
     }
 
     static void place(UndergroveFeature.Slice slice) {

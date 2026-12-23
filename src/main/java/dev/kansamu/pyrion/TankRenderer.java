@@ -13,35 +13,37 @@ import net.minecraft.core.Direction;
 final class TankRenderer implements BlockEntityRenderer<Tank> {
     @Override
     public void render(Tank tank, float partialTick, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
-        float ratio = tank.fillRatio();
-        if (ratio <= 0) return;
-
         var state = tank.getBlockState();
         boolean north = state.getValue(TankBlock.NORTH);
         boolean south = state.getValue(TankBlock.SOUTH);
         boolean west = state.getValue(TankBlock.WEST);
         boolean east = state.getValue(TankBlock.EAST);
-        boolean gaugeX = state.getValue(TankBlock.GAUGE_X);
-        boolean gaugeZ = state.getValue(TankBlock.GAUGE_Z);
+        boolean drawX = state.getValue(TankBlock.GAUGE_X) && (!north || !south);
+        boolean drawZ = state.getValue(TankBlock.GAUGE_Z) && (!west || !east);
+        if (!drawX && !drawZ) return;
+
+        float ratio = tank.fillRatio();
+        if (ratio <= 0) return;
+        boolean above = state.getValue(TankBlock.ABOVE);
         float bottom = state.getValue(TankBlock.BELOW) ? 0f : 3f / 16f;
-        float ceiling = state.getValue(TankBlock.ABOVE) ? 1f : 12f / 16f;
+        float ceiling = above ? 1f : 12f / 16f;
         float top = bottom + (ceiling - bottom) * ratio;
         var atlas = Minecraft.getInstance().getTextureAtlas(TextureAtlas.LOCATION_BLOCKS);
         var flow = atlas.apply(PyrionClient.FLOWING_TEXTURE);
         var vertices = buffers.getBuffer(RenderType.entityCutoutNoCull(TextureAtlas.LOCATION_BLOCKS));
         int fluidLight = WorkshopGlow.light(light, 7);
         // A full lower cell joins the cell above without a second illuminated horizon.
-        int surfaceLight = ratio >= 1 && state.getValue(TankBlock.ABOVE) ? fluidLight : WorkshopGlow.light(light, 11);
+        int surfaceLight = ratio >= 1 && above ? fluidLight : WorkshopGlow.light(light, 11);
         var vertex = pose.last();
         // Draw only the four inset windows. The beveled corners have no fluid faces.
         float inset = .875f / 16f;
-        if (gaugeX && (!north || !south)) {
+        if (drawX) {
             float left = start(west, east);
             float right = 1 - start(east, west);
             if (!north) side(vertices, vertex, flow, Direction.NORTH, right, inset, left, inset, bottom, top, fluidLight, surfaceLight, overlay);
             if (!south) side(vertices, vertex, flow, Direction.SOUTH, left, 1-inset, right, 1-inset, bottom, top, fluidLight, surfaceLight, overlay);
         }
-        if (gaugeZ && (!west || !east)) {
+        if (drawZ) {
             float front = start(north, south);
             float back = 1 - start(south, north);
             if (!west) side(vertices, vertex, flow, Direction.WEST, inset, front, inset, back, bottom, top, fluidLight, surfaceLight, overlay);

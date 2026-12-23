@@ -286,7 +286,7 @@ final class CrownStagRenderer extends MobRenderer<CrownStag, CrownStagRenderer.M
             float heading=-Mth.rotLerp(partial,mob.yBodyRotO,mob.yBodyRot)*Mth.DEG_TO_RAD;
             body.begin(mob.move(),age,4,pos.x,pos.z,heading,1.65f/16);
             animate(body,mob.move(),mob.enraged(),mob.elapsed(partial),mob.recoil(partial),
-                    walk,speed,idleTime(mob,age),yaw,pitch);
+                    walk,speed,idleTime(mob,age),yaw,pitch,mob.harvest());
         }
 
         private static void mix(BodyMotion motion,int slot,ModelPart part) {
@@ -298,12 +298,17 @@ final class CrownStagRenderer extends MobRenderer<CrownStag, CrownStagRenderer.M
 
         void animate(BodyMotion body,StagMove move,boolean enraged,float t,float deflect,
                      float walk,float speed,float age,float yaw,float pitch) {
+            animate(body,move,enraged,t,deflect,walk,speed,age,yaw,pitch,0);
+        }
+
+        private void animate(BodyMotion body,StagMove move,boolean enraged,float t,float deflect,
+                     float walk,float speed,float age,float yaw,float pitch,int harvest) {
             reset();
             int hit=move.hoofImpact(t);
-            boolean rebound=move==StagMove.ECHO && hit==StagMove.REBOUND;
-            boolean heavy=move.heavy(rebound ? 1 : 0);
+            boolean rebound=move.doubleStomp() && hit==StagMove.REBOUND;
+            boolean heavy=move==StagMove.REND || move.heavy(rebound ? 1 : 0);
             float start=move.stomp() ? move.stompWindow(t).warning() : 0;
-            float springBack=move==StagMove.ECHO ? SPRING.at(t-move.impact) : 0;
+            float springBack=move.doubleStomp() ? SPRING.at(t-move.impact) : 0;
             float progress=(t-start)/(hit-start-6);
             float lift=move.stomp() ? (heavy ? WAIT : REAR).at(progress)*DROP.at(t-hit) : 0;
             float load=move.stomp() ? Curve.hold(t,start,start+3,start+4,start+8) : 0;
@@ -332,12 +337,13 @@ final class CrownStagRenderer extends MobRenderer<CrownStag, CrownStagRenderer.M
                 case TIDE -> Curve.hold(t,0,26,49,67);
                 case EVOLVE -> Curve.hold(t,21,34,40,54);
                 case RENEW -> Curve.ease(t,0,16);
+                case REND -> 1-Curve.ease(t,0,10);
                 case STAGGER -> 1-Curve.ease(t,0,6);
                 default -> 0;
             };
-            float sow=move==StagMove.SOW ? Curve.hold(t,0,13,16,28) : 0;
+            float sow=move.sows() ? Curve.hold(t,0,6,8,StagMove.SPROUT)*(move==StagMove.BLOOM ? .64f : 1) : 0;
             float bloom=move==StagMove.BLOOM ? Curve.hold(t,0,17,22,28)-.84f*Curve.hold(t,31,44,49,55) : 0;
-            float spread=move==StagMove.SOW ? Curve.hold(t,1,14,80,98) :
+            float spread=move==StagMove.SOW ? Curve.hold(t,1,14,StagMove.SEEDS.getLast().impact(),98) :
                     move==StagMove.BLOOM ? Curve.hold(t,2,17,54,74) : 0;
             float plant=move==StagMove.FORK ? Curve.hold(t,24,30,35,49) : 0;
             float spent=move==StagMove.TIDE ? Curve.hold(t,63,73,94,104) : 0;
@@ -361,7 +367,10 @@ final class CrownStagRenderer extends MobRenderer<CrownStag, CrownStagRenderer.M
             head.xRot+=.21f*sow-.12f*bloom;
             if (move==StagMove.BLOOM || move==StagMove.SOW) {
                 float reaction=0;
-                for(var cue:move.cues(t)) reaction+=LAND.at(t-cue.impact());
+                for(var cue:move.cues(t)) {
+                    if (move==StagMove.SOW && (harvest & (1<<cue.pulse()))!=0) continue;
+                    reaction+=LAND.at(t-cue.impact());
+                }
                 chest.y+=reaction*1.65f;
                 neck.xRot+=reaction*.42f;
                 head.xRot+=reaction*.19f;
@@ -373,7 +382,7 @@ final class CrownStagRenderer extends MobRenderer<CrownStag, CrownStagRenderer.M
             chest.z+=2.2f*lift-1.55f*land+1.73f*gather-1.46f*hind-1.1f*plant+1.62f*brace+1.8f*deflect;
             chest.x+=1.24f*lead+.39f*support;
             neck.xRot+=.59f*bow+.27f*nod-.22f*lift-.45f*invoke+.11f*load-.29f*toss-.27f*hind+.21f*leap-.32f*deflect;
-            if (move==StagMove.ECHO) {
+            if (move.doubleStomp()) {
                 neck.xRot+=.22f*SPRING.at(t-move.impact-1.6f);
                 head.xRot-=.14f*SPRING.at(t-move.impact-2.8f);
             }

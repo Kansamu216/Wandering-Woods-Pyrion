@@ -118,6 +118,10 @@ final class WorkshopRenderer<T extends BlockEntity> implements BlockEntityRender
 
     private record Strike(float phase, ForgingPlan.Operation operation, ForgeWorkpiece.Profile profile,
                           boolean striking, float angle) {
+        boolean stablePlate() {
+            return RenderBackend.instanceBillets && striking && operation==ForgingPlan.Operation.ROLLING
+                    && profile.elapsed()>=1;
+        }
         static Strike sample(ForgingTable table, float partialTick) {
             float phase = table.animationPhase(partialTick);
             float elapsed = table.sinceImpact(partialTick);
@@ -157,12 +161,19 @@ final class WorkshopRenderer<T extends BlockEntity> implements BlockEntityRender
 
     static void steel(PoseStack pose, Parts parts, float angle, float phase, boolean active,
                       boolean hasIron, int layers, boolean red) {
+        steel(pose, parts, angle, phase, active, hasIron, layers, red, false);
+    }
+
+    private static void steel(PoseStack pose, Parts parts, float angle, float phase, boolean active,
+                              boolean hasIron, int layers, boolean red, boolean instanced) {
         drawBellows(pose, parts, angle);
-        pose.pushPose();
-        orientHub(pose, angle);
-        INPUT_WHEEL.draw(pose, parts.out(), parts.light(), parts.overlay());
-        CLUTCH.draw(pose, parts.out(), parts.light(), parts.overlay());
-        pose.popPose();
+        if (!instanced) {
+            pose.pushPose();
+            orientHub(pose, angle);
+            INPUT_WHEEL.draw(pose, parts.out(), parts.light(), parts.overlay());
+            CLUTCH.draw(pose, parts.out(), parts.light(), parts.overlay());
+            pose.popPose();
+        }
         float lift = bellLift(phase);
         parts.box(STEEL, 21, 25+lift, 11, 27, 29, 17);
         parts.box(COPPER, 20.6f, 25+lift, 10.6f, 27.4f, 25.7f+lift, 17.4f);
@@ -183,6 +194,13 @@ final class WorkshopRenderer<T extends BlockEntity> implements BlockEntityRender
         int offset = mount(entity, pose);
         if (entity instanceof SteelFurnace furnace) {
             fluidSocket(pose, output, 48, 24, 90, false);
+            if (output instanceof MachineAnimation.HeatedOutput) {
+                pose.pushPose();
+                orientHub(pose, inputAngle(furnace, furnace.getBlockState().getValue(KilnBlock.FACING), partialTick));
+                output.part(INPUT_WHEEL, pose);
+                output.part(CLUTCH, pose);
+                pose.popPose();
+            }
             bell(pose, output, furnace.animationPhase(partialTick));
         } else if (entity instanceof ForgingTable table) {
             fluidSocket(pose, output, offset, 32, 0, false);
@@ -193,7 +211,11 @@ final class WorkshopRenderer<T extends BlockEntity> implements BlockEntityRender
             float engagement = WorkshopMotion.clutchTravel(strike.phase(), table.animationDuration(),
                     state.getValue(KilnBlock.LIT) && table.inputConnected());
             drawCoupling(pose, output, shaft, engagement);
+            pose.pushPose();
             hammer(pose, output, strike.angle());
+            pose.popPose();
+            if (output instanceof MachineAnimation.HeatedOutput fly && strike.stablePlate())
+                ForgeWorkpiece.instance(strike.profile(),pose,fly);
         } else if (entity instanceof Kiln kiln) {
             fluidSocket(pose, output, 0, 8, -90, true);
             fluidSocket(pose, output, 48, 8, 90, true);
@@ -206,7 +228,8 @@ final class WorkshopRenderer<T extends BlockEntity> implements BlockEntityRender
 
     @Override public void render(T entity, float partialTick, PoseStack pose, MultiBufferSource buffers,
                                  int light, int overlay) {
-        if (!RenderBackend.active(entity.getLevel())) {
+        boolean instanced=RenderBackend.active(entity.getLevel());
+        if (!instanced) {
             animate(entity, partialTick, pose, new MachineAnimation.Direct(buffers, light, overlay));
         }
         var state = entity.getBlockState();
@@ -214,16 +237,20 @@ final class WorkshopRenderer<T extends BlockEntity> implements BlockEntityRender
         Direction front = state.getValue(KilnBlock.FACING);
         pose.pushPose();
         mount(entity, pose);
-        var parts = new Parts(pose.last(), buffers.getBuffer(RenderType.entityCutoutNoCull(TextureAtlas.LOCATION_BLOCKS)), light, overlay);
         if (entity instanceof SteelFurnace furnace) {
+            var parts=metal(pose,buffers,light,overlay);
             float angle = inputAngle(furnace, front, partialTick);
             float phase = furnace.animationPhase(partialTick);
-            steel(pose, parts, angle, phase, active, furnace.hasIron(), furnace.trayLayers(), furnace.redOutput());
-            if (active) WorkshopEffects.hearth(furnace, phase, partialTick, furnace.hasIron(), pose, buffers);
+            boolean iron = furnace.hasIron();
+            steel(pose, parts, angle, phase, active, iron, furnace.trayLayers(), furnace.redOutput(), instanced);
+            if (active) WorkshopEffects.hearth(furnace, phase, partialTick, iron, pose, buffers);
         } else if (entity instanceof ForgingTable table) {
             var strike = Strike.sample(table, partialTick);
             if (strike.striking()) {
-                workpiece(new ForgeWorkpiece(parts, strike.profile()), table, strike.operation(), pose, buffers, light, overlay);
+                if (!instanced || !strike.stablePlate()) {
+                    workpiece(new ForgeWorkpiece(metal(pose,buffers,light,overlay),strike.profile()),table,
+                            strike.operation(),pose,buffers,light,overlay);
+                }
             } else if (!table.displayOutput().isEmpty()) {
                 boolean machine = table.displayOutput().getItem() instanceof net.minecraft.world.item.BlockItem;
                 if (!machine || strike.profile().elapsed() >= 5) {
@@ -240,14 +267,20 @@ final class WorkshopRenderer<T extends BlockEntity> implements BlockEntityRender
                 pose.popPose();
             }
         } else if (entity instanceof Kiln kiln) {
+            var parts=metal(pose,buffers,light,overlay);
             float phase = kiln.animationPhase(partialTick);
             if (active) parts.hearth(phase, false);
             float retained = kiln.retainedFraction();
             if (retained > 0) parts.sightGlass(retained);
-            else if (kiln.hasCrystal()) parts.retort(phase, active);
-            if (active) WorkshopEffects.hearth(kiln, phase, partialTick, retained <= 0 && kiln.hasCrystal(), pose, buffers);
+            boolean crystal = retained <= 0 && kiln.hasCrystal();
+            if (crystal) parts.retort(phase, active);
+            if (active) WorkshopEffects.hearth(kiln, phase, partialTick, crystal, pose, buffers);
         }
         pose.popPose();
+    }
+
+    private static Parts metal(PoseStack pose,MultiBufferSource buffers,int light,int overlay) {
+        return new Parts(pose.last(),buffers.getBuffer(RenderType.entityCutoutNoCull(TextureAtlas.LOCATION_BLOCKS)),light,overlay);
     }
 
     // Raise the coupling above the touching base plates so it remains visible from both fronts.

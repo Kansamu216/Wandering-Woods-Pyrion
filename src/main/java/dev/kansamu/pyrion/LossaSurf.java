@@ -434,7 +434,7 @@ final class LossaSurf {
         if (t>=LossaJets.BURST) spray(plane,ring,0,Math.TAU,.32,t,JADE,fade*.27);
     }
 
-    private void volley(int count, IntFunction<Vec3> points, Vec3 here, Vec3 palm, float age, int tint) {
+    private void volley(int count, IntFunction<Vec3> points, Vec3 here, Vec3 palm, float age, int tint, boolean releasedOnly) {
         for (int i=0; i<count; i++) {
             var cue=LossaDuet.bladeCue(i);
             if (!cue.visible(age)) continue;
@@ -442,6 +442,7 @@ final class LossaSurf {
             var path = points.apply(i*2+1);
             var point = points.apply(i*2).subtract(here);
             boolean held = flight < 0;
+            if (releasedOnly && held) continue;
             var ray=LossaBlade.ray(held ? point.subtract(palm) : path);
             if (!held && !ray.flying(flight)) continue;
             var axis=ray.axis();
@@ -534,12 +535,53 @@ final class LossaSurf {
         }
     }
 
+    void reflow(LossaGuardian boss, Vec3 here, Vec3 palm, Vec3 free, float age) {
+        int tint = boss.duoSlot()==0 ? 0xffdf86 : 0x63faff;
+        if (boss.outgoing().blades()>0)
+            volley(boss.outgoing().blades(),boss::bladePoint,here,palm,age+boss.cutAge(),tint,true);
+        drainWard(tint,palm,free,age);
+    }
+
+    void drainWard(int tint, Vec3 palm, Vec3 free, float age) {
+        // Split the ward at the wrists. Both arcs drain down and away, leaving
+        // the body clear. The two drops detach on the exact end of the opening.
+        double settle = Curve.ease(age,7,LossaDuetReflow.OPEN);
+        double fall = Curve.ease(age,LossaDuetReflow.RELEASE,LossaDuetReflow.RELEASE+10);
+        if (fall >= 1) return;
+        double power = (1-fall)*(LossaDuetReflow.open(age) ? .94 : .59);
+        var across = palm.subtract(free).normalize();
+        var back = across.cross(UP);
+        for (int side : new int[]{-1,1}) {
+            var wrist = side>0 ? palm : free;
+            DoubleFunction<Vec3> drain = u -> {
+                double angle = (1-u)*Math.PI*.89;
+                var ring = across.scale(side*.96*Math.cos(angle)).add(back.scale(side*.96*Math.sin(angle)));
+                var drip = wrist.add(across.scale(side*(.28*taper(u)-.18*u*u)))
+                        .add(0,-.96*u-.58*fall,.13*side*taper(u));
+                return ring.lerp(drip,.12+.88*settle);
+            };
+            var width = UP.lerp(across,settle).scale(.13);
+            strip(Flow.SILK,-age*.045,22,tint,FOAM,u ->
+                    new Section(drain.apply(u),width.scale(taper(u)),power*taper(u)));
+            if (pixel) {
+                fields.ribbon(u -> new FxFields.Slice(point(drain.apply(u)),point(width.scale(.58*taper(u)))),
+                        22,tint,power,age,0);
+                for (int i=0;i<8;i+=stride) {
+                    double t = (age*.042 + i/8.)%1;
+                    var drop = drain.apply(t).add(0,-.18*t*t,0);
+                    fields.shard(point(drop),.042,.078,side*t,FOAM,power*taper(t));
+                }
+            }
+            if (LossaDuetReflow.open(age)) light.spot(wrist,.29,tint,.62);
+        }
+    }
+
     void draw(Move move, int slot, float age, Vec3 here, Vec3 palm, Vec3 free, IntFunction<Vec3> points,
                     boolean ward, boolean marked, float time) {
         int tint = slot==0 ? 0xffdf86 : 0x63faff;
         if (LossaDance.paired(move))
             dance(move,slot,palm,free,points.apply(0).subtract(here),points.apply(1),age);
-        if (move.blades()>0) volley(move.blades(),points,here,palm,age,tint);
+        if (move.blades()>0) volley(move.blades(),points,here,palm,age,tint,false);
         if (move==Move.SPIRAL) {
             for (int i=0; i<LossaJets.COUNT; i++) {
                 float t=LossaJets.time(age,i);

@@ -17,7 +17,8 @@ final class SailFlow {
     private final SailAssembly assembly;
     private final List<BlockPos> duct;
     private final Direction axis;
-    private final List<List<Vec3>> branches = new ArrayList<>(4);
+    private record Branch(List<Vec3> points, Vec3 intakeSide) {}
+    private final List<Branch> branches = new ArrayList<>(4);
     private final List<Vec3> pipe = new ArrayList<>();
     private final Vec3 axle;
     private final List<Vec3> sides = new ArrayList<>();
@@ -87,7 +88,8 @@ final class SailFlow {
                 points.add(Vec3.atLowerCornerOf(pos).add(offset));
             }
             points.add(axle.scale(.55));
-            branches.add(points);
+            // The path starts on the fabric surface, slightly offset from the cell center.
+            branches.add(new Branch(points, axle.cross(points.getFirst()).normalize()));
         }
         pipe.add(Vec3.ZERO);
         for (var pos : duct) pipe.add(Vec3.atLowerCornerOf(pos));
@@ -113,13 +115,15 @@ final class SailFlow {
     }
 
     void render(SailRotor unit, float partial, PoseStack pose, MultiBufferSource buffers, Vec3 camera, long time) {
-        var painter = new Mist(pose, buffers, 0, camera.lengthSqr());
+        double distanceSq = camera.lengthSqr();
+        var painter = new Mist(pose, buffers, 0, distanceSq);
         float clock = time % PERIOD + partial;
-        float strength = visibility(camera.lengthSqr());
+        float strength = visibility(distanceSq);
         if (strength > 0) {
-            var rotation = new Quaternionf().rotationAxis((float)Math.toRadians(unit.angle + partial * unit.step), axis.step());
+            var rotation = new Quaternionf().rotationAxis((float)Math.toRadians(unit.angle + partial * unit.step),
+                    axis.getStepX(), axis.getStepY(), axis.getStepZ());
             for (var branch : branches) {
-                int duration = INTAKE + (branch.size() - 1) * EDGE;
+                int duration = INTAKE + (branch.points().size() - 1) * EDGE;
                 // Condense on the moving fabric, then follow the rib. All arms reach the axle together.
                 for (float age = (clock + duration) % PERIOD; age < duration; age += PERIOD) {
                     Vec3 point = sample(branch, age, rotation);
@@ -159,14 +163,18 @@ final class SailFlow {
         }
     }
 
-    private Vec3 sample(List<Vec3> branch, double age, Quaternionf rotation) {
+    private Vec3 sample(Branch path, double age, Quaternionf rotation) {
+        var branch = path.points();
         Vec3 point;
         if (age < INTAKE) {
             double remaining = 1 - age / INTAKE;
             var tip = branch.getFirst();
-            var side = axle.cross(tip).normalize();
-            point = tip.add(axle.scale(.75 * remaining * remaining))
-                    .add(side.scale(.32 * Math.sin(Math.PI * remaining)));
+            var side = path.intakeSide();
+            double depth = .75 * remaining * remaining;
+            double drift = .32 * Math.sin(Math.PI * remaining);
+            point = new Vec3(tip.x + axle.x * depth + side.x * drift,
+                    tip.y + axle.y * depth + side.y * drift,
+                    tip.z + axle.z * depth + side.z * drift);
         } else {
             double progress = (age - INTAKE) / EDGE;
             int index = Math.min(branch.size() - 2, (int) progress);

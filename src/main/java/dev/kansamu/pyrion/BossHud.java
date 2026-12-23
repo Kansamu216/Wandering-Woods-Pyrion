@@ -28,8 +28,7 @@ public final class BossHud {
     private static final int INK = 0xff27202a;
     private static final int BRONZE = 0xffb98955;
     private static final int GOLD = 0xfff5d69b;
-    private static final int HINT_TICKS = 60;
-    private static final int DUO_HINT_TICKS = 5 * 20;
+    private static final int HINT_TICKS = 40;
     private static Component hint;
     private static float opacity;
     private static int bottom;
@@ -89,6 +88,8 @@ public final class BossHud {
                 float age = stag.elapsed(partial);
                 if (stag.move() == StagMove.EVOLVE) impact(event, age - 39, 13, .85f * scale);
                 if (stag.move() == StagMove.TIDE) impact(event, age - StagMove.TIDE.impact, 8, .49f * scale);
+                if (stag.move() == StagMove.REND)
+                    impact(event, age - stag.move().hoofImpact(age), 7, .56f * scale);
                 if (stag.move() == StagMove.STAGGER) impact(event, age, 7, .43f * scale);
                 return;
             }
@@ -96,7 +97,8 @@ public final class BossHud {
                 float age = golem.elapsed(partial);
                 if (golem.move().transforming()) impact(event, age - ForgeSalvo.FIRST_LAUNCH, 11, .8f * scale);
                 if (golem.move() == WardenMove.INFUSE) impact(event, age - WardenMove.IGNITION, 14, 1.1f * scale);
-                if (golem.move() == WardenMove.EXPOSED) impact(event, age, 8, .53f * scale);
+                if (golem.move() == WardenMove.EXPOSED || golem.move() == WardenMove.VALVE_BREAK)
+                    impact(event, age, 8, .53f * scale);
                 return;
             }
         }
@@ -260,42 +262,42 @@ public final class BossHud {
         if (hint != null) return;
         float age;
         String key;
-        int down = -1;
+        Component focus = null;
         if (boss instanceof LossaGuardian guard && guard.sharedLife() && guard.ward() > 0) {
             age = guard.wardAge() + partial;
-            if (age >= HINT_TICKS) return;
-            opacity = Math.min(1, Math.min(age / 4, (HINT_TICKS - age) / 10));
-            hint = Component.translatable("pyrion.lossa_marlin.duo.ward");
-            return;
-        }
-        if (boss instanceof LossaGuardian guard && guard.duo() && guard.downSlot() >= 0) {
-            down = guard.downSlot();
+            key = "pyrion.lossa_marlin.duo.ward";
+        } else if (boss instanceof LossaGuardian guard && guard.duo() && guard.downSlot() >= 0) {
             age = LossaTrials.DUO_WINDOW_TICKS - guard.duoWindow() + partial;
             key = "pyrion.lossa_marlin.duo.finish";
+            focus = LossaTrials.duoName(guard.downSlot()).withColor(twinColor(guard.downSlot()) & 0xffffff);
         } else if (boss instanceof LossaGuardian guard && guard.move() == LossaGuardian.Move.TIDECALL) {
             age = guard.elapsed(partial) - LossaTide.BRACE;
-            if (age < 0) return;
             key = "pyrion.lossa_guard.tide";
-        } else if (boss instanceof CrownStag stag && stag.move() == StagMove.SOW) {
+        } else if (boss instanceof LossaGuardian eel && eel.kind() == LossaGuardian.Kind.EEL
+                && eel.move() == LossaGuardian.Move.CHARGE) {
+            age = eel.elapsed(partial);
+            key = "pyrion.lossa_eel.charge";
+        } else if (boss instanceof CrownStag stag && stag.move().sows()) {
             age = stag.elapsed(partial);
-            key = "pyrion.stag.sow";
+            key = stag.move() == StagMove.BLOOM ? "pyrion.stag.first_seed" : "pyrion.stag.sow";
         } else if (boss instanceof CrownStag stag && stag.move() == StagMove.RENEW) {
             age = stag.elapsed(partial);
             key = "pyrion.stag.channel";
+            focus = Component.translatable(Pyrion.RESONANT_FRUIT.get().getDescriptionId()).withColor(0xffd37c);
         } else if (boss instanceof CrownStag stag && stag.move() == StagMove.TIDE) {
             age = stag.elapsed(partial);
             key = "pyrion.stag.tide";
+        } else if (boss instanceof ForgeGolem golem && golem.move().transforming()) {
+            age = golem.elapsed(partial);
+            key = "pyrion.golem.salvo";
         } else if (boss instanceof ForgeGolem golem && golem.move() == WardenMove.INFUSE) {
             age = golem.elapsed(partial);
-            key = golem.hasValve() ? "pyrion.golem.valve" : "pyrion.golem.infuse";
+            key = "pyrion.golem.infuse";
         } else return;
-        int duration = down >= 0 ? DUO_HINT_TICKS : HINT_TICKS;
-        if (age >= duration) return;
-        opacity = Math.min(1, Math.min(age / 4, (duration - age) / 10));
-        hint = down >= 0
-                ? Component.translatable(key, LossaTrials.duoName(1 - down).withColor(twinColor(1 - down) & 0xffffff),
-                        LossaTrials.duoName(down).withColor(twinColor(down) & 0xffffff))
-                : Component.translatable(key, Component.translatable(key + ".focus").withColor(0xffd37c));
+        // One line on entry. Movement, follow-up attacks and safe areas are communicated in-world.
+        if (age < 0 || age >= HINT_TICKS) return;
+        opacity = Math.min(1, Math.min(age / 4, (HINT_TICKS - age) / 8));
+        hint = focus == null ? Component.translatable(key) : Component.translatable(key, focus);
     }
 
     @SuppressWarnings("deprecation")

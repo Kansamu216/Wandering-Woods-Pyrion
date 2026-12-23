@@ -140,12 +140,37 @@ public final class CrownStone extends Block {
         } else level.scheduleTick(pos, this, 40);
     }
 
+    // Only a direct melee follow-up can resonate. No scaling of incoming boss damage by gear.
+    static int resonance(net.minecraft.world.item.ItemStack piece) {
+        if (piece.is(SteelGear.SWORD.get()) || piece.is(DrivenTools.SWORD.get())) return 35;
+        if (piece.is(HuntingGear.DRIVEN_SPEAR.get())) return 30;
+        if (piece.is(HuntingGear.SPEAR.get())) return 20;
+        return piece.getItem() instanceof net.minecraft.world.item.ArmorItem armor && SteelGear.isSteelArmor(armor) ? 5 : 0;
+    }
+
+    static boolean opening(net.minecraft.world.entity.LivingEntity boss) {
+        return switch (boss) {
+            case CrownStag stag -> stag.move() == StagMove.STAGGER;
+            case ForgeGolem golem -> golem.move().exposed();
+            case LossaGuardian guardian -> guardian.counterOpen() || guardian.move() == LossaGuardian.Move.BROKEN
+                    || guardian.behavior instanceof LossaEel eel && eel.interrupted();
+            default -> false;
+        };
+    }
+
     @SubscribeEvent public static void healthGate(net.neoforged.neoforge.event.entity.living.LivingDamageEvent.Pre event) {
         if (event.getSource().is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) return;
+        if (event.getSource().getDirectEntity() instanceof Player player
+                && event.getSource().is(net.minecraft.world.damagesource.DamageTypes.PLAYER_ATTACK)
+                && opening(event.getEntity())) {
+            int bonus = resonance(player.getMainHandItem());
+            for (var item : player.getArmorSlots()) bonus += resonance(item);
+            if (bonus > 0) event.setNewDamage(event.getNewDamage() * (1 + bonus * .01f));
+        }
         float limit = switch (event.getEntity()) {
             case CrownStag stag -> stag.damageLimit();
             case ForgeGolem golem -> golem.damageLimit();
-            case LossaGuardian guardian when guardian.kind() == LossaGuardian.Kind.GUARD || guardian.duo() -> guardian.damageLimit();
+            case LossaGuardian guardian -> guardian.damageLimit();
             default -> Float.MAX_VALUE;
         };
         if (event.getNewDamage() > limit) event.setNewDamage(limit);

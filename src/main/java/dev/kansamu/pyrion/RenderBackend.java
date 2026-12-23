@@ -6,6 +6,8 @@ import net.neoforged.fml.ModList;
 
 /** No Flywheel types in this class or in the native renderers. */
 final class RenderBackend {
+    // RenderLab can compare the legacy renderer and the instanced workpiece in one session.
+    static volatile boolean instanceBillets=true;
     private static Predicate<Level> accelerated = level -> false;
 
     static void register() {

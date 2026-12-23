@@ -6,18 +6,17 @@ import java.util.List;
 import dev.kansamu.boss.Pattern;
 import dev.kansamu.pyrion.LossaGuardian.Move;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 
 /** One conductor and one contact ledger for both edges of a paired attack. */
 final class LossaDance {
     static final double INNER = .75, OUTER = 4.35, WIDTH = .95;
-    static final Cue SWELL = new Cue(0, 4, 25, 37, new Pattern.Arc(0, 9), 13, 1.42);
-    static final Cue TURN = new Cue(1, 37, 47, 63, new Pattern.Arc(INNER, OUTER), 10, 1.15);
-    static final Cue TURN_AGAIN = new Cue(2, 63, 63, 79, TURN.shape(), 10, TURN.clearance());
-    static final Cue CUT = new Cue(3, 79, 96, 109, new Pattern.Arc(0, 10), 14, 1.13);
-    static final Cue RETURN = new Cue(0, 11, 33, 50, new Pattern.Arc(0, 10), 13, 1.42);
+    static final Cue SWELL = new Cue(0, 4, 25, 37, new Pattern.Arc(0, 9), 20, 1.42);
+    static final Cue TURN = new Cue(1, 37, 47, 63, new Pattern.Arc(INNER, OUTER), 19, 1.15);
+    static final Cue TURN_AGAIN = new Cue(2, 63, 63, 79, TURN.shape(), TURN.damage(), TURN.clearance());
+    static final Cue CUT = new Cue(3, 79, 96, 109, new Pattern.Arc(0, 10), 21, 1.13);
+    static final Cue RETURN = new Cue(0, 11, 33, 50, new Pattern.Arc(0, 10), 20, 1.42);
     enum Step { SWELL, TURN, CUT, RETURN }
     static final Combo<Step> OPENING = new Combo<>(Move.PAS.ticks, List.of(
             new Combo.Beat<>(Step.SWELL, SWELL, 0), new Combo.Beat<>(Step.TURN, TURN, 0),
@@ -73,23 +72,43 @@ final class LossaDance {
         return front(cue,age).contains(r,0);
     }
 
-    static void perform(LossaGuardian lead, ServerLevel world, Vec3 target, int age) {
+    record Plane(Vec3 origin, Vec3 normal) {}
+
+    static Plane lock(Cue cue, Vec3 center, Vec3 target, boolean bank) {
+        var origin = new Vec3(center.x, target.y, center.z);
+        var lane = target.subtract(origin);
+        if (bank && cue == RETURN) {
+            // Bring the inward rim over the outside lane without moving either dancer.
+            // The radial line remains in the plane. The normal gives a clear sideways exit.
+            double shift = Mth.clamp(lane.length() - 7.5, 0, 4);
+            var axis = LossaDuet.across(lane).scale(.76).add(0, .65, 0).normalize();
+            return new Plane(origin.add(lane.normalize().scale(shift)), axis);
+        }
+        return new Plane(origin, normal(cue, lane));
+    }
+
+    static void perform(LossaGuardian lead, ServerLevel world, Vec3 target, int age, boolean bank) {
         var cue = beat(lead.move(), age);
         if (cue == null) return;
         if (age == cue.warning() && cue != TURN_AGAIN) {
-            var center = lead.center.getCenter();
-            var origin = new Vec3(center.x, target.y, center.z);
-            lead.bladePoint(0, origin);
-            lead.bladePoint(1, normal(cue, target.subtract(origin)));
+            var plane = lock(cue, lead.center.getCenter(), target, bank);
+            lead.bladePoint(0, plane.origin());
+            lead.bladePoint(1, plane.normal());
             var other = LossaTrials.companion(world, lead);
             if (other != null) {
-                other.bladePoint(0, origin);
+                other.bladePoint(0, lead.bladePoint(0));
                 other.bladePoint(1, lead.bladePoint(1));
             }
-            lead.playSound(SoundEvents.CONDUIT_AMBIENT_SHORT, 1.2f, cue == CUT ? 1.65f : 1.1f);
+            if (cue == SWELL) lead.playSound(AudioBank.get("boss.duet.swell"), 1.2f, 1);
+            if (cue == CUT) lead.playSound(AudioBank.get("boss.duet.clasp"), 1.05f, 1.1f);
+            if (cue == RETURN) lead.playSound(AudioBank.get("boss.duet.return"), 1.2f, 1);
         }
-        if (age == cue.impact()) lead.playSound(SoundEvents.TRIDENT_RIPTIDE_1.value(), 1.25f,
-                orbit(cue) ? 1.5f : cue == CUT ? 1.1f : .8f);
+        if (age == cue.impact()) {
+            var sound = cue == TURN ? AudioBank.get("boss.duet.first")
+                    : cue == TURN_AGAIN ? AudioBank.get("boss.duet.second")
+                    : cue == CUT ? AudioBank.get("boss.duet.cut") : AudioBank.get("boss.duet.crest");
+            lead.audio.at(lead.bladePoint(0), sound, 1.35f, cue == RETURN ? .91f : 1);
+        }
         if (!cue.live(age)) return;
         var origin = lead.bladePoint(0);
         var axis = lead.bladePoint(1);

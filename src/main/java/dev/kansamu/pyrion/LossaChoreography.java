@@ -27,6 +27,7 @@ final class LossaChoreography {
 
     static LossaStroke dance(LossaStroke pose, Move move, float t) {
         boolean first = pose.hand()>0;
+        if (move == Move.REFLOW) return unload(pose,t);
         if (move == Move.PAS) {
             // The follower answers the invitation late. Both arrive on the same heave.
             pose = shape(pose,first ? Figure.OFFER : Figure.DIP,
@@ -50,6 +51,27 @@ final class LossaChoreography {
         if (move==Move.SHORT_VOLLEY) return shape(pose,Figure.FOLD,Curve.hold(t,32,41,49,66));
         if (move==Move.WATER_BLADES) return shape(pose,Figure.RISE,Curve.hold(t,43,51,55,64));
         return pose;
+    }
+
+    // Curl into the current, let the shoulders fall open together, then draw the
+    // wrists back under the chest before the next invitation. Keep breathing in the hold.
+    private static LossaStroke unload(LossaStroke pose, float age) {
+        int h = pose.hand();
+        float gather = Curve.hold(age,0,12,23,LossaDuetReflow.OPEN);
+        pose = shape(pose,Figure.FOLD,gather);
+        float weight = Curve.hold(age,24,LossaDuetReflow.OPEN,LossaDuetReflow.RELEASE,111);
+        float breath = Mth.sin(age*.22f);
+        float spread = 1.36f + .09f*breath + .28f*Curve.hold(age,34,46,48,58);
+        var open = new LossaStroke(pose.bob()-.12f*weight,pose.phase(),Mth.lerp(weight,pose.flow(),.88f),
+                -.32f*gather+.31f*weight*breath,h,
+                pose.body().mix(new Joint(-.27f+.06f*breath,.09f*h,.08f*h),weight),
+                pose.chest().mix(new Joint(-.13f,-.09f*h,-.06f*h),weight),
+                pose.head().mix(new Joint(.55f-.05f*breath,.08f*h,0),weight),
+                pose.cast().mix(reach(h,.14f,spread,-.18f),weight),
+                pose.counter().mix(reach(-h,.22f,spread,-.23f),weight),
+                pose.inside().mix(new Leg(-.48f,.23f,.96f,.65f),weight),
+                pose.outside().mix(TRAIL,weight));
+        return shape(open,h>0 ? Figure.OFFER : Figure.DIP,Curve.hold(age,100,115,118,Move.REFLOW.ticks));
     }
 
     private static LossaStroke shape(LossaStroke p, Figure figure, float weight) {

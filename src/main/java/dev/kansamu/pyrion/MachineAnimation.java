@@ -25,6 +25,10 @@ interface MachineAnimation<T extends BlockEntity> {
         }
     }
 
+    interface HeatedOutput extends Output {
+        void heated(Part part,PoseStack pose,int minimum);
+    }
+
     interface Output {
         default int detail(BlockEntity unit) { return RenderPolicy.current().directDetail(unit); }
         void part(Part part, PoseStack pose);

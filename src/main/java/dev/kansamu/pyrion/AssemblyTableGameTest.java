@@ -84,12 +84,12 @@ public final class AssemblyTableGameTest {
         int work = menu.reading(2);
         level.removeBlock(crank, false);
         tick(table, 4);
-        test.assertTrue(work == 8 * 32 && menu.reading(2) == work && menu.state() == 3 && menu.reading(0) == 1000
+        test.assertTrue(work == 8 * EquipmentAssembly.WORK / 240 && menu.reading(2) == work && menu.state() == 3 && menu.reading(0) == 1000
                         && table.fitting().is(product),
                 "Lost progress or spent fluid during power interruption");
         DriveGameTest.crank(level, crank);
-        tick(table, 151);
-        test.assertTrue(!menu.getSlot(10).hasItem() && menu.reading(2) == 159 * 32, "Expected one more powered tick");
+        tick(table, 231);
+        test.assertTrue(!menu.getSlot(10).hasItem() && menu.reading(2) == 239 * EquipmentAssembly.WORK / 240, "Expected one more powered tick");
         tick(table, 1);
         test.assertTrue(menu.state() == 5 && menu.reading(0) == 0 && tank.stored().getAmount() == 1400,
                 "Resumed assembly did not settle once");

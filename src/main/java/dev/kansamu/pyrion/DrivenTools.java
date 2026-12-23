@@ -116,14 +116,18 @@ final class DrivenTools {
                 frontier.add(pos.immutable());
             }
         }
+        // Stone can take adjacent iron ore, but a soft center cannot skip an obsidian break.
+        float maxHardness = chain ? Float.POSITIVE_INFINITY : 2 * first.getDestroySpeed(level, origin);
         int broken = 1;
         while (!frontier.isEmpty() && broken < 16 && player.getMainHandItem() == tool && ready(tool)) {
             var pos = frontier.removeFirst();
             if (!visited.add(pos) || !level.hasChunkAt(pos) || !level.getWorldBorder().isWithinBounds(pos)
                     || !player.mayBuild() || !level.mayInteract(player, pos)) continue;
             var state = level.getBlockState(pos);
-            if (chain && !state.is(first.getBlock()) || state.hasBlockEntity() || state.getDestroySpeed(level, pos) <= 0
-                    || !boosted(player, tool, state) || !state.canHarvestBlock(level, pos, player)) continue;
+            if (chain && !state.is(first.getBlock()) || state.hasBlockEntity()) continue;
+            float hardness = state.getDestroySpeed(level, pos);
+            if (hardness <= 0 || hardness > maxHardness || !boosted(player, tool, state)
+                    || !state.canHarvestBlock(level, pos, player)) continue;
             if (!player.gameMode.destroyBlock(pos) || level.getBlockState(pos).is(state.getBlock())) continue;
             GearCharge.spend(tool, DIG_COST, level.getGameTime());
             broken++;
@@ -133,6 +137,8 @@ final class DrivenTools {
 
     private static void tooltip(ItemTooltipEvent event) {
         var stack = event.getItemStack();
+        int resonance = CrownStone.resonance(stack);
+        if (resonance > 0) event.getToolTip().add(Component.translatable("pyrion.steel.opening", resonance));
         if (!isTool(stack)) return;
         event.getToolTip().add(GearCharge.readout(stack));
         event.getToolTip().add(stack.is(SWORD.get()) ? Component.translatable("pyrion.tools.wave", WAVE_COST)

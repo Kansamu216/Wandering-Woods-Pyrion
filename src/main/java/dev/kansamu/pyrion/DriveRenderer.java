@@ -11,6 +11,10 @@ import net.minecraft.world.phys.AABB;
 
 /** Local X follows the axle. Eight bound timber spokes carry paired clay scoops. */
 final class DriveRenderer<T extends BlockEntity & DriveRotor> implements BlockEntityRenderer<T> {
+    private static final Direction.Axis[] SPINDLES = Direction.Axis.values();
+    private static final org.joml.Quaternionf VERTICAL = Axis.ZP.rotationDegrees(90);
+    private static final org.joml.Quaternionf NORTH_SOUTH = Axis.YN.rotationDegrees(90);
+    private static final org.joml.Quaternionf REVERSE = Axis.YP.rotationDegrees(180);
     private static final ResourceLocation KEY = Pyrion.id("block/forge/ivory_slip");
     private static final ResourceLocation OAK = Pyrion.id("block/forge/wood");
     private static final ResourceLocation DARK = Pyrion.id("block/forge/bark");
@@ -101,19 +105,20 @@ final class DriveRenderer<T extends BlockEntity & DriveRotor> implements BlockEn
             // Rotating the whole rig first would reverse the X spindle on a Z-facing box.
             pose.scale(1f / 16, 1f / 16, 1f / 16);
             output.part(CAGE, pose);
-            for (var spindle : Direction.Axis.values()) {
+            var spin = Axis.XP.rotationDegrees(angle);
+            for (var spindle : SPINDLES) {
                 pose.pushPose();
-                if (spindle == Direction.Axis.Y) pose.mulPose(Axis.ZP.rotationDegrees(90));
-                if (spindle == Direction.Axis.Z) pose.mulPose(Axis.YN.rotationDegrees(90));
-                pose.mulPose(Axis.XP.rotationDegrees(angle));
+                if (spindle == Direction.Axis.Y) pose.mulPose(VERTICAL);
+                if (spindle == Direction.Axis.Z) pose.mulPose(NORTH_SOUTH);
+                pose.mulPose(spin);
                 output.part(SPINDLE, pose);
                 pose.popPose();
             }
             pose.popPose();
             return;
         }
-        if (axis == Direction.Axis.Y) pose.mulPose(Axis.ZP.rotationDegrees(90));
-        if (axis == Direction.Axis.Z) pose.mulPose(Axis.YN.rotationDegrees(90));
+        if (axis == Direction.Axis.Y) pose.mulPose(VERTICAL);
+        if (axis == Direction.Axis.Z) pose.mulPose(NORTH_SOUTH);
         if (kind == DriveBlock.Kind.SHAFT && axis.isHorizontal()) {
             // A transverse machine socket uses a fixed bearing around the rotating shaft.
             var across = facing.getAxis() == Direction.Axis.X ? Direction.SOUTH : Direction.WEST;
@@ -124,7 +129,7 @@ final class DriveRenderer<T extends BlockEntity & DriveRotor> implements BlockEn
                 if (MechanicalDrive.owner(level, target, toMachine) == null) continue;
                 pose.pushPose();
                 pose.scale(1f/16, 1f/16, 1f/16);
-                if (side < 0) pose.mulPose(Axis.YP.rotationDegrees(180));
+                if (side < 0) pose.mulPose(REVERSE);
                 output.part(BEARING, pose);
                 // Local Z now points into the machine. Use the same signed angle as its input wheel.
                 float takeoff = WorkshopMotion.localInputAngle(toMachine.getOpposite(), angle);
@@ -139,7 +144,7 @@ final class DriveRenderer<T extends BlockEntity & DriveRotor> implements BlockEn
             case CRANK -> {
                 Direction handle = WorkshopMotion.handleDirection(facing, attached(unit, facing), attached(unit, facing.getOpposite()));
                 int sign = handle.getAxisDirection().getStep();
-                if (sign < 0) pose.mulPose(Axis.YP.rotationDegrees(180));
+                if (sign < 0) pose.mulPose(REVERSE);
                 output.part(CRANK, pose);
                 // A loose sleeve stays level in the operator's hand as its pin orbits the axle.
                 pose.translate(0, 5, 0);

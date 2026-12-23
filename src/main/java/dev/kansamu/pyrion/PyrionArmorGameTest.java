@@ -6,6 +6,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -67,6 +68,54 @@ public final class PyrionArmorGameTest {
             PyrionArmor.onFall(fall);
             return fall.getDistance();
         }
+    }
+
+    private static ItemStack fill(ItemStack gear, int amount) {
+        var supply = new FluidTank(amount);
+        supply.fill(new FluidStack(Pyrion.SOURCE.get(), amount), FluidAction.EXECUTE);
+        GearCharge.refill(gear, supply);
+        return gear;
+    }
+
+    @GameTest(template = "kiln_test")
+    public static void flaskSkipsFullGearOfEitherCapacity(GameTestHelper test) {
+        for (var hand : InteractionHand.values()) {
+            var player = new Wearer(test);
+            var other = hand == InteractionHand.MAIN_HAND ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
+            var flask = new ItemStack(Pyrion.FIELD_FLASK.get());
+            new FieldFlask.Reservoir(flask).fill(new FluidStack(Pyrion.SOURCE.get(), 1000), FluidAction.EXECUTE);
+            var shield = new ItemStack(PyrionShield.DRIVEN.get());
+            if (hand == InteractionHand.OFF_HAND) shield = GearCharge.reinforce(shield);
+            fill(shield, GearCharge.capacity(shield));
+            player.setItemInHand(other, shield);
+            player.setItemInHand(hand, flask);
+            var chest = player.equip(SteelGear.DRIVEN_CHEST.get(), 1000);
+            var head = fill(GearCharge.reinforce(new ItemStack(SteelGear.DRIVEN_HELMET.get())), 1200);
+            var feet = fill(GearCharge.reinforce(new ItemStack(SteelGear.DRIVEN_BOOTS.get())), 1100);
+            player.setItemSlot(EquipmentSlot.HEAD, head);
+            player.setItemSlot(EquipmentSlot.FEET, feet);
+            flask.use(test.getLevel(), player, hand);
+            test.assertTrue(GearCharge.stored(shield) == GearCharge.capacity(shield)
+                    && GearCharge.stored(chest) == 1000 && GearCharge.stored(head) == 1200
+                    && GearCharge.stored(feet) == 1500 && FieldFlask.amount(flask) == 600,
+                    "Full held gear or full normal armour blocked the lowest refillable piece");
+        }
+        test.succeed();
+    }
+
+    @GameTest(template = "kiln_test")
+    public static void reinforcedHandKeepsRefillPriorityAboveOneBucket(GameTestHelper test) {
+        var player = new Wearer(test);
+        var chest = player.equip(SteelGear.DRIVEN_CHEST.get(), 0);
+        var shield = fill(GearCharge.reinforce(new ItemStack(PyrionShield.DRIVEN.get())), 1100);
+        var flask = new ItemStack(Pyrion.FIELD_FLASK.get());
+        new FieldFlask.Reservoir(flask).fill(new FluidStack(Pyrion.SOURCE.get(), 500), FluidAction.EXECUTE);
+        player.setItemInHand(InteractionHand.OFF_HAND, shield);
+        player.setItemInHand(InteractionHand.MAIN_HAND, flask);
+        flask.use(test.getLevel(), player, InteractionHand.MAIN_HAND);
+        test.assertTrue(GearCharge.stored(shield) == 1500 && GearCharge.stored(chest) == 0
+                && FieldFlask.amount(flask) == 100, "A partially charged held shield lost priority");
+        test.succeed();
     }
 
     @GameTest(template = "kiln_test")

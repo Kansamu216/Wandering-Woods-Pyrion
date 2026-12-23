@@ -39,6 +39,9 @@ final class Totem extends Item {
         Player player = context.getPlayer();
         if (player == null) return InteractionResult.PASS;
         var pos = GroveFrame.threshold(level, context.getClickedPos());
+        if (pos == null && level instanceof ServerLevel woods && woods.dimension() == GroveTravel.WOODS) {
+            pos = GroveTravel.missingSill(woods, GroveLanding.get(woods).exit(), context.getClickedPos(), context.getClickedFace());
+        }
         if (pos == null) return InteractionResult.PASS;
         if (player instanceof ServerPlayer serverPlayer) {
             if (level.dimension() == GroveTravel.WOODS) GroveTravel.home(serverPlayer, pos);

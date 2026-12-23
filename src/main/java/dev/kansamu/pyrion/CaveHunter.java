@@ -63,7 +63,7 @@ public final class CaveHunter extends Monster {
 
     static boolean canSpawn(EntityType<CaveHunter> type, ServerLevelAccessor world, MobSpawnType reason,
                             BlockPos pos, RandomSource random) {
-        if (world.getLevel().dimension() != GroveTravel.WOODS || pos.getY() >= 40 || world.canSeeSky(pos)) return false;
+        if (world.getLevel().dimension() != GroveTravel.WOODS || pos.getY() >= 40 || ArenaBoundary.contains(pos) || world.canSeeSky(pos)) return false;
         var biome = world.getBiome(pos);
         if (!biome.is(Pyrion.id("hanging_forest")) && !biome.is(Pyrion.id("glowroot_grotto"))
                 && !biome.is(Pyrion.id("underriver"))) return false;
@@ -93,11 +93,21 @@ public final class CaveHunter extends Monster {
         targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true));
     }
 
+    // Existing caves may already have a patrol pursuing a player when the seal lights.
+    @Override public boolean canAttack(net.minecraft.world.entity.LivingEntity target) {
+        return !ArenaBoundary.protectedPlayer(target) && super.canAttack(target);
+    }
+
     @Override protected void customServerAiStep() {
         super.customServerAiStep();
         if (level().dimension() == GroveTravel.WOODS && getY() >= 44 && getSpawnType() == MobSpawnType.NATURAL) {
             discard();
             return;
+        }
+        if (ArenaBoundary.protectedPlayer(getTarget())) {
+            entityData.set(WINDUP, 0);
+            setTarget(null);
+            getNavigation().stop();
         }
         boolean cap = getType() == WoodlandFauna.SPORECAP.get();
         var target = getTarget();

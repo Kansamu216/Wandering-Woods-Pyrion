@@ -18,6 +18,7 @@ import net.minecraft.world.Difficulty;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.storage.loot.LootTable;
@@ -31,7 +32,7 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 enum LossaTrials {
     MARLIN(Kind.MARLIN, "sunfin_marlin", -49, 46, 1, 24, 31, 62, 1.22f, .82f, true),
     GUARD(Kind.GUARD, "lossa_guard", 55, 26, 12, 24, 9, 46, 2.2f, 3.6f),
-    EEL(Kind.EEL, "rift_eel", -6, -25, 100, 27, -50, -6, 2.6f, 1.9f);
+    EEL(Kind.EEL, "rift_eel", -6, -25, 100, 27, -50, -6, 3.4f, 2.65f);
 
     static final LossaTrials[] SITES = values();
     static final int DUO_WINDOW_TICKS = 15 * 20;
@@ -85,14 +86,18 @@ enum LossaTrials {
         TYPES.register(bus);
         bus.addListener(LossaTrials::attributes);
         NeoForge.EVENT_BUS.addListener(LossaTrials::swim);
+        NeoForge.EVENT_BUS.addListener(LossaSeals::currents);
         NeoForge.EVENT_BUS.addListener(LossaTrials::ward);
     }
 
     private static void ward(net.neoforged.neoforge.event.entity.living.LivingDamageEvent.Pre event) {
         if (event.getEntity() instanceof LossaGuardian boss && boss.sharedLife()
-                && event.getSource().getEntity() instanceof net.minecraft.world.entity.player.Player
-                && !event.getSource().is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY))
-            event.setNewDamage(boss.absorbTide(event.getNewDamage()));
+                && event.getSource().getEntity() instanceof net.minecraft.world.entity.player.Player player
+                && !event.getSource().is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+            float before = event.getNewDamage();
+            event.setNewDamage(boss.absorbTide(before));
+            if (event.getNewDamage() < before && boss.ward() >= 0) boss.credit(player);
+        }
     }
 
     private static void swim(PlayerTickEvent.Post event) {
@@ -101,6 +106,7 @@ enum LossaTrials {
         var guard = level.dimension() == GroveTravel.WOODS && level.getEntity(GUARD.guardianId) instanceof LossaGuardian boss
                 ? boss : null;
         LossaTide.current(player, guard);
+        LossaSeals.tick(player);
     }
 
     private static void attributes(EntityAttributeCreationEvent event) {
@@ -150,12 +156,14 @@ enum LossaTrials {
         return null;
     }
 
+    boolean containsArena(BlockPos pos) {
+        return pos.getY() >= bottom - 2 && pos.getY() <= top + (this == MARLIN ? 8 : 1)
+                && within(pos.getX() - center.getX(), pos.getZ() - center.getZ(), radius);
+    }
+
     static boolean guarded(ServerLevel level, BlockPos pos) {
         for (var site : SITES) {
-            int dx = pos.getX() - site.center.getX(), dz = pos.getZ() - site.center.getZ();
-            int ceiling = site.top + (site == MARLIN ? 8 : 1);
-            if (pos.getY() < site.bottom - 2 || pos.getY() > ceiling ||
-                    !within(dx, dz, site.radius) || !level.isLoaded(site.cache)) continue;
+            if (!site.containsArena(pos) || !level.isLoaded(site.cache)) continue;
             var state = level.getBlockState(site.cache);
             if (state.is(CACHE.get()) && state.getValue(LossaCache.ACTIVE)) return true;
         }
@@ -167,10 +175,35 @@ enum LossaTrials {
         return duo && level.getEntity(companionId) instanceof LossaGuardian boss && boss.isAlive();
     }
 
+    // The cache can tick before the separate entity files for the other chunks arrive.
+    boolean arenaLoaded(ServerLevel level) {
+        int minX = (center.getX() - radius) >> 4, maxX = (center.getX() + radius) >> 4;
+        int minZ = (center.getZ() - radius) >> 4, maxZ = (center.getZ() + radius) >> 4;
+        for (int x = minX; x <= maxX; x++) {
+            for (int z = minZ; z <= maxZ; z++) {
+                if (!level.getChunkSource().hasChunk(x, z) || !level.areEntitiesLoaded(ChunkPos.asLong(x, z))) return false;
+            }
+        }
+        return true;
+    }
+
     static LossaGuardian companion(ServerLevel level, LossaGuardian boss) {
         if (!boss.duo()) return null;
         return level.getEntity(boss.site.guardianId(1 - boss.duoSlot())) instanceof LossaGuardian other
                 && other.isAlive() && other.site == boss.site && other.center.equals(boss.center) ? other : null;
+    }
+
+    // A timeout ends the whole encounter. Otherwise the survivor waits for a partner
+    // that was deliberately removed, potentially in a chunk that just stopped ticking.
+    void abandon(ServerLevel level, LossaGuardian boss) {
+        var other = companion(level, boss);
+        if (other != null) other.discard();
+        boss.discard();
+        if (level.dimension() != GroveTravel.WOODS || !matches(boss) || !center.equals(boss.center)
+                || !level.isLoaded(cache)) return;
+        var state = level.getBlockState(cache);
+        if (state.is(CACHE.get()) && state.getValue(LossaCache.ACTIVE))
+            level.setBlockAndUpdate(cache, state.setValue(LossaCache.ACTIVE, false));
     }
 
     static void lockDuo(LossaGuardian locked, LossaGuardian other) {
@@ -217,8 +250,19 @@ enum LossaTrials {
             return false;
         }
         level.scheduleTick(cache, CACHE.get(), 40);
-        level.playSound(null, cache, PyrionSounds.GROVE_SEAL.get(), SoundSource.BLOCKS, 1.2f, .65f);
+        level.playSound(null, cache, AudioBank.get(switch (this) {
+            case GUARD -> "under.east";
+            case EEL -> "under.deep";
+            case MARLIN -> "under.west";
+        }), SoundSource.BLOCKS, 1.1f, 1);
         return true;
+    }
+
+    private static boolean placeEel(ServerLevel level, LossaGuardian boss, BlockPos opening, float yaw) {
+        if (!level.isWaterAt(opening)) return false;
+        var mouth = opening.getCenter();
+        boss.moveTo(mouth.x, mouth.y - boss.getBbHeight() * .5, mouth.z, yaw, 0);
+        return level.noCollision(boss);
     }
 
     private LossaGuardian spawn(ServerLevel level, int slot) {
@@ -229,6 +273,15 @@ enum LossaTrials {
         if (duo) boss.configureDuo(sharedLife());
         int side = duo ? slot == 0 ? -7 : 7 : 0;
         boss.moveTo(center.getX() + .5 + side, center.getY(), center.getZ() + .5, slot == 0 ? 180 : 0, 0);
+        if (this == EEL) {
+            // A player build or a pre-rift save may obstruct either mouth. Never carve the save.
+            if (!placeEel(level, boss, LossaRift.mouth(1), -90)
+                    && !placeEel(level, boss, LossaRift.mouth(0), 90)
+                    && !placeEel(level, boss, center, 180)) {
+                boss.discard();
+                return null;
+            }
+        }
         if (sharedLife()) {
             var start = center.getCenter().add(LossaDuet.path(slot, 0)).add(0, -5.5 - boss.getBbHeight() * .5, 0);
             boss.moveTo(start.x, start.y, start.z, LossaDuet.facing(LossaDuet.look(slot, 0)), 0);
@@ -246,8 +299,8 @@ enum LossaTrials {
         if (!site.center.equals(boss.center) || !site.matches(boss)) return;
         var state = level.getBlockState(site.cache);
         if (!state.is(CACHE.get()) || !state.getValue(LossaCache.ACTIVE)) return;
+        var other = site.duo ? companion(level, boss) : null;
         if (site.duo) {
-            var other = companion(level, boss);
             if (other == null || other.sharedLife() != boss.sharedLife()) return;
             if (!boss.sharedLife() && (!other.duoLocked() || !boss.duoEnraged() || boss.duoWindow() == 0
                     || boss.duoWindowEnd() != other.duoWindowEnd())) return;
@@ -256,7 +309,8 @@ enum LossaTrials {
         // Only signal the cache when there is a new reward to collect.
         boolean first = state.getValue(RainCache.STAGE) == 0;
         if (first) state = state.setValue(RainCache.STAGE, 1);
-        level.setBlockAndUpdate(site.cache, state.setValue(LossaCache.ACTIVE, false));
+        if (!level.setBlockAndUpdate(site.cache, state.setValue(LossaCache.ACTIVE, false))) return;
+        LossaSeals.victory(level, boss, other, source);
         if (!first) return;
         level.sendParticles(ParticleTypes.BUBBLE_COLUMN_UP, site.cache.getX() + .5, site.cache.getY() + 1,
                 site.cache.getZ() + .5, 40, .4, .8, .4, .12);

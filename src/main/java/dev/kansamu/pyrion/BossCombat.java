@@ -22,23 +22,26 @@ public final class BossCombat {
         return (CrownStone.inside(pos) || CrownStone.inForge(pos)) && CrownStone.guarded(level, pos);
     }
 
-    /** Posted after contact deduplication. Arena hazards cannot be evaded in place. */
+    /** Posted after contact deduplication. Pulse timing and shield eligibility are independent. */
     public static final class Incoming extends Event {
         public final Player player;
-        public final boolean blockable;
+        public final boolean blockable, evadable;
         private boolean avoided;
 
-        Incoming(Player player, boolean blockable) {
+        Incoming(Player player, boolean blockable, boolean evadable) {
             this.player = player;
             this.blockable = blockable;
+            this.evadable = evadable;
         }
 
-        public void evade() { avoided = blockable; }
+        public void evade() { avoided = evadable; }
+        public boolean wasEvaded() { return avoided; }
     }
 
-    static boolean avoided(Player player, BossBalance.Hit hit) {
+    static boolean avoided(Player player, BossBalance.Hit hit, boolean pulse) {
+        boolean blockable = hit != BossBalance.Hit.UNBLOCKABLE;
         return !player.level().isClientSide && NeoForge.EVENT_BUS.post(
-                new Incoming(player, hit != BossBalance.Hit.UNBLOCKABLE)).avoided;
+                new Incoming(player, blockable, blockable || pulse)).avoided;
     }
 
     /** Opaque identity shared by the two bodies. Replaced on encounter reset. */

@@ -86,9 +86,7 @@ record GuideRoute(String title, List<Node> nodes) {
         for (var section : archive(progress)) {
             switch (section.title()) {
                 case "forest" -> {
-                    boolean farther = known.contains("lossa") || FieldStudy.ALL.stream()
-                            .anyMatch(study -> study.infusion != null && study.evidence(journal) != 0);
-                    if (gate) visible.add(section.forest(visited, trees, stone, fruit, farther));
+                    if (gate) visible.add(section.forest(visited, trees, stone, fruit));
                 }
                 case "index", "forging" -> {
                     if (!metalwork && !forge) continue;
@@ -114,7 +112,7 @@ record GuideRoute(String title, List<Node> nodes) {
                     boolean lossa = known.contains("lossa") || FieldStudy.TIDE.evidence(journal) != 0;
                     if (woodland || lossa) {
                         visible.add(section.select(node -> switch (node.key()) {
-                            case "lossa" -> lossa;
+                            case "lossa", "seal_guard", "seal_eel", "seal_duet" -> lossa;
                             case "bearing" -> bearing;
                             case "armor" -> armor;
                             case "outfitting", "refill", "flask", "recoil" -> outfitting;
@@ -135,7 +133,7 @@ record GuideRoute(String title, List<Node> nodes) {
         var known = progress.discoveries();
         boolean crystal = hasCrystal(progress);
         boolean glue = known.contains("glue");
-        boolean study = glue || metalwork || known.contains("study") || known.contains("journal_crucible")
+        boolean study = glue || metalwork || known.contains("frame") || known.contains("study") || known.contains("journal_crucible")
                 || known.contains("thread") || known.contains("echo")
                 || FieldStudy.APPARITION.evidence(progress.journal()) != 0;
         var start = new ArrayList<Node>();
@@ -144,7 +142,7 @@ record GuideRoute(String title, List<Node> nodes) {
         if (gate || crystal) {
             start.add(new Node("totem", 0, 0, 0, Pyrion.TOTEM.get(), null));
         }
-        if (study || known.contains("frame")) {
+        if (study || known.contains("jade")) {
             start.add(new Node("frame", 3, 0, 1, Pyrion.FRAME.get(), null));
         }
         if (study) start.add(new Node("study", 2, 1, start.size() - 1, Pyrion.RESEARCH_TABLE.get(), null));
@@ -164,7 +162,7 @@ record GuideRoute(String title, List<Node> nodes) {
         return new GuideRoute("beginning", List.copyOf(start));
     }
 
-    private GuideRoute forest(boolean visited, boolean trees, boolean stone, boolean fruit, boolean farther) {
+    private GuideRoute forest(boolean visited, boolean trees, boolean stone, boolean fruit) {
         var found = new ArrayList<Node>();
         found.add(nodes.getFirst()); // The gate stays available on either side of the crossing.
         if (visited) {
@@ -172,10 +170,12 @@ record GuideRoute(String title, List<Node> nodes) {
             found.add(new Node("trail_trees", 1, 0, 0, WorkshopTrees.BANNERFIG.sapling.get(), null));
             found.add(new Node("trail_stone", 1, 2, 0, Items.STONE_PICKAXE, null));
             found.add(new Node("trail_ruins", 0, 2, 0, Items.MOSSY_STONE_BRICKS, null));
-            // Offer bearings after the first find, without revealing trials or granting research.
-            if (trees || stone || fruit || farther) {
-                found.add(new Node("trail_beyond", 2, 0, 2, Items.MAP, null));
-            }
+            int beyond = found.size();
+            found.add(new Node("trail_beyond", 2, 1, 2, Items.MAP, null));
+            found.add(new Node("trail_elan", 2, 0, beyond, Pyrion.WIND_FLOSS.get(), null));
+            found.add(new Node("trail_sova", 3, 1, beyond, Pyrion.FROST_RESIN.get(), null));
+            found.add(new Node("trail_canyon", 3, 2, beyond, HorizonMaterials.SULFUR.get(), null));
+            found.add(new Node("trail_lossa", 2, 2, beyond, Pyrion.TIDE_PEARL.get(), null));
             var indices = new java.util.HashMap<Integer, Integer>();
             for (int i = 1; i < nodes.size(); i++) {
                 var node = nodes.get(i);
@@ -191,7 +191,9 @@ record GuideRoute(String title, List<Node> nodes) {
                 if (trail < 0) continue;
                 int parent = node.parent() == 1 ? trail : indices.getOrDefault(node.parent(), trail);
                 indices.put(i, found.size());
-                found.add(new Node(node.key(), node.column() + 1, node.row(), parent, node.icon(), node.demonstration()));
+                // Walk fits between the forest trails. Reserve columns 2 and 3 for the four destinations.
+                int column = node.key().equals("walk") ? 1 : node.column() + 2;
+                found.add(new Node(node.key(), column, node.row(), parent, node.icon(), node.demonstration()));
             }
         }
         return new GuideRoute(title, List.copyOf(found));
@@ -377,6 +379,9 @@ record GuideRoute(String title, List<Node> nodes) {
                         new Node("parry", 1, 1, 0, PyrionShield.STEEL.get(), null),
                         new Node("recoil", 3, 1, 7, PyrionShield.DRIVEN.get(), table),
                         new Node("curios", 0, 0, 0, Pyrion.WIND_PENDANT.get(), null),
-                        new Node("lossa", 0, 2, 0, HorizonMaterials.PEARL_LAMP.get(), null))));
+                        new Node("lossa", 0, 2, 0, HorizonMaterials.PEARL_LAMP.get(), null),
+                        new Node("seal_guard", 5, 0, 11, Pyrion.SLUICE_PIN.get(), null),
+                        new Node("seal_eel", 5, 1, 11, Pyrion.STORM_BARB.get(), null),
+                        new Node("seal_duet", 5, 2, 11, Pyrion.TWIN_CREST.get(), null))));
     }
 }

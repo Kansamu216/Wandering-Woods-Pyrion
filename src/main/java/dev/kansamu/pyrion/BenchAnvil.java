@@ -146,8 +146,12 @@ final class BenchAnvil extends BaseEntityBlock {
                 piece = new ItemStack(job.result);
                 blows = 0;
             }
-            var sound = job == Job.CRUSH ? PyrionSounds.MATERIAL_ORE_BREAK : PyrionSounds.WORKSHOP_STRIKE;
-            level.playSound(null, worldPosition, sound.get(), SoundSource.BLOCKS, .46f, pitch);
+            var sound = switch (job) {
+                case CRUSH -> PyrionSounds.MATERIAL_ORE_BREAK.get();
+                case POWDER -> AudioBank.get("forge.powder");
+                case COPPER, IRON -> blows == 0 ? AudioBank.get("forge.plateout") : PyrionSounds.WORKSHOP_STRIKE.get();
+            };
+            level.playSound(null, worldPosition, sound, SoundSource.BLOCKS, .46f, pitch);
             sync();
             return true;
         }

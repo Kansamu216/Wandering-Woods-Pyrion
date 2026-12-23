@@ -36,6 +36,7 @@ public final class WoodlandMotes {
                 : LuminousFungi.nearSurface(eye.getX(), eye.getZ())) {
             shedSpores(level, eye);
         }
+        HorizonAmbience.sample(level, eye, RANDOM);
         if (eye.getY() < 56 || eye.getY() > 148 || RegionMap.at(eye.getX(), eye.getZ()) != RegionMap.Region.VEYRA
                 || CrownStone.within(eye.getX(), eye.getZ(), 31)) return;
 

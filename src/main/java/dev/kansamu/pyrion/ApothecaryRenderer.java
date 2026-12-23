@@ -35,6 +35,7 @@ final class ApothecaryRenderer implements BlockEntityRenderer<Apothecary.Content
     private static final ResourceLocation IRON = Pyrion.id("block/forge/blued");
     private static final ResourceLocation[] ESSENCE_COLORS = Alchemy.ESSENCES.stream()
             .map(essence -> Pyrion.id("block/alchemy/essence_" + essence.key())).toArray(ResourceLocation[]::new);
+    private static final Infusion[] INFUSIONS = Infusion.values();
     private static final ResourceLocation[] COLORS = {
             Pyrion.id("block/alchemy/echo"), WATER, Pyrion.id("block/alchemy/drift"),
             Pyrion.id("block/alchemy/rime"), Pyrion.id("block/alchemy/cinder")
@@ -43,7 +44,7 @@ final class ApothecaryRenderer implements BlockEntityRenderer<Apothecary.Content
     static ResourceLocation color(SampleVial vial) {
         if (vial.essence != null) return ESSENCE_COLORS[vial.essence.ordinal()];
         if (vial == Pyrion.GLOW_VIAL.get()) return GLOW;
-        for (var signature : Infusion.values()) if (signature.vial.get() == vial) return COLORS[signature.ordinal()];
+        for (var signature : INFUSIONS) if (signature.vial.get() == vial) return COLORS[signature.ordinal()];
         return GLASS;
     }
 
@@ -111,11 +112,6 @@ final class ApothecaryRenderer implements BlockEntityRenderer<Apothecary.Content
                                int light, int overlay, float yaw) {
         var level = pot.getLevel();
         var sample = pot.items.get(1);
-        var result = pot.ready() ? pot.items.getFirst().getItem() : pot.product();
-        var extracted = Alchemy.recipes().extract(sample, pot.tool());
-        var signature = result instanceof SampleVial vial ? vial : SampleVial.from(sample);
-        if (extracted != null) signature = extracted.vial.get();
-        if (sample.getItem() instanceof SampleVial input && !pot.ready()) signature = input;
         boolean mechanical = pot.mechanical();
         float time = mechanical ? pot.animationPhase(partial) : pot.progress / (float) Apothecary.BREW_TIME;
         if (pot.due > 0) {
@@ -151,7 +147,8 @@ final class ApothecaryRenderer implements BlockEntityRenderer<Apothecary.Content
         }
         if (pot.water > 0) {
             int liquidLight = running ? LightTexture.pack(12, LightTexture.sky(light)) : light;
-            var liquid = signature == null || time == 0 ? WATER : color(signature);
+            var signature = time == 0 ? null : liquidSignature(pot, sample);
+            var liquid = signature == null ? WATER : color(signature);
             if (mechanical) {
                 surface(pose, buffers, liquidLight, overlay, liquid, surface);
             } else {
@@ -200,6 +197,14 @@ final class ApothecaryRenderer implements BlockEntityRenderer<Apothecary.Content
             renderItem(pot, stack, pose, buffers, light, overlay, 0, 0, 0, 2.65f * (1 - dissolve));
             pose.popPose();
         }
+    }
+
+    private static SampleVial liquidSignature(Apothecary.Contents pot, ItemStack sample) {
+        if (!pot.ready() && sample.getItem() instanceof SampleVial input) return input;
+        var extracted = Alchemy.recipes().extract(sample, pot.tool());
+        if (extracted != null) return extracted.vial.get();
+        var result = pot.ready() ? pot.items.getFirst().getItem() : pot.product();
+        return result instanceof SampleVial vial ? vial : SampleVial.from(sample);
     }
 
     private static void displayReceiver(Apothecary.Contents pot, ItemStack receiver, PoseStack pose,
@@ -253,7 +258,7 @@ final class ApothecaryRenderer implements BlockEntityRenderer<Apothecary.Content
         wheel.box(IRON, -1.21f, -1.21f, -1.1f, 1.21f, 1.21f, 1.3f);
         wheel.box(BRASS, -.79f, -.79f, -1.42f, .79f, .79f, -1.1f);
         for (int spoke = 0; spoke < 3; spoke++) {
-            parts(pose, buffers, light, overlay).box(CORK, -.52f, .82f, -.5f, .52f, 3.69f, .5f);
+            wheel.box(CORK, -.52f, .82f, -.5f, .52f, 3.69f, .5f);
             pose.mulPose(Axis.ZP.rotationDegrees(120));
         }
         pose.popPose();

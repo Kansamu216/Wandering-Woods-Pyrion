@@ -144,6 +144,10 @@ public final class Pyrion {
     static final DeferredBlock<Block> PEARL_REEF = BLOCKS.registerSimpleBlock("pearl_reef",
             BlockBehaviour.Properties.ofFullCopy(Blocks.PRISMARINE).lightLevel(state -> 6));
     static final Supplier<Item> TIDE_PEARL = ITEMS.registerSimpleItem("tide_pearl");
+    static final Supplier<Item> TWIN_CREST = ITEMS.registerSimpleItem("twin_crest");
+    static final Supplier<Item> SLUICE_PIN = ITEMS.registerSimpleItem("sluice_pin");
+    static final Supplier<Item> STORM_BARB = ITEMS.registerSimpleItem("storm_barb");
+    static final Supplier<TideConch> TIDE_CONCH = ITEMS.register("tide_conch", TideConch::new);
     static final DeferredBlock<ChimeStone> CHIME_STONE = BLOCKS.register("chime_stone", ChimeStone::new);
     static final DeferredBlock<Block> GLOW_AMBER = BLOCKS.registerSimpleBlock("glow_amber",
             BlockBehaviour.Properties.ofFullCopy(Blocks.SHROOMLIGHT).strength(.65f).lightLevel(state -> 15));
@@ -359,6 +363,10 @@ public final class Pyrion {
                 output.accept(TIDE_STONE.get());
                 output.accept(PEARL_REEF.get());
                 output.accept(TIDE_PEARL.get());
+                output.accept(TWIN_CREST.get());
+                output.accept(SLUICE_PIN.get());
+                output.accept(STORM_BARB.get());
+                output.accept(TIDE_CONCH.get());
                 HorizonTrees.display(output);
                 HorizonMaterials.display(output);
             }).build());
@@ -478,6 +486,7 @@ public final class Pyrion {
         PARTICLES.register(bus);
         SteelGear.register(bus);
         DrivenTools.register();
+        NeoForge.EVENT_BUS.addListener(GearCharge::drivenDefense);
         PyrionShield.register();
         NeoForge.EVENT_BUS.addListener(PyrionArmor::onPlayerTick);
         NeoForge.EVENT_BUS.addListener(SampleVial::salvage);

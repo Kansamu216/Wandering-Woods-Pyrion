@@ -335,7 +335,7 @@ public final class LossaDuoGameTest {
         second.reconcileLife(first);
         test.assertTrue(first.getBbHeight() == 1.8f && first.getBbWidth() == .9f, "Wrong spirit hitbox");
         test.assertTrue(first.getHealth() == 210 && second.getHealth() == 210 && first.sharedLife()
-                && second.getMaxHealth() == 480, "Failed to merge the two legacy health pools exactly once");
+                && second.getMaxHealth() == 840, "Failed to merge the two legacy health pools exactly once");
         first.configureDuo(true);
         second.configureDuo(true);
         var diver = test.makeMockPlayer(GameType.SURVIVAL);
@@ -345,7 +345,7 @@ public final class LossaDuoGameTest {
         var hit = world.damageSources().playerAttack(diver);
         try {
             test.assertTrue(world.addFreshEntity(first) && world.addFreshEntity(second), "Missing pair");
-            test.assertTrue(first.hurt(hit, 30) && first.getHealth() < 480 && first.getHealth() == second.getHealth(),
+            test.assertTrue(first.hurt(hit, 30) && first.getHealth() < 840 && first.getHealth() == second.getHealth(),
                     "Leader damage not shared");
             float hp = first.getHealth();
             test.assertTrue(second.hurt(hit, 30) && first.getHealth() < hp && first.getHealth() == second.getHealth(),
@@ -357,28 +357,54 @@ public final class LossaDuoGameTest {
             copy.load(second.saveWithoutId(new CompoundTag()));
             test.assertTrue(copy.sharedLife() && copy.getHealth() == first.getHealth(), "Reload reset linked health");
             for (var fish : java.util.List.of(first, second)) {
-                fish.setHealth(245);
+                fish.setHealth(635);
                 fish.invulnerableTime = 0;
                 fish.begin(Move.PAS);
             }
             first.hurt(hit, 20);
-            test.assertTrue(first.getHealth() == 240 && second.getHealth() == 240 && first.ward() > 0
+            test.assertTrue(first.getHealth() == 630 && second.getHealth() == 630 && first.ward() > 0
                     && first.ward() == second.ward() && first.move() == Move.PAS, "Shield disrupted duet or failed to form");
             float ward = first.ward();
             first.invulnerableTime = 0;
             first.hurt(hit, 12);
-            test.assertTrue(second.ward() < ward && second.marked() == 0 && first.getHealth() == 240, "Direct hit bypassed ward");
-            copy.load(second.saveWithoutId(new CompoundTag()));
+            test.assertTrue(second.ward() < ward && second.marked() == 0 && first.getHealth() == 630, "Direct hit bypassed ward");
+            var older = second.saveWithoutId(new CompoundTag());
+            copy.load(older);
             test.assertTrue(copy.ward() == first.ward() && copy.marked() == 0, "Lost ward progress on reload");
             second.hurt(hit, 12);
-            test.assertTrue(first.ward() == 0 && second.ward() == 0 && first.getHealth() == 240
-                    && second.move() == Move.PAS, "Changing sides did not break ward cleanly");
+            test.assertTrue(first.ward() == 0 && second.ward() == 0 && first.getHealth() == 462
+                    && first.move() == Move.REFLOW && second.move() == Move.REFLOW
+                    && first.outgoing() == Move.PAS && !first.counterOpen() && second.contributed(diver),
+                    "Switch did not release both dancers or credited no hit");
+            var snapshot = first.saveWithoutId(new CompoundTag());
+            var restored = LossaTrials.MARLIN.type().create(world);
+            snapshot.getCompound("DuetReflow").putLong("Start",world.getGameTime()-LossaDuetReflow.OPEN);
+            restored.load(snapshot);
+            restored.reconcileLife(copy);
+            test.assertTrue(restored.counterOpen() && copy.counterOpen() && copy.ward()==0
+                    && copy.elapsed(0)==LossaDuetReflow.OPEN && restored.outgoing()==Move.SWIM,
+                    "Split save lost the counter, restarted it or restored a hazard");
+            snapshot.getCompound("DuetReflow").putLong("Start",world.getGameTime()-Move.REFLOW.ticks);
+            restored.load(snapshot);
+            test.assertTrue(restored.ward()==0 && restored.move()==Move.SWIM && !restored.counterOpen(),
+                    "Expired return rearmed on load");
             second.invulnerableTime = 0;
             second.hurt(hit, 12);
-            test.assertTrue(first.getHealth() < 240 && first.ward() == 0, "Shield rearmed below half");
+            test.assertTrue(first.getHealth() < 462 && first.ward() == 0 && second.outgoing()==Move.PAS,
+                    "Repeated hit rearmed the break");
+            float normal = 462-first.getHealth();
+            // Re-enter at the first open tick via the actual NBT path and compare equal melee hits.
+            snapshot.getCompound("DuetReflow").putLong("Start",world.getGameTime()-LossaDuetReflow.OPEN);
+            restored.load(snapshot);
+            restored.setPos(diver.position().add(0,0,2));
+            restored.invulnerableTime = 0;
+            float before = second.getHealth();
+            test.assertTrue(restored.hurt(hit,12) && before-restored.getHealth()>normal*1.25
+                    && restored.elapsed(0)==LossaDuetReflow.OPEN && second.getHealth()==restored.getHealth(),
+                    "Melee counter not paid to the shared pool or refreshed the clock");
             for (var fish : java.util.List.of(first, second)) {
                 fish.configureDuo(true);
-                fish.setHealth(245);
+                fish.setHealth(635);
                 fish.invulnerableTime = 0;
             }
             first.hurt(hit, 18);
@@ -386,10 +412,91 @@ public final class LossaDuoGameTest {
                 first.invulnerableTime = 0;
                 first.hurt(hit, 16);
             }
-            test.assertTrue(first.ward() == 0 && second.ward() == 0, "Single-target shield break is impossible");
+            test.assertTrue(first.ward() > 0 && second.ward() == first.ward() && first.move()!=Move.REFLOW
+                    && second.move()!=Move.REFLOW, "A single target bypassed the tide link");
+            first.invulnerableTime = 0;
+            first.hurt(hit, 1000);
+            test.assertTrue(first.getHealth() == 630 && first.ward() > 0, "One-hit bypassed the link");
+            second.invulnerableTime = 0;
+            second.hurt(hit, 10);
+            test.assertTrue(first.ward() == 0 && second.ward() == 0 && first.move()==Move.REFLOW,
+                    "Switching failed to open the shared counter");
         } finally {
             first.discard();
             second.discard();
+        }
+        test.succeed();
+    }
+
+    @GameTest(template = "kiln_test", timeoutTicks = 180)
+    public static void duetReflowCarriesOnlyLaunchedBlades(GameTestHelper test) {
+        var world = test.getLevel();
+        var center = test.absolutePos(new BlockPos(2,2,2));
+        var first = marlin(test,center,0);
+        var second = marlin(test,center,1);
+        var diver = test.makeMockPlayer(GameType.SURVIVAL);
+        diver.setPos(center.getBottomCenter());
+        first.configureDuo(true);
+        second.configureDuo(true);
+        first.begin(Move.WATER_BLADES);
+        second.begin(Move.TAIL_SWEEP);
+        first.setPos(center.getCenter().add(-13,5,0));
+        var dance = ((LossaMarlin)first.behavior).duet;
+        int cut = LossaDuet.fire(0)+2;
+        var origin = diver.getBoundingBox().getCenter().add(0,0,-4);
+        var path = new Vec3(0,0,25);
+        first.bladePoint(0,origin);
+        first.bladePoint(1,path);
+        first.bladePoint(2,diver.position()); // warned but not released
+        test.runAfterDelay(cut, () -> {
+            LossaDuet.breakWard(second,first,diver);
+            test.assertTrue(first.outgoing()==Move.WATER_BLADES && first.cutAge()==cut
+                    && second.outgoing()==Move.TAIL_SWEEP, "Interrupted the wrong beat");
+            float hp = diver.getHealth();
+            test.assertTrue(dance.contactBlade(diver,0,first.cutAge()-LossaDuet.fire(0),
+                    first.bladePoint(0),LossaBlade.ray(first.bladePoint(1))) && diver.getHealth()<hp,
+                    "In-flight blade lost its original line or no longer deals damage");
+            test.assertFalse(dance.contactBlade(diver,0,2,origin,LossaBlade.ray(path)),
+                    "Returning blade double-hit the same swimmer");
+        });
+        for (int i=1; i<=Move.REFLOW.ticks; i++) {
+            int age = i;
+            test.runAfterDelay(cut+i, () -> {
+                for (var boss : java.util.List.of(second,first)) {
+                    boss.engage(world,diver);
+                    boss.setPos(boss.position().add(boss.getDeltaMovement()));
+                    if (age==Move.REFLOW.ticks) {
+                        test.assertTrue(boss.move()==Move.PAS && boss.elapsed(0)==0
+                                && LossaDance.beat(boss.move(),0)==null,"Skipped the fresh windup");
+                        continue;
+                    }
+                    test.assertTrue(boss.move()==Move.REFLOW && boss.elapsed(0)==age
+                            && boss.counterOpen()==(age>=46 && age<88), "Counter desynced at "+age);
+                    if (boss.counterOpen()) test.assertTrue(MinecraftCombat.inReach(boss,diver),
+                            "Stationary diver cannot reach dancer at "+age);
+                }
+                if (age==12) test.assertTrue(first.bladePoint(3).equals(Vec3.ZERO)
+                        && first.bladePoint(1).equals(path),"Released a cancelled blade or retargeted a live one");
+                if (age==Move.REFLOW.ticks) test.succeed();
+            });
+        }
+    }
+
+    @GameTest(template = "kiln_test")
+    public static void duetReflowReadsAsOpenHands(GameTestHelper test) {
+        for (int slot=0;slot<2;slot++) {
+            Vec3 last = null;
+            for (int frame=0;frame<=Move.REFLOW.ticks*3;frame++) {
+                float age = frame/3f;
+                var pose = LossaStroke.sample(Move.REFLOW,age,slot,age,0);
+                var palm = pose.palm(0,0,0);
+                if (LossaDuetReflow.open(age)) test.assertTrue(palm.distanceTo(pose.freePalm(0,0,0))>1.48
+                        && LossaDance.beat(Move.REFLOW,age)==null,"Closed arms or active strike at "+age);
+                if (last!=null) test.assertTrue(palm.distanceTo(last)<.08,"Hand snapped at "+age);
+                last = palm;
+            }
+            var next = LossaStroke.sample(Move.PAS,0,slot,Move.REFLOW.ticks,0);
+            test.assertTrue(last.distanceTo(next.palm(0,0,0))<.01,"Hand jumped at the restart");
         }
         test.succeed();
     }

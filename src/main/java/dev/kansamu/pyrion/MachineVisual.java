@@ -26,7 +26,7 @@ import net.minecraft.world.level.block.state.BlockState;
 
 /** Client-only ownership of Flywheel models and per-machine instances. */
 final class MachineVisual<T extends BlockEntity> extends AbstractBlockEntityVisual<T>
-        implements SimpleDynamicVisual, MachineAnimation.Output {
+        implements SimpleDynamicVisual, MachineAnimation.HeatedOutput {
     private static final RendererReloadCache<MachineAnimation.Part, Model> MODELS =
             new RendererReloadCache<>(MachineVisual::bake);
 
@@ -63,7 +63,16 @@ final class MachineVisual<T extends BlockEntity> extends AbstractBlockEntityVisu
         return new SingleMeshModel(new SimpleQuadMesh(vertices), material);
     }
 
-    private record Slot(Model model, TransformedInstance instance) {}
+    private static final class Slot {
+        Model model;
+        int minimum;
+        final TransformedInstance instance;
+
+        Slot(Model model, TransformedInstance instance) {
+            this.model = model;
+            this.instance = instance;
+        }
+    }
     private final MachineAnimation<T> animation;
     private final boolean onShip;
     private final ArrayList<Slot> slots = new ArrayList<>();
@@ -92,7 +101,9 @@ final class MachineVisual<T extends BlockEntity> extends AbstractBlockEntityVisu
                 visualPos.getZ() + .5f, radius)) {
             var policy = RenderPolicy.current();
             int target = onShip ? 0 : policy.quality().detail(policy.distanceSq(blockEntity), detail);
-            if (target == detail && target > 0 && policy.millis() < nextUpdate) return;
+            // The one-tick deformation crosses between the moving mesh and the workpiece renderer.
+            if (target == detail && target > 0 && policy.millis() < nextUpdate
+                    && !(blockEntity instanceof ForgingTable)) return;
             detail = target;
             // Sample the shared absolute clock, never integrate a reduced number of ticks.
             nextUpdate = policy.millis() + policy.quality().intervalMillis(detail);
@@ -104,7 +115,7 @@ final class MachineVisual<T extends BlockEntity> extends AbstractBlockEntityVisu
         cursor = 0;
         animation.pose(blockEntity, partial, pose, this);
         // Disassembled sails and disconnected shaft sockets may shrink the rig in place.
-        while (slots.size() > cursor) slots.removeLast().instance().delete();
+        while (slots.size() > cursor) slots.removeLast().instance.delete();
     }
 
     @Override public void part(MachineAnimation.Part part, PoseStack pose) {
@@ -116,37 +127,59 @@ final class MachineVisual<T extends BlockEntity> extends AbstractBlockEntityVisu
     }
 
     private void submit(Model model, PoseStack pose) {
-        Slot slot = cursor < slots.size() ? slots.get(cursor) : null;
-        if (slot == null || slot.model() != model) {
+        submit(model,pose,0);
+    }
+
+    @Override public void heated(MachineAnimation.Part part, PoseStack pose, int minimum) {
+        submit(mesh(part),pose,minimum);
+    }
+
+    private void submit(Model model, PoseStack pose, int minimum) {
+        Slot slot;
+        if (cursor == slots.size()) {
             var instance = instancerProvider().instancer(InstanceTypes.TRANSFORMED, model).createInstance();
             instance.light(light);
-            var replacement = new Slot(model, instance);
-            if (slot == null) slots.add(replacement);
-            else slots.set(cursor, replacement).instance().delete();
-            slot = replacement;
+            slot = new Slot(model, instance);
+            slots.add(slot);
+        } else {
+            slot = slots.get(cursor);
+            if (slot.model != model) {
+                // Same visual and backend. Keep the handle, light and transform across rig changes.
+                instancerProvider().instancer(InstanceTypes.TRANSFORMED, model).stealInstance(slot.instance);
+                slot.model = model;
+            }
         }
         cursor++;
-        var instance = slot.instance();
+        var instance = slot.instance;
+        boolean dirty = false;
+        if (slot.minimum!=minimum) {
+            slot.minimum=minimum;
+            instance.light(minimum==0?light:WorkshopGlow.light(light,minimum));
+            dirty = true;
+        }
         if (!instance.pose.equals(pose.last().pose())) {
             instance.setTransform(pose);
-            instance.setChanged();
+            dirty = true;
         }
+        if (dirty) instance.setChanged();
     }
 
     @Override public void updateLight(float partialTick) {
-        light = computePackedLight();
+        int next = computePackedLight();
+        if (next == light) return;
+        light = next;
         for (var slot : slots) {
-            slot.instance().light(light);
-            slot.instance().setChanged();
+            slot.instance.light(slot.minimum==0?light:WorkshopGlow.light(light,slot.minimum));
+            slot.instance.setChanged();
         }
     }
 
     @Override public void collectCrumblingInstances(Consumer<Instance> consumer) {
-        for (var slot : slots) consumer.accept(slot.instance());
+        for (var slot : slots) consumer.accept(slot.instance);
     }
 
     @Override protected void _delete() {
-        for (var slot : slots) slot.instance().delete();
+        for (var slot : slots) slot.instance.delete();
         slots.clear();
     }
 }

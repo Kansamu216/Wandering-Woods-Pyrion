@@ -318,7 +318,8 @@ public final class WorkshopJei implements IModPlugin {
                 operation.append(Component.translatable(key)).append(" · ");
             }
             int rpm = MechanicalDrive.RPM;
-            int seconds = (int) (EquipmentAssembly.WORK / (20 * EquipmentAssembly.workRate(display.operation(), rpm)));
+            int ticks = EquipmentAssembly.duration(display.operation(), display.plan());
+            String seconds = java.math.BigDecimal.valueOf(ticks * 5L, 2).stripTrailingZeros().toPlainString();
             String text = (display.cost() > 0 ? display.cost() + " mB · " : "") + rpm + " RPM · " + seconds + " s";
             caption(graphics, operation.append(text), 63);
         }

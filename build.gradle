@@ -261,6 +261,12 @@ idea {
     }
 }
 
+// Match the release layout of the developer build, which imports the engine after metadata.
+def engineClasses = ['dev/kansamu/boss/**/*.class', 'dev/kansamu/fx/**/*.class']
+def engineStage = tasks.register('stageEngine', Sync) {
+    from(sourceSets.main.output.classesDirs) { include engineClasses }
+    into layout.buildDirectory.dir('release-engine')
+}
 // GameTest runs from the development classpath. Keep fixtures out of distributed builds.
 tasks.named('jar', Jar) {
     includeEmptyDirs = false
@@ -278,6 +284,11 @@ tasks.named('jar', Jar) {
             throw new GradleException("Local path in ${entry.path}")
         }
     }
+    def compiled = sourceSets.main.output.classesDirs
+    filesMatching(engineClasses) { entry ->
+        if (compiled.any { entry.file.toPath().startsWith(it.toPath()) }) entry.exclude()
+    }
+    from(engineStage)
     from('LICENSE', 'ASSETS.md')
 }
 

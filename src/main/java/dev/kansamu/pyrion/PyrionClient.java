@@ -46,6 +46,7 @@ public final class PyrionClient {
         event.registerReloadListener((net.minecraft.server.packs.resources.ResourceManagerReloadListener)
                 resources -> {
                     NativeDrive.invalidate();
+                    ForgeBatch.invalidate();
                     ForgeStamp.reload();
                     LossaWaterAtlas.reload();
                 });

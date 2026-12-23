@@ -13,10 +13,16 @@ final class CrownPattern {
 
     static void draw(StagMove move,float t,int mask,PoseStack pose,VertexConsumer vertices) {
         var ink=new BossInk(pose,vertices);
+        float rootTime=move.rootTime(t);
+        if (rootTime>=StagMove.ROOT_WARNING && rootTime<StagMove.ROOT_TELL.end()) {
+            var disk=(Pattern.Arc)StagMove.ROOT_SLAM.shape();
+            ink.impact(StagMove.ROOT_TELL,rootTime,disk,disk.outer(),THORN);
+            return;
+        }
         if (move.stomp()) {
             var timing=move.stompWindow(t);
             float offset=timing.offset(t);
-            boolean heavy=move.heavy(timing.impact()==move.impact ? 0 : 1);
+            boolean heavy=move==StagMove.REND || move.heavy(timing.impact()==move.impact ? 0 : 1);
             var area=StagMove.waveArea(offset,timing.span());
             double reach=StagMove.waveArea(timing.span()-1,timing.span()).outer();
             ink.impact(timing,t,area,reach,heavy ? SUN : SAP);

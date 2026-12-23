@@ -8,7 +8,7 @@
 
 ## 2026-12-21 开发进展
 
-本体 `0.1.0-alpha.2` 更新了首领战和机械渲染。公开源码包含本体使用的 Pyrion Engine `0.2.0-alpha.1` Java 源码。
+**公开测试 · 0.1.0-alpha.3**　五区探索、五场首领战、燃素手记与工坊装备装配。建议新建世界，使用旧存档前请先备份。可选搭配 [Pyrion Combat](https://github.com/Kansamu216/Pyrion-Combat) 0.1.0-alpha.8 和 [Pyrion Kinetics](https://github.com/Kansamu216/Pyrion-Engine) 0.3.0-alpha.4。公开源码包含本体使用的 Pyrion Engine `0.2.0-alpha.3` Java 源码。
 
 - **洛萨沉城**　双水精灵共用一条生命值。共舞时两人牵手、转身、松手掀浪，分开后配合水刃、横扫和水柱。开光影时，像素模式使用专属图集绘制阶梯状浪脊、水柱碎沫和扇形预警。双灵本身保留阴影，透明水效跳过阴影绘制。水下第一人称近战的可读性仍需验证。
 - **首领动作与判定**　首领引擎加入全身混合、重心转移、脚步锁定与动作衔接。鹿王、锻造傀儡和双灵按各自的攻击节奏安排预警与命中。首领可根据上一招的结果调整后续选招。
@@ -105,7 +105,7 @@
 .\gradlew.bat build
 ~~~
 
-在 macOS 和 Linux 上使用 `./gradlew build`。生成的 `build/libs/pyrion-0.1.0-alpha.2.jar` 已包含模型、贴图、声音、语言、着色器、配方和世界生成数据。将 JAR 与 Curios API 放进对应版本的 NeoForge 实例，安装要求见[安装与开局](#安装与开局)。
+在 macOS 和 Linux 上使用 `./gradlew build`。生成的 `build/libs/pyrion-0.1.0-alpha.3.jar` 已包含模型、贴图、声音、语言、着色器、配方和世界生成数据。将 JAR 与 Curios API 放进对应版本的 NeoForge 实例，安装要求见[安装与开局](#安装与开局)。
 
 Gradle 对 `assets-protected/resources.pya` 核对 SHA-256，按原样嵌入 JAR，并逐项验证可读性。若校验失败，请从同一提交恢复该文件和 `resources.pya.sha256`。客户端和服务端会自动在内存中加载资源。运行时所需的解密信息随归档分发，保护作用仅限于防止直接解压获取素材。素材授权见 [ASSETS.md](ASSETS.md)。
 
@@ -122,3 +122,4 @@ node tools/boss/verify.cjs
 作者 Kansamu。项目代码遵循 [MIT 许可](LICENSE)。原创素材遵循 [Pyrion Assets License 1.0 中文版](ASSETS.md#中文)。免费整合包可收录完整 JAR，须保留原样的加密资源包、两份许可和署名。允许正常的游戏直播与视频收益。另行分发素材或将其移植到其他项目需获得授权。第三方素材沿用原有条款。
 
 Project code is covered by the [MIT License](LICENSE). Original assets are covered by [Pyrion Assets License 1.0 in English](ASSETS.md#english). Free modpacks may include the complete JAR with the encrypted archive, both licenses and credits intact. Ordinary gameplay video and livestream monetization is allowed. Separate asset redistribution or reuse in other projects requires permission. Third-party materials retain their own terms.
+

@@ -14,6 +14,7 @@ import static java.lang.Math.*;
 /** Crown Stag only. Restrained crown, root pulse and resin effects in local space. */
 final class CrownFields {
     private static final int RESIN=0x4f9b7e, AMBER=0xb78a55, DEEP=0x27564c;
+    private static final int HONEY=0xffce61, THORN=0xcb6945;
     private static final FxPoint FLOOR=Y.scale(.075);
 
     private CrownFields() {}
@@ -24,13 +25,19 @@ final class CrownFields {
         var fx=new FxFields(budget,1,FxFields.Style.PIXEL);
         if (move==StagMove.EVOLVE || move==StagMove.RENEW || move==StagMove.STAGGER)
             channel(fx,move,t,broken,budget.stride());
+        if (move==StagMove.BLOOM && t<move.seedDeadline(StagMove.CENTRE))
+            pod(fx,StagMove.CENTRE,t,move.seedDeadline(StagMove.CENTRE));
+        float rootTime=move.rootTime(t);
+        if (rootTime>=StagMove.ROOT_WARNING && rootTime<StagMove.ROOT_TELL.end())
+            rootSlam(fx,rootTime);
         for (var cue:move.cues(t)) {
+            if (cue==StagMove.ROOT_SLAM) continue;
             if (move==StagMove.SOW) {
                 if ((harvested & (1<<cue.pulse()))==0) seed(fx,cue,t);
             } else if (move==StagMove.BLOOM) {
                 if (t>=cue.warning()) bloom(fx,cue,t);
             } else if (cue.visible(t)) {
-                if (move.stomp()) wave(fx,cue,t,FLOOR,move.heavy(cue.pulse()));
+                if (move.stomp()) wave(fx,cue,t,FLOOR,move==StagMove.REND || move.heavy(cue.pulse()));
                 else if (move.antlerOpener()) antlers(fx,move,cue,t);
                 else if (move==StagMove.TIDE) tide(fx,cue,t);
                 else if (move==StagMove.CHARGE || move==StagMove.FORK) roots(fx,move,cue,t);
@@ -58,12 +65,32 @@ final class CrownFields {
         fx.shard(at,.055,.14,yaw,rgb,power);
     }
 
+    // A fixed toothed perimeter and resin converging on the hooves, then a low travelling wave.
+    private static void rootSlam(FxFields fx,float t) {
+        var tell=StagMove.ROOT_TELL;
+        double radius=((Pattern.Arc)StagMove.ROOT_SLAM.shape()).outer();
+        double charge=tell.charge(t);
+        boolean hit=tell.live(t);
+        ring(fx,FLOOR,radius,hit ? .48 : .23,THORN,.38+.52*charge,charge,t);
+        for (int i=0;i<12;i++) {
+            double a=i*TAU/12;
+            var axis=ray(a);
+            double tip=hit ? radius-.45 : radius*(1-charge);
+            fx.ribbon(u -> new FxFields.Slice(FLOOR.add(axis.scale(.45+(radius-.45)*u)),
+                    ray(a+PI/2).scale(.06+.08*u)),3,THORN,hit ? .76 : .14+.23*charge,t,0);
+            shard(fx,FLOOR.add(axis.scale(tip)).add(Y.scale(hit ? .27 : .1)),a,HONEY,.86);
+        }
+    }
+
     private static void wave(FxFields fx,Cue cue,float t,FxPoint origin,boolean heavy) {
         var w=cue.window();
-        double radius=heavy ? 4.1 : 3.2;
+        var area=(Pattern.Arc)cue.shape();
+        double radius=w.live(t) ? area.outer() : StagMove.waveArea(w.span()-1,w.span()).outer();
         double progress=w.charge(t);
         double power=w.live(t) ? .72 : .10+.24*progress;
-        ring(fx,origin,radius,heavy ? .28 : .20,heavy ? AMBER : RESIN,power,progress,t);
+        ring(fx,origin,radius,w.live(t) ? radius-area.inner() : .20,heavy ? AMBER : RESIN,power,progress,t);
+        if (!w.live(t) && heavy)
+            ring(fx,origin,radius*(1-progress),.16,AMBER,.45,progress,t);
         if (!w.live(t)) return;
         int count=heavy ? 4 : 3;
         for (int i=0;i<count;i++) {
@@ -77,10 +104,12 @@ final class CrownFields {
         var area=(Pattern.Arc)cue.shape();
         var w=cue.window();
         float dt=w.offset(t);
-        if (dt>=10) return;
+        if (t>=cue.end()) return;
         var pulse=FxImpact.sample(w.charge(t),dt,w.span());
         double radius=area.outer();
-        int rgb=cue.pulse()==0 ? RESIN : AMBER;
+        int rgb=cue.pulse()==0 ? RESIN : THORN;
+        if (area.inner()>0)
+            ring(fx,FLOOR,area.inner()+.19,.19,rgb,.32+.38*w.charge(t),w.charge(t),t);
         ring(fx,FLOOR,radius,area.inner()>0 ? .32 : .24,rgb,
                 dt<0 ? .15+.25*pulse.warning() : pulse.edge(),w.charge(t),t);
         if (dt<0) return;
@@ -92,6 +121,19 @@ final class CrownFields {
         }
     }
 
+    private static void pod(FxFields fx,int lane,float t,int deadline) {
+        double f=Curve.ease(t,0,StagMove.SPROUT);
+        double press=Curve.ease(t,StagMove.SPROUT,deadline);
+        var base=FLOOR.add(new FxPoint(StagMove.seedX(lane),0,StagMove.seedZ(lane)));
+        var at=base.scale(f).add(new FxPoint(0,
+                (1-f)*(3.4+3*sin(f*PI))+.46+.08*sin(t*.26),(1-f)*1.25));
+        // A standing, split husk stays visible at eye level from either side.
+        for (int i=0;i<2;i++)
+            fx.stamp(FxFields.Stamp.POD,at,ray(i*PI/2).scale(.38),Y.scale(.50+.09*press),
+                    0,HONEY,.91,1,t);
+        ring(fx,base,StagMove.SEED_TOUCH,.16,HONEY,.28+.56*f,press,t);
+    }
+
     private static void seed(FxFields fx,Cue cue,float t) {
         int lane=cue.pulse();
         var w=cue.window();
@@ -100,18 +142,13 @@ final class CrownFields {
         var base=FLOOR.add(new FxPoint(StagMove.seedX(lane),0,StagMove.seedZ(lane)));
         double radius=((Pattern.Arc)cue.shape()).outer();
         if (t>=cue.warning() && t<cue.end())
-            ring(fx,base,radius,.22,DEEP,dt<0 ? .18+.26*w.charge(t) : .82,w.charge(t),t);
+            ring(fx,base,radius,.22,THORN,dt<0 ? .12+.31*w.charge(t) : .82,w.charge(t),t);
         if (dt<0) {
-            double f=Curve.ease(t,0,StagMove.SPROUT);
-            var pod=base.scale(f).add(new FxPoint(0,
-                    (1-f)*(2.35+2.2*sin(f*PI))+.38,(1-f)*1.25));
-            fx.stamp(FxFields.Stamp.POD,pod,X.scale(.34),Z.scale(.34),0,
-                    AMBER,.68,1,t);
+            pod(fx,lane,t,cue.impact());
         } else {
-            ring(fx,base,.95,.18,AMBER,1-Curve.ease(dt,2,10),dt/10,t);
             for (int i=0;i<3;i++) {
                 double a=TAU*i/3;
-                shard(fx,base.add(ray(a).scale(.85)).add(Y.scale(.12)),a,
+                shard(fx,base.add(ray(a).scale(.45+.14*dt)).add(Y.scale(.12+.14*dt-.014*dt*dt)),a,
                         i==0 ? AMBER : RESIN,.42*(1-Curve.ease(dt,2,10)));
             }
         }
@@ -147,23 +184,32 @@ final class CrownFields {
         double angle=atan2(delta.x(),delta.z());
         double width=line.width()*.5;
         var across=ray(angle+PI/2);
+        if (!charge) {
+            double elapsed=t-cue.impact();
+            double tail=clamp((elapsed-3)/StagMove.FORK_TRAVEL,0,1);
+            double tip=clamp((elapsed+1)/StagMove.FORK_TRAVEL,0,1);
+            if (tip<1) fx.ribbon(u -> new FxFields.Slice(start.add(delta.scale(tip+(1-tip)*u)),
+                    across.scale(width)),14,THORN,.19+.21*cue.window().charge(t),t,0);
+            if (cue.live(t)) fx.ribbon(u -> new FxFields.Slice(start.add(delta.scale(tail+(tip-tail)*u)),
+                    across.scale(width)),6,THORN,.87,t,0);
+            return;
+        }
         fx.ribbon(u -> new FxFields.Slice(start.add(delta.scale(u)),
                 across.scale(width*(.55+.45*sin(PI*u)))),
-                14,charge ? DEEP : RESIN,.36+.42*cue.window().charge(t),t,0);
+                14,DEEP,.36+.42*cue.window().charge(t),t,0);
         if (!cue.live(t)) return;
-        shard(fx,start.add(delta).add(Y.scale(.22)),angle,
-                charge ? AMBER : RESIN,.72);
+        shard(fx,start.add(delta).add(Y.scale(.22)),angle,AMBER,.72);
     }
 
     private static void tide(FxFields fx,Cue cue,float t) {
         var area=(Pattern.Arc)cue.shape();
         double radius=(area.inner()+area.outer())*.5;
-        double gap=asin(StagMove.PATH_HALF/radius);
+        double gap=asin(StagMove.PATH_HALF/area.inner());
         for (int i=0;i<StagMove.FLOWER_PATHS;i++) {
             double start=StagMove.pathAngle(i)+gap;
             double span=TAU/StagMove.FLOWER_PATHS-2*gap;
-            fx.band(FxFields.Material.SWEEP,FLOOR,X,Z,ZERO,radius-.12,radius,
-                    start,span,RESIN, cue.live(t) ? .68 : .12+.2*cue.window().charge(t),
+            fx.band(FxFields.Material.FOAM,FLOOR,X,Z,ZERO,area.inner(),area.outer(),
+                    start,span,THORN, cue.live(t) ? .68 : .12+.2*cue.window().charge(t),
                     cue.progress(t),t,0);
             double a=start+span*.5;
             if (cue.live(t))
@@ -176,7 +222,7 @@ final class CrownFields {
         float dt=move==StagMove.STAGGER ? t : evolve ? t-39 : -1;
         double fade=dt<0 ? Curve.ease(t,0,6) : 1-Curve.ease(dt,1,14);
         if (fade<=0) return;
-        int n=StagMove.ROOT_BIND.focus();
+        int n=StagMove.ROOTS.size();
         if (dt<0) for(int i=broken;i<n;i++) {
             double a=i*TAU/n;
             double span=evolve ? 12-9*Curve.ease(t,3,36) : 8.5-.055*t;

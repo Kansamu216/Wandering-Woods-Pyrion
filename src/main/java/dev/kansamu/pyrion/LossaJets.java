@@ -4,14 +4,13 @@ import dev.kansamu.boss.Cue;
 import dev.kansamu.boss.Curve;
 import dev.kansamu.boss.Pattern;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.phys.Vec3;
 
 /** The inner partner draws three eddies out of the last cut. All three share a contact. */
 final class LossaJets {
     static final int COUNT = 3, RISE = 18, BURST = 32, END = 48;
     static final double CORE = 1.12, LIP = .52;
-    private static final Cue WASH = new Cue(0, 0, RISE, END + 8, new Pattern.Arc(0, 3.8), 8, 1.05);
+    private static final Cue WASH = new Cue(0, 0, RISE, END + 8, new Pattern.Arc(0, 3.8), 18, 1.05);
 
     private LossaJets() {}
 
@@ -53,15 +52,14 @@ final class LossaJets {
             inner.bladePoint(0, new Vec3(home.x, target.y, home.z));
             inner.bladePoint(1, axis.horizontalDistanceSqr() > .01
                     ? new Vec3(axis.x, 0, axis.z).normalize() : new Vec3(1, 0, 0));
-            inner.playSound(SoundEvents.BUBBLE_COLUMN_UPWARDS_INSIDE, 1.35f, .8f);
+            inner.playSound(AudioBank.get("boss.duet.jet_warn"), 1.08f, 1);
         }
         if (!WASH.live(age)) return;
         for (int i = 0; i < COUNT; i++) {
             float t = time(age, i);
             if (t < RISE || t >= END) continue;
             var point = inner.bladePoint(0).add(offset(inner.bladePoint(1), i, t));
-            if (t == RISE) world.playSound(null, point.x, point.y, point.z, SoundEvents.DOLPHIN_SPLASH,
-                    inner.getSoundSource(), 1.1f, .75f + i * .2f);
+            if (t == RISE) inner.audio.burst(point, AudioBank.get("boss.duet.jet"), .88f, .94f + i * .09f);
             var section=section(t);
             inner.strike(world, WASH, BossBalance.Hit.UNBLOCKABLE, point,
                     new LossaDuet.BladeDamage(inner, point), section::contains);

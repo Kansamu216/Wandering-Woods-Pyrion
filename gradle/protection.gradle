@@ -15,6 +15,11 @@ tasks.named('processResources') {
 }
 
 def release = tasks.named('jar', Jar) {
+    // The development classpath also needs a copy. Package the original once, after notices.
+    filesMatching('META-INF/pyrion/resources.pya') { entry ->
+        if (entry.file != archive) entry.exclude()
+    }
+    from(archive) { into 'META-INF/pyrion' }
     exclude 'assets/**', 'data/**'
 }
 def checkerClasses = layout.buildDirectory.dir('protection-tool')

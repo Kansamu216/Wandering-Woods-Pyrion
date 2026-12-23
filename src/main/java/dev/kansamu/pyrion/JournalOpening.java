@@ -36,6 +36,25 @@ record JournalOpening(Set<String> found, boolean smelting, boolean crystal, bool
         };
     }
 
+    // The two workbenches can be started independently. Only brewing needs a crystal.
+    String researchStep() {
+        if (!complete("study")) {
+            if (found.contains("study") || complete("frame")) return "study";
+            return complete("jade") ? "frame" : "jade";
+        }
+        if (complete("material/glue")) return null;
+        if (!crystal) return "ore";
+        return found.contains("journal_crucible") || found.contains("journal_kettle") ? "material/glue" : "study";
+    }
+
+    String crossing() {
+        return complete("totem") ? "gate" : "totem";
+    }
+
+    String gearLead() {
+        return steel && complete("study") && !found.contains("steel_gear") ? equipmentStep() : null;
+    }
+
     private String equipmentStep() {
         if (complete("material/thread")) return found.contains("made_thread") || found.contains("handle") ? "gear" : "material/thread";
         if (complete("study") || found.contains("steel_gear")) return "material/thread";
@@ -54,7 +73,7 @@ record JournalOpening(Set<String> found, boolean smelting, boolean crystal, bool
         return switch (key) {
             case "ore" -> crystal ? "crystal" : smelting ? "smelting" : "ore";
             case "study" -> complete(key) ? "studied" : !found.contains("study") ? "table"
-                    : found.contains("journal_crucible") ? "study" : "crucible";
+                    : "study";
             case "material/glue" -> !crystal && !complete(key) ? "need_crystal"
                     : found.contains("journal_kettle") || complete(key) ? key : "kettle";
             case "material/thread" -> complete(key) ? key : "study_thread";
@@ -68,7 +87,7 @@ record JournalOpening(Set<String> found, boolean smelting, boolean crystal, bool
     // Start at the partner recipe once the reader has made the first item on the page.
     int recipe(String key) {
         return switch (key) {
-            case "study" -> found.contains("study") && !found.contains("journal_crucible") ? 1 : 0;
+            case "study" -> complete(key) && !found.contains("journal_crucible") ? 1 : 0;
             case "material/glue" -> found.contains("journal_kettle") || complete(key) ? 1 : 0;
             case "crank" -> complete(key) ? 2 : found.contains("journal_shaft") ? 1 : 0;
             case "steel" -> complete(key) ? 2 : 0;
@@ -80,15 +99,15 @@ record JournalOpening(Set<String> found, boolean smelting, boolean crystal, bool
     String lead(int chapter, JournalChapters book) {
         if (chapter == JournalChapters.EXPLORATION) {
             if (woods) return null;
-            if (book.article("gate") != null) return "gate";
-            return book.article("totem") == null ? "ore" : "totem";
+            return book.article(crossing()) == null ? "ore" : crossing();
         }
         if (chapter == JournalChapters.BASICS && !smelting && !complete("jade")) return null;
         if (chapter == JournalChapters.ALCHEMY) {
             if (book.article("material/glue") != null && !complete("material/glue") && !complete("material/thread")) {
                 return crystal ? "material/glue" : "ore";
             }
-            if (steel && book.article("material/thread") != null && !complete("material/thread")) return "material/thread";
+            if (steel && book.article("material/thread") != null && !complete("material/thread")
+                    && !found.contains("steel_gear")) return "material/thread";
             if (book.article("study") != null && !complete("study")) return "study";
             if (steel && complete("material/thread") && !found.contains("steel_gear")) return equipmentStep();
             return book.entries(chapter).isEmpty() ? focus() : null;
@@ -96,7 +115,7 @@ record JournalOpening(Set<String> found, boolean smelting, boolean crystal, bool
         if (steel) {
             if (!found.contains("steel_gear")) return equipmentStep();
             if (chapter == JournalChapters.MECHANICS) return null;
-            if (!woods) return complete("totem") ? "gate" : "totem";
+            if (!woods) return crossing();
             return null;
         }
         return focus();
@@ -107,20 +126,26 @@ record JournalOpening(Set<String> found, boolean smelting, boolean crystal, bool
         return switch (key) {
             case "ore" -> crystal ? focus() : null;
             case "totem" -> complete("totem") ? "gate" : null;
-            case "jade" -> steel ? "frame" : complete("jade") ? focus() : null;
-            case "frame" -> steel || found.contains("study") ? "study" : focus();
-            case "study" -> complete(key) ? (crystal ? "material/glue" : "ore") : null;
+            case "jade" -> complete("jade") || complete("frame") || steel ? "frame" : null;
+            case "frame" -> steel || complete("frame") || found.contains("study") ? "study" : null;
+            case "study" -> complete(key) ? (crystal || complete("material/glue") ? "material/glue" : "ore") : null;
             case "material/glue" -> {
-                if (steel) yield equipmentStep();
-                yield complete(key) || !crystal ? focus() : null;
+                if (!crystal) yield "ore";
+                if (!steel) yield focus();
+                yield found.contains("steel_gear") ? crossing() : equipmentStep();
             }
             case "material/thread" -> !steel ? focus() : complete(key) ? "gear" : null;
             case "hammer", "tank" -> focus();
             case "kiln" -> "steel";
-            case "steel" -> steel ? "ingot" : "crank";
-            case "crank" -> steel ? "ingot" : complete("kiln") ? "steel" : "kiln";
-            case "ingot", "stock" -> equipmentStep();
-            case "gear" -> complete("material/thread") ? "material/thread" : equipmentStep();
+            // Once the crank is built, the furnace is the destination. Never link straight back.
+            case "steel" -> steel ? "ingot" : complete("crank") ? null : "crank";
+            case "crank" -> {
+                if (steel) yield "ingot";
+                if (!complete(key)) yield null;
+                yield complete("kiln") ? "steel" : "kiln";
+            }
+            case "ingot", "stock" -> found.contains("steel_gear") ? crossing() : equipmentStep();
+            case "gear" -> crossing();
             default -> null;
         };
     }

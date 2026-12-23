@@ -2,6 +2,7 @@ package dev.kansamu.pyrion;
 
 import java.util.Set;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.nbt.CompoundTag;
@@ -63,10 +64,21 @@ final class GroveTravel {
         return data.contains(ORIGIN) ? BlockPos.of(data.getLong(ORIGIN)) : level.getSharedSpawnPos();
     }
 
+    static BlockPos missingSill(ServerLevel woods, BlockPos exit, BlockPos clicked, Direction face) {
+        // Target the replacement block or the exposed face where the saved sill used to be.
+        if (exit == null || !(exit.equals(clicked) || exit.equals(clicked.relative(face)))) return null;
+        return woods.getBlockState(exit).is(Pyrion.GROVE_SILL.get()) ? null : exit;
+    }
+
+    static boolean usableExit(ServerLevel woods, BlockPos exit, BlockPos savedExit) {
+        return exit.equals(savedExit) || (woods.getBlockState(exit).is(Pyrion.GROVE_SILL.get())
+                && GroveFrame.matches(woods, exit));
+    }
+
     static void home(ServerPlayer player, BlockPos exit) {
         if (player.level().dimension() != WOODS || !ready(player) || !player.isHolding(Pyrion.TOTEM.get())
                 || !exit.closerToCenterThan(player.position(), 8)) return;
-        if (!player.level().getBlockState(exit).is(Pyrion.GROVE_SILL.get()) || !GroveFrame.matches(player.level(), exit)) {
+        if (!usableExit(player.serverLevel(), exit, GroveLanding.get(player.serverLevel()).exit())) {
             message(player, "frame");
             return;
         }
@@ -75,7 +87,7 @@ final class GroveTravel {
         BlockPos origin = origin(data, to);
         BlockPos target = returnSpot(to, origin);
         boolean fallback = target == null;
-        if (fallback) target = surface(to, origin);
+        if (fallback) target = fallbackSpot(to, origin);
         if (target == null) target = surface(to, to.getSharedSpawnPos());
         if (move(player, to, target, false)) {
             data.getCompound(Player.PERSISTED_NBT_TAG).remove(ORIGIN);
@@ -137,6 +149,17 @@ final class GroveTravel {
         level.getChunkAt(sill.offset(-2, 0, 2));
         level.getChunkAt(sill.offset(2, 0, -2));
         return GroveFrame.matches(level, sill) && safe(level, sill.above()) ? sill.above() : null;
+    }
+
+    static BlockPos fallbackSpot(ServerLevel level, BlockPos sill) {
+        // A roof or an ocean can hide the other half of a perfectly usable threshold from the heightmap.
+        if (level.getWorldBorder().isWithinBounds(sill) && !level.isOutsideBuildHeight(sill)) {
+            for (Direction side : Direction.Plane.HORIZONTAL) {
+                var feet = sill.relative(side).above();
+                if (safe(level, feet)) return feet;
+            }
+        }
+        return surface(level, sill);
     }
 
     static BlockPos surface(ServerLevel level, BlockPos center) {

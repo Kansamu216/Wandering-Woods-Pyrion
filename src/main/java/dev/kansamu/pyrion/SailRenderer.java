@@ -70,14 +70,19 @@ final class SailRenderer implements BlockEntityRenderer<SailRotor> {
         var axis = unit.getBlockState().getValue(SailHub.FRONT);
         pose.pushPose();
         pose.translate(.5, .5, .5);
-        pose.mulPose(new Quaternionf().rotationAxis((float)Math.toRadians(unit.angle + partial * unit.step), axis.step()));
+        pose.mulPose(new Quaternionf().rotationAxis((float)Math.toRadians(unit.angle + partial * unit.step),
+                axis.getStepX(), axis.getStepY(), axis.getStepZ()));
         pose.translate(-.5, -.5, -.5);
+        // One rigid rotor. Translation leaves the shared normal transform unchanged.
+        // Always start from the parent, so traversal order cannot accumulate rounding error.
+        var rotor = pose.last().pose();
+        pose.pushPose();
+        var part = pose.last().pose();
         unit.assembly.parts().forEach((offset, state) -> {
-            pose.pushPose();
-            pose.translate(offset.getX(), offset.getY(), offset.getZ());
+            rotor.translate(offset.getX(), offset.getY(), offset.getZ(), part);
             output.block(state, pose);
-            pose.popPose();
         });
+        pose.popPose();
         pose.popPose();
     }
 }

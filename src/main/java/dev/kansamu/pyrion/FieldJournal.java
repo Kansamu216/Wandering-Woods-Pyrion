@@ -92,6 +92,8 @@ final class FieldJournal {
             mark("crank", Pyrion.CRANK.get());
             mark("journal_shaft", Pyrion.SHAFT.get());
             mark("bench", Pyrion.FORGING_TABLE.get());
+            mark("tide_conch", Pyrion.TIDE_CONCH.get());
+            mark("sail_hub", Pyrion.HUB.get(), Pyrion.PRECISION_HUB.get());
             mark("forest_wood", WorkshopTrees.BANNERFIG.log.get(), WorkshopTrees.SILVERWILLOW.log.get(),
                     WorkshopTrees.INKPLUME.log.get(), WorkshopTrees.CLOUDCROWN.log.get(), Pyrion.LOOM_SILK.get());
             mark("forest_stone", Pyrion.RING_BLOOM.get(), Pyrion.HANGING_SHOOT.get(), Pyrion.LANTERN_BED.get());
@@ -157,6 +159,9 @@ final class FieldJournal {
         String milestone = Catalog.MILESTONE.get(stack.getItem());
         if (milestone != null) remember(player, milestone);
         var finding = Catalog.CONTENTS.get(stack.getItem());
+        if (stack.is(SteelGear.INGOT.get()) && (STEEL.evidence(snapshot(player)) & SAMPLE) == 0
+                && player instanceof net.minecraft.server.level.ServerPlayer smith)
+            smith.playNotifySound(AudioBank.get("phrase.steel"), net.minecraft.sounds.SoundSource.MUSIC, .4f, 1);
         if (finding != null) record(player, finding.study(), finding.stage());
         if (finding != null && finding.study() == STEEL && finding.stage() == APPLICATION
                 && !stack.is(Pyrion.STEEL_PLATE.get()) && !stack.is(PyrionShield.STEEL.get())) {

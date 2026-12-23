@@ -43,12 +43,20 @@ final class WorkshopGuideScreen extends Screen {
     private final JournalNavigation history = new JournalNavigation();
     private final JournalOpening openingGuide;
     private int chapter, cursor;
-    private Button back, leadLink;
+    private Button back, leadLink, contents;
+    private JournalFront front;
+    private JournalExplorer explorer;
+    private int ponderTicks;
+    private boolean ponderReady;
+    private static final int HOLD_TICKS = 10;
+    private final JournalIndex index;
+    private boolean atFront, fromFront;
     private Entry lead;
     private final Set<String> seen = new HashSet<>();
     private final Entry[] newPages = new Entry[CHAPTERS.length];
     private int center;
-    private record Session(Bookmark place, List<Bookmark> trail, JournalOpening progress, Set<String> seen) {}
+    private record Session(Bookmark place, List<Bookmark> trail, JournalOpening progress, Set<String> seen,
+                           boolean atFront, boolean fromFront, String query, List<JournalIndex.Lead> leads) {}
     private static final WeakHashMap<ClientPacketListener, Session> SESSIONS = new WeakHashMap<>();
 
     private final List<GuideRoute> routes;
@@ -80,6 +88,7 @@ final class WorkshopGuideScreen extends Screen {
         routes = GuideRoute.book(achievements);
         chapters = new JournalChapters(routes);
         openingGuide = JournalOpening.from(achievements);
+        index = new JournalIndex(achievements, chapters);
     }
 
     private GuideRoute section() { return routes.get(tab); }
@@ -99,6 +108,7 @@ final class WorkshopGuideScreen extends Screen {
         if (first) {
             catalog = new JournalRecipes(minecraft.level, achievements);
             sheet = new JournalSheet(font, catalog, routes);
+            index.includeRecipes(catalog, openingGuide);
             minecraft.getSoundManager().play(SimpleSoundInstance.forUI(PyrionSounds.GUIDE_READ.get(), 1));
             notes = minecraft.gameDirectory.toPath().resolve("config/pyrion-guide-" + minecraft.player.getUUID() + ".txt");
             try {
@@ -109,8 +119,8 @@ final class WorkshopGuideScreen extends Screen {
         }
         // Size the cover, bookmarks and paper together in scaled GUI pixels.
         int ribbon = Mth.clamp(width / 12, 28, 38);
-        bookHeight = Math.min(272, height * 3 / 4);
-        bookWidth = Math.min(Math.min(448, bookHeight * 7 / 4), Math.max(244, width * 3 / 4 - ribbon));
+        bookHeight = Math.min(272, height * 9 / 10);
+        bookWidth = Math.min(Math.min(448, bookHeight * 7 / 4), Math.max(244, width * 9 / 10 - ribbon));
         bookX = (width + ribbon - bookWidth) / 2;
         center = bookX + bookWidth / 2;
         bookY = (height - bookHeight) / 2;
@@ -145,25 +155,37 @@ final class WorkshopGuideScreen extends Screen {
         previous = addRenderableWidget(JournalButton.page(page, pageEnd + 2, false, false, b -> flip(-1)));
         next = addRenderableWidget(JournalButton.page(right - 17, pageEnd + 2, true, false, b -> flip(1)));
 
+        contents = addRenderableWidget(new PaperButton(right - 69, bookY + 10, 53, -2,
+                JournalFront.label("index"), b -> { showFront(); sound(true); }));
+        front = new JournalFront(font, chapters, index, this::fromIndex, left, divider, page, right, top, bottom);
+        for (var widget : front.controls) addRenderableWidget(widget);
+        explorer = new JournalExplorer(font, chapters, i -> { cursor = i; focusEntry(); }, this::select,
+                left, divider, page, right, top, bottom);
+        for (var widget : explorer.controls) addRenderableWidget(widget);
         history.clear();
+        atFront = fromFront = false;
         if (first && !achievements.page().isEmpty()) {
             Entry article = chapters.article(achievements.page());
             if (article == null) article = chapters.article("study");
             turn(article == null ? JournalChapters.BASICS : chapters.chapter(article));
             if (article != null) openArticle(chapters.id(article));
-        } else if (resume == null) {
-            turn(JournalChapters.BASICS);
-        } else if (first && !resume.progress().sameRoute(openingGuide)) {
-            // Keep the reader in their subject. Its footnote links directly to the new discovery.
-            turn(resume.place().chapter());
+        } else if (resume == null || first && (!resume.progress().sameRoute(openingGuide)
+                || !resume.leads().equals(index.leads()))) {
+            showFront();
         } else {
-            history.restore(resume.trail());
-            restore(resume.place());
+            front.query.setValue(resume.query());
+            if (resume.atFront()) showFront();
+            else {
+                fromFront = resume.fromFront();
+                history.restore(resume.trail());
+                restore(resume.place());
+            }
         }
     }
 
     private Session session() {
-        return new Session(bookmark(), history.trail(), openingGuide, Set.copyOf(seen));
+        return new Session(bookmark(), history.trail(), openingGuide, Set.copyOf(seen),
+                atFront, fromFront, front.query.getValue(), index.leads());
     }
 
     @Override public void removed() {
@@ -225,6 +247,35 @@ final class WorkshopGuideScreen extends Screen {
         recipeScroll = Math.min(point.recipeScroll(), maxRecipeScroll());
     }
 
+    private void showFront() {
+        atFront = true;
+        fromFront = reading = dragging = false;
+        history.clear();
+        ingredient = null;
+        pages = List.of();
+        sheet.clearLinks();
+        setFocused(null);
+        contents.visible = back.visible = leadLink.visible = reference.visible = mark.visible = false;
+        ponder.visible = previous.visible = next.visible = false;
+        explorer.hide();
+        front.show(true);
+    }
+
+    private void hideFront() {
+        if (atFront) setFocused(null);
+        atFront = false;
+        contents.visible = true;
+        front.show(false);
+    }
+
+    private void fromIndex(String key) {
+        Entry entry = chapters.article(key);
+        if (entry == null) return;
+        turn(chapters.chapter(entry));
+        fromFront = true;
+        openArticle(key);
+    }
+
     private void openArticle(String key) {
         var entry = chapters.article(key);
         if (entry == null) return;
@@ -249,18 +300,27 @@ final class WorkshopGuideScreen extends Screen {
     private boolean goBack() {
         if (!reading) return false;
         var parent = history.back();
-        if (parent != null) restore(parent);
+        if (fromFront && (parent == null || !parent.reading())) showFront();
+        else if (parent != null) restore(parent);
         else turn(chapter);
         sound(true);
         return true;
     }
 
+    @Override
+    public void onClose() {
+        minecraft.getSoundManager().play(SimpleSoundInstance.forUI(AudioBank.get("book.close"), 1));
+        super.onClose();
+    }
+
     private void sound(boolean reverse) {
         art.turn(reverse);
-        minecraft.getSoundManager().play(SimpleSoundInstance.forUI(PyrionSounds.GUIDE_PAGE.get(), 1));
+        minecraft.getSoundManager().play(SimpleSoundInstance.forUI(reverse ? AudioBank.get("book.back") : PyrionSounds.GUIDE_PAGE.get(), 1));
     }
 
     private void turn(int destination) {
+        hideFront();
+        fromFront = false;
         chapter = destination;
         cursor = tab = selected = panX = panY = recipe = 0;
         reading = false;
@@ -274,6 +334,10 @@ final class WorkshopGuideScreen extends Screen {
         }
         focusEntry();
         prepare();
+    }
+
+    private boolean exploring() {
+        return !atFront && !reading && chapter == JournalChapters.EXPLORATION && !atlas().isEmpty();
     }
 
     private List<Entry> atlas() { return chapters.entries(chapter); }
@@ -342,8 +406,21 @@ final class WorkshopGuideScreen extends Screen {
     }
 
     @Override public void tick() {
+        if (ponder.visible) handlePonder(JournalPonder.held());
         if (reading && !pages.isEmpty() && minecraft.player.tickCount % 10 == 0) {
             sheet.prepare(pages.get(recipe), minecraft.player.getInventory());
+        }
+    }
+
+    // A held movement key on entering the page must not open a scene, nor reopen it on return.
+    void handlePonder(boolean held) {
+        if (!ponder.visible || !held) {
+            ponderTicks = 0;
+            ponderReady = ponder.visible;
+        } else if (ponderReady && ++ponderTicks >= HOLD_TICKS) {
+            ponderReady = false;
+            ponderTicks = 0;
+            WorkshopPonder.open(this, current());
         }
     }
 
@@ -355,7 +432,7 @@ final class WorkshopGuideScreen extends Screen {
 
     private void prepareLead() {
         lead = chapters.article(openingGuide.lead(chapter, chapters));
-        leadLink.visible = !reading && lead != null;
+        leadLink.visible = !reading && !exploring() && lead != null;
         if (!leadLink.visible) return;
         var label = linkLabel(lead);
         int width = Math.min(bookWidth - 44, font.width(label) + 20);
@@ -370,12 +447,17 @@ final class WorkshopGuideScreen extends Screen {
         scroll = recipeScroll = 0;
         sheet.clearLinks();
         back.visible = reading;
+        contents.visible = !(reading && fromFront && (history.peek() == null || !history.peek().reading()));
         // The star belongs to the chapter. Viewing the chapter or following a link to it clears it.
         if (newPages[chapter] != null) {
             for (var entry : atlas()) seen.add(chapters.id(entry));
             newPages[chapter] = null;
         }
         prepareLead();
+        ponderTicks = 0;
+        ponderReady = false;
+        if (exploring()) explorer.show(cursor);
+        else explorer.hide();
         if (reading) {
             var parent = history.peek();
             Component label = chapterTitle(parent == null ? chapter : parent.chapter());
@@ -384,6 +466,7 @@ final class WorkshopGuideScreen extends Screen {
                 if (parent.ingredient() != null) label = parent.ingredient().getDescription();
                 else if (article != null) label = article.label();
             }
+            if (fromFront && (parent == null || !parent.reading())) label = JournalFront.label("index");
             back.setMessage(Component.translatable("journal.pyrion.back_to", label));
         }
         mark.visible = ponder.visible = reference.visible = previous.visible = next.visible = false;
@@ -406,6 +489,15 @@ final class WorkshopGuideScreen extends Screen {
             else readNotes(current().study());
         } else {
             var body = opening() || oreHint() ? openingText() : current().body();
+            if (!opening() && current().key().equals("lossa")) {
+                var entries = achievements.discoveries();
+                var seals = Component.translatable("pyrion.seal.journal", LossaSeals.count(entries));
+                for (var site : LossaTrials.SITES) {
+                    seals.append("\n").append(entries.contains(LossaSeals.mark(site)) ? "◆ " : "◇ ")
+                            .append(LossaSeals.relic(site).getDescription());
+                }
+                body = seals.append("\n\n").append(body).append("\n\n").append(Component.translatable("pyrion.seal.route"));
+            }
             if (!opening() && current().key().equals("ore") && !oreHint() && Pyrion.withCreate()) {
                 body = body.copy().append("\n\n").append(Component.translatable("journal.pyrion.ore.washing"));
             }
@@ -419,7 +511,11 @@ final class WorkshopGuideScreen extends Screen {
         }
         mark.visible = ingredient == null && !opening() && !notebook();
         if (mark.visible) updateMark();
-        ponder.visible = ingredient == null && !oreHint() && Pyrion.withCreate() && current().demonstration() != null;
+        ponder.visible = ingredient == null && !oreHint() && Pyrion.withCreate() && WorkshopPonder.supports(current());
+        if (ponder.visible) {
+            ponder.setMessage(JournalPonder.hint());
+            ponder.setTooltip(net.minecraft.client.gui.components.Tooltip.create(JournalPonder.hint()));
+        }
         var actions = List.of(reference, mark, ponder).stream().filter(b -> b.visible).toList();
         int remaining = divider - left;
         int x = left;
@@ -456,6 +552,23 @@ final class WorkshopGuideScreen extends Screen {
 
     private String relatedPage() {
         if (opening() || current().key().equals("material/thread")) return openingGuide.next(current().key());
+        if (section().title().equals("forest")) {
+            String destination = switch (current().key()) {
+                case "gate", "walk" -> "trail_home";
+                case "trail_home" -> "trail_beyond";
+                case "trail_beyond" -> "trail_lossa";
+                case "trail_lossa" -> chapters.article("lossa") != null ? "lossa" : FieldStudy.TIDE.article();
+                case "trail_sova" -> FieldStudy.RIME.article();
+                case "trail_elan" -> FieldStudy.DRIFT.article();
+                case "trail_canyon" -> FieldStudy.CINDER.article();
+                case "trail_trees" -> "gather";
+                case "trail_stone" -> "undergrove";
+                case "trail_ruins" -> "cache";
+                default -> null;
+            };
+            if (destination != null && chapters.article(destination) != null) return destination;
+            if (current().key().startsWith("trail_")) return "trail_beyond";
+        }
         if (section().title().equals("index")) {
             return switch (current().key()) {
                 case "ore" -> "kiln";
@@ -473,7 +586,12 @@ final class WorkshopGuideScreen extends Screen {
         if (section().title().equals("forging") || section().title().equals("trials")) {
             return switch (current().key()) {
                 case "stag" -> "bearing";
-                case "lossa" -> FieldStudy.TIDE.article();
+                case "lossa" -> {
+                    for (var seal : List.of("seal_guard", "seal_eel", "seal_duet"))
+                        if (!achievements.discoveries().contains(seal)) yield seal;
+                    yield FieldStudy.TIDE.article();
+                }
+                case "seal_guard", "seal_eel", "seal_duet" -> "lossa";
                 case "bearing" -> "assembly";
                 case "golem" -> "armor";
                 case "armor", "tools", "recoil", "hunt" -> "outfitting";
@@ -570,7 +688,7 @@ final class WorkshopGuideScreen extends Screen {
             default -> new ItemStack(Pyrion.RING_BLOOM.get());
         };
         instruction(new ItemStack(Pyrion.RESEARCH_TABLE.get()), key,
-                List.of(new ItemStack(Pyrion.CRUCIBLE.get()), specimen));
+                List.of(specimen));
         if (!learned) deskNote("quill", new ItemStack(Pyrion.JOURNAL.get()));
         else if (chapters.article("kettle") != null) deskNote("mechanize", new ItemStack(Pyrion.MECHANICAL_POT.get()));
     }
@@ -664,6 +782,8 @@ final class WorkshopGuideScreen extends Screen {
     }
 
     private int suggestedEntry() {
+        if (chapter == JournalChapters.EXPLORATION && chapters.article("trail_home") != null)
+            return atlas().indexOf(chapters.article("trail_home"));
         Entry target = chapters.article(openingGuide.lead(chapter, chapters));
         if (target != null && chapters.chapter(target) == chapter) return atlas().indexOf(target);
         return newPages[chapter] == null ? 0 : Math.max(0, atlas().indexOf(newPages[chapter]));
@@ -706,7 +826,7 @@ final class WorkshopGuideScreen extends Screen {
     }
 
     private boolean inMap(double x, double y) {
-        return !reading && x >= bookX + 17 && x < bookX + bookWidth - 14 && y >= mapTop && y < mapBottom();
+        return !atFront && !reading && !exploring() && x >= bookX + 17 && x < bookX + bookWidth - 14 && y >= mapTop && y < mapBottom();
     }
 
     private int hovered(double mx, double my) {
@@ -727,9 +847,23 @@ final class WorkshopGuideScreen extends Screen {
         g.pose().pushPose();
         g.pose().translate(0, 0, -300);
         binding(g);
-        if (!reading) drawAtlas(g, mx, my);
+        if (!reading && !atFront) drawAtlas(g, mx, my);
         g.pose().popPose();
-        if (reading) drawSpread(g);
+        if (atFront) {
+            centered(g, getTitle(), left, bookY + 14, right - left, INK);
+            front.draw(g);
+            if (front.freshPair()) {
+                int size = Math.min(62, Math.min((right - page) / 2, bottom - top - 90));
+                if (size > 18) {
+                    RenderSystem.enableBlend();
+                    for (int i = 0; i < 2; i++) {
+                        int sketch = DRAWINGS.indexOf(i == 0 ? "ore" : "jade");
+                        g.blit(SKETCHES, (right + page) / 2 + (i - 1) * size, bottom - size - 21,
+                                size, size * 44 / 48, sketch * 48f, 0f, 48, 44, DRAWINGS.size() * 48, 44);
+                    }
+                }
+            }
+        } else if (reading) drawSpread(g);
         RenderSystem.disableBlend();
     }
 
@@ -763,6 +897,10 @@ final class WorkshopGuideScreen extends Screen {
 
     private void drawAtlas(GuiGraphics g, int mx, int my) {
         centered(g, chapterTitle(chapter), bookX + 30, bookY + 16, bookWidth - 60, INK);
+        if (exploring()) {
+            explorer.draw(g, achievements.exit());
+            return;
+        }
         int hover = hovered(mx, my);
         g.enableScissor(bookX + 17, mapTop, bookX + bookWidth - 14, mapBottom());
         if (atlas().isEmpty()) {
@@ -784,9 +922,7 @@ final class WorkshopGuideScreen extends Screen {
         }
         g.disableScissor();
         if (atlas().isEmpty()) return;
-        if (chapter == JournalChapters.EXPLORATION && !achievements.exit().isEmpty()) {
-            centered(g, Component.translatable("journal.pyrion.return_gate"), bookX + 20, mapBottom(), bookWidth - 40, RUSSET);
-        } else if (lead != null || firstPair()) {
+        if (lead != null || firstPair()) {
             String hint = lead == null ? "both" : openingGuide.hint(chapters.id(lead));
             centered(g, Component.translatable("journal.pyrion.lead." + hint),
                     bookX + 22, mapBottom(), bookWidth - 44, INK);
@@ -800,6 +936,11 @@ final class WorkshopGuideScreen extends Screen {
 
     @Override public void render(GuiGraphics g, int mx, int my, float time) {
         super.render(g, mx, my, time);
+        if (atFront) return;
+        if (ponder.visible && ponderTicks > 0) {
+            int x = ponder.getX() + 2, y = ponder.getY() + ponder.getHeight() - 3;
+            g.fill(x, y, x + (ponder.getWidth() - 4) * ponderTicks / HOLD_TICKS, y + 2, 0xfffadc74);
+        }
         int tabIndex = recipeAt(mx, my);
         if (tabIndex >= 0) {
             g.renderTooltip(font, pages.get(tabIndex).result().getHoverName(), mx, my);
@@ -813,8 +954,8 @@ final class WorkshopGuideScreen extends Screen {
             if (node.essence() != null) label = label.copy().append(" · ").append(node.essence().vial.get().getDescription());
             g.renderTooltip(font, label, mx, my);
         }
-        if (!reading && chapter == JournalChapters.EXPLORATION && !achievements.exit().isEmpty() && mx >= bookX && mx < bookX + bookWidth
-                && my >= mapBottom() && my < bookY + bookHeight) {
+        if (exploring() && !achievements.exit().isEmpty() && mx >= left && mx < divider
+                && my >= bottom - 17 && my < bottom) {
             var exit = Component.translatable("journal.pyrion.exit", achievements.exit());
             if (!achievements.structures()) exit.append("\n").append(Component.translatable("pyrion.gate.no_structures"));
             g.renderTooltip(font, font.split(exit, Math.min(240, width - 24)), mx, my);
@@ -1061,7 +1202,7 @@ final class WorkshopGuideScreen extends Screen {
                 y += 74;
             } else if (opening() && current().key().equals("study")) {
                 int x = (left + divider) / 2 - 19;
-                for (var item : List.of(Pyrion.CRUCIBLE.get(), WorkshopTrees.JADEVEIN.log.get().asItem())) {
+                for (var item : List.of(WorkshopTrees.JADEVEIN.log.get().asItem(), Items.FEATHER)) {
                     g.renderItem(item.getDefaultInstance(), x, y + 3);
                     sheet.item(item.getDefaultInstance(), x, y + 3, 16, 16, 1);
                     x += 22;
@@ -1069,6 +1210,7 @@ final class WorkshopGuideScreen extends Screen {
                 y += 26;
             }
             for (var line : paragraph) {
+                if (y + font.lineHeight > pageEnd) break;
                 g.drawString(font, line, left + 1, y, art.ink(y, start, pageEnd), false);
                 y += 12;
             }
@@ -1125,6 +1267,10 @@ final class WorkshopGuideScreen extends Screen {
     }
 
     @Override public boolean mouseClicked(double mx, double my, int button) {
+        if (atFront && button == 1) {
+            front.query.setValue("");
+            return true;
+        }
         if (button == 1) {
             goBack();
             return true;
@@ -1169,7 +1315,12 @@ final class WorkshopGuideScreen extends Screen {
         return super.mouseReleased(mx, my, button);
     }
     @Override public boolean mouseScrolled(double mx, double my, double horizontal, double vertical) {
-        if (inMap(mx, my)) move((int) (vertical * 22), 0);
+        if (atFront) {
+            front.scroll(-(int) Math.signum(vertical));
+            return true;
+        }
+        if (exploring()) explorer.scroll(-(int) Math.signum(vertical));
+        else if (inMap(mx, my)) move((int) (vertical * 22), 0);
         if (reading) {
             int delta = (int) Math.signum(vertical) * 24;
             if (mx >= page) recipeScroll = Mth.clamp(recipeScroll - delta, 0, maxRecipeScroll());
@@ -1184,7 +1335,16 @@ final class WorkshopGuideScreen extends Screen {
             onClose();
             return true;
         }
+        if (key == GLFW.GLFW_KEY_F && hasControlDown()) {
+            if (!atFront) showFront();
+            setFocused(front.query);
+            front.query.setFocused(true);
+            front.query.setHighlightPos(0);
+            return true;
+        }
+        if (atFront) return front.key(key) || super.keyPressed(key, scan, mods);
         if (key == GLFW.GLFW_KEY_BACKSPACE && goBack()) return true;
+        if (exploring() && explorer.key(key)) return true;
         if (key == GLFW.GLFW_KEY_LEFT || key == GLFW.GLFW_KEY_RIGHT) {
             int delta = key == GLFW.GLFW_KEY_LEFT ? -1 : 1;
             if (reading) flip(delta);
@@ -1242,7 +1402,7 @@ final class WorkshopGuideScreen extends Screen {
                 }
                 return;
             }
-            boolean active = index == chapter;
+            boolean active = !atFront && index == chapter;
             int start = x + (active ? 0 : 4);
             g.fill(start, y, x + width, y + height, 0xff37221e);
             g.fill(start + 2, y + 2, x + width, y + height - 2, RIBBONS[index]);

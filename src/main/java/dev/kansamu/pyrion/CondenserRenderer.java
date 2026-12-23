@@ -6,7 +6,6 @@ import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.*;
 import net.minecraft.client.renderer.texture.TextureAtlas;
-import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemDisplayContext;
@@ -20,12 +19,13 @@ final class CondenserRenderer {
     private static final ResourceLocation GRAIN = Pyrion.id("block/forge/still_grain");
     private static final float IMPACT = 23;
     private static final int[] FEET = {1,2,2,4,4,3,3,1};
+    private static final org.joml.Quaternionf SIDE_TURN = Axis.YP.rotationDegrees(-90);
     private static final int[] RUBY = {0xd41a3a,0x95122f,0xfd4252,0xa31839,0xdd2141,0xff5152,0x9d163e,0xff3048};
     private static final float[] X = {-0.414214f, .414214f, 1, 1, .414214f, -.414214f, -1, -1};
     private static final float[] Z = {-1, -1, -.414214f, .414214f, 1, 1, .414214f, -.414214f};
     private final PoseStack pose;
     private final MultiBufferSource buffers;
-    private final TextureAtlasSprite texture;
+    private final float u0, u1, v0, v1;
     private final int light, overlay;
     private VertexConsumer out;
     private int brightness;
@@ -58,9 +58,8 @@ final class CondenserRenderer {
         var model = new CondenserRenderer(pose, buffers, light, overlay);
         if (!compact) model.fittings(unit, front);
         float age = unit.dropTicks > 0 ? SailRotor.DROP_TIME - unit.dropTicks + partial : -1;
-        float angle = filterAngle(unit, partial);
         if (!RenderBackend.active(unit.getLevel())) {
-            mechanism(pose, angle, new MachineAnimation.Direct(buffers, light, overlay));
+            mechanism(pose, filterAngle(unit, partial), new MachineAnimation.Direct(buffers, light, overlay));
         }
         float mist = 0;
         if ((unit.filterSpeed > .02f || age >= 0) && !RenderPolicy.skipDecorativePass()) {
@@ -109,7 +108,12 @@ final class CondenserRenderer {
         this.buffers = buffers;
         this.light = brightness = light;
         this.overlay = overlay;
-        texture = Minecraft.getInstance().getTextureAtlas(TextureAtlas.LOCATION_BLOCKS).apply(GRAIN);
+        // Only the four sprite corners are used. Keep them local to this draw across atlas reloads.
+        var texture = Minecraft.getInstance().getTextureAtlas(TextureAtlas.LOCATION_BLOCKS).apply(GRAIN);
+        u0 = texture.getU(0);
+        u1 = texture.getU(1);
+        v0 = texture.getV(0);
+        v1 = texture.getV(1);
         out = buffers.getBuffer(RenderType.entityCutoutNoCull(TextureAtlas.LOCATION_BLOCKS));
     }
 
@@ -140,7 +144,7 @@ final class CondenserRenderer {
                     box(GOLD,x-2.5f,5.5f,-15,x+2.5f,10.5f,-13);
                 }
             }
-            pose.mulPose(Axis.YP.rotationDegrees(-90));
+            pose.mulPose(SIDE_TURN);
             front = front.getClockWise();
         }
     }
@@ -216,7 +220,7 @@ final class CondenserRenderer {
         box(0xbe2639,-1.6f,1.25f,-11.6f,1.6f,2,-11.5f);
         for (int side = 0; side < 2; side++) {
             box(WOOD,10,.1f,-11,15,6,11);
-            for (int z : new int[]{-10,10}) {
+            for (int z = -10; z <= 10; z += 20) {
                 box(BRONZE,9.8f,0,z-1.6f,15.2f,3,z+1.6f);
                 box(GOLD,10.15f,.5f,z-1.75f,14.85f,2.65f,z+1.75f);
                 box(END,10.2f,6,z-1,14.8f,8,z+1);
@@ -289,7 +293,7 @@ final class CondenserRenderer {
                 strip(0x693b34,i,.38f,.62f,33.2f,36.3f,9.52f);
                 strip(CREAM,i,.44f,.56f,33.6f,35.95f,9.54f);
             }
-            for (float center : new float[]{.25f,.75f}) {
+            for (float center = .25f; center <= .75f; center += .5f) {
                 strip(0x3e2216,i,center-.15f,center+.15f,34.25f,35.25f,9.54f);
                 strip(0x3e2216,i,center-.06f,center+.06f,33.65f,35.85f,9.55f);
             }
@@ -377,15 +381,15 @@ final class CondenserRenderer {
             nx = nz = 0;
             ny = 1;
         }
-        vertex(x,y,z,0,1,tint,nx,ny,nz);
-        vertex(a,b,c,0,0,tint,nx,ny,nz);
-        vertex(d,e,f,1,0,tint,nx,ny,nz);
-        vertex(g,h,k,1,1,tint,nx,ny,nz);
+        var transform = pose.last();
+        vertex(transform,x,y,z,u0,v1,tint,nx,ny,nz);
+        vertex(transform,a,b,c,u0,v0,tint,nx,ny,nz);
+        vertex(transform,d,e,f,u1,v0,tint,nx,ny,nz);
+        vertex(transform,g,h,k,u1,v1,tint,nx,ny,nz);
     }
 
-    private void vertex(float x,float y,float z,float u,float v,int tint,float nx,float ny,float nz) {
-        var transform = pose.last();
-        out.addVertex(transform.pose(),x,y,z).setColor(tint).setUv(texture.getU(u),texture.getV(v))
+    private void vertex(PoseStack.Pose transform,float x,float y,float z,float u,float v,int tint,float nx,float ny,float nz) {
+        out.addVertex(transform.pose(),x,y,z).setColor(tint).setUv(u,v)
                 .setOverlay(overlay).setLight(brightness).setNormal(transform,nx,ny,nz);
     }
 }

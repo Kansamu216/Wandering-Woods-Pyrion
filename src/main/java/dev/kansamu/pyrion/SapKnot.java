@@ -75,7 +75,8 @@ final class SapKnot extends Block {
         if (level instanceof ServerLevel server && harvest(server, pos)) {
             ItemStack drop = new ItemStack(Pyrion.RING_RESIN.get());
             if (!player.addItem(drop)) player.drop(drop, false);
-            level.playSound(null, pos, PyrionSounds.GROVE_RESIN.get(), SoundSource.BLOCKS, .8f, .85f);
+            var sound = level.dimension() == GroveTravel.WOODS ? AudioBank.get("grow.resin") : PyrionSounds.GROVE_RESIN.get();
+            level.playSound(null, pos, sound, SoundSource.BLOCKS, .8f, .85f);
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
     }

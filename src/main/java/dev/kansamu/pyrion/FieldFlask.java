@@ -74,14 +74,18 @@ final class FieldFlask extends Item {
         player.level().playSound(null, player.blockPosition(), PyrionSounds.GEAR_REFILL.get(), SoundSource.PLAYERS, .65f, 1.15f);
     }
 
-    private static ItemStack lowestPiece(Player player) {
-        ItemStack target = ItemStack.EMPTY;
+    private static ItemStack refillTarget(Player player, ItemStack other) {
+        boolean heldGear = GearCharge.accepts(other);
+        if (heldGear && GearCharge.stored(other) < GearCharge.capacity(other)) return other;
+        // Keep one full item for the existing "full" hint when no target has room.
+        ItemStack target = heldGear ? other : ItemStack.EMPTY;
         int least = Integer.MAX_VALUE;
         for (var slot : PRIORITY) {
             var piece = player.getItemBySlot(slot);
             if (!(piece.getItem() instanceof PyrionArmor)) continue;
             int current = GearCharge.stored(piece);
-            if (current < least) {
+            if (target.isEmpty()) target = piece;
+            if (current < GearCharge.capacity(piece) && current < least) {
                 target = piece;
                 least = current;
             }
@@ -93,12 +97,12 @@ final class FieldFlask extends Item {
         var flask = player.getItemInHand(hand);
         if (!level.isClientSide && !player.getCooldowns().isOnCooldown(this)) {
             var other = hand == InteractionHand.MAIN_HAND ? player.getOffhandItem() : player.getMainHandItem();
-            var piece = GearCharge.accepts(other) ? other : lowestPiece(player);
+            var piece = refillTarget(player, other);
             if (piece.isEmpty()) {
                 WorkshopReading.note(player, this, player.blockPosition(), Component.translatable("pyrion.flask.no_armor"));
             } else if (amount(flask) == 0) {
                 WorkshopReading.note(player, this, player.blockPosition(), Component.translatable("pyrion.flask.empty"));
-            } else if (GearCharge.stored(piece) == GearCharge.CAPACITY) {
+            } else if (GearCharge.stored(piece) >= GearCharge.capacity(piece)) {
                 WorkshopReading.note(player, this, player.blockPosition(), Component.translatable("pyrion.flask.full"));
             } else {
                 int before = amount(flask);

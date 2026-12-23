@@ -156,8 +156,9 @@ final class AssemblyRenderer implements BlockEntityRenderer<AssemblyTable> {
     @Override public void render(AssemblyTable table, float partial, PoseStack pose, MultiBufferSource buffers,
                                  int light, int overlay) {
         var item = table.display();
-        var motion = motion(table, partial);
-        if (!RenderBackend.active(table.getLevel())) {
+        boolean instanced = RenderBackend.active(table.getLevel());
+        var motion = instanced && item.isEmpty() ? null : motion(table, partial);
+        if (!instanced) {
             animate(table, motion, pose, new MachineAnimation.Direct(buffers, light, overlay));
         }
         pose.pushPose();
@@ -212,7 +213,7 @@ final class AssemblyRenderer implements BlockEntityRenderer<AssemblyTable> {
         boolean carried = motion.phase() >= pickup.start() && motion.phase() <= release.end();
         float height = AssemblyMotion.MODULE_HEIGHT;
         float y = tray ? AssemblyMotion.TRAY_Y + height : BED + motion.lift() + point.y();
-        var pos = carried ? motion.tip() : new AssemblyMotion.Point(point.x(), y, point.z());
+        var pos = carried ? motion.tip() : point;
         float size = 1;
         if (!tray && !carried) {
             size = motion.phase() < pickup.start()
@@ -221,7 +222,7 @@ final class AssemblyRenderer implements BlockEntityRenderer<AssemblyTable> {
         }
         if (size <= .001f) return;
         pose.pushPose();
-        pose.translate(32 + pos.x(), pos.y() - height + height*size*.5f, 11 + pos.z());
+        pose.translate(32 + pos.x(), (carried ? pos.y() : y) - height + height*size*.5f, 11 + pos.z());
         pose.scale(3.4f, height*size, 3.4f);
         Minecraft.getInstance().getItemRenderer().renderStatic(module, ItemDisplayContext.NONE,
                 light, overlay, pose, buffers, table.getLevel(), 0);

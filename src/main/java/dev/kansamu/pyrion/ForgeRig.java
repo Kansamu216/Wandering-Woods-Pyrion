@@ -127,28 +127,28 @@ final class ForgeRig {
         p.box(STEEL,-3.3f,-3.5f,2,3.3f,.48f,2.5f);
         p.box(IRON,-3,-4.4f,2.5f,3,-3.4f,2.8f);
     });
-    private static final Part THIGH = Part.boxes(p -> {
+    static final Part THIGH = Part.boxes(p -> {
         p.box(WOOD,-4,-11,-3.4f,4,1,3.4f);
         p.box(DARK,-5,-4,-4,5,-1,4);
         p.box(COPPER,-4.5f,-10,-4,4.5f,-7,4);
         p.box(CLOTH,-4,-10,4,4,0,5);
         p.box(BIND,-4,-9,5,4,-7.6f,5.45f);
     });
-    private static final Part SHIN = Part.boxes(p -> {
+    static final Part SHIN = Part.boxes(p -> {
         p.box(IRON,-4,-7.8f,-4,4,1,4);
         p.box(COPPER,-5,-2,-5,5,2,5);
         p.box(BONE,-3,-3,4.8f,3,2.6f,6);
         p.box(WOOD,-3.5f,-7.9f,4,3.5f,-3.5f,5);
         p.box(COPPER,-4.23f,-8.3f,-4.22f,4.23f,-7.23f,4.22f);
     });
-    private static final Part ANKLE = Part.boxes(p -> {
+    static final Part ANKLE = Part.boxes(p -> {
         p.box(STEEL,-2.91f,-.26f,-2.81f,2.91f,5.42f,2.81f);
         p.box(DARK,-1.03f,.9f,2.81f,1.03f,5,3);
         p.box(IRON,-4.2f,-1.2f,-3.45f,4.2f,1.35f,3.58f);
         p.box(BONE,-2.1f,-.83f,3.58f,2.1f,.81f,3.88f);
     });
     // Facing out from a hinge on the +X side. The inset square follows the outer link.
-    private static final Part PIN = Part.boxes(p -> {
+    static final Part PIN = Part.boxes(p -> {
         p.box(DARK,-1.35f,-2.57f,-2.57f,.48f,2.57f,2.57f);
         p.box(COPPER,.48f,-1.96f,-1.96f,1.16f,1.96f,1.96f);
         p.box(STEEL,1.16f,-1.12f,-1.12f,1.47f,1.12f,1.12f);
@@ -162,7 +162,7 @@ final class ForgeRig {
         p.box(COPPER,-1.42f,-3.68f,-1.42f,1.42f,-2.58f,1.42f);
         p.box(STEEL,-1.64f,-.67f,-.68f,1.64f,.65f,.68f);
     });
-    private static final Part BOOT = Part.boxes(p -> {
+    static final Part BOOT = Part.boxes(p -> {
         p.box(DARK,-5,-4,-5,5,0,7);
         p.box(STEEL,-5,-4,6,5,-1,9);
         p.box(COPPER,-5.1f,-1,-5,5.1f,1,6);
@@ -233,7 +233,7 @@ final class ForgeRig {
             p.warm(13).box(HOT,x,y-.66f,-1.6f,x+6,y+.66f,1.6f);
         }
     });
-    private static void flashBlade(PoseStack p, MultiBufferSource buffers, float time, float broken) {
+    static void flashBlade(PoseStack p, MultiBufferSource buffers, float time, float broken) {
         var beat=FLASH.combo.beats().getFirst();
         var cue=beat.cue();
         var vertices=buffers.getBuffer(RenderType.debugQuads());
@@ -303,18 +303,22 @@ final class ForgeRig {
             p.scale(1,boost,1);
             out.part(IGNITER,p);
             p.popPose();
-            if (buffers!=null) {
+            if (buffers!=null || out instanceof ForgePose) {
                 p.translate(0,0,-4.08);
                 p.mulPose(Axis.XP.rotation(-Mth.HALF_PI-.18f));
                 p.scale(1.7f,1.7f,1.7f);
-                var vertices=buffers.getBuffer(RenderType.debugQuads());
-                for (int side=-1;side<=1;side+=2) {
-                    float span=boost*(10+.86f*Mth.sin(age*1.8f+side));
-                    DrivenExhaust.plume(vertices,p.last().pose(),side*2,span,boost);
-                }
+                if (out instanceof ForgePose stream) stream.plume(p,age,boost);
+                else plume(p.last(),buffers,age,boost);
             }
         }
         p.popPose();
+    }
+    static void plume(PoseStack.Pose pose, MultiBufferSource buffers, float age, float boost) {
+        var vertices=buffers.getBuffer(RenderType.debugQuads());
+        for (int side=-1;side<=1;side+=2) {
+            float span=boost*(10+.86f*Mth.sin(age*1.8f+side));
+            DrivenExhaust.plume(vertices,pose.pose(),side*2,span,boost);
+        }
     }
     private static final Part CORE = Part.boxes(p -> {
         p.box(DARK,-4,-5,-1,4,5,1);
@@ -399,7 +403,11 @@ final class ForgeRig {
         p.popPose();
     }
 
-    private static void leg(PoseStack p, MachineAnimation.Output out, int side,
+    interface LegOutput extends MachineAnimation.Output {
+        void leg(PoseStack root, int side, ForgeJoints.Leg joint, float yaw, float pitch);
+    }
+
+    static void leg(PoseStack p, MachineAnimation.Output out, int side,
                             ForgeJoints.Leg joint, float yaw, float pitch) {
         p.pushPose();
         p.translate(joint.x(),joint.y(),joint.z());
@@ -508,7 +516,7 @@ final class ForgeRig {
     }
 
     static void pose(ForgeGolem mob, float partial, PoseStack p, MachineAnimation.Output out, MultiBufferSource buffers) {
-        if (mob.isAlive() && (buffers==null || out instanceof MachineAnimation.Direct)) ForgeMissile.render(mob,partial,p,out);
+        if (mob.isAlive() && drawsParts(out, buffers)) ForgeMissile.render(mob,partial,p,out);
         var pos=mob.getPosition(partial);
         var input=new Frame(mob.move(),mob.outgoing(),mob.cutAt(),mob.elapsed(partial),mob.tickCount+partial,
                 mob.isAlive() ? 0 : mob.deathTime+partial,mob.wakeAge(partial),mob.driveAge(partial),mob.phase(),
@@ -519,6 +527,10 @@ final class ForgeRig {
         synchronized (body) {
             pose(input,body,p,out,buffers);
         }
+    }
+
+    private static boolean drawsParts(MachineAnimation.Output out, MultiBufferSource buffers) {
+        return buffers == null || out instanceof MachineAnimation.Direct || out instanceof ForgeBatch;
     }
 
     static final int JOINTS=9;
@@ -540,7 +552,7 @@ final class ForgeRig {
         var attack=carry ? input.outgoing : move;
         float mix=(carry ? 1-RigMotion.weight(t,0,10) : 1)*power;
         float coast=Math.min(t,3);
-        if (move==EXPOSED || move.transforming() || move==FLASH && attack==RUSH)
+        if (move.exposed() || move.transforming() || move==FLASH && attack==RUSH)
             coast=coast*(1-coast/6);
         else coast=t;
         float at=carry ? input.cutAt+coast : t;
@@ -572,10 +584,10 @@ final class ForgeRig {
         float clothSwing = walk*clothPhase;
         float breath = Mth.sin(clock*.125f)*stand;
         float shift = attack.sidestep()*Curve.hold(at,0,4,7,12)*mix;
-        float vent = move==EXPOSED ? Curve.hold(t,0,6,30,42) : attack==EXPOSED ? Curve.hold(at,0,6,30,42)*mix : 0;
+        float vent = move.exposed() ? move.ventPose(t) : attack.ventPose(at)*mix;
         float seal = move==UNSEAL ? UNFOLD.at(t) : input.phase>0 ? 1 : 0;
         float drive = move==OVERDRIVE ? UNFOLD.at(t) : input.phase>1 ? 1 : 0;
-        float fill = attack==INFUSE ? Curve.hold(at,0,60,64,79)*mix : 0;
+        float fill = attack==INFUSE ? Curve.hold(at,0,IGNITION-8,IGNITION,INFUSE.duration()-1)*mix : 0;
         float draw = mix*switch (attack) {
             case DRAW -> LIFT.at(at);
             case DELAY -> 1-Curve.ease(at,0,15);
@@ -600,7 +612,7 @@ final class ForgeRig {
         float flow = move==INFUSE ? (t%20)/20 : input.phase>0 ? (clock%42)/42 : -1;
         if (dying) flow=-1;
         float guard = attack==GUARD ? Curve.hold(at,0,9,35,42)*mix : 0;
-        float recoil = move==EXPOSED ? Curve.hold(t,0,3,4,13) : attack==EXPOSED ? Curve.hold(at,0,3,4,13)*mix : 0;
+        float recoil = move.exposed() ? Curve.hold(t,0,3,4,13) : attack.exposed() ? Curve.hold(at,0,3,4,13)*mix : 0;
         float deflect = input.recoil*power;
         recoil += .85f*deflect;
         var beatInHand = attack.combo.active(at);
@@ -621,8 +633,8 @@ final class ForgeRig {
                 headBounce+=ForgeJoints.rebound(offset)*handWeight;
             }
             if (offhand==PRESS || offhand==REHEAT) {
-                press=Math.max(press,wind(cue,handTime)*(1-Curve.ease(offset,-4,0))*handWeight);
-                drop=Math.max(drop,Curve.hold(offset,-4,0,2,12)*handWeight);
+                press=Math.max(press,piston(cue,handTime)*handWeight);
+                drop=Math.max(drop,Curve.hold(offset,-4,0,5,14)*handWeight);
                 settle+=SETTLE.at(offset)*handWeight;
             } else if (beat.kind()==Edge.BOLT) {
                 shoot=wind(cue,handTime)*(1-Curve.ease(offset,0,10))*handWeight;
@@ -818,7 +830,8 @@ final class ForgeRig {
             var ankle=ForgeJoints.roll(f.pitch());
             var joint=ForgeJoints.solve(side,beltYaw,beltBank,f.x()-groundX+ankle.forward()*Mth.sin(f.yaw()),
                     sink+f.lift()+ankle.height()-30,f.z()-groundZ+ankle.forward()*Mth.cos(f.yaw()));
-            leg(p,out,side,joint,f.yaw(),f.pitch());
+            if (out instanceof LegOutput legs) legs.leg(p,side,joint,f.yaw(),f.pitch());
+            else leg(p,out,side,joint,f.yaw(),f.pitch());
         }
         // Pelvis drives the cut. The woven apron hangs from it, independently
         // of the upper frame, and swings through after the body has stopped.
@@ -1008,12 +1021,13 @@ final class ForgeRig {
                 }
                 pressHead(p,out,floor,1.2f+5*drop+5.4f*plunge,headContact,headBounce);
                 launcher(p,out,port);
-                if (move.handShot() && (buffers==null || out instanceof MachineAnimation.Direct))
+                if (move.handShot() && drawsParts(out, buffers))
                     ForgeMissile.load(p,out,move,flight,floor);
-                if (flash>0 && buffers!=null) {
+                if (flash>0 && (buffers!=null || out instanceof ForgePose)) {
                     p.translate(0,-14,0);
                     p.mulPose(new Matrix4f(floor).mul(p.last().pose()).getNormalizedRotation(new Quaternionf()).conjugate());
-                    flashBlade(p,buffers,flashAge,broken);
+                    if (out instanceof ForgePose stream) stream.blade(p,flashAge,broken);
+                    else flashBlade(p,buffers,flashAge,broken);
                 }
             } else out.part(BRACER,p);
             if (side>0) {

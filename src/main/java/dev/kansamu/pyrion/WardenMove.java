@@ -41,10 +41,42 @@ public enum WardenMove implements Encounter.ChainedMove {
     CROSS_THRUST(56, crossOpener(), thrust(1, 18, 35)),
     LOW(63, cut(0, LOW_EDGE, 0, 22, 0, 5.25, Math.PI, 9), line(1, 27, 45)),
     REACH(43, line(0, 0, 23)),
-    INFUSE(80, cut(0, SURGE, 0, 64, 0, 18, Math.PI, 17)),
+    INFUSE(80, cut(0, SURGE, 0, 64, 0, 18, Math.PI, 19)),
     ECLIPSE(77, cut(0, OUTER, 0, 30, 0, 16, Math.PI, 14), cut(1, RED, 35, 56, 0, 4, Math.PI, 12)),
     FLURRY(88, cut(0, GOLD, 0, 12, .45, 5.25, 1.63, 8), cut(1, GOLD, 16, 28, -.65, 5.45, 1.8, 9),
-            cut(2, RED, 32, 63, Math.PI, 5.6, 2.5, 14));
+            cut(2, RED, 32, 63, Math.PI, 5.6, 2.5, 14)),
+    VALVE_BREAK(72);
+
+    boolean exposed() { return this==EXPOSED || this==VALVE_BREAK; }
+
+    float counterDamage(float amount) {
+        return switch (this) {
+            case VALVE_BREAK -> 2.75f * amount;
+            case EXPOSED -> 2.25f * amount;
+            default -> amount;
+        };
+    }
+
+    // Paid once on entry, before armor and the next phase cap. Never multiplied by exposure.
+    float ventDamage(float maximum) {
+        return switch (this) {
+            case VALVE_BREAK -> .22f * maximum;
+            case EXPOSED -> .16f * maximum;
+            default -> 0;
+        };
+    }
+
+    float strikeDamage(Cue cue) {
+        // Three closely spaced impacts should leave room to reach the final valve.
+        if (this == OVERDRIVE) return cue.damage() * .85f;
+        if (this == UNSEAL) return cue.damage() * 1.15f;
+        if (this == INFUSE) return cue.damage();
+        return Math.min(18, cue.damage() * 1.15f * 1.3f);
+    }
+
+    float ventPose(float age) {
+        return exposed() ? Curve.hold(age,0,6,duration()-12,duration()) : 0;
+    }
 
     public enum Edge { GOLD, RED, LOW_EDGE, LINE, SURGE, OUTER, BOLT, THRUST, CRATER, BARRAGE }
     boolean heavy(Cue cue) {
@@ -226,6 +258,12 @@ public enum WardenMove implements Encounter.ChainedMove {
         return (span>=18 ? DRAW_BACK : SNAP_BACK).at((t-cue.warning())/(span-3f));
     }
 
+    // Seat the piston, hold for three ticks, then spend the last four on the downstroke.
+    static float piston(Cue cue, float age) {
+        return Curve.ease(age,cue.warning(),cue.impact()-7)
+                * (1-Curve.ease(age,cue.impact()-4,cue.impact()));
+    }
+
     // Each shard forms from the palm outwards and breaks away from the point
     // inwards. The entire edge is present for every live damage sample.
     static float shardSize(int shard, float age, float broken) {
@@ -303,6 +341,14 @@ public enum WardenMove implements Encounter.ChainedMove {
     static final Guard POSTURE = new Guard(5, 1.15, 15);
     static final Encounter.BreakRule<WardenMove> VENT = new Encounter.BreakRule<>(INFUSE, EXPOSED, 3, 9);
     static final int IGNITION = INFUSE.combo.beats().getFirst().cue().impact();
+    // The first two blows loosen the casing. Only the rear seam releases pressure.
+    static Encounter.Counter strikeVent(Encounter<WardenMove> fight, long tick, double dx, double dz) {
+        var frame = fight.frame();
+        if (tick-frame.start() >= IGNITION || fight.pressure() == VENT.focus()-1 && !POSTURE.behind(dx,dz,frame.yaw()))
+            return Encounter.Counter.MISSED;
+        return fight.counter(VENT,tick,1);
+    }
+
     final Combo<Edge> combo;
 
     @SafeVarargs WardenMove(int duration, Combo.Beat<Edge>... beats) {

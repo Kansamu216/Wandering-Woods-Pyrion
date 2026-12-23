@@ -52,6 +52,8 @@ public final class LossaCombatGameTest {
             int age = (int)(level.getGameTime() - start);
             marlin.engage(level, diver);
             guard.engage(level, diver);
+            // Exercise the final turn independently of the depth and travel of the new opening dive.
+            if (age == Move.SWIM.ticks) eel.begin(Move.HUNT);
             eel.engage(level, diver);
             switch (age) {
                 case 40 -> {
@@ -77,7 +79,12 @@ public final class LossaCombatGameTest {
                 case 82, 94 -> {
                     test.assertTrue(marlin.move() == Move.AIM && eel.move() == Move.CHARGE, "Missing follow-up or charge");
                     eel.invulnerableTime = 0;
-                    test.assertTrue(eel.hurt(source, 5), "Melee counter did not connect");
+                    if (age == 82) {
+                        test.assertTrue(eel.hurt(source, 5) && eel.move() == Move.CHARGE, "Striking the head interrupted charge");
+                    } else {
+                        test.assertTrue(((LossaEel)eel.behavior).links[2].hurt(source, 5) && eel.move() == Move.RECOVER,
+                                "Electrode counter did not connect");
+                    }
                 }
                 case 115 -> {
                     test.assertTrue(eel.move() == Move.RECOVER, "Interrupted eel still discharged");
@@ -162,10 +169,12 @@ public final class LossaCombatGameTest {
                 test.assertTrue(eel.inDischarge(boss.linkOffset(i)), "Live node has no shock");
             }
         }
-        test.assertTrue(nodes == 3 && !eel.inDischarge(new Vec3(0, 8, 0)), "Missing vertical escape route");
+        test.assertTrue(nodes == 4 && !eel.inDischarge(new Vec3(0, 8, 0)), "Missing vertical escape route");
         var source = level.damageSources().playerAttack(diver);
         boss.begin(Move.CHARGE);
         test.assertTrue(eel.links[1].hurt(source, 4) && boss.move() == Move.CHARGE, "Ordinary hit cancelled charge");
+        boss.invulnerableTime = 0;
+        test.assertTrue(boss.hurt(source, 6) && boss.move() == Move.CHARGE, "Body hits bypassed the electrodes");
         boss.invulnerableTime = 0;
         boss.begin(Move.CHARGE);
         test.assertTrue(eel.links[2].hurt(source, 4) && boss.move() == Move.RECOVER, "Weak node did not interrupt charge");

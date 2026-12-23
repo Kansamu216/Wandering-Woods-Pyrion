@@ -17,11 +17,32 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @PrefixGameTestTemplate(false)
 public final class FootworkGameTest {
     public static boolean strike(net.minecraft.world.entity.player.Player player, boolean hazard) {
+        return strike(player,hazard,false);
+    }
+
+    public static boolean strike(net.minecraft.world.entity.player.Player player, boolean hazard, boolean pulse) {
         var boss = LossaTrials.MARLIN.type().create(player.level());
         boss.setPos(player.position().add(0, 0, 2));
         return PyrionShield.strike(player, player.damageSources().mobAttack(boss), 6,
                 hazard ? BossBalance.Hit.UNBLOCKABLE : BossBalance.Hit.NORMAL, new BossBalance(
-                new dev.kansamu.boss.Encounter<>(Move.SWIM, java.util.List.of()), ignored -> {}));
+                new dev.kansamu.boss.Encounter<>(Move.SWIM, java.util.List.of()), ignored -> {}), pulse);
+    }
+
+    @GameTest(template="kiln_test")
+    public static void protectedArenaVolumes(GameTestHelper t) {
+        t.assertTrue(ArenaBoundary.contains(CrownStone.SITE) && ArenaBoundary.contains(CrownStone.FORGE)
+                && !ArenaBoundary.contains(CrownStone.SITE.below(55)), "Forest and forge must be separate");
+        for (var site : LossaTrials.SITES) {
+            t.assertTrue(ArenaBoundary.contains(site.cache) && ArenaBoundary.contains(site.center.east(site.radius))
+                    && !ArenaBoundary.contains(site.center.east(site.radius+1))
+                    && !ArenaBoundary.outsider(site.type().create(t.getLevel())), "Sea boundary "+site);
+        }
+        t.assertTrue(ArenaBoundary.outsider(WoodlandFauna.SPORECAP.get().create(t.getLevel()))
+                && !ArenaBoundary.outsider(WoodlandFauna.GOLEM.get().create(t.getLevel()))
+                && !ArenaBoundary.outsider(WoodlandFauna.STAG.get().create(t.getLevel()))
+                && !ArenaBoundary.outsider(net.minecraft.world.entity.EntityType.WOLF.create(t.getLevel())),
+                "Outsider exclusion");
+        t.succeed();
     }
 
     @GameTest(template="kiln_test")

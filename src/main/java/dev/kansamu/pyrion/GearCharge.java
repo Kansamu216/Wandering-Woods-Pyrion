@@ -77,10 +77,27 @@ final class GearCharge {
         return result;
     }
 
+    // Apply these on read. Older reinforced pieces already carry a complete snapshot
+    // of their modifiers, so a material-only change would leave them behind.
+    static void drivenDefense(net.neoforged.neoforge.event.ItemAttributeModifierEvent event) {
+        var stack = event.getItemStack();
+        if (!(stack.getItem() instanceof PyrionArmor armor)) return;
+        var slot = EquipmentSlotGroup.bySlot(armor.getEquipmentSlot());
+        var id = Pyrion.id("drive_frame_" + armor.getType().getName());
+        event.addModifier(Attributes.ARMOR_TOUGHNESS,
+                new AttributeModifier(id, 1, AttributeModifier.Operation.ADD_VALUE), slot);
+        if (reinforced(stack)) event.addModifier(Attributes.ARMOR,
+                new AttributeModifier(id, .5, AttributeModifier.Operation.ADD_VALUE), slot);
+    }
+
+    static int capacity(ItemStack stack) {
+        return reinforced(stack) ? CAPACITY + 500 : CAPACITY;
+    }
+
     static int stored(ItemStack stack) {
         var data = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY);
         // Read-only in the model and HUD hot paths. All writes go through CustomData.update.
-        return Math.clamp(data.getUnsafe().getInt(RESERVOIR), 0, CAPACITY);
+        return Math.clamp(data.getUnsafe().getInt(RESERVOIR), 0, capacity(stack));
     }
 
     // Read both fields from the same equipment update. An uncharged item has no pulse.
@@ -90,13 +107,13 @@ final class GearCharge {
         var tag = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).getUnsafe();
         long start = tag.getLong(PULSE);
         float age = tag.contains(PULSE) && start <= tick ? tick - start + partial : Float.POSITIVE_INFINITY;
-        return new State(Math.clamp(tag.getInt(RESERVOIR), 0, CAPACITY), age);
+        return new State(Math.clamp(tag.getInt(RESERVOIR), 0, capacity(stack)), age);
     }
 
     static void refill(ItemStack stack, IFluidHandler source) {
         if (!accepts(stack)) return;
         int current = stored(stack);
-        int space = CAPACITY - current;
+        int space = capacity(stack) - current;
         if (space <= 0) return;
         var request = new FluidStack(Pyrion.SOURCE.get(), space);
         var taken = source.drain(request, IFluidHandler.FluidAction.EXECUTE);
@@ -116,6 +133,6 @@ final class GearCharge {
     }
 
     static Component readout(ItemStack stack) {
-        return Component.translatable("pyrion.armor.amount", stored(stack), CAPACITY);
+        return Component.translatable("pyrion.armor.amount", stored(stack), capacity(stack));
     }
 }

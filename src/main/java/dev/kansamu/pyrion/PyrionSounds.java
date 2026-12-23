@@ -38,9 +38,12 @@ final class PyrionSounds {
         }
     }
 
-    static void register(IEventBus bus) { EVENTS.register(bus); }
+    static void register(IEventBus bus) {
+        AudioBank.register();
+        EVENTS.register(bus);
+    }
 
-    private static DeferredHolder<SoundEvent, SoundEvent> sound(String name) {
+    static DeferredHolder<SoundEvent, SoundEvent> sound(String name) {
         return EVENTS.register(name, () -> SoundEvent.createVariableRangeEvent(Pyrion.id(name)));
     }
 

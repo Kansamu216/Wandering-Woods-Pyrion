@@ -86,13 +86,31 @@ record LossaStroke(float bob, float phase, float flow, float drive, int hand, Jo
         float age = boss.elapsed(partial);
         float bank = ((LossaMarlin)boss.behavior).bank(partial);
         int slot = boss.duoSlot();
-        var pose = sample(boss.move(), age, slot, boss.level().getGameTime() % 1200 + partial, bank);
-        if (grip(boss.move(), age) <= 0 || slot < 0) return pose;
+        float clock = boss.level().getGameTime() % 1200 + partial;
+        var pose = sample(boss.move(),age,slot,clock,bank);
+        if (boss.move() == Move.REFLOW && age < 9) {
+            var previous = sample(boss.outgoing(),boss.cutAge(),slot,clock,bank);
+            previous = gripPose(boss,partial,previous,boss.outgoing(),boss.cutAge(),bank);
+            return previous.mix(pose,Curve.ease(age,0,9));
+        }
+        return gripPose(boss,partial,pose,boss.move(),age,bank);
+    }
+
+    LossaStroke mix(LossaStroke to, float t) {
+        return new LossaStroke(Mth.lerp(t,bob,to.bob),phase,Mth.lerp(t,flow,to.flow),
+                Mth.lerp(t,drive,to.drive),hand,body.mix(to.body,t),chest.mix(to.chest,t),head.mix(to.head,t),
+                cast.mix(to.cast,t),counter.mix(to.counter,t),inside.mix(to.inside,t),outside.mix(to.outside,t));
+    }
+
+    private static LossaStroke gripPose(LossaGuardian boss, float partial, LossaStroke pose,
+                                        Move move, float age, float bank) {
+        int slot = boss.duoSlot();
+        if (grip(move,age) <= 0 || slot < 0) return pose;
         // Match the rendered positions, including interpolation and local corrections near a diver.
         var id = boss.site.guardianId(1 - slot);
         for (var other : boss.level().getEntitiesOfClass(LossaGuardian.class, boss.getBoundingBox().inflate(2),
                 e -> e.getUUID().equals(id) && e.isAlive() && e.move() == boss.move())) {
-            return pose.join(boss.move(), age, other.getPosition(partial).subtract(boss.getPosition(partial)),
+            return pose.join(move, age, other.getPosition(partial).subtract(boss.getPosition(partial)),
                     Mth.rotLerp(partial,boss.yRotO,boss.getYRot()), Mth.lerp(partial,boss.xRotO,boss.getXRot()), bank);
         }
         return pose;

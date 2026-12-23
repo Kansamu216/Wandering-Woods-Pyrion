@@ -55,7 +55,9 @@ final class LossaDuetRenderer {
         try {
             stack.translate(0, offset.y, 0);
             water.veils(boss.duoSlot(), spirit, facing);
-            water.draw(move, boss.duoSlot(), age, here.add(offset), palm.subtract(offset), free, boss::bladePoint,
+            if (move == LossaGuardian.Move.REFLOW)
+                water.reflow(boss,here.add(offset),palm.subtract(offset),free,age);
+            else water.draw(move, boss.duoSlot(), age, here.add(offset), palm.subtract(offset), free, boss::bladePoint,
                     boss.ward() > 0, boss.marked() == boss.duoSlot(), boss.tickCount + partial);
             if (packed) LossaWaterAtlas.emit(fields,batch);
             if (probe != null) probe.accept(batch,shadow);
@@ -65,7 +67,7 @@ final class LossaDuetRenderer {
             batch.clear();
             stack.popPose();
         }
-        if (fish.trailReady() && !LossaDance.paired(move)) {
+        if (fish.trailReady() && move != LossaGuardian.Move.REFLOW && !LossaDance.paired(move)) {
             var fx = new FxCanvas(stack, buffers, PyrionEffects.COMBAT, 0, eye.lengthSqr());
             fx.ribbon(WAKE, t -> fish.wake((1 - t) * 6 + 1 - partial)
                             .subtract(here).lerp(palm, t * t * t),

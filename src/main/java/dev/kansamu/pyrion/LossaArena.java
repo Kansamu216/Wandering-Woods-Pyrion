@@ -17,6 +17,7 @@ final class LossaArena {
     private final BlockPos.MutableBlockPos pos;
     private final LossaTrials trial;
     private final int level;
+    private final LossaRiftTerrain rift;
     private final Block stone = Pyrion.TIDE_STONE.get();
     private final Block shell = Pyrion.SHELLSTONE.get();
     private final Block lamp = HorizonMaterials.PEARL_LAMP.get();
@@ -30,6 +31,7 @@ final class LossaArena {
         this.pos = pos;
         this.trial = trial;
         level = trial.center.getY();
+        rift = trial == LossaTrials.EEL ? new LossaRiftTerrain(world, pos) : null;
     }
 
     // Distances to untouched columns of the arch, arcade, statue, grotto, hold and theatre.
@@ -58,7 +60,7 @@ final class LossaArena {
             bed += switch (site.kind) {
                 case MARLIN -> 1.25 * Math.sin(.51 * dx + .23 * dz + detail);
                 case GUARD -> Math.cos(.81 * r - Math.atan2(dz, dx));
-                case EEL -> 1.8 * Math.cos(.55 * r - 3 * Math.atan2(dz, dx)) - 2 * (1 - fade(r, 2, 9));
+                case EEL -> LossaRiftTerrain.relief(dx, dz, detail);
             };
             double coast = Math.max(fade(r, site.radius - 2, extent), 1 - fade(space, 0, 5));
             return Mth.lerp(coast, bed, coastBed);
@@ -113,7 +115,7 @@ final class LossaArena {
         switch (trial.kind) {
             case MARLIN -> meadow(rim);
             case GUARD -> whorl(rim);
-            case EEL -> fault(rim);
+            case EEL -> rift.column(dx, dz, bed, wear, key, rim);
         }
     }
 
@@ -315,32 +317,5 @@ final class LossaArena {
             set(y, face);
         }
         if (cap >= bed && (key & 3) == 1) set(cap + 1, fan);
-    }
-
-    // Three ridges wind into the vent. The same spiral ascends the basalt as a pale, luminous seam.
-    private void fault(boolean rim) {
-        double angle = Math.atan2(dz, dx);
-        double twist = .55 * radius - 3 * angle + .6 * wear;
-        if (rim) {
-            double spire = Math.max(0, Math.cos(7 * angle + .22 * radius));
-            double spine = Math.abs(radius - trial.radius - 1.6 * Math.sin(3 * angle) + wear);
-            int top = level + (int)(19 * spire - 4.5 * spine + 5 * wear + (key & 3));
-            if (top < bed) return;
-            for (int y = bed; y <= top; y++) {
-                double vein = Math.cos(twist + .37 * (y - trial.bottom));
-                Block rock = y < top - 7 ? Blocks.BLACKSTONE : Blocks.BASALT;
-                if (vein > .6) rock = shell;
-                if (vein > .85) rock = Blocks.CALCITE;
-                if (vein > .98 && (key & 3) == 1) rock = lamp;
-                set(y, rock);
-            }
-            if ((key & 3) == 0 || spire > .9) set(top + 1, fan);
-            return;
-        }
-        double vein = Math.cos(twist);
-        if (radius < 2 || vein > .92) set(bed, (key & 7) == 0 ? lamp : Blocks.CALCITE);
-        else if (vein > .54) set(bed, wear > 0 ? shell : stone);
-        else set(bed, wear < -.2 ? Blocks.BASALT : Blocks.BLACKSTONE);
-        if (vein > .78 && (key & 3) == 1) set(bed + 1, fan);
     }
 }

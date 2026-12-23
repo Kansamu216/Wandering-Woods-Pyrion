@@ -88,7 +88,7 @@ final class ProcessingPonder {
     private static void bench(CreateSceneBuilder scene, SceneBuildingUtil util, int amount) {
         pedestal(scene, util, TANK.west(2), TABLE.east());
         machine(scene, util, TABLE, Pyrion.ASSEMBLY_TABLE.get());
-        createInput(scene, util, TABLE, 800);
+        createInput(scene, util, TABLE, 1300);
         place(scene, util, TANK, Pyrion.TANK.get().defaultBlockState());
         fill(scene, TANK, amount);
     }
@@ -108,8 +108,19 @@ final class ProcessingPonder {
     }
 
     private static void runJob(SceneBuilder scene, ItemStack input, ItemStack product, int cost) {
-        double rate = EquipmentAssembly.workRate(EquipmentAssembly.operation(input, product), MechanicalDrive.RPM);
-        int duration = (int) Math.ceil(EquipmentAssembly.WORK / rate);
+        var operation = EquipmentAssembly.operation(input, product);
+        var level = net.minecraft.client.Minecraft.getInstance().level;
+        ForgingPlan plan = null;
+        if (operation == EquipmentAssembly.Operation.ASSEMBLE && level != null) {
+            for (var holder : ForgingPlan.plans(level)) {
+                if (holder.value().result().is(product.getItem()) && holder.value().allows(0, input)) {
+                    plan = holder.value();
+                    break;
+                }
+            }
+        }
+        int duration = EquipmentAssembly.duration(operation, plan);
+        double rate = (double) EquipmentAssembly.WORK / duration;
         animate(scene, duration, (frame, tick) -> {
             if (!(frame.getWorld().getBlockEntity(TABLE) instanceof AssemblyTable table)) return;
             var view = new WorkView(1, rate * tick, EquipmentAssembly.WORK, rate, frame.getWorld().getGameTime());
@@ -122,7 +133,7 @@ final class ProcessingPonder {
 
     static void equipment(SceneBuilder builder, SceneBuildingUtil util) {
         var scene = new CreateSceneBuilder(builder);
-        begin(scene, "outfitting", "Assembling powered equipment");
+        begin(scene, "outfitting", "Assembling a driven cuirass and pickaxe");
         bench(scene, util, 2000);
         scene.overlay().showOutline(PonderPalette.INPUT, "drive", util.select().position(TABLE.east()), 80);
         explain(scene, TABLE.east(), "Leave four blocks across, two deep and three high. Connect the shaft at the front right.");
@@ -150,6 +161,18 @@ final class ProcessingPonder {
         runJob(scene, base, new ItemStack(SteelGear.DRIVEN_CHEST.get()), 1000);
         scene.overlay().showControls(TABLE.above(2).getCenter(), Pointing.DOWN, 44).withItem(new ItemStack(SteelGear.DRIVEN_CHEST.get()));
         explain(scene, TABLE.above(), "Take the finished piece from the output slot. Use it on a tank to fill it.");
+        var pick = new ItemStack(SteelGear.PICKAXE.get());
+        showPiece(scene, pick, 0);
+        scene.overlay().showControls(TABLE.west(2).above(2).getCenter(), Pointing.DOWN, 70)
+                .withItem(new ItemStack(Pyrion.DRIVE_CORE.get()));
+        scene.overlay().showControls(TABLE.above(2).getCenter(), Pointing.DOWN, 70)
+                .withItem(new ItemStack(Pyrion.GLOW_AMBER.get()));
+        scene.overlay().showControls(TABLE.east(2).above(2).getCenter(), Pointing.DOWN, 70)
+                .withItem(new ItemStack(Pyrion.RING_RESIN.get()));
+        explain(scene, TABLE, "For a steel pickaxe, use a drive core, Glow Amber and Ringing Resin. Assembly costs 750 mB.");
+        fill(scene, TANK, 250);
+        runJob(scene, pick, new ItemStack(DrivenTools.PICKAXE.get()), 750);
+        scene.idle(40);
         scene.markAsFinished();
     }
 

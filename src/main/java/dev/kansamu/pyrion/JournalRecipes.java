@@ -73,6 +73,7 @@ final class JournalRecipes {
             if (study.infusion == null) continue;
             read(level, Pyrion.id("research/infuse_" + study.key));
             read(level, Pyrion.id("research/transfer_" + study.key));
+            read(level, Pyrion.id("forging/horizon_" + study.key + "_batch"));
         }
         for (var recipe : AdvancedBrewing.recipes()) {
             var result = new ItemStack(recipe.product().get());
@@ -90,7 +91,9 @@ final class JournalRecipes {
             // The return gate has no coordinates back in the Overworld. Keep discoveries on the trip home.
             boolean early = !GuideRoute.hasSteel(reader) && reader.flags() == 0 && !reader.enteredWoods();
             pages.values().removeIf(page -> {
-                boolean powered = page.station().is(Pyrion.MECHANICAL_POT.get().asItem());
+                // Batch bottling requires the same discovery as brewing its drink.
+                boolean powered = page.station().is(Pyrion.MECHANICAL_POT.get().asItem())
+                        || page.layout() == Layout.FORGE && page.result().getItem() instanceof SampleVial;
                 if (powered && early) return true;
                 if (!powered && !page.station().is(Pyrion.BREW_POT.get().asItem())) return false;
                 String key = WorkshopKnowledge.required(page.result().getItem());
@@ -151,7 +154,8 @@ final class JournalRecipes {
             case "compass" -> List.of("pyrion_compass");
             case "gate" -> List.of("grove_sill", "jadevein_planks", "pyrion_totem");
             case "walk", "canopy" -> List.of("pyrion_totem");
-            case "gather" -> List.of("forging/ring_spring", "ring_iron_smelting", "ring_iron_blasting");
+            case "gather" -> List.of("forging/ring_spring", "ring_iron_smelting", "ring_iron_blasting",
+                    "forging/horizon_springs");
             case "grotto" -> List.of("ring_iron_smelting", "ring_iron_blasting");
             case "home", "bench" -> List.of("forging_table", "forging/core");
             case "assembly", "tower", "horizontal" -> List.of("sail_hub", "sail_spar", "sail_canvas",
@@ -161,7 +165,8 @@ final class JournalRecipes {
             case "enricher" -> List.of("mist_still", "mist_duct", "pyrion_pipe");
             case "drift_shore" -> List.of("husk_lamp", "fruit_husk", "peel_driftfruit");
             case "cave_lamp" -> List.of("forging/ring_spring", "forging/cave_lamp");
-            case "undergrove", "prepare" -> List.of("glowfruit", "glowfruit_from_pond_star", "pyrion_steel_shield");
+            case "prepare" -> List.of("pyrion_totem", "pyrion_steel_shield", "resonant_fruit", "glowfruit", "glowfruit_from_pond_star");
+            case "undergrove" -> List.of("glowfruit", "glowfruit_from_pond_star", "pyrion_steel_shield");
             case "parts" -> List.of("forging/plate", "forging/focus");
             case "kettle" -> List.of("mechanical_brew_pot", "mix/glow", "pyrion_pipe", "drive_shaft");
             case "drive" -> List.of("forging/core", "forging/plate", "forging/focus");
@@ -171,14 +176,19 @@ final class JournalRecipes {
             case "wave" -> List.of("forging/driven_sword");
             case "hunt" -> List.of("pyrion_steel_spear", "pyrion_steel_bow", "pyrion_steel_crossbow",
                     "forging/driven_spear", "forging/driven_bow", "forging/driven_crossbow");
-            case "stag" -> List.of("resonant_fruit", "glowfruit_from_pond_star", "glowfruit");
-            case "lossa" -> List.of("pyrion_totem");
-            case "bearing" -> List.of("sail_hub", "antler_pendant", "forging/upgrade");
+            case "stag" -> List.of("resonant_fruit", "pyrion_totem", "glowfruit_from_pond_star", "glowfruit", "sail_hub");
+            case "lossa" -> List.of("pyrion_totem", "brew/tide", "mix/tide", "forging/tide_conch");
+            case "seal_guard", "seal_eel", "seal_duet" -> List.of("pyrion_totem", "brew/tide", "forging/tide_conch");
+            case "bearing" -> List.of("sail_hub", "antler_pendant", "forging/upgrade",
+                    "forging/woodland_glowfruit_batch", "forging/woodland_resonant_batch");
             case "armor" -> List.of("forging/driven_helmet", "forging/driven_chestplate",
                     "forging/driven_leggings", "forging/driven_boots");
             case "outfitting" -> List.of("assembly_table", "forging/driven_helmet", "forging/driven_chestplate",
-                    "forging/driven_leggings", "forging/driven_boots", "forging/focus");
-            case "golem" -> List.of("assembly_table", "forging/driven_helmet");
+                    "forging/driven_leggings", "forging/driven_boots", "forging/focus",
+                    "forging/ring_spring", "forging/horizon_springs", "forging/woodland_spare_springs",
+                    "forging/horizon_core", "forging/tidal_focus");
+            case "golem" -> List.of("pyrion_totem", "pyrion_steel_shield", "assembly_table", "forging/horizon_core",
+                    "forging/driven_helmet", "forging/woodland_spare_springs");
             case "refill", "flask" -> List.of("forging/field_flask");
             case "parry" -> List.of("pyrion_steel_shield");
             case "recoil" -> List.of("forging/driven_shield");
@@ -204,6 +214,10 @@ final class JournalRecipes {
                     for (var name : List.of("research_table", "brew_pot", "sealed_vial")) {
                         if (pages.containsKey(name)) result.add(pages.get(name));
                     }
+                } else {
+                    for (var region : Infusion.values()) {
+                        if (region.essence() == node.essence()) addRegionalRecipes(result, region);
+                    }
                 }
                 for (var receiver : WorkshopMaterials.CARRIERS) {
                     var product = Alchemy.recipes().product(vial, new ItemStack(receiver), null);
@@ -224,20 +238,29 @@ final class JournalRecipes {
                 result.addAll(making(new ItemStack(tool)));
                 result.addAll(making(new ItemStack(Pyrion.VIAL.get())));
             }
-            for (String key : List.of("crucible", "research_table", "brew/" + study.key, "mix/" + study.key,
-                    "research/infuse_" + study.key, "research/transfer_" + study.key)) {
+            addRegionalRecipes(result, region);
+            if (pages.containsKey("forging/horizon_" + study.key + "_batch")) {
+                var springs = pages.get("forging/horizon_springs");
+                if (springs != null) result.add(springs);
+            }
+            for (String key : List.of("crucible", "research_table")) {
                 if (pages.containsKey(key)) result.add(pages.get(key));
             }
             return result;
         }
         var names = switch (study) {
             case APPARITION -> List.of("research_table", "brew/ink", "mix/ink", "research_note", "research/grove_page", "research/moth_page");
-            case RESONANCE -> List.of("research_table", "forging/ring_spring", "ring_iron_smelting");
+            case RESONANCE -> List.of("research_table", "forging/ring_spring", "ring_iron_smelting", "forging/horizon_springs");
             case ALCHEMY -> List.of("brew_pot", "sealed_vial", "brew/glow", "research_table", "crucible",
                     "alchemy_prism", "root_sieve", "alembic", "vial_rack", "mechanical_brew_pot", "mix/glow");
             default -> List.<String>of();
         };
         return names.stream().filter(pages::containsKey).map(pages::get).toList();
+    }
+
+    private void addRegionalRecipes(List<Page> result, Infusion region) {
+        result.addAll(making(new ItemStack(region.plate.get())));
+        result.addAll(making(new ItemStack(region.vial.get())));
     }
 
     List<Page> chapter(String key) {

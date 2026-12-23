@@ -614,9 +614,14 @@ public final class SteelGameTest {
             var builder = test.makeMockPlayer(GameType.SURVIVAL);
             FieldJournal.receive(builder, new ItemStack(timber));
             var wood = guideProgress(builder);
-            test.assertTrue(wood.discoveries().contains("jade") && GuideRoute.book(wood).getFirst().nodes().stream()
-                    .map(GuideRoute.Node::key).toList().equals(List.of("ore", "jade")),
-                    "Timber should update its page without starting research " + timber);
+            var route = new JournalChapters(GuideRoute.book(wood));
+            var frame = route.article("frame");
+            test.assertTrue(wood.discoveries().contains("jade") && frame != null
+                    && route.chapter(frame) == JournalChapters.BASICS && route.article("study") == null
+                    && "frame".equals(JournalOpening.from(wood).next("jade"))
+                    && new JournalRecipes(test.getLevel(), wood).opening(route.id(frame)).stream()
+                            .anyMatch(page -> page.result().is(Pyrion.FRAME.get().asItem())),
+                    "Timber should link to the frame recipe before research " + timber);
         }
 
         var player = test.makeMockPlayer(GameType.SURVIVAL);
@@ -658,8 +663,9 @@ public final class SteelGameTest {
         var forest = GuideRoute.book(arrival);
         test.assertTrue(GuideRoute.knowsSmelting(arrival) && forest.size() == 2 && forest.getLast().title().equals("forest")
                 && forest.getLast().nodes().stream().map(GuideRoute.Node::key).toList().equals(java.util.List.of(
-                        "gate", "trail_home", "trail_trees", "trail_stone", "trail_ruins")),
-                "First arrival should add four clues to the gate independently of steelmaking");
+                        "gate", "trail_home", "trail_trees", "trail_stone", "trail_ruins", "trail_beyond",
+                        "trail_elan", "trail_sova", "trail_canyon", "trail_lossa")),
+                "First arrival should include regional directions independently of steelmaking");
         assertJournalLayout(test, forest);
         FieldJournal.receive(traveler, new ItemStack(Pyrion.TIDE_PEARL.get()));
         var coastal = guideProgress(traveler);
@@ -670,6 +676,53 @@ public final class SteelGameTest {
                 && atlas.article(FieldStudy.TIDE.article()) != null && "lossa".equals(FieldStudy.TIDE.nextArticle(coastal.journal()))
                 && atlas.article("stag") == null, "Tide pearl should point to the seals without revealing woodland trials");
         assertJournalLayout(test, dive);
+        test.succeed();
+    }
+
+    @GameTest(template = "kiln_test")
+    public static void journalAfterWorkshopReturn(GameTestHelper test) {
+        var p = test.makeMockPlayer(GameType.SURVIVAL);
+        for (String key : List.of("woods", "lossa", "seal_guard", "seal_eel", "seal_duet",
+                "glue", "made_glue", "steel_gear", "study", "bench")) FieldJournal.remember(p, key);
+        for (var item : List.of(Pyrion.TIDE_CONCH.get(), Pyrion.HUB.get(), SteelGear.INGOT.get())) {
+            FieldJournal.receive(p, new ItemStack(item));
+        }
+        // Root, stag and golem were earned. Item results may arrive before their advancements.
+        var back = new WorkshopGuide.Progress(322, FieldJournal.snapshot(p), "", "", true, FieldJournal.discoveries(p));
+        var book = new JournalChapters(GuideRoute.book(back));
+        var leads = new JournalIndex(back, book).leads();
+        test.assertTrue(book.article("bearing") != null && back.discoveries().containsAll(List.of("sail_hub", "tide_conch"))
+                && leads.stream().noneMatch(l -> l.id().equals("bearing") || l.hint().equals("conch"))
+                && leads.stream().anyMatch(l -> l.id().equals("armor")),
+                "After crafting, retain the articles and recommend the remaining equipment " + leads);
+        test.succeed();
+    }
+
+    @GameTest(template = "kiln_test")
+    public static void journalIndexOnlyOpensDiscoveredSubjects(GameTestHelper test) {
+        var fresh = guideProgress(test.makeMockPlayer(GameType.SURVIVAL));
+        var start = new JournalChapters(GuideRoute.book(fresh));
+        var index = new JournalIndex(fresh, start);
+        test.assertTrue(index.search(" ").stream().map(start::id).toList().equals(List.of("ore", "jade"))
+                && index.leads().stream().map(JournalIndex.Lead::id).toList().equals(List.of("ore", "jade")),
+                "The first two leads must be available without spoilers");
+        var progress = new WorkshopGuide.Progress(0, 0, "", "1, 2, 3", true, List.of("woods", "lossa", "seal_guard"));
+        var routes = GuideRoute.book(progress);
+        assertJournalLayout(test, routes);
+        var coast = new JournalChapters(routes);
+        var dive = new JournalIndex(progress, coast);
+        dive.includeRecipes(new JournalRecipes(test.getLevel(), progress), JournalOpening.from(progress));
+        test.assertTrue(dive.leads().stream().map(JournalIndex.Lead::id).toList()
+                .equals(List.of("seal_eel", "trail_home", "trail_elan")) && coast.article("stag") == null
+                && coast.article("seal_guard") != null, "Seals recommended twice or unrelated trials revealed");
+        for (var entry : dive.search("")) {
+            test.assertTrue(dive.search(coast.node(entry).title().getString()).contains(entry),
+                    "Visible subject missing from index " + coast.id(entry));
+        }
+        var complete = new WorkshopGuide.Progress(0, 0, "", "", true,
+                List.of("woods", "lossa", "seal_eel", "seal_duet", "seal_guard"));
+        var home = new JournalIndex(complete, new JournalChapters(GuideRoute.book(complete)));
+        test.assertTrue(home.leads().getFirst().hint().equals("conch"), "Missing post-trial forge lead");
         test.succeed();
     }
 
@@ -685,7 +738,8 @@ public final class SteelGameTest {
         checkSuggestion(test, player, "ore");
         FieldJournal.receive(player, new ItemStack(Pyrion.RESEARCH_TABLE.get()));
         var desk = JournalOpening.from(guideProgress(player));
-        test.assertTrue(desk.recipe("study") == 1, "After crafting the table, show how to make its crucible");
+        test.assertTrue(desk.recipe("study") == 0 && "study".equals(desk.hint("study")),
+                "An unstudied log needs only the built-in quill");
         FieldJournal.receive(player, new ItemStack(Pyrion.CRUCIBLE.get()));
         FieldJournal.studySample(player, new ItemStack(Pyrion.CRUCIBLE.get()), new ItemStack(WorkshopTrees.JADEVEIN.log.get()));
         checkSuggestion(test, player, "ore");
@@ -739,7 +793,13 @@ public final class SteelGameTest {
         var traveler = test.makeMockPlayer(GameType.SURVIVAL);
         FieldJournal.remember(traveler, "woods");
         var arrival = new JournalChapters(GuideRoute.book(guideProgress(traveler)));
-        test.assertTrue(arrival.article("trail_beyond") == null, "Keep the four arrival clues");
+        var bearings = arrival.article("trail_beyond");
+        test.assertTrue(bearings != null && arrival.chapter(bearings) == JournalChapters.EXPLORATION
+                && arrival.article("lossa") == null && WorkshopKnowledge.known(traveler).isEmpty(),
+                "Show directions on arrival without unlocking trials or research");
+        for (var study : List.of(FieldStudy.DRIFT, FieldStudy.RIME, FieldStudy.CINDER)) {
+            test.assertTrue(arrival.article(study.article()) == null, "Directions granted study " + study);
+        }
         FieldJournal.receive(traveler, new ItemStack(WorkshopTrees.BANNERFIG.log.get()));
         var atlas = new JournalChapters(GuideRoute.book(guideProgress(traveler)));
         var clue = atlas.article("trail_beyond");
