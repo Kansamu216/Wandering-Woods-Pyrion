@@ -1,0 +1,7 @@
+﻿漂泊之森：燃素　／　工坊、探索与日常交互　第二版
+
+150 种声音，共 350 个 Ogg Vorbis 文件，32 kHz 单声道。索引按中文名称列出相应文件与变体。loops 目录为 12 条可循环的持续音，其余为单次音效。所有 OGG 文件路径均为小写英文、数字和下划线。
+
+素材采用分层剪辑、音高与包络处理、程序拟音及空间混响。金属、纸张、布料和地表等素材来自 Kenney 的 Impact Sounds、RPG Audio、Interface Sounds 和 Casino Audio。铁砧、制动鼓、竖琴、马林巴、弦乐等取自 Versilian Studios 的 VSCO 2 Community Edition。素材许可与来源列于 credits 目录。参考曲与视频原声未混入成品。
+
+独立音频素材包，不含游戏接入文件。

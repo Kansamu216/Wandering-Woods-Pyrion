@@ -1,0 +1,101 @@
+Boss Foley / See sources.txt in this directory for authors and licences. Raw recording groups by event.
+boss.duet.ward  oc1 wt2 wt7
+boss.duet.mark_surge  rpg-audio wt7
+boss.duet.mark_depth  impact-sounds wt2 wt7
+boss.duet.repeat  rpg-audio wt2
+boss.duet.break  impact-sounds oc1 surf wt7
+boss.duet.approach  oc1 rpg-audio surf
+boss.duet.open  rpg-audio wt2 wt7
+boss.duet.close  oc1 rpg-audio wt2
+boss.duet.swell  oc1 surf wt2
+boss.duet.crest  impact-sounds oc1 wt2 wt7
+boss.duet.first  rpg-audio wt2 wt7
+boss.duet.second  impact-sounds oc1 surf wt7
+boss.duet.clasp  impact-sounds oc1 rpg-audio
+boss.duet.cut  rpg-audio wt2 wt7
+boss.duet.return  oc1 surf wt2 wt7
+boss.duet.aim  impact-sounds wt18 wt2 wt7
+boss.duet.surge  impact-sounds wt18 wt2 wt7
+boss.duet.depth  impact-sounds wt18 wt2 wt7
+boss.duet.sweep  oc1 wt7
+boss.duet.jet_warn  oc1 surf
+boss.duet.jet  oc1 wt2 wt7
+boss.guard.shield  impact-sounds rpg-audio surf wd1
+boss.guard.wave  surf wd1 wt2
+boss.guard.low_wave  surf wd1 wt2
+boss.guard.sweep  impact-sounds rpg-audio wt2
+boss.guard.cleave  surf wd1
+boss.guard.uppercut  impact-sounds le1 wt2
+boss.guard.riposte  impact-sounds rpg-audio wt2
+boss.guard.throw  rpg-audio wt2
+boss.guard.land  wd1
+boss.guard.bash  impact-sounds wd1 wt2
+boss.guard.fracture  oc1 wd1 wt2
+boss.guard.tide  impact-sounds surf wt2
+boss.guard.shelter  rpg-audio surf
+boss.guard.open  impact-sounds le1 wd2 wt2
+boss.guard.hit  impact-sounds wd1
+boss.guard.break  impact-sounds wd1 wt2
+boss.guard.flood  surf wd1 wt2
+boss.eel.bite  impact-sounds le1 wd1
+boss.eel.coil  le1 surf
+boss.eel.dive  wd1 wt2
+boss.eel.lock  le1
+boss.eel.rush  le1 surf
+boss.eel.crash  impact-sounds wd1
+boss.eel.fan  surf wd1
+boss.eel.light  le1
+boss.eel.charge  surf
+boss.eel.conduct  le1
+boss.eel.shock  impact-sounds surf wd1
+boss.eel.rebound_warn  le1 surf
+boss.eel.rebound  impact-sounds wd1
+boss.eel.fade  surf wd1
+boss.eel.hit  impact-sounds le1
+boss.eel.dark  impact-sounds wd1
+boss.eel.ground  wd1
+boss.eel.break  impact-sounds le1 surf wd1
+stag.breath  le1 pine rpg-audio
+stag.bellow  le2 pine wd2
+stag.bloom  le1 le2 pine wd2
+stag.roots  le1 wd1 wd2
+stag.stamp  impact-sounds le1 wd1
+stag.rush  impact-sounds le2 pine
+stag.sweep  le2 rpg-audio wd1
+stag.sap  le1 le2 wd2
+stag.break  impact-sounds le2 wd2
+stag.fade  impact-sounds le1 le2 pine wd2
+golem.awaken  fumaroles rpg-audio wd2
+golem.lock  fumaroles impact-sounds wd2
+golem.jet  fumaroles rpg-audio
+golem.step  impact-sounds wd1 wd2
+golem.swing  impact-sounds
+golem.slam  fumaroles impact-sounds wd1 wd2
+golem.launch  fumaroles impact-sounds wd2
+golem.burst  impact-sounds wd1
+golem.guard  impact-sounds rpg-audio wd2
+golem.vent  fumaroles wd2
+golem.down  fumaroles wd1 wd2
+boss.stag.molt  le2 wd1 wd2
+boss.stag.interrupt  impact-sounds le1 wd1
+boss.stag.renew  le2 pine wd2
+boss.stag.sprout  le1 wd2
+boss.stag.crush  impact-sounds le1 wd2
+boss.stag.burst  impact-sounds le2 wd1
+boss.stag.rend  impact-sounds le1 wd1 wd2
+boss.stag.wave  le1 pine wd2
+boss.stag.return  le2 pine wd1
+boss.stag.kick  impact-sounds le1 rpg-audio
+boss.stag.land  impact-sounds le2 wd1
+boss.forge.reverse  fumaroles impact-sounds rpg-audio
+boss.forge.backbreak  fumaroles impact-sounds wd1 wd2
+boss.forge.exposed  rpg-audio wd2
+boss.forge.hold  fumaroles impact-sounds wd2
+boss.forge.surge  fumaroles wd2
+boss.forge.salvo  fumaroles wd2
+boss.forge.warning  fumaroles rpg-audio
+boss.forge.split  wd2
+boss.forge.flash  impact-sounds wd2
+boss.forge.draw  fumaroles impact-sounds le1
+boss.forge.thrust  fumaroles impact-sounds wd2
+boss.forge.low  wd1 wd2

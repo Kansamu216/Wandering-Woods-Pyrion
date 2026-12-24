@@ -6,3 +6,4 @@
 *.webp binary
 *.ogg binary
 /assets-protected/resources.pya binary
+/audio-credits/** -text

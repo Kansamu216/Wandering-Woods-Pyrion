@@ -1,0 +1,82 @@
+﻿漂泊之森 · 燃素  /  五区探索  /  录音与素材来源
+
+下列录音经筛选、剪辑、分层、变速、均衡和混音。编号对应声音索引。
+参考游戏音频未收录。原始素材的作者与许可信息保留如下。
+
+一   美国国家公园管理局  /  National Park Service
+选取署名为 NPS 或 NPS 录音师的公开素材，保留原始署名。此处不将其标为 CC0。
+https://www.nps.gov/aboutus/disclaimer.htm
+
+pine    树梢风    NPS/Peter Comley
+https://www.nps.gov/yell/learn/photosmultimedia/sounds-soundscapes.htm
+
+soundscapes    热泉区的溪水与远处喷泉    NPS/Peter Comley
+https://www.nps.gov/yell/learn/photosmultimedia/sounds-soundscapes.htm
+
+dawnchorus    晨鸟    NPS/Jennifer Jerrett
+https://www.nps.gov/yell/learn/photosmultimedia/sounds-dawnchorus.htm
+
+warblingvireo    林鸟    NPS/Jennifer Jerrett
+https://www.nps.gov/yell/learn/photosmultimedia/sounds-warblingvireo.htm
+
+fumaroles    地热气孔    NPS/Jennifer Jerrett
+https://www.nps.gov/yell/learn/photosmultimedia/sounds-fumaroles.htm
+
+ear    热泉    NPS/Jennifer Jerrett
+https://www.nps.gov/yell/learn/photosmultimedia/sounds-earspring.htm
+
+crickets    虫鸣    NPS
+https://www.nps.gov/subjects/sound/sounds-crickets.htm
+
+surf    海浪    NPS
+https://www.nps.gov/subjects/sound/sounds-ocean.htm
+
+二   OpenGameArt  /  CC0 1.0
+https://creativecommons.org/publicdomain/zero/1.0/
+
+fi6    Thimras
+https://opengameart.org/content/park-ambiences
+
+ft2    Fantozzi · qubodup
+https://opengameart.org/content/fantozzis-footsteps-grasssand-stone
+
+ft5    Corsica_S · Iwan Gabovitch (qubodup)
+https://opengameart.org/content/42-snow-and-gravel-footsteps
+
+ft7    Peludo
+https://opengameart.org/content/water-splash-and-sand-footsteps
+
+le1    TinyWorlds
+https://opengameart.org/content/different-steps-on-wood-stone-leaves-gravel-and-mud
+
+le2    qubodup
+https://opengameart.org/content/20-rustles-dry-leaves
+
+wt2    transitking · qubodup
+https://opengameart.org/content/water-waves
+
+wt7    rubberduck
+https://opengameart.org/content/40-cc0-water-splash-slime-sfx
+
+wt18    RandomMind
+https://opengameart.org/content/sea-and-river-wave-sounds
+
+oc1    jasinski · qubodup
+https://opengameart.org/content/beach-ocean-waves
+
+wd1    rubberduck
+https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx
+
+wd2    rubberduck
+https://opengameart.org/content/100-cc0-metal-and-wood-sfx
+
+wd6    independent.nu Ljudbank · qubodup
+https://opengameart.org/content/35-wooden-crackshitsdestructions
+
+三   Kenney  /  CC0 1.0
+
+impact-sounds    Kenney
+https://kenney.nl/assets/impact-sounds
+
+rpg-audio    Kenney
+https://kenney.nl/assets/rpg-audio

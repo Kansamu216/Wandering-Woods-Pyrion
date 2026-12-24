@@ -5,6 +5,15 @@
 !/TEMPLATE_LICENSE.txt
 !/ASSETS.md
 !/README.md
+!/INSTALL.md
+!/CONTRIBUTING.md
+!/audio-credits/
+/audio-credits/*
+!/audio-credits/daily/
+!/audio-credits/field/
+/audio-credits/*/*
+!/audio-credits/*/*.txt
+!/audio-credits/field/index.csv
 !/docs/
 /docs/*
 !/docs/.nojekyll

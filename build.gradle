@@ -289,6 +289,10 @@ tasks.named('jar', Jar) {
         if (compiled.any { entry.file.toPath().startsWith(it.toPath()) }) entry.exclude()
     }
     from(engineStage)
+    from('audio-credits') {
+        include 'daily/*.txt', 'field/*.txt', 'field/index.csv'
+        into 'META-INF/pyrion-audio'
+    }
     from('LICENSE', 'ASSETS.md')
 }
 

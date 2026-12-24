@@ -9,7 +9,7 @@
 ./gradlew build
 ```
 
-产物为 `build/libs/pyrion-<mod_version>.jar`。版本见 [gradle.properties](gradle.properties)，依赖解析见 [build.gradle](build.gradle)，运行约束见 [模组元数据](src/main/templates/META-INF/neoforge.mods.toml)。
+公开源码默认构建完整版，产物为 `build/libs/pyrion-<mod_version>.jar`。轻量版与独立配乐包见[安装说明](INSTALL.md)。版本见 [gradle.properties](gradle.properties)，依赖解析见 [build.gradle](build.gradle)，运行约束见 [模组元数据](src/main/templates/META-INF/neoforge.mods.toml)。
 
 - 本体面向 Minecraft 1.21.1，构建使用 NeoForge 21.1.268。客户端和服务端都需要 Curios API 9.6.1 至 10 之前的版本。
 - 编译还会解析 Create 6.0.11-346（自动提取 Ponder）、Flywheel 1.0.7 和 JEI 19.64.0.455 API。三者运行时可选。排查环境差异时检查 `.gradle/pyrion-api` 和 `run/mods` 中的本地覆盖。
@@ -33,7 +33,7 @@
 
 [MIT](LICENSE) 覆盖代码，包括代码实现的建模、动画和渲染。原创贴图、模型、动画资源、音效、文本和游戏数据中的原创表达适用 [素材许可](ASSETS.md)，第三方内容遵循各自条款。图鉴截图和网页图形仅供展示。
 
-保留 `assets-protected/resources.pya` 原样。若 SHA-256 校验失败，从同一修订恢复归档和 `resources.pya.sha256`。按 [打包规则](gradle/protection.gradle)，发行 JAR 内嵌 `META-INF/pyrion/resources.pya`，排除散装 `assets/` 和 `data/`。请勿提交解密素材或单独分发归档。兼容补丁可引用资源 ID，替换素材须为自创或另获授权。
+保留 `assets-protected/resources.pya` 和 `audio-credits/` 中的来源及许可说明。若 SHA-256 校验失败，从同一修订恢复归档和 `resources.pya.sha256`。按 [打包规则](gradle/protection.gradle)，发行 JAR 内嵌 `META-INF/pyrion/resources.pya`，排除散装 `assets/` 和 `data/`。请勿提交解密素材或单独分发归档。兼容补丁可引用资源 ID，替换素材须为自创或另获授权。
 
 ## PR 交接与维护
 
@@ -43,4 +43,4 @@
 
 1. 升级依赖时同步核对构建声明、元数据范围与安装说明。确认 `mod_version`，从干净检出运行 `./gradlew clean build`，随后运行 `node tools/alpha-audit.cjs` 审计成品。
 2. 复跑相关模拟和 GameTest，用候选 JAR 加 Curios 验证客户端与专服，再复测受影响的可选联动。记录提交、JAR 的 SHA-256 和已知问题。
-3. 由维护者核对 `v<mod_version>` 标签与候选提交，向 GitHub Release 上传已验证的完整 JAR，说明依赖、升级风险和回退版本。Gradle 的 `publish` 仅写入本地 `repo/`。
+3. 由维护者核对 `v<mod_version>` 标签与候选提交，向 GitHub Release 上传已验证的 Full、Lite 和原声包，说明依赖、升级风险和回退版本。Gradle 的 `publish` 仅写入本地 `repo/`。

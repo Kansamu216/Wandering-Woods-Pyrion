@@ -24,6 +24,12 @@ if (encrypted) {
 }
 const required = new Set([
     ...(encrypted ? ['META-INF/pyrion/resources.pya'] : []),
+    'dev/kansamu/pyrion/protection/SoundtrackPack.class',
+    'dev/kansamu/fx/minecraft/PosePalette.class', 'dev/kansamu/fx/minecraft/RigidQuads.class',
+    'META-INF/pyrion-audio/daily/VSCO_CE.txt', 'META-INF/pyrion-audio/field/boss-sources.txt',
+    'META-INF/pyrion-audio/daily/sources.txt', 'META-INF/pyrion-audio/field/sources.txt',
+    ...files('audio-credits').filter(file => /^audio-credits\/(?:daily|field)\/(?:[\w-]+\.txt|index\.csv)$/.test(file))
+        .map(file => file.replace('audio-credits/', 'META-INF/pyrion-audio/')),
     'META-INF/MANIFEST.MF', 'META-INF/neoforge.mods.toml',
     'LICENSE', 'ASSETS.md', 'dev/kansamu/pyrion/Pyrion.class', 'dev/kansamu/pyrion/PyrionClient.class',
     'dev/kansamu/fx/FxClip.class', 'dev/kansamu/fx/FxBudget.class',

@@ -103,6 +103,13 @@ public final class WoodlandMusic {
         return night ? new Scene("night", "night", false) : new Scene("forest_path", "veyra", false);
     }
 
+    // Lite keeps the same registry as Full. Resolve current pack weights after each reload
+    // before taking control of vanilla music, including on the first visit and in arenas.
+    static boolean available(SoundManager audio, String track) {
+        var event = audio.getSoundEvent(Pyrion.id("music." + track));
+        return event != null && event.getWeight() > 0;
+    }
+
     private static void scene(Minecraft mc, SoundManager audio) {
         var level = mc.level;
         var pos = mc.player.blockPosition();
@@ -128,6 +135,7 @@ public final class WoodlandMusic {
         }
         String music = fight != null ? fight : threat > 0 ? "encounter" : area.music();
         if (firstVisit && ("forest_path".equals(music) || "night".equals(music))) music = "theme";
+        if (music != null && !available(audio, music)) music = null;
         if (control != (music != null)) {
             control = music != null;
             if (control) mc.getMusicManager().stopPlaying();
@@ -147,7 +155,7 @@ public final class WoodlandMusic {
                 phraseWait = 180;
             }
         }
-        SCORE.choose(audio, music, fight != null);
+        SCORE.choose(audio, music, music != null && fight != null);
         BED.choose(audio, area.bed(), false);
         if (BED.current != null) BED.current.gain = fight != null ? .075f : .25f;
     }

@@ -71,7 +71,7 @@ public final class ProtectedArt {
         }
     }
 
-    private record Resources(PackLocationInfo location, AssetArchive art, PackType packType)
+    record Resources(PackLocationInfo location, AssetArchive art, PackType packType)
             implements PackResources {
         public Set<String> getNamespaces(PackType type) {
             if (type != packType) return Set.of();
