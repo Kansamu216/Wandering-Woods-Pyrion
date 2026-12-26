@@ -52,6 +52,9 @@ final class PyrionSounds {
     static final DeferredHolder<SoundEvent, SoundEvent> EMBER_OATH = sound("music.ember_oath");
     static final DeferredHolder<SoundEvent, SoundEvent> EMBER_DRIVE = sound("music.ember_drive");
     static final DeferredHolder<SoundEvent, SoundEvent> EMBER_BREAK = sound("music.ember_break");
+    static final DeferredHolder<SoundEvent, SoundEvent> LOSSA_GUARD_MUSIC = sound("music.lossa_guard");
+    static final DeferredHolder<SoundEvent, SoundEvent> LOSSA_EEL_MUSIC = sound("music.lossa_eel");
+    static final DeferredHolder<SoundEvent, SoundEvent> LOSSA_MARLIN_MUSIC = sound("music.lossa_marlin");
     static final DeferredHolder<SoundEvent, SoundEvent> GOLEM_AWAKEN = sound("golem.awaken");
     static final DeferredHolder<SoundEvent, SoundEvent> GOLEM_LOCK = sound("golem.lock");
     static final DeferredHolder<SoundEvent, SoundEvent> GOLEM_JET = sound("golem.jet");
@@ -63,6 +66,12 @@ final class PyrionSounds {
     static final DeferredHolder<SoundEvent, SoundEvent> GOLEM_GUARD = sound("golem.guard");
     static final DeferredHolder<SoundEvent, SoundEvent> GOLEM_VENT = sound("golem.vent");
     static final DeferredHolder<SoundEvent, SoundEvent> GOLEM_DOWN = sound("golem.down");
+    static final DeferredHolder<SoundEvent, SoundEvent> LOSSA_GUARD_ATTACK = sound("lossa.guard_attack");
+    static final DeferredHolder<SoundEvent, SoundEvent> LOSSA_GUARD_WAVE = sound("lossa.guard_wave");
+    static final DeferredHolder<SoundEvent, SoundEvent> LOSSA_EEL_ATTACK = sound("lossa.eel_attack");
+    static final DeferredHolder<SoundEvent, SoundEvent> LOSSA_EEL_SHOCK = sound("lossa.eel_shock");
+    static final DeferredHolder<SoundEvent, SoundEvent> LOSSA_MARLIN_ATTACK = sound("lossa.marlin_attack");
+    static final DeferredHolder<SoundEvent, SoundEvent> LOSSA_MARLIN_WAVE = sound("lossa.marlin_wave");
     static final DeferredHolder<SoundEvent, SoundEvent> STAG_BREATH = sound("stag.breath");
     static final DeferredHolder<SoundEvent, SoundEvent> STAG_BELLOW = sound("stag.bellow");
     static final DeferredHolder<SoundEvent, SoundEvent> STAG_BLOOM = sound("stag.bloom");

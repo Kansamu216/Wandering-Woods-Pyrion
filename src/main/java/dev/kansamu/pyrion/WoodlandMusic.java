@@ -10,6 +10,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
+import net.minecraft.world.phys.AABB;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -25,7 +26,10 @@ public final class WoodlandMusic {
         BLOOM(PyrionSounds.CROWN_BLOOM, true),
         FORGE(PyrionSounds.EMBER_OATH, true),
         DRIVE(PyrionSounds.EMBER_DRIVE, true),
-        BREAK(PyrionSounds.EMBER_BREAK, true);
+        BREAK(PyrionSounds.EMBER_BREAK, true),
+        LOSSA_GUARD(PyrionSounds.LOSSA_GUARD_MUSIC, true),
+        LOSSA_EEL(PyrionSounds.LOSSA_EEL_MUSIC, true),
+        LOSSA_MARLIN(PyrionSounds.LOSSA_MARLIN_MUSIC, true);
 
         final Supplier<SoundEvent> sound;
         final boolean battle;
@@ -52,6 +56,8 @@ public final class WoodlandMusic {
     }
 
     private static Cue scene(ClientLevel level, BlockPos pos) {
+        var lossa = lossaCue(level, pos);
+        if (lossa != null) return lossa;
         boolean forge = CrownStone.inForge(pos);
         if (forge || CrownStone.inside(pos)) {
             var altar = forge ? CrownStone.FORGE : CrownStone.SITE;
@@ -67,6 +73,19 @@ public final class WoodlandMusic {
         var biome = level.getBiome(pos);
         return biome.is(Pyrion.id("underriver")) || biome.is(Pyrion.id("glowroot_grotto"))
                 || biome.is(Pyrion.id("hanging_forest")) ? Cue.CAVES : Cue.CANOPY;
+    }
+
+    private static Cue lossaCue(ClientLevel level, BlockPos pos) {
+        var area = new AABB(pos).inflate(64);
+        for (var boss : level.getEntitiesOfClass(LossaGuardian.class, area)) {
+            if (!boss.isAlive() || !boss.inside(pos.getCenter())) continue;
+            return switch (boss.kind()) {
+                case GUARD -> Cue.LOSSA_GUARD;
+                case EEL -> Cue.LOSSA_EEL;
+                case MARLIN -> Cue.LOSSA_MARLIN;
+            };
+        }
+        return null;
     }
 
     private static Cue battleCue(ClientLevel level, boolean forge) {

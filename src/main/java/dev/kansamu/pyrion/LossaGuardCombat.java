@@ -7,7 +7,6 @@ import dev.kansamu.boss.Space3;
 import dev.kansamu.pyrion.LossaGuardian.Move;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.player.Player;
@@ -82,10 +81,10 @@ final class LossaGuardCombat extends LossaBehavior {
             case RIPOSTE -> riposte(world, age, offset);
             case RUPTURE -> {
                 tide.faceGate(age, true);
-                if (age == 22) boss.playSound(PyrionSounds.GOLEM_VENT.get(), 1.4f, .6f);
+                if (age == 22) boss.playSound(PyrionSounds.LOSSA_GUARD_WAVE.get(), 1.4f, .6f);
                 if (age == LossaTide.FRACTURE) {
                     boss.playSound(PyrionSounds.MATERIAL_ORE_BREAK.get(), 2, .54f);
-                    boss.playSound(PyrionSounds.GOLEM_SLAM.get(), 1.35f, .6f);
+                    boss.playSound(PyrionSounds.LOSSA_GUARD_ATTACK.get(), 1.35f, .6f);
                 }
             }
             case TIDECALL -> {
@@ -117,15 +116,15 @@ final class LossaGuardCombat extends LossaBehavior {
                     }
                     boss.reach(reach);
                 }
-                if (age == RELEASE) boss.playSound(SoundEvents.TRIDENT_THROW.value(), 1.2f, .75f);
-                if (age == LAND) boss.playSound(SoundEvents.TRIDENT_HIT, 1, .7f);
+                if (age == RELEASE) boss.playSound(PyrionSounds.LOSSA_GUARD_ATTACK.get(), 1.2f, .75f);
+                if (age == LAND) boss.playSound(PyrionSounds.LOSSA_GUARD_ATTACK.get(), 1, .7f);
                 if (BLADE.live(age)) boss.strike(world, BLADE, BossBalance.Hit.NORMAL, this::halberdHits);
             }
             case PURSUIT -> {
                 float step = pursuit(age + 1, boss.reach()) - pursuit(age, boss.reach());
                 boss.setDeltaMovement(boss.heading.scale(step));
                 if (boss.breached() && age >= CHASE && age < CATCH && age % 3 == 1) pullWake(world);
-                if (age == CATCH) boss.playSound(SoundEvents.TRIDENT_RETURN, .85f, .85f);
+                if (age == CATCH) boss.playSound(PyrionSounds.LOSSA_GUARD_ATTACK.get(), .85f, .85f);
             }
             default -> {}
         }
@@ -173,7 +172,7 @@ final class LossaGuardCombat extends LossaBehavior {
         if (age == 5) boss.heading = new Vec3(offset.x, 0, offset.z).normalize();
         float step = Curve.ease(age + 1, 9, 16) - Curve.ease(age, 9, 16);
         boss.setDeltaMovement(boss.heading.scale(step * 1.45));
-        if (age == 11) boss.playSound(PyrionSounds.GEAR_WAVE.get(), 1.25f, 1.3f);
+        if (age == 11) boss.playSound(PyrionSounds.LOSSA_GUARD_ATTACK.get(), 1.25f, 1.3f);
         var axis = Space3.forward(boss.getYRot(), 0);
         boss.strike(world, RIPOSTE, BossBalance.Hit.HEAVY, delta -> axis.hits(RIPOSTE, age, delta.x, delta.y, delta.z));
     }
@@ -234,7 +233,7 @@ final class LossaGuardCombat extends LossaBehavior {
         if (age == 7) boss.heading = Vec3.directionFromRotation(0, boss.getYRot());
         float step = Curve.ease(age + 1, 8, 16) - Curve.ease(age, 8, 16);
         boss.setDeltaMovement(boss.heading.scale(step * .9));
-        if (age == CUT_START) boss.playSound(SoundEvents.TRIDENT_RIPTIDE_1.value(), 1.25f, move == Move.SWEEP ? 1.2f : .7f);
+        if (age == CUT_START) boss.playSound(PyrionSounds.LOSSA_GUARD_ATTACK.get(), 1.25f, move == Move.SWEEP ? 1.2f : .7f);
         var cue = move == Move.SWEEP ? SWEEP : CLEAVE;
         if (cue.live(age)) boss.strike(world, cue, move == Move.SWEEP ? BossBalance.Hit.NORMAL : BossBalance.Hit.HEAVY,
                 delta -> cutHits(move, boss.getYRot(), age, delta));
@@ -267,7 +266,7 @@ final class LossaGuardCombat extends LossaBehavior {
             boss.guardPitch(age == lock - 1 ? pitch : Mth.approachDegrees(boss.guardPitch(), pitch, 12));
             if (age == lock - 1 && boss.move() == Move.AIM) boss.reach((float)Math.clamp(offset.length() - 2.1, 0, 4));
         }
-        if (age == lock) boss.playSound(SoundEvents.TRIDENT_RETURN, .9f, 1.3f);
+        if (age == lock) boss.playSound(PyrionSounds.LOSSA_GUARD_ATTACK.get(), .9f, 1.3f);
     }
 
     private float throwDistance(ServerLevel world, double distance) {
@@ -350,7 +349,7 @@ final class LossaGuardCombat extends LossaBehavior {
     private void wave(ServerLevel world, int age) {
         var ring = waveAt(age, boss.doubleWave());
         if (ring == null) return;
-        if (age == RING_TICKS) boss.playSound(SoundEvents.BUBBLE_COLUMN_UPWARDS_INSIDE, 1.2f, 1.15f);
+        if (age == RING_TICKS) boss.playSound(PyrionSounds.LOSSA_GUARD_WAVE.get(), 1.2f, 1.15f);
         var plane = Space3.forward(boss.getYRot(), wavePitch(age));
         boss.strike(world, ring, BossBalance.Hit.UNBLOCKABLE, delta -> plane.hits(ring, age, delta.x, delta.y, delta.z));
     }

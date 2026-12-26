@@ -8,7 +8,6 @@ import dev.kansamu.pyrion.LossaGuardian.Move;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
@@ -92,7 +91,7 @@ final class LossaMarlin extends LossaBehavior {
             boss.heading = age == lockAt ? offset.normalize() : Vec3.directionFromRotation(
                     Mth.approachDegrees(boss.getXRot(), pitch, 27), Mth.approachDegrees(boss.getYRot(), yaw, 28));
         }
-        if (age == lockAt) boss.playSound(SoundEvents.TRIDENT_RETURN, 1, 1.35f);
+        if (age == lockAt) boss.playSound(PyrionSounds.LOSSA_MARLIN_ATTACK.get(), 1, 1.35f);
     }
 
     // The underwater part follows the original locked bearing. Gravity only bends the exposed arc.
@@ -146,7 +145,7 @@ final class LossaMarlin extends LossaBehavior {
         if (blocked) {
             if (rising && boss.getY() >= Lossa.SEA) return;
             boss.begin(Move.STUN);
-            boss.playSound(SoundEvents.TRIDENT_HIT_GROUND, 1.35f, .65f);
+            boss.playSound(PyrionSounds.LOSSA_MARLIN_ATTACK.get(), 1.35f, .65f);
             world.sendParticles(ParticleTypes.BUBBLE, centre.x, centre.y, centre.z, 28, .6, .6, .6, .13);
             return;
         }
@@ -154,7 +153,7 @@ final class LossaMarlin extends LossaBehavior {
             int age = (int)boss.elapsed(0);
             if (age == breach.ascent - 1 || age == breach.ascent + Breach.FLIGHT) {
                 world.sendParticles(ParticleTypes.SPLASH, centre.x, Lossa.SEA, centre.z, 38, 1, .18, 1, .23);
-                boss.playSound(SoundEvents.DOLPHIN_SPLASH, 1.6f, age < breach.ascent ? 1.25f : .73f);
+                boss.playSound(PyrionSounds.LOSSA_MARLIN_WAVE.get(), 1.6f, age < breach.ascent ? 1.25f : .73f);
             }
             if (age >= breach.ascent - 1) return;
         }

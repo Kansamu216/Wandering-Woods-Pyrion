@@ -1,0 +1,213 @@
+# B1 机械模型审计
+
+本报告用于确定模型重制的优先级，重点检查元素数量、命名结构、材质槽位和 OBJ 使用情况。
+
+## 工作台状态模型
+
+状态模型总数为 168。
+元素数量范围为 0 到 31。
+命名元素模型数量为 86。
+
+| 文件 | 元素数 | 命名元素 | 材质槽位 | OBJ |
+| --- | ---: | ---: | ---: | --- |
+| `models/block/workshop/assembly_table_0_lit.json` | 31 | 0 | 8 | False |
+| `models/block/workshop/assembly_table_0.json` | 31 | 0 | 8 | False |
+| `models/block/workshop/assembly_table_1_lit.json` | 31 | 0 | 9 | False |
+| `models/block/workshop/assembly_table_1.json` | 31 | 0 | 9 | False |
+| `models/block/workshop/assembly_table_10_lit.json` | 3 | 0 | 4 | False |
+| `models/block/workshop/assembly_table_10.json` | 3 | 0 | 4 | False |
+| `models/block/workshop/assembly_table_11_lit.json` | 1 | 0 | 2 | False |
+| `models/block/workshop/assembly_table_11.json` | 1 | 0 | 2 | False |
+| `models/block/workshop/assembly_table_12_lit.json` | 18 | 0 | 5 | False |
+| `models/block/workshop/assembly_table_12.json` | 18 | 0 | 5 | False |
+| `models/block/workshop/assembly_table_13_lit.json` | 2 | 0 | 3 | False |
+| `models/block/workshop/assembly_table_13.json` | 2 | 0 | 3 | False |
+| `models/block/workshop/assembly_table_14_lit.json` | 6 | 0 | 5 | False |
+| `models/block/workshop/assembly_table_14.json` | 6 | 0 | 5 | False |
+| `models/block/workshop/assembly_table_15_lit.json` | 11 | 0 | 7 | False |
+| `models/block/workshop/assembly_table_15.json` | 11 | 0 | 7 | False |
+| `models/block/workshop/assembly_table_16_lit.json` | 10 | 0 | 7 | False |
+| `models/block/workshop/assembly_table_16.json` | 10 | 0 | 7 | False |
+| `models/block/workshop/assembly_table_17_lit.json` | 7 | 0 | 7 | False |
+| `models/block/workshop/assembly_table_17.json` | 7 | 0 | 7 | False |
+| `models/block/workshop/assembly_table_18_lit.json` | 10 | 0 | 7 | False |
+| `models/block/workshop/assembly_table_18.json` | 10 | 0 | 7 | False |
+| `models/block/workshop/assembly_table_19_lit.json` | 12 | 0 | 7 | False |
+| `models/block/workshop/assembly_table_19.json` | 12 | 0 | 7 | False |
+| `models/block/workshop/assembly_table_2_lit.json` | 31 | 0 | 9 | False |
+| `models/block/workshop/assembly_table_2.json` | 31 | 0 | 9 | False |
+| `models/block/workshop/assembly_table_20_lit.json` | 6 | 0 | 5 | False |
+| `models/block/workshop/assembly_table_20.json` | 6 | 0 | 5 | False |
+| `models/block/workshop/assembly_table_21_lit.json` | 5 | 0 | 6 | False |
+| `models/block/workshop/assembly_table_21.json` | 5 | 0 | 6 | False |
+| `models/block/workshop/assembly_table_22_lit.json` | 7 | 0 | 6 | False |
+| `models/block/workshop/assembly_table_22.json` | 7 | 0 | 6 | False |
+| `models/block/workshop/assembly_table_23_lit.json` | 18 | 0 | 8 | False |
+| `models/block/workshop/assembly_table_23.json` | 18 | 0 | 8 | False |
+| `models/block/workshop/assembly_table_3_lit.json` | 27 | 0 | 7 | False |
+| `models/block/workshop/assembly_table_3.json` | 27 | 0 | 7 | False |
+| `models/block/workshop/assembly_table_4_lit.json` | 14 | 0 | 6 | False |
+| `models/block/workshop/assembly_table_4.json` | 14 | 0 | 6 | False |
+| `models/block/workshop/assembly_table_5_lit.json` | 23 | 0 | 9 | False |
+| `models/block/workshop/assembly_table_5.json` | 23 | 0 | 9 | False |
+| `models/block/workshop/assembly_table_6_lit.json` | 16 | 0 | 8 | False |
+| `models/block/workshop/assembly_table_6.json` | 16 | 0 | 8 | False |
+| `models/block/workshop/assembly_table_7_lit.json` | 10 | 0 | 5 | False |
+| `models/block/workshop/assembly_table_7.json` | 10 | 0 | 5 | False |
+| `models/block/workshop/assembly_table_8_lit.json` | 12 | 0 | 4 | False |
+| `models/block/workshop/assembly_table_8.json` | 12 | 0 | 4 | False |
+| `models/block/workshop/assembly_table_9_lit.json` | 3 | 0 | 4 | False |
+| `models/block/workshop/assembly_table_9.json` | 3 | 0 | 4 | False |
+| `models/block/workshop/forging_table_0_lit.json` | 24 | 10 | 10 | False |
+| `models/block/workshop/forging_table_0.json` | 24 | 10 | 10 | False |
+| `models/block/workshop/forging_table_1_lit.json` | 20 | 9 | 9 | False |
+| `models/block/workshop/forging_table_1.json` | 20 | 9 | 9 | False |
+| `models/block/workshop/forging_table_10_lit.json` | 7 | 5 | 3 | False |
+| `models/block/workshop/forging_table_10.json` | 7 | 5 | 3 | False |
+| `models/block/workshop/forging_table_11_lit.json` | 11 | 7 | 3 | False |
+| `models/block/workshop/forging_table_11.json` | 11 | 7 | 3 | False |
+| `models/block/workshop/forging_table_12_lit.json` | 0 | 0 | 1 | False |
+| `models/block/workshop/forging_table_12.json` | 0 | 0 | 1 | False |
+| `models/block/workshop/forging_table_13_lit.json` | 0 | 0 | 1 | False |
+| `models/block/workshop/forging_table_13.json` | 0 | 0 | 1 | False |
+| `models/block/workshop/forging_table_14_lit.json` | 0 | 0 | 1 | False |
+| `models/block/workshop/forging_table_14.json` | 0 | 0 | 1 | False |
+| `models/block/workshop/forging_table_15_lit.json` | 0 | 0 | 1 | False |
+| `models/block/workshop/forging_table_15.json` | 0 | 0 | 1 | False |
+| `models/block/workshop/forging_table_16_lit.json` | 0 | 0 | 1 | False |
+| `models/block/workshop/forging_table_16.json` | 0 | 0 | 1 | False |
+| `models/block/workshop/forging_table_17_lit.json` | 0 | 0 | 1 | False |
+| `models/block/workshop/forging_table_17.json` | 0 | 0 | 1 | False |
+| `models/block/workshop/forging_table_2_lit.json` | 23 | 9 | 13 | False |
+| `models/block/workshop/forging_table_2.json` | 23 | 9 | 13 | False |
+| `models/block/workshop/forging_table_3_lit.json` | 17 | 9 | 5 | False |
+| `models/block/workshop/forging_table_3.json` | 17 | 9 | 5 | False |
+| `models/block/workshop/forging_table_4_lit.json` | 28 | 10 | 9 | False |
+| `models/block/workshop/forging_table_4.json` | 28 | 10 | 9 | False |
+| `models/block/workshop/forging_table_5_lit.json` | 19 | 8 | 9 | False |
+| `models/block/workshop/forging_table_5.json` | 19 | 8 | 9 | False |
+| `models/block/workshop/forging_table_6_lit.json` | 17 | 5 | 8 | False |
+| `models/block/workshop/forging_table_6.json` | 17 | 5 | 8 | False |
+| `models/block/workshop/forging_table_7_lit.json` | 7 | 5 | 3 | False |
+| `models/block/workshop/forging_table_7.json` | 7 | 5 | 3 | False |
+| `models/block/workshop/forging_table_8_lit.json` | 11 | 7 | 3 | False |
+| `models/block/workshop/forging_table_8.json` | 11 | 7 | 3 | False |
+| `models/block/workshop/forging_table_9_lit.json` | 12 | 7 | 6 | False |
+| `models/block/workshop/forging_table_9.json` | 12 | 7 | 6 | False |
+| `models/block/workshop/kiln_core_0_lit.json` | 22 | 7 | 8 | False |
+| `models/block/workshop/kiln_core_0.json` | 22 | 7 | 7 | False |
+| `models/block/workshop/kiln_core_1_lit.json` | 19 | 5 | 8 | False |
+| `models/block/workshop/kiln_core_1.json` | 19 | 5 | 7 | False |
+| `models/block/workshop/kiln_core_10_lit.json` | 15 | 3 | 7 | False |
+| `models/block/workshop/kiln_core_10.json` | 15 | 3 | 7 | False |
+| `models/block/workshop/kiln_core_11_lit.json` | 17 | 5 | 7 | False |
+| `models/block/workshop/kiln_core_11.json` | 17 | 5 | 7 | False |
+| `models/block/workshop/kiln_core_12_lit.json` | 15 | 7 | 5 | False |
+| `models/block/workshop/kiln_core_12.json` | 15 | 7 | 4 | False |
+| `models/block/workshop/kiln_core_13_lit.json` | 20 | 9 | 5 | False |
+| `models/block/workshop/kiln_core_13.json` | 20 | 9 | 4 | False |
+| `models/block/workshop/kiln_core_14_lit.json` | 1 | 0 | 2 | False |
+| `models/block/workshop/kiln_core_14.json` | 1 | 0 | 2 | False |
+| `models/block/workshop/kiln_core_15_lit.json` | 20 | 7 | 6 | False |
+| `models/block/workshop/kiln_core_15.json` | 20 | 7 | 6 | False |
+| `models/block/workshop/kiln_core_16_lit.json` | 10 | 2 | 5 | False |
+| `models/block/workshop/kiln_core_16.json` | 10 | 2 | 5 | False |
+| `models/block/workshop/kiln_core_17_lit.json` | 9 | 5 | 5 | False |
+| `models/block/workshop/kiln_core_17.json` | 9 | 5 | 5 | False |
+| `models/block/workshop/kiln_core_2_lit.json` | 22 | 7 | 7 | False |
+| `models/block/workshop/kiln_core_2.json` | 22 | 7 | 7 | False |
+| `models/block/workshop/kiln_core_3_lit.json` | 8 | 0 | 5 | False |
+| `models/block/workshop/kiln_core_3.json` | 8 | 0 | 5 | False |
+| `models/block/workshop/kiln_core_4_lit.json` | 10 | 0 | 5 | False |
+| `models/block/workshop/kiln_core_4.json` | 10 | 0 | 5 | False |
+| `models/block/workshop/kiln_core_5_lit.json` | 10 | 0 | 5 | False |
+| `models/block/workshop/kiln_core_5.json` | 10 | 0 | 5 | False |
+| `models/block/workshop/kiln_core_6_lit.json` | 18 | 6 | 8 | False |
+| `models/block/workshop/kiln_core_6.json` | 18 | 6 | 8 | False |
+| `models/block/workshop/kiln_core_7_lit.json` | 16 | 5 | 7 | False |
+| `models/block/workshop/kiln_core_7.json` | 16 | 5 | 7 | False |
+| `models/block/workshop/kiln_core_8_lit.json` | 26 | 6 | 8 | False |
+| `models/block/workshop/kiln_core_8.json` | 26 | 6 | 8 | False |
+| `models/block/workshop/kiln_core_9_lit.json` | 17 | 4 | 7 | False |
+| `models/block/workshop/kiln_core_9.json` | 17 | 4 | 7 | False |
+| `models/block/workshop/mechanical_brew_pot_0.json` | 1 | 0 | 1 | True |
+| `models/block/workshop/mechanical_brew_pot_1.json` | 1 | 0 | 1 | True |
+| `models/block/workshop/mechanical_brew_pot_10.json` | 1 | 0 | 1 | True |
+| `models/block/workshop/mechanical_brew_pot_11.json` | 1 | 0 | 1 | True |
+| `models/block/workshop/mechanical_brew_pot_2.json` | 1 | 0 | 1 | True |
+| `models/block/workshop/mechanical_brew_pot_3.json` | 1 | 0 | 1 | True |
+| `models/block/workshop/mechanical_brew_pot_4.json` | 1 | 0 | 1 | True |
+| `models/block/workshop/mechanical_brew_pot_5.json` | 1 | 0 | 1 | True |
+| `models/block/workshop/mechanical_brew_pot_6.json` | 1 | 0 | 1 | True |
+| `models/block/workshop/mechanical_brew_pot_7.json` | 1 | 0 | 1 | True |
+| `models/block/workshop/mechanical_brew_pot_8.json` | 1 | 0 | 1 | True |
+| `models/block/workshop/mechanical_brew_pot_9.json` | 1 | 0 | 1 | True |
+| `models/block/workshop/pyrion_blast_furnace_0_lit.json` | 19 | 5 | 7 | False |
+| `models/block/workshop/pyrion_blast_furnace_0.json` | 19 | 5 | 7 | False |
+| `models/block/workshop/pyrion_blast_furnace_1_lit.json` | 25 | 6 | 8 | False |
+| `models/block/workshop/pyrion_blast_furnace_1.json` | 25 | 6 | 7 | False |
+| `models/block/workshop/pyrion_blast_furnace_10_lit.json` | 13 | 6 | 5 | False |
+| `models/block/workshop/pyrion_blast_furnace_10.json` | 15 | 8 | 5 | False |
+| `models/block/workshop/pyrion_blast_furnace_11_lit.json` | 6 | 0 | 6 | False |
+| `models/block/workshop/pyrion_blast_furnace_11.json` | 6 | 0 | 6 | False |
+| `models/block/workshop/pyrion_blast_furnace_12_lit.json` | 12 | 4 | 5 | False |
+| `models/block/workshop/pyrion_blast_furnace_12.json` | 12 | 4 | 5 | False |
+| `models/block/workshop/pyrion_blast_furnace_13_lit.json` | 19 | 7 | 7 | False |
+| `models/block/workshop/pyrion_blast_furnace_13.json` | 19 | 7 | 7 | False |
+| `models/block/workshop/pyrion_blast_furnace_14_lit.json` | 12 | 4 | 5 | False |
+| `models/block/workshop/pyrion_blast_furnace_14.json` | 12 | 4 | 5 | False |
+| `models/block/workshop/pyrion_blast_furnace_15_lit.json` | 14 | 7 | 4 | False |
+| `models/block/workshop/pyrion_blast_furnace_15.json` | 14 | 7 | 4 | False |
+| `models/block/workshop/pyrion_blast_furnace_16_lit.json` | 19 | 6 | 7 | False |
+| `models/block/workshop/pyrion_blast_furnace_16.json` | 19 | 6 | 7 | False |
+| `models/block/workshop/pyrion_blast_furnace_17_lit.json` | 16 | 6 | 5 | False |
+| `models/block/workshop/pyrion_blast_furnace_17.json` | 16 | 6 | 5 | False |
+| `models/block/workshop/pyrion_blast_furnace_2_lit.json` | 19 | 6 | 7 | False |
+| `models/block/workshop/pyrion_blast_furnace_2.json` | 19 | 6 | 7 | False |
+| `models/block/workshop/pyrion_blast_furnace_3_lit.json` | 18 | 5 | 6 | False |
+| `models/block/workshop/pyrion_blast_furnace_3.json` | 18 | 5 | 6 | False |
+| `models/block/workshop/pyrion_blast_furnace_4_lit.json` | 14 | 2 | 6 | False |
+| `models/block/workshop/pyrion_blast_furnace_4.json` | 14 | 2 | 6 | False |
+| `models/block/workshop/pyrion_blast_furnace_5_lit.json` | 23 | 7 | 7 | False |
+| `models/block/workshop/pyrion_blast_furnace_5.json` | 23 | 7 | 7 | False |
+| `models/block/workshop/pyrion_blast_furnace_6_lit.json` | 14 | 7 | 6 | False |
+| `models/block/workshop/pyrion_blast_furnace_6.json` | 14 | 7 | 6 | False |
+| `models/block/workshop/pyrion_blast_furnace_7_lit.json` | 6 | 3 | 4 | False |
+| `models/block/workshop/pyrion_blast_furnace_7.json` | 8 | 5 | 4 | False |
+| `models/block/workshop/pyrion_blast_furnace_8_lit.json` | 10 | 5 | 6 | False |
+| `models/block/workshop/pyrion_blast_furnace_8.json` | 10 | 5 | 6 | False |
+| `models/block/workshop/pyrion_blast_furnace_9_lit.json` | 13 | 9 | 4 | False |
+| `models/block/workshop/pyrion_blast_furnace_9.json` | 13 | 9 | 4 | False |
+
+## 重点基础模型
+
+| 文件 | 元素数 | 命名元素 | 材质槽位 | OBJ |
+| --- | ---: | ---: | ---: | --- |
+| `models/block/gearbox.json` | 75 | 6 | 7 | False |
+| `models/block/hand_crank.json` | 16 | 4 | 10 | False |
+| `models/block/drive_shaft.json` | 10 | 4 | 6 | False |
+| `models/block/water_wheel.json` | 182 | 0 | 10 | False |
+| `models/block/steam_vent.json` | 1 | 0 | 3 | False |
+| `models/block/mist_duct.json` | 4 | 2 | 4 | False |
+| `models/block/mist_duct_arm.json` | 4 | 2 | 4 | False |
+| `models/block/mist_duct_joint.json` | 1 | 0 | 2 | False |
+| `models/block/pyrion_tank.json` | 5 | 0 | 4 | False |
+| `models/block/pyrion_pipe_core.json` | 1 | 0 | 2 | False |
+| `models/block/sail_hub.json` | 19 | 4 | 10 | False |
+| `models/block/sail_joint.json` | 3 | 0 | 4 | False |
+| `models/block/sail_spar.json` | 6 | 4 | 3 | False |
+| `models/block/sail_spar_arm.json` | 4 | 2 | 3 | False |
+| `models/block/sail_spar_joint.json` | 1 | 0 | 2 | False |
+| `models/block/precision_sail_hub.json` | 19 | 4 | 10 | False |
+| `models/block/research_table.json` | 3 | 0 | 4 | False |
+| `models/block/brew_pot.json` | 104 | 0 | 11 | False |
+| `models/block/mist_still.json` | 0 | 0 | 1 | False |
+| `models/block/pyrion_lantern.json` | 0 | 0 | 1 | False |
+| `models/block/forge_seal.json` | 20 | 8 | 5 | False |
+
+## B1 模型处理结论
+
+- 工坊状态模型已经具备大量局部元素，第一轮应优先统一材质和功能高光，避免批量增加几何导致状态模型之间失配。
+- 具名元素可以作为后续增加护板、接口环和燃素核心的安全定位点。
+- `mechanical_brew_pot` 使用 NeoForge OBJ，需要单独检查模型材质与贴图槽位，不能套用 JSON 方块元素的修改方式。
+- B1 的模型改动先限制在 `pyrion_blast_furnace_0`、`forging_table_0`、`assembly_table_0`、`kiln_core_0` 和对应工作态模型，确认结构方向后再扩展到状态族。

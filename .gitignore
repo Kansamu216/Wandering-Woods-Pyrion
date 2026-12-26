@@ -2,9 +2,17 @@
 !/.gitignore
 !/.gitattributes
 !/LICENSE
+!/LICENSE-ASSETS.md
 !/TEMPLATE_LICENSE.txt
 !/ASSETS.md
 !/README.md
+!/branding/
+/branding/*
+!/branding/*.md
+!/branding/pixel/
+!/branding/pixel/*
+!/branding/exports/
+!/branding/exports/*
 !/docs/
 /docs/*
 !/docs/project-management/
@@ -51,6 +59,8 @@
 /tools/boss/*
 !/tools/boss/EngineProbe.java
 !/tools/boss/verify.cjs
+!/tools/audio/
+!/tools/audio/*.ps1
 !/tools/worldgen/
 /tools/worldgen/*
 !/tools/worldgen/*.cjs

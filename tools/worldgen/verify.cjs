@@ -7,7 +7,7 @@ const build = path.join(project, 'build');
 fs.mkdirSync(build, {recursive: true});
 const scratch = fs.mkdtempSync(path.join(build, 'worldgen-'));
 console.log(scratch);
-for (const name of ['src', 'gradle', 'gradlew.bat', 'gradlew', 'build.gradle', 'settings.gradle', 'gradle.properties', 'LICENSE']) {
+for (const name of ['src', 'gradle', 'gradlew.bat', 'gradlew', 'build.gradle', 'settings.gradle', 'gradle.properties', 'LICENSE', 'LICENSE-ASSETS.md']) {
     fs.cpSync(path.join(project, name), path.join(scratch, name), {recursive: true});
 }
 // Reuse the local dependency mirror in offline surveys.

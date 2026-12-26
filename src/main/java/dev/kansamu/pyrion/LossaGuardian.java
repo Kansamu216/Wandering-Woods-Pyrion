@@ -11,6 +11,7 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.Mth;
@@ -161,6 +162,20 @@ final class LossaGuardian extends Monster {
     int radius() { return site.radius; }
 
     Kind kind() { return kind; }
+    private SoundEvent attackSound() {
+        return switch (kind) {
+            case GUARD -> PyrionSounds.LOSSA_GUARD_ATTACK.get();
+            case EEL -> PyrionSounds.LOSSA_EEL_ATTACK.get();
+            case MARLIN -> PyrionSounds.LOSSA_MARLIN_ATTACK.get();
+        };
+    }
+    private SoundEvent waveSound() {
+        return switch (kind) {
+            case GUARD -> PyrionSounds.LOSSA_GUARD_WAVE.get();
+            case EEL -> PyrionSounds.LOSSA_EEL_SHOCK.get();
+            case MARLIN -> PyrionSounds.LOSSA_MARLIN_WAVE.get();
+        };
+    }
     Move move() { return MOVES[entityData.get(ACTION)]; }
     float guardPitch() { return entityData.get(GUARD_PITCH); }
     boolean doubleWave() { return entityData.get(DOUBLE_WAVE); }
@@ -320,21 +335,21 @@ final class LossaGuardian extends Monster {
         if (next != Move.SWIM) fight.cast(next, now, getYRot());
         publish();
         switch (next) {
-            case AIM -> playSound(kind == Kind.GUARD ? PyrionSounds.MATERIAL_BRONZE_HIT.get() : SoundEvents.DOLPHIN_ATTACK, 1, .75f);
-            case DASH -> playSound(SoundEvents.DOLPHIN_SPLASH, 1.4f, kind == Kind.EEL ? .55f : 1.3f);
-            case SHELL -> playSound(PyrionSounds.MATERIAL_BRONZE_HIT.get(), 1.25f, .7f);
-            case WAVE -> playSound(SoundEvents.BUBBLE_COLUMN_UPWARDS_INSIDE, 1.2f, .65f);
-            case HUNT, COIL -> playSound(SoundEvents.GUARDIAN_AMBIENT, 1, .65f);
-            case ABYSS -> playSound(SoundEvents.CONDUIT_AMBIENT_SHORT, 1.35f, .55f);
-            case THROW -> playSound(PyrionSounds.MATERIAL_BRONZE_HIT.get(), 1, .85f);
-            case SWEEP, CLEAVE, UPPERCUT -> playSound(PyrionSounds.MATERIAL_BRONZE_HIT.get(), 1, next == Move.SWEEP ? 1.2f : .58f);
-            case RIPOSTE -> playSound(PyrionSounds.GOLEM_GUARD.get(), 1, 1.2f);
-            case DIVE -> playSound(SoundEvents.DOLPHIN_SWIM, 1, .65f);
-            case CHARGE -> playSound(SoundEvents.GUARDIAN_ATTACK, 1.1f, 1.35f);
-            case SHOCK -> playSound(SoundEvents.CONDUIT_ATTACK_TARGET, 1.5f, .7f);
-            case TIDECALL -> playSound(SoundEvents.CONDUIT_ACTIVATE, 1.6f, .65f);
+            case AIM -> playSound(attackSound(), 1, .75f);
+            case DASH -> playSound(attackSound(), 1.4f, kind == Kind.EEL ? .55f : 1.3f);
+            case SHELL -> playSound(attackSound(), 1.25f, .7f);
+            case WAVE -> playSound(waveSound(), 1.2f, .65f);
+            case HUNT, COIL -> playSound(attackSound(), 1, .65f);
+            case ABYSS -> playSound(waveSound(), 1.35f, .55f);
+            case THROW -> playSound(attackSound(), 1, .85f);
+            case SWEEP, CLEAVE, UPPERCUT -> playSound(attackSound(), 1, next == Move.SWEEP ? 1.2f : .58f);
+            case RIPOSTE -> playSound(PyrionSounds.LOSSA_GUARD_ATTACK.get(), 1, 1.2f);
+            case DIVE -> playSound(attackSound(), 1, .65f);
+            case CHARGE -> playSound(waveSound(), 1.1f, 1.35f);
+            case SHOCK -> playSound(PyrionSounds.LOSSA_EEL_SHOCK.get(), 1.5f, .7f);
+            case TIDECALL -> playSound(PyrionSounds.LOSSA_GUARD_WAVE.get(), 1.6f, .65f);
             case BROKEN -> playSound(PyrionSounds.MATERIAL_ORE_BREAK.get(), 1.5f, .82f);
-            case FLOOD -> playSound(PyrionSounds.GEAR_WAVE.get(), 2, .55f);
+            case FLOOD -> playSound(PyrionSounds.LOSSA_GUARD_WAVE.get(), 2, .55f);
             default -> {}
         }
     }

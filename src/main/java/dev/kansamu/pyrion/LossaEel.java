@@ -9,7 +9,6 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
@@ -89,7 +88,7 @@ final class LossaEel extends LossaBehavior {
                 if (age <= 17 && offset.lengthSqr() > .01) boss.heading = offset.normalize();
                 if (age == 17) {
                     boss.reach((float) Math.clamp(offset.length() - 2.2, 0, 33));
-                    boss.playSound(SoundEvents.TRIDENT_RETURN, 1.35f, .55f);
+                    boss.playSound(PyrionSounds.LOSSA_EEL_SHOCK.get(), 1.35f, .55f);
                 }
             }
             case DASH -> {
@@ -98,7 +97,7 @@ final class LossaEel extends LossaBehavior {
             }
             case BITE -> {
                 var axis = new Space3(boss.heading.x, boss.heading.y, boss.heading.z);
-                if (age == 7) boss.playSound(SoundEvents.PHANTOM_BITE, 1.2f, .65f);
+                if (age == 7) boss.playSound(PyrionSounds.LOSSA_EEL_ATTACK.get(), 1.2f, .65f);
                 if (boss.heading.lengthSqr() > .01) {
                     boss.strike(world, FANGS, BossBalance.Hit.HEAVY, d -> axis.cone(d.x, d.y, d.z, FANGS.clearance(), 1.03));
                 }

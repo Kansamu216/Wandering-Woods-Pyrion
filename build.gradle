@@ -27,6 +27,7 @@ sourceSets.main.resources {
 
     // Paths are relative to each resource root, including generated metadata.
     include 'META-INF/neoforge.mods.toml', 'META-INF/accesstransformer.cfg', 'pack.mcmeta', 'pyrion.mixins.json'
+    include 'pyrion.png'
     include 'assets/**/*.json', 'assets/**/*.png', 'assets/**/*.mcmeta', 'assets/**/*.ogg', 'assets/**/*.nbt'
     include 'assets/pyrion/models/**/*.obj', 'assets/pyrion/models/**/*.mtl'
     include 'data/**/*.json', 'data/**/*.nbt'
@@ -278,5 +279,5 @@ tasks.named('jar', Jar) {
             throw new GradleException("Local path in ${entry.path}")
         }
     }
-    from('LICENSE')
+    from('LICENSE', 'LICENSE-ASSETS.md', 'ASSETS.md', 'THIRD_PARTY_NOTICES.txt', 'TEMPLATE_LICENSE.txt')
 }
