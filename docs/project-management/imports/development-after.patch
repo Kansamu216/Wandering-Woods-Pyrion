@@ -1,0 +1,759 @@
+diff --git a/README.md b/README.md
+index 93ce375..03846a2 100644
+--- a/README.md
++++ b/README.md
+@@ -7,7 +7,7 @@
+ ## 安装与开局
+ 
+ - Minecraft 1.21.1，Java 21，NeoForge 21.1.268 起，模组 ID 为 `pyrion`。
+-- 安装适用于 NeoForge 1.21.1 的 Curios API 9.x，最低版本为 9.6.1。构建出的模组已内嵌 Flywheel。机械动力和 JEI 均为可选联动。
++- 安装适用于 NeoForge 1.21.1 的 Curios API 9.x，最低版本为 9.6.1。Flywheel、机械动力和 JEI 均为可选联动。未安装 Flywheel 时使用原生渲染。需要实例化加速时可安装 Flywheel 1.0.7（兼容范围为 1.0.7 至 2.0 之前），已随机械动力提供时无需重复安装。
+ - 当前处于早期测试阶段。建议新建世界并开启结构生成，盘根矿坑和空心丘依赖这项设置。维拉密林有两场首领挑战，洛萨沉城有三场水下挑战。埃兰群岛、索瓦雪国和地热峡谷已开放地形和特产。
+ 
+ 首次进入世界会拿到一本**燃素手记**。手持右键打开，拖动查看节点，左键查阅，右键返回，Esc 关闭。遗失后可用一本书和一颗燃素晶石补做。开头的两条线索顺序自由。在矿洞用石镐采粗燃素矿，在主世界平原与森林间寻找枝头挂着灯果的挑灯木，顺路留些穿风木。
+@@ -61,8 +61,14 @@
+ 
+ 航空学 1.3.3 联动测试使用 Create 6.0.10、Sable 2.0.6 和 Flywheel 1.0.7。实测搭配 Create 6.0.11 时，航空学随附的 Simulated 在加载数码管时发生冲突。
+ 
++## 客户端渲染
++
++在 `config/pyrion-client.toml` 中设置 `renderQuality`。默认 `AUTO` 会根据显卡和光影选择画质。还可手动选 `LOW`、`BALANCED`、`HIGH` 或 `ULTRA`。画质影响机械远景和装饰特效，战斗提示不受影响。未安装 Flywheel 时无需安装 Iris Flywheel Compat。
++
+ ## 本地构建与验证
+ 
++默认 `runClient` 不加载 Flywheel。使用 `-PtestWithFlywheel` 单独测试实例化，或用 `-PtestWithCreate` 测试机械动力自带的 Flywheel。检查原生路径时也请移除测试目录中自带 Flywheel 的模组。
++
+ 使用 JDK 21 和项目内的 Gradle Wrapper。产物位于 `build/libs`。验证脚本使用 Node.js 24，需能在命令行调用 JDK 的 java、javac 和 jar。
+ 
+ ~~~powershell
+diff --git a/build.gradle b/build.gradle
+index d1b64c9..6a4999b 100644
+--- a/build.gradle
++++ b/build.gradle
+@@ -161,17 +161,10 @@ tasks.named('compileJava') { dependsOn unpackCreateApi }
+ 
+ dependencies {
+     implementation('top.theillusivec4.curios:curios-neoforge:9.6.1+1.21.1') { transitive = false }
+-    // Share one NeoForge-selected Flywheel with Create, including its original license.
++    // Compile against Flywheel without packaging it. Create provides its own copy.
+     def flywheel = 'dev.engine-room.flywheel:flywheel-neoforge-1.21.1'
+     def flywheelVersion = '1.0.7'
+     compileOnly("$flywheel:$flywheelVersion") { transitive = false }
+-    jarJar(flywheel) {
+-        version {
+-            strictly '[1.0.7,2.0)'
+-            prefer flywheelVersion
+-        }
+-        transitive = false
+-    }
+     def createVersion = '6.0.11-346'
+     def localCreate = file(".gradle/pyrion-api/create-1.21.1-${createVersion}.jar")
+     if (localCreate.exists()) {
+@@ -183,7 +176,7 @@ dependencies {
+     compileOnly fileTree(layout.buildDirectory.dir('create-api')) { include '**/*.jar' }
+     if (providers.gradleProperty('testWithCreate').isPresent()) {
+         localRuntime files(configurations.createApi)
+-    } else {
++    } else if (providers.gradleProperty('testWithFlywheel').isPresent()) {
+         localRuntime("$flywheel:$flywheelVersion") { transitive = false }
+     }
+     // Compile against the matching development jar when available. JEI stays optional at runtime.
+diff --git a/src/main/java/dev/kansamu/pyrion/AssemblyRenderer.java b/src/main/java/dev/kansamu/pyrion/AssemblyRenderer.java
+index 59abd36..cf4c239 100644
+--- a/src/main/java/dev/kansamu/pyrion/AssemblyRenderer.java
++++ b/src/main/java/dev/kansamu/pyrion/AssemblyRenderer.java
+@@ -157,7 +157,7 @@ final class AssemblyRenderer implements BlockEntityRenderer<AssemblyTable> {
+                                  int light, int overlay) {
+         var item = table.display();
+         var motion = motion(table, partial);
+-        if (!MachineVisual.active(table)) {
++        if (!RenderBackend.active(table.getLevel())) {
+             animate(table, motion, pose, new MachineAnimation.Direct(buffers, light, overlay));
+         }
+         pose.pushPose();
+diff --git a/src/main/java/dev/kansamu/pyrion/BossVisual.java b/src/main/java/dev/kansamu/pyrion/BossVisual.java
+index 2bf5690..ece0c3e 100644
+--- a/src/main/java/dev/kansamu/pyrion/BossVisual.java
++++ b/src/main/java/dev/kansamu/pyrion/BossVisual.java
+@@ -3,7 +3,6 @@ package dev.kansamu.pyrion;
+ import com.mojang.blaze3d.vertex.PoseStack;
+ import dev.engine_room.flywheel.api.visual.DynamicVisual;
+ import dev.engine_room.flywheel.api.visualization.VisualizationContext;
+-import dev.engine_room.flywheel.api.visualization.VisualizationManager;
+ import dev.engine_room.flywheel.lib.instance.InstanceTypes;
+ import dev.engine_room.flywheel.lib.instance.TransformedInstance;
+ import dev.engine_room.flywheel.lib.model.Models;
+@@ -41,10 +40,6 @@ final class BossVisual<T extends Entity> extends AbstractEntityVisual<T> impleme
+                 .neverSkipVanillaRender().apply();
+     }
+ 
+-    static boolean active(Entity entity) {
+-        return VisualizationManager.supportsVisualization(entity.level());
+-    }
+-
+     private BossVisual(VisualizationContext context, T entity, float partial, Emitter<T> emitter) {
+         super(context, entity, partial);
+         this.emitter = emitter;
+diff --git a/src/main/java/dev/kansamu/pyrion/CondenserRenderer.java b/src/main/java/dev/kansamu/pyrion/CondenserRenderer.java
+index 384469c..1005800 100644
+--- a/src/main/java/dev/kansamu/pyrion/CondenserRenderer.java
++++ b/src/main/java/dev/kansamu/pyrion/CondenserRenderer.java
+@@ -59,11 +59,11 @@ final class CondenserRenderer {
+         if (!compact) model.fittings(unit, front);
+         float age = unit.dropTicks > 0 ? SailRotor.DROP_TIME - unit.dropTicks + partial : -1;
+         float angle = filterAngle(unit, partial);
+-        if (!MachineVisual.active(unit)) {
++        if (!RenderBackend.active(unit.getLevel())) {
+             mechanism(pose, angle, new MachineAnimation.Direct(buffers, light, overlay));
+         }
+         float mist = 0;
+-        if (unit.filterSpeed > .02f || age >= 0) {
++        if ((unit.filterSpeed > .02f || age >= 0) && !RenderPolicy.skipDecorativePass()) {
+             var camera = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
+             mist = WorkshopRenderer.previewTime(unit) >= 0 ? 1 : SailFlow.visibility(
+                     SableBridge.worldPoint(unit.getLevel(), unit.getBlockPos().getCenter()).distanceToSqr(camera));
+diff --git a/src/main/java/dev/kansamu/pyrion/DeepWonders.java b/src/main/java/dev/kansamu/pyrion/DeepWonders.java
+index 71b0ad2..cf2f15d 100644
+--- a/src/main/java/dev/kansamu/pyrion/DeepWonders.java
++++ b/src/main/java/dev/kansamu/pyrion/DeepWonders.java
+@@ -4,6 +4,8 @@ import net.minecraft.core.BlockPos;
+ import net.minecraft.core.Direction;
+ import net.minecraft.world.level.block.AmethystClusterBlock;
+ import net.minecraft.world.level.block.Blocks;
++import net.minecraft.world.level.block.state.BlockState;
++import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+ 
+ import static dev.kansamu.pyrion.WoodlandAtlas.fade;
+ 
+@@ -33,6 +35,55 @@ final class DeepWonders {
+                 && Underwood.faultDistanceSq(x, z) > 12 && cave.roof() - cave.floor() > 26) {
+             fault(slice, x, z, cave, patch);
+         }
++        if (cave.roof() - cave.floor() > 12) lightBeds(slice, x, z, cave, patch);
++    }
++
++    // Broken ribbons of growth follow the waterline, rock seams and damp hollows.
++    // Evaluate only natural floor columns, before the ordinary undergrowth fills the gaps.
++    private static void lightBeds(UndergroveFeature.Slice slice, int x, int z, Underwood.Column cave, double patch) {
++        int floor = cave.floor();
++        int tide = floor - Underwood.WATER;
++        boolean river = cave.shore() && tide >= -4 && tide <= 7;
++        boolean grotto = LuminousFungi.inGrotto(x, z);
++        boolean fault = x > 118 && x < 178 && z > 262 && z < 339 && inClearing(x, z);
++        if (!river && !grotto && !fault) return;
++        if (Underwood.faultDistanceSq(x, z) <= 24 || Underwood.pit(x, z) || CrownStone.within(x, z, 34)) return;
++
++        long seed = slice.world.getSeed();
++        long key = RootWalk.siteKey(seed ^ 0x56bbL, x, z);
++        int density = grotto || inClearing(x, z) ? 4 : 1;
++        if ((key & 7) >= density) return;
++        double humidity = ForestFloor.noise(seed ^ 0xbceaL, x, z, 4.8) + .4 * patch;
++        if (humidity < .24) return;
++        var base = new BlockPos(x, floor, z);
++        var support = slice.world.getBlockState(base);
++        if (!support.isFaceSturdy(slice.world, base, Direction.UP)) return;
++        if (tide < 0) {
++            // Preserve the top layer of water for wood, fruit and boats.
++            if (tide < -1 && slice.world.getBlockState(base.above()).is(Blocks.WATER)) {
++                var lichen = Blocks.GLOW_LICHEN.defaultBlockState().setValue(BlockStateProperties.DOWN, true)
++                        .setValue(BlockStateProperties.WATERLOGGED, true);
++                slice.set(x, floor + 1, z, lichen);
++            }
++            return;
++        }
++        if (!slice.empty(x, floor + 1, z) || !slice.empty(x, floor + 2, z)) return;
++        BlockState growth;
++        if (fault) {
++            // Rust-red blooms at the foot of the white crystals; leave the ore cuts exposed.
++            growth = humidity > .58 ? ForestFlora.COAL_BLOSSOM.block.get().defaultBlockState()
++                    : Blocks.MOSS_CARPET.defaultBlockState();
++        } else if (grotto) {
++            growth = humidity > .72 && (key & 1) == 0 ? GroveCutting.ripe(Pyrion.LANTERN_BED.get())
++                    : humidity > .48 ? ForestFlora.VIOLET_SHELF.block.get().defaultBlockState()
++                    : Pyrion.CUPLEAF.get().defaultBlockState();
++        } else {
++            growth = humidity > .54 ? ForestFlora.MOON_CORAL.block.get().defaultBlockState()
++                    : tide <= 2 ? ForestFlora.RIVER_RUSH.block.get().defaultBlockState()
++                    : Pyrion.CUPLEAF.get().defaultBlockState();
++        }
++        slice.set(x, floor, z, Blocks.MOSS_BLOCK.defaultBlockState());
++        slice.set(x, floor + 1, z, growth);
+     }
+ 
+     // Split the roof above each bank into offset stone fins. The outer lip reaches lower
+@@ -96,8 +147,11 @@ final class DeepWonders {
+                 if (shelf && distance > 0 && !above && y < cave.roof() - 1 && slice.empty(x, y + 1, z)) {
+                     slice.set(x, y, z, Blocks.MOSS_BLOCK.defaultBlockState());
+                     if ((key & 3) != 0) {
+-                        var plant = ((key ^ y) & 7) == 5 ? GroveCutting.ripe(Pyrion.LANTERN_BED.get())
+-                                : (key & 2) == 0 ? Pyrion.CUPLEAF.get().defaultBlockState()
++                        // Colonies spread around the curve of a ledge; leave dark bark between them.
++                        double damp = slice.relief.patch(x + side * 13, z - y);
++                        var plant = damp > .36 && (key & 1) != 0 ? GroveCutting.ripe(Pyrion.LANTERN_BED.get())
++                                : damp > .12 ? ForestFlora.MOON_CORAL.block.get().defaultBlockState()
++                                : damp > -.42 ? Pyrion.CUPLEAF.get().defaultBlockState()
+                                 : WorkshopTrees.FAN_FERN.get().defaultBlockState();
+                         slice.set(x, y + 1, z, plant);
+                     }
+@@ -112,7 +166,8 @@ final class DeepWonders {
+                         slice.set(x, y, z, Pyrion.DRIFTFRUIT.get().defaultBlockState());
+                     } else if ((roll & 3) == 1) {
+                         int length = Math.min(y - bank - 3, 3 + Math.floorMod(roll >>> 7, 11));
+-                        slice.drape(x, y + 1, z, length, (roll & 12) == 4);
++                        boolean fruiting = (roll & 12) == 4 || (y < -42 && patch > .12);
++                        slice.drape(x, y + 1, z, length, fruiting);
+                     }
+                 }
+                 above = false;
+@@ -169,9 +224,13 @@ final class DeepWonders {
+         }
+         int tip = base + (height + 1) * step;
+         long key = RootWalk.siteKey(slice.world.getSeed() ^ base, x, z);
+-        if (height > 0 && (reach > 25 || (key & 7) == 0) && slice.empty(x, tip, z)) {
++        if (height <= 0 || !slice.empty(x, tip, z)) return;
++        if (reach > 25 || (key & 7) == 0) {
+             slice.set(x, tip, z, Pyrion.RING_BLOOM.get().defaultBlockState()
+                     .setValue(AmethystClusterBlock.FACING, direction));
++        } else if (patch > .28 && (key & 3) == 1) {
++            var face = step > 0 ? BlockStateProperties.DOWN : BlockStateProperties.UP;
++            slice.set(x, tip, z, Blocks.GLOW_LICHEN.defaultBlockState().setValue(face, true));
+         }
+     }
+ }
+diff --git a/src/main/java/dev/kansamu/pyrion/DriveRenderer.java b/src/main/java/dev/kansamu/pyrion/DriveRenderer.java
+index 7272fe2..1774f39 100644
+--- a/src/main/java/dev/kansamu/pyrion/DriveRenderer.java
++++ b/src/main/java/dev/kansamu/pyrion/DriveRenderer.java
+@@ -23,15 +23,37 @@ final class DriveRenderer<T extends BlockEntity & DriveRotor> implements BlockEn
+     private static final MachineAnimation.Part HUB = model(RiverParts.HUB);
+     private static final MachineAnimation.Part BUCKET = model(RiverParts.BUCKET);
+     // Hub and buckets form a single rigid mesh in the Flywheel cache.
+-    private static final MachineAnimation.Part WHEEL = (pose, vertices, light, overlay) -> {
+-        HUB.draw(pose, vertices, light, overlay);
+-        for (int i = 0; i < 8; i++) {
+-            pose.pushPose();
+-            pose.mulPose(Axis.XP.rotationDegrees(i * 45));
+-            BUCKET.draw(pose, vertices, light, overlay);
+-            pose.popPose();
++    private static final MachineAnimation.Part WHEEL = wheel(HUB, BUCKET);
++    // Keep eight separate scoops and the original rim diameter at all distances.
++    private static final MachineAnimation.Part RIM = wheel(HUB, MachineAnimation.Part.boxes(parts -> {
++        parts.box(OAK, -1.5f, 3.8f, -1.4f, 1.5f, 15, 1.4f);
++        parts.box(Pyrion.id("block/forge/river"), -4, 15, -5, 4, 17, 5);
++        parts.box(OAK, -4, 17, -5, 4, 22, -3.5f);
++        parts.box(KEY, -4, 22, -5, 4, 23, -3.5f);
++        for (int side : new int[]{-6, 4}) {
++            parts.box(DARK, side, 14, -5.79f, side + 2, 16, 5.79f);
++            parts.box(Pyrion.id("block/forge/wave_band"), side, 16, -5, side + 2, 22, 5);
+         }
+-    };
++    }));
++    private static final MachineAnimation.Part DISTANT = wheel(
++            MachineAnimation.Part.boxes(parts -> parts.box(DARK, -5, -4, -4, 5, 4, 4)),
++            MachineAnimation.Part.boxes(parts -> {
++                parts.box(OAK, -1.5f, 4, -1.4f, 1.5f, 15, 1.4f);
++                parts.box(Pyrion.id("block/forge/river"), -6, 15, -5, 6, 22, 5);
++                parts.box(KEY, -4, 22, -5, 4, 23, -3.5f);
++            }));
++
++    private static MachineAnimation.Part wheel(MachineAnimation.Part hub, MachineAnimation.Part bucket) {
++        return (pose, vertices, light, overlay) -> {
++            hub.draw(pose, vertices, light, overlay);
++            for (int i = 0; i < 8; i++) {
++                pose.pushPose();
++                pose.mulPose(Axis.XP.rotationDegrees(i * 45));
++                bucket.draw(pose, vertices, light, overlay);
++                pose.popPose();
++            }
++        };
++    }
+     private static final MachineAnimation.Part BEARING = MachineAnimation.Part.boxes(parts -> {
+         parts.box(DARK, -3.2f, -3.4f, 2.6f, 3.2f, 3.4f, 5);
+         parts.box(COPPER, -2.5f, -2.5f, 5, 2.5f, 2.5f, 6);
+@@ -63,7 +85,7 @@ final class DriveRenderer<T extends BlockEntity & DriveRotor> implements BlockEn
+     }
+ 
+     @Override public void render(T unit, float partial, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
+-        animate(unit, partial, pose, new MachineAnimation.Direct(buffers, light, overlay));
++        animate(unit, partial, pose, new NativeDrive(buffers, light, overlay));
+     }
+ 
+     static <T extends BlockEntity & DriveRotor> void animate(T unit, float partial, PoseStack pose, MachineAnimation.Output output) {
+@@ -126,7 +148,10 @@ final class DriveRenderer<T extends BlockEntity & DriveRotor> implements BlockEn
+                 output.part(GRIP, pose);
+             }
+             case SHAFT -> output.part(SHAFT, pose);
+-            case WHEEL -> output.part(WHEEL, pose);
++            case WHEEL -> {
++                int detail = output.detail(unit);
++                output.part(detail == 2 ? DISTANT : detail == 1 ? RIM : WHEEL, pose);
++            }
+         }
+         pose.popPose();
+     }
+diff --git a/src/main/java/dev/kansamu/pyrion/ForgeGolemRenderer.java b/src/main/java/dev/kansamu/pyrion/ForgeGolemRenderer.java
+index f3dca7e..198b17f 100644
+--- a/src/main/java/dev/kansamu/pyrion/ForgeGolemRenderer.java
++++ b/src/main/java/dev/kansamu/pyrion/ForgeGolemRenderer.java
+@@ -72,7 +72,7 @@ final class ForgeGolemRenderer extends EntityRenderer<ForgeGolem> {
+             ForgeRig.pose(mob,partial,pose,new MachineAnimation.Direct(buffers,0x00b00090,OverlayTexture.NO_OVERLAY));
+             return;
+         }
+-        if (!BossVisual.active(mob)) {
++        if (!RenderBackend.active(mob.level())) {
+             ForgeRig.pose(mob,partial,pose,new MachineAnimation.Direct(buffers,0x00b00090,OverlayTexture.NO_OVERLAY),buffers);
+         } else if (mob.move()==WardenMove.FLASH || mob.move().boost(mob.elapsed(partial))>0
+                 || mob.elapsed(partial)<10 && (mob.outgoing()==WardenMove.FLASH || mob.outgoing().ignition()>=0)) {
+diff --git a/src/main/java/dev/kansamu/pyrion/LuminousFungi.java b/src/main/java/dev/kansamu/pyrion/LuminousFungi.java
+index 9294154..81478e0 100644
+--- a/src/main/java/dev/kansamu/pyrion/LuminousFungi.java
++++ b/src/main/java/dev/kansamu/pyrion/LuminousFungi.java
+@@ -11,8 +11,8 @@ import net.minecraft.world.level.levelgen.Heightmap;
+ /** Honey caps on the damp banks, and their much larger relatives in the western cavern. */
+ final class LuminousFungi {
+     private static final int GROTTO_X = -194, GROTTO_Z = 184;
+-    private static final BlockState STEM = Blocks.MUSHROOM_STEM.defaultBlockState();
+-    private static final BlockState LIGHT = Blocks.SHROOMLIGHT.defaultBlockState();
++    private static final BlockState STEM = FungalBlocks.STEM.get().defaultBlockState();
++    private static final BlockState LIGHT = FungalBlocks.GILLS.get().defaultBlockState();
+ 
+     private LuminousFungi() {}
+ 
+@@ -140,7 +140,7 @@ final class LuminousFungi {
+         }
+ 
+         void open(WorldGenLevel world, ChunkPos chunk, boolean deep) {
+-            var skin = deep ? Blocks.WARPED_WART_BLOCK.defaultBlockState() : Blocks.BROWN_MUSHROOM_BLOCK.defaultBlockState();
++            var skin = (deep ? FungalBlocks.VEIL_CAP : FungalBlocks.HONEY_CAP).get().defaultBlockState();
+             var cursor = new BlockPos.MutableBlockPos();
+             for (int px = Math.max(x - radius, chunk.getMinBlockX()); px <= Math.min(x + radius, chunk.getMaxBlockX()); px++) {
+                 for (int pz = Math.max(z - radius, chunk.getMinBlockZ()); pz <= Math.min(z + radius, chunk.getMaxBlockZ()); pz++) {
+diff --git a/src/main/java/dev/kansamu/pyrion/MachineAnimation.java b/src/main/java/dev/kansamu/pyrion/MachineAnimation.java
+index a6cc51d..3be2e97 100644
+--- a/src/main/java/dev/kansamu/pyrion/MachineAnimation.java
++++ b/src/main/java/dev/kansamu/pyrion/MachineAnimation.java
+@@ -26,6 +26,7 @@ interface MachineAnimation<T extends BlockEntity> {
+     }
+ 
+     interface Output {
++        default int detail(BlockEntity unit) { return RenderPolicy.current().directDetail(unit); }
+         void part(Part part, PoseStack pose);
+         void block(BlockState state, PoseStack pose);
+     }
+diff --git a/src/main/java/dev/kansamu/pyrion/MachineVisual.java b/src/main/java/dev/kansamu/pyrion/MachineVisual.java
+index 76f51d5..ae1d1dc 100644
+--- a/src/main/java/dev/kansamu/pyrion/MachineVisual.java
++++ b/src/main/java/dev/kansamu/pyrion/MachineVisual.java
+@@ -5,7 +5,6 @@ import dev.engine_room.flywheel.api.instance.Instance;
+ import dev.engine_room.flywheel.api.model.Model;
+ import dev.engine_room.flywheel.api.visual.DynamicVisual;
+ import dev.engine_room.flywheel.api.visualization.VisualizationContext;
+-import dev.engine_room.flywheel.api.visualization.VisualizationManager;
+ import dev.engine_room.flywheel.lib.instance.InstanceTypes;
+ import dev.engine_room.flywheel.lib.instance.TransformedInstance;
+ import dev.engine_room.flywheel.lib.material.Materials;
+@@ -48,14 +47,13 @@ final class MachineVisual<T extends BlockEntity> extends AbstractBlockEntityVisu
+                 .apply();
+     }
+ 
+-    static boolean active(BlockEntity machine) {
+-        return machine.getLevel() != null && VisualizationManager.supportsVisualization(machine.getLevel());
+-    }
+-
+     static Model mesh(MachineAnimation.Part part) { return MODELS.get(part); }
+ 
++    private static final class FlywheelVertices extends RigVertices
++            implements dev.engine_room.flywheel.api.vertex.VertexList {}
++
+     private static Model bake(MachineAnimation.Part part) {
+-        var vertices = new RigVertices();
++        var vertices = new FlywheelVertices();
+         part.draw(new PoseStack(), vertices, 0, OverlayTexture.NO_OVERLAY);
+         if (vertices.isEmpty() || vertices.vertexCount() % 4 != 0) {
+             throw new IllegalStateException("Incomplete workshop mesh: " + part);
+@@ -71,6 +69,10 @@ final class MachineVisual<T extends BlockEntity> extends AbstractBlockEntityVisu
+     private final PoseStack pose = new PoseStack();
+     private int light;
+     private int cursor;
++    private int detail;
++    private long nextUpdate;
++
++    @Override public int detail(BlockEntity unit) { return detail; }
+ 
+     private MachineVisual(VisualizationContext context, T entity, float partial, MachineAnimation<T> animation) {
+         super(context, entity, partial);
+@@ -87,6 +89,18 @@ final class MachineVisual<T extends BlockEntity> extends AbstractBlockEntityVisu
+         // Sable embeds the entire plot. Culling its local coordinates against the world camera freezes the rig.
+         if (onShip || context.frustum().testSphere(visualPos.getX() + .5f, visualPos.getY() + .5f,
+                 visualPos.getZ() + .5f, radius)) {
++            var policy = RenderPolicy.current();
++            int target = onShip ? 0 : policy.quality().detail(policy.distanceSq(blockEntity), detail);
++            if (target == detail && target > 0 && policy.millis() < nextUpdate) return;
++            detail = target;
++            // Sample the shared absolute clock, never integrate a reduced number of ticks.
++            int interval = switch (policy.quality()) {
++                case LOW -> detail == 2 ? 66 : 33;
++                case BALANCED -> detail == 2 ? 33 : 16;
++                case HIGH -> detail == 2 ? 16 : 0;
++                default -> 0;
++            };
++            nextUpdate = policy.millis() + (detail == 0 ? 0 : interval);
+             applyPose(context.partialTick());
+         }
+     }
+diff --git a/src/main/java/dev/kansamu/pyrion/Pyrion.java b/src/main/java/dev/kansamu/pyrion/Pyrion.java
+index c7fba0d..f205942 100644
+--- a/src/main/java/dev/kansamu/pyrion/Pyrion.java
++++ b/src/main/java/dev/kansamu/pyrion/Pyrion.java
+@@ -264,6 +264,7 @@ public final class Pyrion {
+                 output.accept(WorkshopTrees.LEAFDROP.get());
+                 output.accept(WorkshopTrees.FAN_FERN.get());
+                 for (var plant : ForestFlora.values()) output.accept(plant.block.get());
++                for (var block : FungalBlocks.ALL) output.accept(block.get());
+                 output.accept(DRIFTFRUIT.get());
+                 output.accept(STRANDED_FRUIT.get());
+                 output.accept(FRUIT_HUSK.get());
+@@ -381,6 +382,7 @@ public final class Pyrion {
+         ITEMS.registerSimpleBlockItem(WorkshopTrees.CLOUDCROWN_WOOD);
+         ITEMS.registerSimpleBlockItem(WorkshopTrees.LEAFDROP);
+         ITEMS.registerSimpleBlockItem(WorkshopTrees.FAN_FERN);
++        for (var block : FungalBlocks.ALL) ITEMS.registerSimpleBlockItem(block);
+         ITEMS.registerSimpleBlockItem(DRIFTFRUIT);
+         ITEMS.register("stranded_fruit", () -> new PlaceOnWaterBlockItem(STRANDED_FRUIT.get(), new Item.Properties()));
+         ITEMS.register("fruit_husk", () -> new PlaceOnWaterBlockItem(FRUIT_HUSK.get(), new Item.Properties()));
+@@ -454,7 +456,8 @@ public final class Pyrion {
+ 
+     static boolean withCreate() { return net.neoforged.fml.ModList.get().isLoaded("create"); }
+ 
+-    public Pyrion(IEventBus bus) {
++    public Pyrion(IEventBus bus, net.neoforged.fml.ModContainer container) {
++        container.registerConfig(net.neoforged.fml.config.ModConfig.Type.CLIENT, RenderConfig.SPEC);
+         COMPONENTS.register(bus);
+         if (withCreate()) {
+             CreateFurnaceArms.register(bus);
+diff --git a/src/main/java/dev/kansamu/pyrion/PyrionClient.java b/src/main/java/dev/kansamu/pyrion/PyrionClient.java
+index bc6457a..8748772 100644
+--- a/src/main/java/dev/kansamu/pyrion/PyrionClient.java
++++ b/src/main/java/dev/kansamu/pyrion/PyrionClient.java
+@@ -36,10 +36,13 @@ public final class PyrionClient {
+     @SubscribeEvent
+     public static void registerEffects(RegisterClientReloadListenersEvent event) {
+         event.registerReloadListener(PyrionEffects.LIBRARY);
++        event.registerReloadListener((net.minecraft.server.packs.resources.ResourceManagerReloadListener)
++                resources -> NativeDrive.invalidate());
+     }
+ 
+     @SubscribeEvent
+     public static void beginEffectsFrame(RenderFrameEvent.Pre event) {
++        RenderPolicy.beginFrame();
+         PyrionEffects.beginFrame();
+     }
+ 
+@@ -120,15 +123,13 @@ public final class PyrionClient {
+                 ItemProperties.register(item.get(), Pyrion.id("depleted"),
+                         (stack, level, holder, seed) -> HuntingGear.ready(stack) ? 0f : 1f);
+             }
+-            MachineVisual.register();
++            RenderBackend.register();
+             top.theillusivec4.curios.api.client.CuriosRendererRegistry.register(
+                     Pyrion.LANTERN.get().asItem(), LanternRenderer::new);
+             for (var item : java.util.List.of(Pyrion.WIND_PENDANT, Pyrion.ANTLER_PENDANT,
+                     Pyrion.AMBER_BRACELET, Pyrion.RING_IRON_CUFF)) {
+                 top.theillusivec4.curios.api.client.CuriosRendererRegistry.register(item.get(), WoodlandCurioRenderer::new);
+             }
+-            BossVisual.register(WoodlandFauna.STAG.get(), StagEffects::emitRoots);
+-            BossVisual.register(WoodlandFauna.GOLEM.get(), ForgeRig::pose);
+             if (Pyrion.withCreate()) WorkshopPonder.register();
+         });
+     }
+diff --git a/src/main/java/dev/kansamu/pyrion/PyrionEffects.java b/src/main/java/dev/kansamu/pyrion/PyrionEffects.java
+index a53a11c..c8c0818 100644
+--- a/src/main/java/dev/kansamu/pyrion/PyrionEffects.java
++++ b/src/main/java/dev/kansamu/pyrion/PyrionEffects.java
+@@ -51,6 +51,7 @@ final class PyrionEffects {
+         };
+         DESK.reset(stride);
+         COMBAT.reset(stride);
++        stride = Math.max(stride, RenderPolicy.current().quality().stride);
+         WORKSHOP.reset(stride);
+         FOREST.reset(stride);
+     }
+diff --git a/src/main/java/dev/kansamu/pyrion/RigVertices.java b/src/main/java/dev/kansamu/pyrion/RigVertices.java
+index f2e4a4b..c2f9184 100644
+--- a/src/main/java/dev/kansamu/pyrion/RigVertices.java
++++ b/src/main/java/dev/kansamu/pyrion/RigVertices.java
+@@ -1,11 +1,11 @@
+ package dev.kansamu.pyrion;
+ 
+ import com.mojang.blaze3d.vertex.VertexConsumer;
+-import dev.engine_room.flywheel.api.vertex.VertexList;
++import com.mojang.blaze3d.vertex.PoseStack;
+ import java.util.ArrayList;
+ 
+ /** Captures a rigid part once during mesh baking. All storage is owned by the mesh. */
+-final class RigVertices implements VertexConsumer, VertexList {
++class RigVertices implements VertexConsumer {
+     private static final class Vertex {
+         float x, y, z, u, v, normalX, normalY, normalZ;
+         float r = 1, g = 1, b = 1, a = 1;
+@@ -55,19 +55,28 @@ final class RigVertices implements VertexConsumer, VertexList {
+         return this;
+     }
+ 
+-    @Override public int vertexCount() { return vertices.size(); }
+-    @Override public float x(int i) { return vertices.get(i).x; }
+-    @Override public float y(int i) { return vertices.get(i).y; }
+-    @Override public float z(int i) { return vertices.get(i).z; }
+-    @Override public float r(int i) { return vertices.get(i).r; }
+-    @Override public float g(int i) { return vertices.get(i).g; }
+-    @Override public float b(int i) { return vertices.get(i).b; }
+-    @Override public float a(int i) { return vertices.get(i).a; }
+-    @Override public float u(int i) { return vertices.get(i).u; }
+-    @Override public float v(int i) { return vertices.get(i).v; }
+-    @Override public int overlay(int i) { return vertices.get(i).overlay; }
+-    @Override public int light(int i) { return vertices.get(i).light; }
+-    @Override public float normalX(int i) { return vertices.get(i).normalX; }
+-    @Override public float normalY(int i) { return vertices.get(i).normalY; }
+-    @Override public float normalZ(int i) { return vertices.get(i).normalZ; }
++    // Drive meshes are white and receive the current world light and damage overlay at draw time.
++    void drawDrive(PoseStack.Pose pose, VertexConsumer out, int light, int overlay) {
++        for (int i = 0; i < vertices.size(); i++) {
++            var v = vertices.get(i);
++            out.addVertex(pose.pose(), v.x, v.y, v.z).setColor(-1).setUv(v.u, v.v)
++                    .setOverlay(overlay).setLight(light).setNormal(pose, v.normalX, v.normalY, v.normalZ);
++        }
++    }
++
++    public int vertexCount() { return vertices.size(); }
++    public float x(int i) { return vertices.get(i).x; }
++    public float y(int i) { return vertices.get(i).y; }
++    public float z(int i) { return vertices.get(i).z; }
++    public float r(int i) { return vertices.get(i).r; }
++    public float g(int i) { return vertices.get(i).g; }
++    public float b(int i) { return vertices.get(i).b; }
++    public float a(int i) { return vertices.get(i).a; }
++    public float u(int i) { return vertices.get(i).u; }
++    public float v(int i) { return vertices.get(i).v; }
++    public int overlay(int i) { return vertices.get(i).overlay; }
++    public int light(int i) { return vertices.get(i).light; }
++    public float normalX(int i) { return vertices.get(i).normalX; }
++    public float normalY(int i) { return vertices.get(i).normalY; }
++    public float normalZ(int i) { return vertices.get(i).normalZ; }
+ }
+diff --git a/src/main/java/dev/kansamu/pyrion/SailRenderer.java b/src/main/java/dev/kansamu/pyrion/SailRenderer.java
+index 22af0e7..6ecdf16 100644
+--- a/src/main/java/dev/kansamu/pyrion/SailRenderer.java
++++ b/src/main/java/dev/kansamu/pyrion/SailRenderer.java
+@@ -33,10 +33,10 @@ final class SailRenderer implements BlockEntityRenderer<SailRotor> {
+             return;
+         }
+         if (unit.assembly == null) return;
+-        if (!MachineVisual.active(unit)) {
++        if (!RenderBackend.active(unit.getLevel())) {
+             animate(unit, partial, pose, new MachineAnimation.Direct(buffers, light, overlay));
+         }
+-        if (unit.collecting && !unit.mistPath.isEmpty() && unit.getLevel() != null) {
++        if (!RenderPolicy.skipDecorativePass() && unit.collecting && !unit.mistPath.isEmpty() && unit.getLevel() != null) {
+             int preview = WorkshopRenderer.previewTime(unit);
+             var camera = preview >= 0 ? net.minecraft.world.phys.Vec3.ZERO : Minecraft.getInstance().gameRenderer.getMainCamera().getPosition()
+                     .subtract(SableBridge.worldPoint(unit.getLevel(), unit.getBlockPos().getCenter()));
+diff --git a/src/main/java/dev/kansamu/pyrion/StagEffects.java b/src/main/java/dev/kansamu/pyrion/StagEffects.java
+index fc9fa72..0fe9536 100644
+--- a/src/main/java/dev/kansamu/pyrion/StagEffects.java
++++ b/src/main/java/dev/kansamu/pyrion/StagEffects.java
+@@ -60,7 +60,7 @@ final class StagEffects {
+         }
+         pose.popPose();
+         PyrionEffects.stag(move, time, stag.getPosition(partial), pose, buffers);
+-        if (!BossVisual.active(stag)) {
++        if (!RenderBackend.active(stag.level())) {
+             emitRoots(stag,partial,pose,new MachineAnimation.Direct(buffers,0x00b00090,OverlayTexture.NO_OVERLAY));
+         }
+         if (move==StagMove.TIDE) {
+diff --git a/src/main/java/dev/kansamu/pyrion/WoodlandMotes.java b/src/main/java/dev/kansamu/pyrion/WoodlandMotes.java
+index 7fdfb54..1ed9dac 100644
+--- a/src/main/java/dev/kansamu/pyrion/WoodlandMotes.java
++++ b/src/main/java/dev/kansamu/pyrion/WoodlandMotes.java
+@@ -27,7 +27,7 @@ public final class WoodlandMotes {
+         var level = client.level;
+         if (level == null || level.dimension() != GroveTravel.WOODS || client.isPaused()) return;
+         var quality = client.options.particles().get();
+-        int interval = quality == ParticleStatus.ALL ? 3 : 6;
++        int interval = Math.max(quality == ParticleStatus.ALL ? 3 : 6, 3 * RenderPolicy.current().quality().stride);
+         if (quality == ParticleStatus.MINIMAL || level.getGameTime() % interval != 0) return;
+         var camera = client.gameRenderer.getMainCamera();
+         if (!camera.isInitialized() || camera.getFluidInCamera() != FogType.NONE) return;
+@@ -62,8 +62,7 @@ public final class WoodlandMotes {
+             for (int rise = 0; rise < 14; rise++) {
+                 var cap = level.getBlockState(cursor.set(x, y + rise, z));
+                 if (cap.isAir()) continue;
+-                if (rise >= 2 && (cap.is(Blocks.SHROOMLIGHT) || cap.is(Blocks.WARPED_WART_BLOCK)
+-                        || cap.is(Blocks.BROWN_MUSHROOM_BLOCK) || cap.is(Blocks.MUSHROOM_STEM))) {
++                if (rise >= 2 && FungalBlocks.isFungus(cap)) {
+                     level.addParticle(Pyrion.CAP_SPORE.get(), x + RANDOM.nextDouble(), y + rise - .18,
+                             z + RANDOM.nextDouble(), 0, 0, 0);
+                     return;
+diff --git a/src/main/java/dev/kansamu/pyrion/WorkshopRenderer.java b/src/main/java/dev/kansamu/pyrion/WorkshopRenderer.java
+index f1cb5d3..957e0dc 100644
+--- a/src/main/java/dev/kansamu/pyrion/WorkshopRenderer.java
++++ b/src/main/java/dev/kansamu/pyrion/WorkshopRenderer.java
+@@ -194,7 +194,7 @@ final class WorkshopRenderer<T extends BlockEntity> implements BlockEntityRender
+ 
+     @Override public void render(T entity, float partialTick, PoseStack pose, MultiBufferSource buffers,
+                                  int light, int overlay) {
+-        if (!MachineVisual.active(entity)) {
++        if (!RenderBackend.active(entity.getLevel())) {
+             animate(entity, partialTick, pose, new MachineAnimation.Direct(buffers, light, overlay));
+         }
+         var state = entity.getBlockState();
+diff --git a/src/main/resources/assets/pyrion/lang/en_us.json b/src/main/resources/assets/pyrion/lang/en_us.json
+index 471ce94..47a810e 100644
+--- a/src/main/resources/assets/pyrion/lang/en_us.json
++++ b/src/main/resources/assets/pyrion/lang/en_us.json
+@@ -617,6 +617,10 @@
+   "block.pyrion.gold_poppy": "Gold Poppy",
+   "block.pyrion.cream_star": "Cream Star",
+   "block.pyrion.honey_cap": "Honey Cap",
++  "block.pyrion.honey_cap_block": "Giant Honey Cap",
++  "block.pyrion.veil_cap_block": "Veilcap",
++  "block.pyrion.giant_stipe": "Giant Mushroom Stem",
++  "block.pyrion.lantern_gills": "Lantern Gills",
+   "block.pyrion.moth_lily": "Moth Lily",
+   "block.pyrion.ember_tip": "Ember Tip",
+   "block.pyrion.pond_star": "Pond Star",
+diff --git a/src/main/resources/assets/pyrion/lang/fr_fr.json b/src/main/resources/assets/pyrion/lang/fr_fr.json
+index 1b02ef2..5e63d5c 100644
+--- a/src/main/resources/assets/pyrion/lang/fr_fr.json
++++ b/src/main/resources/assets/pyrion/lang/fr_fr.json
+@@ -617,6 +617,10 @@
+   "block.pyrion.gold_poppy": "Souci doré",
+   "block.pyrion.cream_star": "Étoile de lait",
+   "block.pyrion.honey_cap": "Chapeau de miel",
++  "block.pyrion.honey_cap_block": "Chapeau de miel géant",
++  "block.pyrion.veil_cap_block": "Chapeau voilé",
++  "block.pyrion.giant_stipe": "Pied de champignon géant",
++  "block.pyrion.lantern_gills": "Lamelles lumineuses",
+   "block.pyrion.moth_lily": "Lis aux papillons",
+   "block.pyrion.ember_tip": "Herbe à mèche",
+   "block.pyrion.pond_star": "Étoile d’étang",
+diff --git a/src/main/resources/assets/pyrion/lang/ja_jp.json b/src/main/resources/assets/pyrion/lang/ja_jp.json
+index c607226..245729b 100644
+--- a/src/main/resources/assets/pyrion/lang/ja_jp.json
++++ b/src/main/resources/assets/pyrion/lang/ja_jp.json
+@@ -617,6 +617,10 @@
+   "block.pyrion.gold_poppy": "キンケシ",
+   "block.pyrion.cream_star": "シロボシグサ",
+   "block.pyrion.honey_cap": "ミツカサタケ",
++  "block.pyrion.honey_cap_block": "大ミツカサタケの傘",
++  "block.pyrion.veil_cap_block": "キヌガサタケの傘",
++  "block.pyrion.giant_stipe": "大キノコの柄",
++  "block.pyrion.lantern_gills": "灯りキノコのひだ",
+   "block.pyrion.moth_lily": "ガユリ",
+   "block.pyrion.ember_tip": "トウシンソウ",
+   "block.pyrion.pond_star": "イケボシ",
+diff --git a/src/main/resources/assets/pyrion/lang/zh_cn.json b/src/main/resources/assets/pyrion/lang/zh_cn.json
+index 3a5bbd3..cd2505a 100644
+--- a/src/main/resources/assets/pyrion/lang/zh_cn.json
++++ b/src/main/resources/assets/pyrion/lang/zh_cn.json
+@@ -617,6 +617,10 @@
+   "block.pyrion.gold_poppy": "金盏花",
+   "block.pyrion.cream_star": "奶星花",
+   "block.pyrion.honey_cap": "蜜盖菌",
++  "block.pyrion.honey_cap_block": "蜜盖菌伞",
++  "block.pyrion.veil_cap_block": "纱幕菌伞",
++  "block.pyrion.giant_stipe": "巨菌柄",
++  "block.pyrion.lantern_gills": "灯菌褶",
+   "block.pyrion.moth_lily": "扑灯百合",
+   "block.pyrion.ember_tip": "烛芯草",
+   "block.pyrion.pond_star": "池星花",
+diff --git a/src/main/resources/assets/pyrion/lang/zh_tw.json b/src/main/resources/assets/pyrion/lang/zh_tw.json
+index 96d3c8a..7984eb7 100644
+--- a/src/main/resources/assets/pyrion/lang/zh_tw.json
++++ b/src/main/resources/assets/pyrion/lang/zh_tw.json
+@@ -617,6 +617,10 @@
+   "block.pyrion.gold_poppy": "金盞花",
+   "block.pyrion.cream_star": "奶星花",
+   "block.pyrion.honey_cap": "蜜蓋菌",
++  "block.pyrion.honey_cap_block": "蜜蓋菌傘",
++  "block.pyrion.veil_cap_block": "紗幕菌傘",
++  "block.pyrion.giant_stipe": "巨菌柄",
++  "block.pyrion.lantern_gills": "燈菌褶",
+   "block.pyrion.moth_lily": "撲燈百合",
+   "block.pyrion.ember_tip": "燭芯草",
+   "block.pyrion.pond_star": "池星花",
+diff --git a/src/main/resources/data/minecraft/tags/block/mineable/hoe.json b/src/main/resources/data/minecraft/tags/block/mineable/hoe.json
+index becd1c6..136d427 100644
+--- a/src/main/resources/data/minecraft/tags/block/mineable/hoe.json
++++ b/src/main/resources/data/minecraft/tags/block/mineable/hoe.json
+@@ -1,6 +1,10 @@
+ {
+   "replace": false,
+   "values": [
++    "pyrion:honey_cap_block",
++    "pyrion:veil_cap_block",
++    "pyrion:giant_stipe",
++    "pyrion:lantern_gills",
+     "pyrion:redheart_leaves",
+     "pyrion:jadevein_leaves",
+     "pyrion:bannerfig_leaves",
+diff --git a/src/main/templates/META-INF/neoforge.mods.toml b/src/main/templates/META-INF/neoforge.mods.toml
+index ecdc8a8..3906eaa 100644
+--- a/src/main/templates/META-INF/neoforge.mods.toml
++++ b/src/main/templates/META-INF/neoforge.mods.toml
+@@ -102,7 +102,7 @@ Refine Pyrion crystals, forge Pyrion steel and explore the giant trees of the Wa
+ 
+ [[dependencies.${mod_id}]]
+     modId="flywheel"
+-    type="required"
++    type="optional"
+     versionRange="[1.0.7,2.0)"
+     ordering="AFTER"
+     side="CLIENT"
+diff --git a/tools/alpha-audit.cjs b/tools/alpha-audit.cjs
+index b43d6ff..d5674fe 100644
+--- a/tools/alpha-audit.cjs
++++ b/tools/alpha-audit.cjs
+@@ -16,7 +16,7 @@ const version = read('gradle.properties').match(/^mod_version=(\S+)/m)[1];
+ const jar = `build/libs/pyrion-${version}.jar`;
+ const entries = new Set(execFileSync('jar', ['tf', jar], {encoding:'utf8'}).trim().split(/\r?\n/));
+ const required = new Set([
+-    'META-INF/MANIFEST.MF', 'META-INF/neoforge.mods.toml', 'META-INF/jarjar/metadata.json',
++    'META-INF/MANIFEST.MF', 'META-INF/neoforge.mods.toml',
+     'LICENSE', 'dev/kansamu/pyrion/Pyrion.class', 'dev/kansamu/pyrion/PyrionClient.class',
+     'dev/kansamu/fx/FxClip.class', 'dev/kansamu/fx/FxBudget.class',
+     'dev/kansamu/fx/minecraft/FxLibrary.class', 'dev/kansamu/fx/minecraft/FxCanvas.class',
+@@ -25,17 +25,16 @@ const required = new Set([
+     'data/curios/tags/item/necklace.json', 'data/pyrion/curios/slots/necklace.json',
+     'data/curios/tags/item/bracelet.json', 'data/pyrion/curios/slots/bracelet.json'
+ ]);
+-const flywheel = /^META-INF\/jarjar\/flywheel-neoforge-[\d.]+-[\w.-]+\.jar$/;
+ const resource = /^(?:assets\/(?:minecraft|pyrion)\/[\w./-]+\.(?:json|png|mcmeta|ogg|nbt)|assets\/pyrion_journal\/lang\/[a-z_]+\.json|data\/(?:minecraft|pyrion|c)\/[\w./-]+\.(?:json|nbt)|pack\.mcmeta|META-INF\/accesstransformer\.cfg)$/;
+ const development = /GameTest|Survey|NaturalWorld|CreateSteelLine|DebugCommand|_test\.nbt$|world_preset\/flat\.json$|(?:^|\/)(?:\.|docs\/|downloads\/)/i;
+ for (const name of entries) {
+     if (name.endsWith('/')) continue;
+     const projectClass = /^dev\/kansamu\/(?:boss|fx|pyrion)\/[\w$/]+\.class$/.test(name);
+     const mesh = /^assets\/pyrion\/models\/[\w./-]+\.(?:obj|mtl)$/.test(name);
+-    const allowed = required.has(name) || projectClass || flywheel.test(name) || resource.test(name) || mesh;
++    const allowed = required.has(name) || projectClass || resource.test(name) || mesh;
+     if (!allowed || retired.test(name) || development.test(name)) failed.add(`Unexpected JAR entry ${name}`);
+ }
+-if (![...entries].some(name => flywheel.test(name))) failed.add('Missing embedded Flywheel JAR');
++if (!/modId="flywheel"\s+type="optional"/.test(read("src/main/templates/META-INF/neoforge.mods.toml"))) failed.add("Flywheel must be optional");
+ for (const name of required) {
+     if (!entries.has(name)) failed.add(`Missing from JAR ${name}`);
+ }
+diff --git a/tools/worldgen/tests/WatershedSurvey.java b/tools/worldgen/tests/WatershedSurvey.java
+index 24eb864..14e268c 100644
+--- a/tools/worldgen/tests/WatershedSurvey.java
++++ b/tools/worldgen/tests/WatershedSurvey.java
+@@ -129,8 +129,8 @@ public class WatershedSurvey {
+         int glow = 0, skin = 0;
+         for (var pos : BlockPos.betweenClosed(-204, -82, 174, -184, 25, 194)) {
+             var state = level.getBlockState(pos);
+-            if (state.is(Blocks.SHROOMLIGHT)) glow++;
+-            if (state.is(Blocks.WARPED_WART_BLOCK)) skin++;
++            if (state.is(FungalBlocks.GILLS.get()) && state.getLightEmission(level, pos) >= 12) glow++;
++            if (state.is(FungalBlocks.VEIL_CAP.get())) skin++;
+         }
+         test.assertTrue(glow > 0 && skin > 150, "Grotto missing lit caps");
+         for (int y = -79; y <= -76; y++) {
