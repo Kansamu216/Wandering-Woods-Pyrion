@@ -208,6 +208,10 @@ final class LossaGuardModel {
     static void animate(ModelPart root, LossaGuardian boss, float beat, float partial) {
         Move move = boss.move();
         float age = boss.elapsed(partial);
+        if (move == Move.BROKEN) {
+            beat -= .13f * Math.min(age, LossaTide.BREAK_PAUSE);
+            age = Math.max(0, age - LossaTide.BREAK_PAUSE);
+        }
         var handoff = HANDOFFS.computeIfAbsent(root, Handoff::new);
         handoff.begin(boss);
         int second = LossaGuardian.RING_TICKS;
@@ -223,6 +227,10 @@ final class LossaGuardModel {
             default -> 0;
         };
         float tilt = LossaGuardCombat.wavePitch(0);
+        if (boss.behavior instanceof LossaGuardCombat guard && guard.levelWave()) {
+            if (move == Move.SHELL) tilt *= 1 - Curve.ease(age, LossaGuardCombat.TIDE_LOCK, 31);
+            if (move == Move.WAVE) tilt = 0;
+        }
         if (move == Move.WAVE && boss.doubleWave()) {
             tilt = Mth.lerp(Curve.ease(age, 8, second - 2), tilt, LossaGuardCombat.wavePitch(second));
         }
@@ -243,7 +251,7 @@ final class LossaGuardModel {
         };
         float spent = switch (move) {
             case RECOVER -> Mth.sin(boss.progress(partial) * Mth.PI);
-            case BROKEN -> 1.45f * Curve.hold(age, 0, 8, 58, Move.BROKEN.ticks);
+            case BROKEN -> 1.45f * Curve.hold(age, 0, 8, 58, Move.BROKEN.ticks - LossaTide.BREAK_PAUSE);
             default -> 0;
         };
         float sway = Mth.sin(beat * .55f);
@@ -547,7 +555,7 @@ final class LossaGuardModel {
         }
         var gem = back.getChild("core");
         float extension = Curve.ease(open, .38f, 1);
-        gem.visible = extension > 0;
+        gem.visible = extension > 0 && move != Move.BROKEN;
         gem.z = 3.5f * extension;
         gem.zRot = Mth.PI / 4 + Mth.HALF_PI * extension;
         gem.xScale = gem.yScale = 1 + .065f * Mth.sin(beat * 3);

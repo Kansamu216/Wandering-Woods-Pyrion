@@ -3,6 +3,7 @@ package dev.kansamu.pyrion;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.ItemInteractionResult;
@@ -63,7 +64,11 @@ final class Driftfruit extends Block {
 
     @Override protected void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
         if (host(level.getBlockState(pos.above())) && random.nextInt(200) < PyrionConcentration.at(level, pos)) {
-            level.setBlockAndUpdate(pos, state.setValue(STAGE, level.isRaining() ? FOLDED : OPEN));
+            int next = level.isRaining() ? FOLDED : OPEN;
+            if (level.setBlockAndUpdate(pos, state.setValue(STAGE, next)) && next == OPEN
+                    && level.dimension() == GroveTravel.WOODS) {
+                level.playSound(null, pos, AudioBank.get("grow.unfurl"), SoundSource.BLOCKS, .38f, 1f);
+            }
             level.scheduleTick(pos, this, 40 + random.nextInt(40));
         }
     }
@@ -138,7 +143,8 @@ final class Driftfruit extends Block {
             player.getInventory().placeItemBackInInventory(new ItemStack(this));
             stack.hurtAndBreak(1, player, net.minecraft.world.entity.LivingEntity.getSlotForHand(hand));
             release(server, pos);
-            level.playSound(null, pos, PyrionSounds.GROVE_FRUIT.get(), net.minecraft.sounds.SoundSource.BLOCKS, .65f, 1.25f);
+            var sound = level.dimension() == GroveTravel.WOODS ? AudioBank.get("grow.fruit") : PyrionSounds.GROVE_FRUIT.get();
+            level.playSound(null, pos, sound, SoundSource.BLOCKS, .65f, 1.25f);
         }
         return ItemInteractionResult.sidedSuccess(level.isClientSide);
     }

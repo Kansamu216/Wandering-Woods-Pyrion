@@ -141,7 +141,9 @@ final class ResearchTable extends BaseEntityBlock {
             spot.owner.changed();
             if (item.is(Pyrion.REED_SPRING.get())) FieldJournal.observe(player, FieldStudy.RESONANCE);
             if (item.is(Pyrion.CRYSTAL.get())) FieldJournal.observe(player, FieldStudy.APPARITION);
-            level.playSound(null, pos, PyrionSounds.RESEARCH_PLACE.get(), SoundSource.BLOCKS, .45f, 1f);
+            level.playSound(null, pos, item.is(Pyrion.CRUCIBLE.get()) ? AudioBank.get("book.placepot")
+                    : ResearchSession.instrument(item) ? AudioBank.get("book.fix") : AudioBank.get("book.sample"),
+                    SoundSource.BLOCKS, .45f, 1f);
         }
         return ItemInteractionResult.sidedSuccess(level.isClientSide);
     }
@@ -162,7 +164,8 @@ final class ResearchTable extends BaseEntityBlock {
             var sample = target.top.remove(target);
             if (player.getMainHandItem().isEmpty()) player.setItemInHand(InteractionHand.MAIN_HAND, sample);
             else player.getInventory().placeItemBackInInventory(sample);
-            level.playSound(null, pos, PyrionSounds.RESEARCH_LIFT.get(), SoundSource.BLOCKS, .4f, 1f);
+            level.playSound(null, pos, sample.is(Pyrion.CRUCIBLE.get()) ? AudioBank.get("book.recover")
+                    : PyrionSounds.RESEARCH_LIFT.get(), SoundSource.BLOCKS, .4f, 1f);
         }
     }
 
@@ -197,7 +200,7 @@ final class ResearchTable extends BaseEntityBlock {
                         && WorkshopKnowledge.study(player, new ItemStack(Pyrion.CRUCIBLE.get()), piece.sample)) {
                     if (WorkshopKnowledge.consumeSpecimen(piece.sample)) piece.top.remove(piece);
                     else piece.animate(ResearchPlan.Motion.INSCRIBE, 28, level.getGameTime());
-                    level.playSound(null, pos, PyrionSounds.QUILL.get(), SoundSource.BLOCKS, .55f, 1f);
+                    level.playSound(null, pos, AudioBank.get("book.learn"), SoundSource.BLOCKS, .55f, 1f);
                 }
             }
         }

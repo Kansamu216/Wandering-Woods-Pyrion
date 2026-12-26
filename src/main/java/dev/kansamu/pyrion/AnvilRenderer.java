@@ -8,6 +8,7 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.texture.TextureAtlas;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
@@ -15,6 +16,11 @@ import net.minecraft.world.item.Items;
 import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
 
 final class AnvilRenderer implements BlockEntityRenderer<BenchAnvil.Work> {
+    private static final ResourceLocation COPPER = Pyrion.id("block/forge/copper");
+    private static final ResourceLocation PEWTER = Pyrion.id("block/forge/pewter");
+    private static final ResourceLocation FIRED = Pyrion.id("block/forge/fired");
+    private static final ResourceLocation STEEL_EDGE = Pyrion.id("block/forge/steel_edge");
+
     @Override public void render(BenchAnvil.Work work, float partial, PoseStack pose,
                                  MultiBufferSource buffers, int light, int overlay) {
         var piece = work.piece();
@@ -31,8 +37,8 @@ final class AnvilRenderer implements BlockEntityRenderer<BenchAnvil.Work> {
             return;
         }
         boolean copper = piece.is(Items.COPPER_INGOT) || piece.is(Pyrion.COPPER_PLATE.get());
-        var metal = Pyrion.id(copper ? "block/forge/copper" : "block/forge/pewter");
-        var rim = Pyrion.id(copper ? "block/forge/fired" : "block/forge/steel_edge");
+        var metal = copper ? COPPER : PEWTER;
+        var rim = copper ? FIRED : STEEL_EDGE;
         float progress = work.fraction();
         float width = 3.4f + progress * 1.6f;
         float depth = 1.8f + progress * 2.1f;

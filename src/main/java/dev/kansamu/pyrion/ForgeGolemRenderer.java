@@ -3,6 +3,7 @@ package dev.kansamu.pyrion;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import dev.kansamu.boss.Curve;
+import dev.kansamu.fx.minecraft.FxFieldShader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -22,7 +23,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ViewportEvent;
 
 @EventBusSubscriber(modid=Pyrion.ID, value=Dist.CLIENT)
-final class ForgeGolemRenderer extends EntityRenderer<ForgeGolem> {
+class ForgeGolemRenderer extends EntityRenderer<ForgeGolem> {
     private static final int HEAT = 0xff6847;
     private static final int GOLD = 0xffc551;
     // Keep translucent fire and spectral edges in the same joint space as the instanced meshes.
@@ -66,14 +67,25 @@ final class ForgeGolemRenderer extends EntityRenderer<ForgeGolem> {
     @Override public boolean shouldRender(ForgeGolem mob, Frustum frustum, double x,double y,double z) {
         return super.shouldRender(mob,frustum,x,y,z) || frustum.isVisible(mob.getBoundingBox().inflate(42,7,42));
     }
+    private final java.util.WeakHashMap<ForgeGolem,ForgePose.Cache> poses=new java.util.WeakHashMap<>();
+    ForgePose.Cache cache(ForgeGolem mob) {
+        return poses.computeIfAbsent(mob,ignored -> new ForgePose.Cache());
+    }
+    void renderBody(ForgeGolem mob,float partial,PoseStack pose,MultiBufferSource buffers) {
+        if (RenderPolicy.current().shaderPack() && RenderConfig.GOLEM.get()==RenderConfig.GolemRender.AUTO) {
+            cache(mob).render(mob,partial,pose,buffers);
+            return;
+        }
+        ForgeRig.pose(mob,partial,pose,new MachineAnimation.Direct(buffers,0x00b00090,OverlayTexture.NO_OVERLAY),buffers);
+    }
     @Override public void render(ForgeGolem mob,float yaw,float partial,PoseStack pose,MultiBufferSource buffers,int light) {
         if (mob.isRemoved() || mob.isInvisible()) return;
         if (!mob.isAlive()) {
             ForgeRig.pose(mob,partial,pose,new MachineAnimation.Direct(buffers,0x00b00090,OverlayTexture.NO_OVERLAY));
             return;
         }
-        if (!BossVisual.active(mob)) {
-            ForgeRig.pose(mob,partial,pose,new MachineAnimation.Direct(buffers,0x00b00090,OverlayTexture.NO_OVERLAY),buffers);
+        if (!RenderBackend.golemActive(mob.level())) {
+            renderBody(mob,partial,pose,buffers);
         } else if (mob.move()==WardenMove.FLASH || mob.move().boost(mob.elapsed(partial))>0
                 || mob.elapsed(partial)<10 && (mob.outgoing()==WardenMove.FLASH || mob.outgoing().ignition()>=0)) {
             ForgeRig.pose(mob,partial,pose,TRANSFORMS_ONLY,buffers);
@@ -83,12 +95,30 @@ final class ForgeGolemRenderer extends EntityRenderer<ForgeGolem> {
         if (move==WardenMove.IDLE) return;
         float age = mob.elapsed(partial);
         ForgeCourtEffects.draw(mob,partial,pose,buffers,light);
+        ForgeGolemMarks.draw(mob,partial,pose,buffers);
         pose.pushPose();
         if (!move.transforming()) pose.mulPose(Axis.YP.rotation(mob.aim()));
-        var vertices = buffers.getBuffer(RenderType.debugQuads());
-        var ink = new BossInk(pose,vertices);
+        boolean die=move==WardenMove.VAULT && FxFieldShader.available() && RenderPolicy.useFieldShader();
+        if (move==WardenMove.VAULT) {
+            var cue=move.combo.beats().getFirst().cue();
+            var area=(dev.kansamu.boss.Pattern.Arc)cue.shape();
+            // Subtract the interpolated trajectory to keep the target on the floor during the leap.
+            float travel=move.advance(cue.impact(),mob.stride())-move.advance(age,mob.stride());
+            pose.pushPose();
+            pose.translate(0,-move.airborne(age),travel);
+            if (die) FxFieldShader.submit(ForgeFields.vault(age,PyrionEffects.FIELDS.stride()),pose,buffers);
+            else if (ForgeStamp.available()) ForgeStamp.draw(pose,buffers,cue.window(),age,(float)area.outer());
+            else new BossInk(pose,buffers.getBuffer(RenderType.debugQuads())).impact(cue.window(),age,area,area.outer(),GOLD);
+            pose.popPose();
+        }
+        if (die) {
+            pose.popPose();
+            return;
+        }
+        var vertices=buffers.getBuffer(RenderType.debugQuads());
+        var ink=new BossInk(pose,vertices);
         switch (move) {
-            case EXPOSED -> ink.burst(age,2.2f,3.3f,.79f,21,GOLD);
+            case EXPOSED, VALVE_BREAK -> ink.burst(age,2.2f,3.3f,.79f,21,GOLD);
             case UNSEAL, OVERDRIVE -> {
                 ink.burst(age-8,2.5f,2.7f,.96f,16,GOLD);
                 var origin=mob.getPosition(partial);
@@ -114,29 +144,21 @@ final class ForgeGolemRenderer extends EntityRenderer<ForgeGolem> {
         // Only show the projectile or debris released by an actual impact.
         for (var beat : move.combo.beats()) {
             float after = age-beat.cue().impact();
-            if (after<0 || beat.kind()==WardenMove.Edge.BARRAGE || beat.kind()==WardenMove.Edge.BOLT) continue;
+            if (after<0 || ForgeFields.marked(move,beat)
+                    || beat.kind()==WardenMove.Edge.BARRAGE || beat.kind()==WardenMove.Edge.BOLT) continue;
             if (after<11 && !move.swings(beat) && beat.kind()!=WardenMove.Edge.THRUST) {
                 pose.pushPose();
                 pose.mulPose(Axis.YP.rotation((float)beat.angle()));
                 var impact = new BossInk(pose,vertices);
-                switch (beat.kind()) {
-                    case LINE -> {
-                        for (int i=0;i<6;i++) {
-                            pose.translate(0,0,2.25);
-                            impact.burst(after-i*.4f,.12f,1.22f,.91f,6,HEAT);
-                        }
-                    }
-                    case OUTER, SURGE -> impact.burst(after,.56f,15,1.83f,48,HEAT);
-                    case CRATER -> impact.burst(after,.14f,3.75f,1.41f,27,GOLD);
-                    default -> {
-                        pose.translate(0,.12,move==WardenMove.ECLIPSE ? 0 : 1.72);
-                        impact.burst(after,.09f,3.9f,1.12f,21,GOLD);
-                    }
+                if (beat.kind()==WardenMove.Edge.CRATER) impact.burst(after,.14f,3.75f,1.41f,27,GOLD);
+                else {
+                    pose.translate(0,.12,1.72);
+                    impact.burst(after,.09f,3.9f,1.12f,21,GOLD);
                 }
                 pose.popPose();
             }
         }
         pose.popPose();
-        PyrionEffects.golem(move, age, mob.getPosition(partial), pose, buffers);
+        PyrionEffects.golem(move.exposed() ? WardenMove.EXPOSED : move, age, mob.getPosition(partial), pose, buffers);
     }
 }

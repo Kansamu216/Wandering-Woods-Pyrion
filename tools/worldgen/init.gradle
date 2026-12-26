@@ -1,0 +1,8 @@
+// The survey runs in the forked GameTest server, outside the Gradle daemon.
+allprojects {
+    afterEvaluate { p ->
+        p.tasks.named('runGameTestServer', JavaExec) {
+            systemProperty 'pyrion.pressure', 'true'
+        }
+    }
+}

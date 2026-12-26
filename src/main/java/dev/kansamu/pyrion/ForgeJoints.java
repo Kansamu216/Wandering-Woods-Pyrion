@@ -1,6 +1,8 @@
 package dev.kansamu.pyrion;
 
+import dev.kansamu.boss.BodyMotion;
 import dev.kansamu.boss.Curve;
+import dev.kansamu.boss.RigMotion;
 
 /** Leg geometry in model units. The ankle target is in the unrotated pelvis frame. */
 final class ForgeJoints {
@@ -66,7 +68,7 @@ final class ForgeJoints {
             return stride(move,t,reach,side,1,1,8);
         return switch (move) {
             case CHASE -> stride(move,t,reach,side,1,3,11);
-            case DELAY -> stride(move,t,reach,side,1,14,21);
+            case DELAY -> stride(move,t,reach,side,-1,14,21);
             case CROSS -> stride(move,t,reach,side,1,20,30);
             case CROSS_LOW -> stride(move,t,reach,side,-1,20,26);
             case CROSS_THRUST -> stride(move,t,reach,side,1,23,31);
@@ -79,6 +81,18 @@ final class ForgeJoints {
             case SKIM_RETURN -> stride(move,t,reach,side,-1,28,39);
             default -> Step.REST;
         };
+    }
+
+    // Lower the frame before a supporting leg hits the telescopic stop.
+    static float minimumSink(int side,float yaw,float bank,BodyMotion.Foot foot,float x,float z) {
+        var ankle=roll(foot.pitch());
+        double socket=6*side*Math.cos(bank)+5*Math.sin(bank);
+        double dx=foot.x()-x+ankle.forward()*Math.sin(foot.yaw())-socket*Math.cos(yaw);
+        double dz=foot.z()-z+ankle.forward()*Math.cos(foot.yaw())+socket*Math.sin(yaw);
+        double length=THIGH+SHIN+MAX_TRAVEL-.2;
+        double dy=Math.sqrt(Math.max(0,length*length-dx*dx-dz*dz));
+        double hip=30+6*side*Math.sin(bank)-5*Math.cos(bank);
+        return (float)Math.clamp(hip-ankle.height()-foot.lift()-dy,0,9)*foot.load();
     }
 
     static Leg solve(int side, float yaw, float bank, float footX, float footY, float footZ) {
@@ -102,8 +116,9 @@ final class ForgeJoints {
         double excess = distance-(THIGH+SHIN-.45);
         double slide = Math.clamp(.5*(excess+Math.sqrt(excess*excess+.09)),0,MAX_TRAVEL);
         double lower = SHIN+slide;
-        double knee = Math.acos(Math.clamp((distance*distance-THIGH*THIGH-lower*lower)/(2*THIGH*lower),-1,1));
-        double hip = -Math.atan2(forward,vertical)-Math.atan2(lower*Math.sin(knee),THIGH+lower*Math.cos(knee));
+        var leg = RigMotion.reach(THIGH,lower,distance);
+        double knee = leg.elbow();
+        double hip = -Math.atan2(forward,vertical)-leg.shoulder();
         return new Leg((float)x,(float)y,(float)z,(float)Math.atan2(lateral,height),(float)hip,(float)knee,(float)slide);
     }
 }

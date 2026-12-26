@@ -10,14 +10,13 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.LiquidBlock;
-import net.minecraft.world.level.material.Fluids;
 import static dev.kansamu.pyrion.Horizons.put;
 
 /** Fixed navigational silhouettes. Each chunk draws only its slice of the island, including the falls. */
 final class SkyIslands {
     private SkyIslands() {}
 
+    private static final Island LOW = new Island(-586, 36, 151, 36, 24, true);
     private static final Map<Long,List<Island>> INDEX = build();
 
     static List<Island> near(int chunkX, int chunkZ) {
@@ -26,7 +25,7 @@ final class SkyIslands {
 
     private static Map<Long,List<Island>> build() {
         List<Island> islands = new ArrayList<>(List.of(
-                new Island(-586, 36, 151, 36, 24, true),
+                LOW,
                 new Island(-674, -41, 178, 42, 33, false),
                 new Island(-739, 141, 198, 91, 54, true),
                 new Island(-881, -94, 162, 89, 62, false),
@@ -68,7 +67,8 @@ final class SkyIslands {
         for (var island : islands) {
             int rx = (int)Math.ceil(island.width * 1.45);
             int rz = (int)Math.ceil(island.depth * 1.22);
-            for (int x = (island.x-rx) >> 4; x <= (island.x+rx) >> 4; x++) {
+            int east = island == LOW ? ElanTrail.WINDOW : island.x + rx;
+            for (int x = (island.x-rx) >> 4; x <= east >> 4; x++) {
                 for (int z = (island.z-rz) >> 4; z <= (island.z+rz) >> 4; z++) {
                     index.computeIfAbsent(ChunkPos.asLong(x,z), key -> new ArrayList<>()).add(island);
                 }
@@ -78,39 +78,99 @@ final class SkyIslands {
     }
 
     record Island(int x, int z, int y, int width, int depth, boolean falls) {
+        int fallX() { return x + width / 3; }
+
         int top(int px, int pz, double noise) {
+            return top(px, pz, noise, this == LOW ? 0 : ElanEcology.interior(px, pz));
+        }
+
+        private int top(int px, int pz, double noise, double weight) {
             double u = (px - x) / (double)width;
             double v = (pz - z) / (double)depth;
             double warp = .29 * Math.sin(x) * v + .17 * Math.sin(4 * v + z);
             double inlet = .22 * Math.sin(6 * u + z) * Math.cos(3 * v + x);
             double r = Math.hypot(u + warp,v) + .11 * noise + Math.max(-.09, inlet);
             if (r >= 1) return 0;
-            return y + (int)Math.floor(4 * noise - 5 * u + 3 * v + 2 * Math.sin(4 * v));
+            double rise = 4 * noise - 5 * u + 3 * v + 2 * Math.sin(4 * v);
+            if (this == LOW) {
+                // A wind-scoured shoulder above the falls, dipping towards the forest.
+                double edge = Math.max(Math.abs(pz - 34) - 2, -586 - px);
+                double shelf = -.16 * (px + 584);
+                rise = shelf + WoodlandAtlas.fade(edge, 0, 4) * (rise - shelf);
+                double notch = WoodlandAtlas.fade(px, -555, -549) * (1 - WoodlandAtlas.fade(edge, 0, 6));
+                rise -= 8 * notch;
+            } else if (weight > 0) {
+                double scale = Math.min(1, Math.min(width, depth) / 49.0);
+                rise += weight * scale * (9 + 4 * Math.sin(z)) * ElanEcology.crest(u, v, x, noise);
+            }
+            return y + (int)Math.floor(rise);
         }
 
         void place(WorldGenLevel world, BlockPos.MutableBlockPos pos, int px, int pz, int h, double noise, long hash) {
-            int top = top(px,pz,noise);
+            if (this == LOW) {
+                h = ElanTrail.grade(world, pos, px, pz, h, noise, hash);
+                // Horizons visits rows north to south. The last column lies east of both root toes.
+                if (px == ElanRootway.X + 7 && pz == ElanRootway.ENTRY_Z + 1) new ElanRootway(world).place();
+            }
+            double weight = this == LOW ? 0 : ElanEcology.interior(px, pz);
+            int top = top(px, pz, noise, weight);
             if (top == 0) return;
             double u = (px - x) / (double)width;
             double v = (pz - z) / (double)depth;
             double inset = Math.max(0, 1 - Math.hypot(u,v));
             double teeth = 9 * Math.sin(13 * v + x) + 8 * Math.cos(11 * u + z);
             int bottom = top - 4 - (int)(inset * (31 + teeth + 9 * noise));
+            double drift = ForestFloor.noise(world.getSeed() ^ 0x3c149L, px, pz, 23);
+            double fluting = Math.sin(.51 * pz + .13 * px + 2 * drift) + .6 * noise;
+            double spurs = WoodlandAtlas.fade(fluting, .44, 1.52) * WoodlandAtlas.fade(inset, .02, .24);
+            bottom -= (int)(spurs * (10 + 6 * drift));
+            if (this == LOW) {
+                double arch = 1 - WoodlandAtlas.fade(Math.abs(pz - 43), 2, 9);
+                double path = 1 - WoodlandAtlas.fade(Math.abs(pz - ElanTrail.z(px)), 1, 6);
+                double clearance = WoodlandAtlas.fade(px, -593, -584) * (18 * arch + 7 * path);
+                bottom = Math.max(bottom, h + (int)Math.ceil(clearance));
+            }
+            double exposure = 1 - inset + .32 * drift - .17 * noise;
+            boolean bare = weight > 0 && exposure > .93 && weight + .22 * noise > .47;
+            int band = (int)Math.floor(4 * drift + 2 * noise + .07 * (px - x));
             for (int level = Math.max(h + 1,bottom); level < top; level++) {
                 Block rock = (level + (int)(noise * 6)) % 11 == 0 ? Blocks.TUFF : Pyrion.WIND_TUFF.get();
-                put(world,pos,px,level,pz,level >= top - 2 ? Blocks.DIRT : rock);
+                if (bare && (level + band) % 13 < 2) rock = Blocks.ANDESITE;
+                put(world,pos,px,level,pz,!bare && level >= top - 2 ? Blocks.DIRT : rock);
             }
-            put(world,pos,px,top,pz,Pyrion.GOLDEN_SOD.get());
-            if (noise > .06 && (hash & 15) == 0) put(world,pos,px,top+1,pz,Pyrion.WIND_FLAX.get());
-            else if (noise > -.28 && (hash & 3) == 0) put(world,pos,px,top+1,pz,Blocks.SHORT_GRASS);
-            if (falls && px == x + width / 3 && pz == z) {
-                int source = top - 5;
-                for (int level = source; level > Math.max(h,62); level--) {
-                    var water = Blocks.WATER.defaultBlockState().setValue(LiquidBlock.LEVEL,level == source ? 0 : 8);
-                    world.setBlock(pos.set(px,level,pz),water,Block.UPDATE_CLIENTS);
+            if (this == LOW && bottom > h + 10) ElanTrail.overhang(world, pos, px, pz, bottom, noise, hash);
+            if (weight > 0 && bottom > Math.max(63, h) + 18) {
+                // Discontinuous gardens follow the lee of the rock teeth. Keep the shaft clear.
+                double distance = falls ? Math.hypot(px - fallX(), pz - z) : 1000;
+                double spray = 1 - WoodlandAtlas.fade(distance, 4, 24);
+                double lee = WoodlandAtlas.fade(u, -.47, .42) * WoodlandAtlas.fade(inset, .04, .31);
+                if (distance > 2) ElanEcology.pendant(world, pos, px, pz, bottom,
+                        weight * Math.max(1.45 * spray, lee * (1.12 - .37 * spurs)), drift, noise, hash);
+            }
+            boolean lookout = this == LOW && px >= -584 && Math.abs(pz - 34) <= 1.7 * (1 + noise);
+            boolean landmark = this == LOW && px == -568 && pz == 40;
+            if (lookout || (exposure > .93 && !landmark)) {
+                Block cap = noise < -.28 ? Blocks.TUFF : Pyrion.WIND_TUFF.get();
+                if (lookout && drift + noise > .35) cap = Blocks.GRASS_BLOCK;
+                put(world,pos,px,top,pz,cap);
+                if (!lookout && noise > .12 && (hash & 15) == 0) {
+                    put(world,pos,px,top+1,pz,HorizonMaterials.CLOUD_BLOOM.get());
                 }
-                world.scheduleTick(pos.set(px, Math.max(h,62)+1,pz).immutable(),Fluids.WATER,5);
+            } else {
+                put(world,pos,px,top,pz,Pyrion.GOLDEN_SOD.get());
+                double cover = .57 * drift + .43 * noise + .12 * u + .002 * (y - 180);
+                double roll = (hash >>> 11) * 0x1.0p-53;
+                if (!landmark && roll < .25 * WoodlandAtlas.fade(cover, .06, .62)) {
+                    put(world,pos,px,top+1,pz,Pyrion.WIND_FLAX.get());
+                } else {
+                    boolean planted = weight > 0 && ElanEcology.shoulder(world, pos, px, pz, top,
+                            drift, noise, u, v, weight, hash);
+                    if (!planted && roll < .52 * WoodlandAtlas.fade(cover, -.5, .4)) {
+                        put(world,pos,px,top+1,pz,Blocks.SHORT_GRASS);
+                    }
+                }
             }
+            if (falls) ElanBasin.column(world, pos, this, this == LOW, px, pz, top, noise, hash);
         }
     }
 }

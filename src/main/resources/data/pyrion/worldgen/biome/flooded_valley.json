@@ -3,7 +3,6 @@
   "temperature": 0.7,
   "downfall": 0.98,
   "effects": {
-    "additions_sound": { "sound": "pyrion:ambient.flooded_valley", "tick_chance": 0.0025 },
     "water_color": 3251609,
     "water_fog_color": 1394756,
     "sky_color": 11323883,

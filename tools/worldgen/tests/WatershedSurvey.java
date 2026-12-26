@@ -129,8 +129,8 @@ public class WatershedSurvey {
         int glow = 0, skin = 0;
         for (var pos : BlockPos.betweenClosed(-204, -82, 174, -184, 25, 194)) {
             var state = level.getBlockState(pos);
-            if (state.is(Blocks.SHROOMLIGHT)) glow++;
-            if (state.is(Blocks.WARPED_WART_BLOCK)) skin++;
+            if (state.is(FungalBlocks.GILLS.get()) && state.getLightEmission(level, pos) >= 12) glow++;
+            if (state.is(FungalBlocks.VEIL_CAP.get())) skin++;
         }
         test.assertTrue(glow > 0 && skin > 150, "Grotto missing lit caps");
         for (int y = -79; y <= -76; y++) {

@@ -163,16 +163,21 @@ public class VeyraSurvey {
             var stags = world.getEntitiesOfClass(CrownStag.class, CrownStone.AREA);
             test.assertTrue(stags.size() == 1, "Duplicate stag");
             var stag = stags.getFirst();
-            stag.hurt(world.damageSources().generic(), 500);
-            test.assertTrue(stag.getHealth() == 80, "Burst damage skipped the evolution gate");
+            float stagBurst = 2 * stag.getMaxHealth();
+            float evolution = (float)(stag.getMaxHealth() * StagMove.EVOLVE_AT);
+            float renewal = (float)(stag.getMaxHealth() * StagMove.RENEW_AT);
+            test.assertTrue(stag.hurt(world.damageSources().generic(), stagBurst) && stag.getHealth() == evolution,
+                    "Burst damage skipped the evolution gate");
             stag.customServerAiStep();
             test.assertTrue(stag.enraged() && stag.move() == StagMove.EVOLVE, "Missing evolution");
             var saved = new net.minecraft.nbt.CompoundTag();
             stag.addAdditionalSaveData(saved);
             stag.readAdditionalSaveData(saved);
-            stag.setHealth(48);
+            stag.invulnerableTime = 0;
+            test.assertTrue(stag.hurt(world.damageSources().generic(), stagBurst) && stag.getHealth() == renewal,
+                    "Burst damage skipped the renewal gate");
             stag.customServerAiStep();
-            test.assertTrue(stag.move() == StagMove.RENEW, "Missing full-heal warning");
+            test.assertTrue(stag.move() == StagMove.RENEW, "Missing renewal warning");
             // Replay a save taken mid-channel in an isolated entity, with the actual level clock.
             var pending = new net.minecraft.nbt.CompoundTag();
             stag.addAdditionalSaveData(pending);
@@ -181,16 +186,27 @@ public class VeyraSurvey {
             unchecked.readAdditionalSaveData(pending);
             unchecked.customServerAiStep();
             test.assertTrue(unchecked.move() == StagMove.RENEW, "Reload skipped the pending heal");
+            float expectedHealth = renewal + .24f * unchecked.getMaxHealth();
             var healed = new boolean[1];
             test.runAfterDelay(StagMove.RENEW.duration() + 1, () -> {
                 unchecked.customServerAiStep();
-                test.assertTrue(unchecked.getHealth() == unchecked.getMaxHealth() && unchecked.enraged()
-                        && unchecked.move() == StagMove.IDLE, "Uninterrupted channel failed to heal");
-                unchecked.setHealth(42);
+                test.assertTrue(Math.abs(unchecked.getHealth() - expectedHealth) < .001f && unchecked.enraged()
+                        && unchecked.move() == StagMove.REND, "Uninterrupted renewal should heal 24% and unleash both hoof strikes");
+                var burst = world.damageSources().generic();
+                test.assertTrue(unchecked.hurt(burst, stagBurst) && unchecked.getHealth() == renewal && unchecked.damageLimit() == 0,
+                        "Burst crossed the restored renewal floor");
                 test.runAfterDelay(1, () -> {
                     unchecked.customServerAiStep();
-                    test.assertTrue(unchecked.move() == StagMove.IDLE && unchecked.damageLimit() > 160, "Repeated heal");
-                    System.out.println("VEYRA stag=break,restore,full-heal,one-shot");
+                    unchecked.invulnerableTime = 0;
+                    test.assertTrue(unchecked.move() == StagMove.REND && !unchecked.hurt(burst, stagBurst)
+                            && unchecked.getHealth() == renewal && unchecked.damageLimit() == 0,
+                            "Repeated heal, lost floor or cancelled double stomp");
+                });
+                test.runAfterDelay(StagMove.REND.duration(), () -> {
+                    unchecked.customServerAiStep();
+                    test.assertTrue(unchecked.move() == StagMove.RENEW && unchecked.getHealth() == renewal
+                            && unchecked.elapsed(0) == 0, "Missing fresh renewal after the double stomp");
+                    System.out.println("VEYRA stag=break,restore,renew-24pct,floor,retry");
                     healed[0] = true;
                 });
             });
@@ -206,17 +222,19 @@ public class VeyraSurvey {
             melee.customServerAiStep();
             var strike = world.damageSources().playerAttack(thrower);
             test.assertFalse(melee.hurt(strike, 1), "Light attack counted toward a break");
-            test.assertTrue(melee.hurt(strike, 6) && !melee.hurt(strike, 6), "Same-tick attacks counted twice");
-            test.runAfterDelay(12, () -> test.assertTrue(melee.hurt(strike, 6) && melee.move() == StagMove.RENEW, "Second hit"));
-            test.runAfterDelay(24, () -> test.assertTrue(melee.hurt(strike, 6) && melee.move() == StagMove.STAGGER, "Third hit"));
+            test.assertFalse(melee.hurt(strike, 6) || melee.hurt(strike, 6), "Melee weakened the channel");
+            test.runAfterDelay(12, () -> test.assertFalse(melee.hurt(strike, 6), "Second melee hit weakened the channel"));
+            test.runAfterDelay(24, () -> test.assertTrue(!melee.hurt(strike, 6) && melee.move() == StagMove.RENEW
+                    && melee.brokenRoots() == 0 && melee.getHealth() == renewal, "Repeated melee interrupted renewal"));
             var ball = new net.minecraft.world.entity.projectile.Snowball(world, thrower);
             var hit = world.damageSources().thrown(ball, thrower);
             test.assertFalse(stag.hurt(hit, 0), "Plain snowball broke channel");
             ball.setItem(fruit);
-            test.assertTrue(stag.hurt(hit, 0) && stag.move() == StagMove.STAGGER && stag.getHealth() < 30,
+            test.assertTrue(stag.hurt(hit, 0) && stag.move() == StagMove.STAGGER && stag.isAlive()
+                    && stag.getHealth() < renewal - .25f * stag.getMaxHealth(),
                     "Fruit failed to break the channel or deal bonus damage");
             stag.invulnerableTime = 0;
-            test.assertTrue(stag.hurt(strike, 500) && stag.isDeadOrDying() && !CrownStone.guarded(world, glade), "Stag victory");
+            test.assertTrue(stag.hurt(strike, stagBurst) && stag.isDeadOrDying() && !CrownStone.guarded(world, glade), "Stag victory");
             var crown = loot(test, world, stag.blockPosition(), Pyrion.SHED_CROWN.get());
             var silk = new ItemStack(Pyrion.LOOM_SILK.get());
             var necklace = net.minecraft.world.item.crafting.CraftingInput.of(3, 3, java.util.List.of(
@@ -327,9 +345,13 @@ public class VeyraSurvey {
         var bosses = world.getEntitiesOfClass(ForgeGolem.class, new AABB(center).inflate(6));
         test.assertTrue(bosses.size() == 1, "Missing or duplicate golem " + round);
         var golem = bosses.getFirst();
+        float forgeBurst = 2 * golem.getMaxHealth();
+        float unseal = golem.getMaxHealth() * 2 / 3;
+        float overdrive = golem.getMaxHealth() / 3;
+        float forgeLock = golem.getMaxHealth() * .2f;
         player.moveTo(golem.getX(), golem.getY(), golem.getZ()+3, 180, 0);
         var strike = world.damageSources().playerAttack(player);
-        test.assertFalse(golem.hurt(strike, 500), "Wake protection missing");
+        test.assertFalse(golem.hurt(strike, forgeBurst), "Wake protection missing");
         test.runAfterDelay(ForgeGolem.WAKE_TICKS + 1, () -> {
             float last = 20;
             for (int shot = 0; shot < 4; shot++) {
@@ -343,25 +365,43 @@ public class VeyraSurvey {
                 last = dealt;
             }
             golem.invulnerableTime = 0;
-            test.assertTrue(golem.hurt(strike, 500) && golem.getHealth() == 200, "Golem phase skipped");
+            test.assertTrue(golem.hurt(strike, forgeBurst) && golem.getHealth() == unseal, "Golem phase skipped");
             test.runAfterDelay(1, () -> {
                 golem.customServerAiStep();
                 test.assertTrue(golem.phase() == 1 && golem.move() == WardenMove.UNSEAL, "Golem second phase");
                 golem.knockback(2, 1, 0);
                 test.assertTrue(!golem.isPushable() && golem.getDeltaMovement().horizontalDistanceSqr() == 0
-                        && !golem.hurt(strike, 500) && golem.getHealth() == 200, "Unseal lost its lock");
+                        && !golem.hurt(strike, forgeBurst) && golem.getHealth() == unseal, "Unseal lost its lock");
                 var tag = new net.minecraft.nbt.CompoundTag();
                 golem.addAdditionalSaveData(tag);
                 golem.readAdditionalSaveData(tag);
                 golem.invulnerableTime = 0;
-                test.assertTrue(golem.hurt(strike, 500) && golem.getHealth() == 100, "Golem third threshold");
+                test.assertTrue(golem.hurt(strike, forgeBurst) && golem.getHealth() == overdrive, "Golem third threshold");
                 golem.customServerAiStep();
                 test.assertTrue(golem.phase() == 2 && golem.move() == WardenMove.OVERDRIVE, "Golem third phase");
-                test.assertTrue(!golem.isPushable() && !golem.hurt(strike, 500) && golem.getHealth() == 100, "Overdrive lost its lock");
+                test.assertTrue(!golem.isPushable() && !golem.hurt(strike, forgeBurst) && golem.getHealth() == overdrive, "Overdrive lost its lock");
                 golem.addAdditionalSaveData(tag);
                 golem.readAdditionalSaveData(tag);
                 golem.invulnerableTime = 0;
-                test.assertTrue(golem.hurt(strike, 500) && golem.isDeadOrDying() && !CrownStone.guarded(world, center), "Forge victory");
+                test.assertTrue(golem.hurt(strike, forgeBurst) && golem.getHealth() == forgeLock && golem.damageLimit() == 0
+                        && CrownStone.guarded(world, center), "Burst skipped the 20% forge lock");
+                golem.addAdditionalSaveData(tag);
+                golem.readAdditionalSaveData(tag);
+                golem.invulnerableTime = 0;
+                test.assertTrue(golem.damageLimit() == 0 && !golem.hurt(strike, forgeBurst) && golem.getHealth() == forgeLock,
+                        "Reload released the forge lock");
+                test.assertTrue(golem.beginAttack(WardenMove.GUARD, player, world.getGameTime(), 0)
+                        && !golem.hurt(strike, 6) && golem.move() == WardenMove.GUARD && golem.getHealth() == forgeLock,
+                        "Frontal hit opened guard");
+                player.moveTo(golem.getX(), golem.getY(), golem.getZ() - 3, 0, 0);
+                test.assertTrue(golem.hurt(strike, 6) && golem.move() == WardenMove.EXPOSED
+                        && golem.isAlive() && golem.getHealth() < forgeLock - .12f * golem.getMaxHealth() && golem.damageLimit() == golem.getHealth(),
+                        "Rear guard counter failed to release the forge lock");
+                golem.addAdditionalSaveData(tag);
+                golem.readAdditionalSaveData(tag);
+                golem.invulnerableTime = 0;
+                test.assertTrue(golem.damageLimit() == golem.getHealth() && golem.hurt(strike, forgeBurst)
+                        && golem.isDeadOrDying() && !CrownStone.guarded(world, center), "Forge victory after reload");
                 var drop = golem.blockPosition();
                 spendTransmission(test, world, drop, round);
                 if (round < 4) fitArmor(test, world, drop, round);

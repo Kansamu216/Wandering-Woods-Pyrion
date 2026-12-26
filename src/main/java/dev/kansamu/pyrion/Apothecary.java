@@ -10,6 +10,7 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.ContainerHelper;
@@ -148,11 +149,15 @@ final class Apothecary extends BaseEntityBlock {
                     player.setItemInHand(hand, ItemUtils.createFilledResult(stack, player, new ItemStack(container)));
                     contents.water += water;
                     contents.ingredientsChanged(contents.mechanical() ? null : player);
+                    level.playSound(null, pos, AudioBank.get("brew.water"), SoundSource.BLOCKS, .48f, 1f);
                 }
                 return ItemInteractionResult.sidedSuccess(level.isClientSide);
             }
             if (contents.mechanical() && stack.is(Pyrion.FIELD_FLASK.get())) {
-                if (!level.isClientSide) FluidUtil.tryFluidTransfer(contents.pyrionPort, new FieldFlask.Reservoir(stack), DOSE, true);
+                if (!level.isClientSide && !FluidUtil.tryFluidTransfer(contents.pyrionPort,
+                        new FieldFlask.Reservoir(stack), DOSE, true).isEmpty()) {
+                    level.playSound(null, pos, AudioBank.get("brew.reagent"), SoundSource.BLOCKS, .48f, 1f);
+                }
                 return ItemInteractionResult.sidedSuccess(level.isClientSide);
             }
         }
@@ -187,11 +192,13 @@ final class Apothecary extends BaseEntityBlock {
                 contents.begin(player);
                 return InteractionResult.CONSUME;
             }
+            boolean product = !rack && contents.ready() && slot == RECEIVER;
             var sample = rack ? contents.items.set(slot, ItemStack.EMPTY) : contents.take(slot);
             player.setItemInHand(InteractionHand.MAIN_HAND, sample);
             FieldJournal.receive(player, sample);
             contents.changed();
-            level.playSound(null, pos, PyrionSounds.RESEARCH_LIFT.get(), SoundSource.BLOCKS, .46f, 1.18f);
+            level.playSound(null, pos, product ? AudioBank.get("brew.decant") : PyrionSounds.RESEARCH_LIFT.get(),
+                    SoundSource.BLOCKS, .46f, 1f);
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
     }
@@ -222,6 +229,7 @@ final class Apothecary extends BaseEntityBlock {
         }
         if (contents.progress < STEEP_TIME) {
             contents.progress = STEEP_TIME;
+            contents.playToolSound();
             contents.startManual();
         } else {
             contents.finish();
@@ -337,8 +345,8 @@ final class Apothecary extends BaseEntityBlock {
             } else {
                 portions = completePortions();
                 startManual();
-                if (due > 0) level.playSound(null, worldPosition, PyrionSounds.WORKSHOP_POUR.get(),
-                        SoundSource.BLOCKS, .48f, 1.15f);
+                if (due > 0) level.playSound(null, worldPosition, AudioBank.get("brew.mix"),
+                        SoundSource.BLOCKS, .48f, 1f);
             }
             changed();
         }
@@ -442,6 +450,17 @@ final class Apothecary extends BaseEntityBlock {
             else existing.grow(item.getCount());
             if (slot == NOTE) approvedNode = "";
             ingredientsChanged(player);
+            boolean rack = getBlockState().is(Pyrion.VIAL_RACK.get());
+            if (player != null || rack) {
+                var sound = rack ? PyrionSounds.RESEARCH_PLACE.get() : switch (slot) {
+                    case CRYSTAL -> AudioBank.get("brew.addcrystal");
+                    case TOOL -> AudioBank.get("book.fix");
+                    case NOTE -> AudioBank.get("book.page");
+                    default -> item.getItem() instanceof SampleVial ? AudioBank.get("brew.reagent")
+                            : AudioBank.get("book.sample");
+                };
+                level.playSound(null, worldPosition, sound, SoundSource.BLOCKS, .48f, 1f);
+            }
         }
 
         void startManual() {
@@ -462,8 +481,31 @@ final class Apothecary extends BaseEntityBlock {
                 if (player != null && items.get(NOTE).isEmpty()) begin(player);
                 else startCycle();
             }
-            level.playSound(null, worldPosition, PyrionSounds.RESEARCH_PLACE.get(), SoundSource.BLOCKS, .48f, 1.15f);
             changed();
+        }
+
+        private void playToolSound() {
+            var tool = tool();
+            if (tool == null) return;
+            var sound = switch (tool) {
+                case ROOT -> AudioBank.get("brew.rootmesh");
+                case PRISM -> AudioBank.get("brew.prism");
+                case STILL -> AudioBank.get("brew.steam");
+            };
+            level.playSound(null, worldPosition, sound, SoundSource.BLOCKS, .44f, 1f);
+        }
+
+        private SoundEvent finishSound(ItemStack products) {
+            var essence = Alchemy.Essence.of(products);
+            if (essence == null) return products.getItem() instanceof SampleVial
+                    ? AudioBank.get("brew.seal") : AudioBank.get("brew.extract");
+            return switch (essence) {
+                case EMBER -> AudioBank.get("brew.warm");
+                case GUIDE -> AudioBank.get("brew.guide");
+                case BUBBLE -> AudioBank.get("brew.bubble");
+                case DREAM -> AudioBank.get("brew.dream");
+                default -> tool() == Alchemy.Tool.STILL ? AudioBank.get("brew.drip") : AudioBank.get("brew.extract");
+            };
         }
 
         private void finish() {
@@ -485,7 +527,7 @@ final class Apothecary extends BaseEntityBlock {
             items.set(EXTRA_RECEIVER, items.set(RECEIVER, products));
             output = true;
             progress = 0;
-            level.playSound(null, worldPosition, PyrionSounds.RESEARCH_BLOOM.get(), SoundSource.BLOCKS, .58f, 1.24f);
+            level.playSound(null, worldPosition, finishSound(products), SoundSource.BLOCKS, .58f, 1f);
         }
 
         void mix() {
@@ -502,9 +544,11 @@ final class Apothecary extends BaseEntityBlock {
                 publish(BREW_TIME, 0);
                 return;
             }
-            if (running && !working()) {
-                level.playSound(null, worldPosition, PyrionSounds.WORKSHOP_POUR.get(), SoundSource.BLOCKS, .48f, 1.1f);
+            // Let the last pour finish and avoid replaying the cue when power resumes.
+            if (running && progress == STEEP_TIME / 2) {
+                level.playSound(null, worldPosition, AudioBank.get("brew.mix"), SoundSource.BLOCKS, .48f, 1f);
             }
+            if (running && progress == STEEP_TIME + 5) playToolSound();
             if (!hasStage()) {
                 publish(BREW_TIME, 0);
                 return;

@@ -27,6 +27,7 @@ final class JournalChapters {
 
     List<Entry> entries(int chapter) { return chapters.get(chapter); }
 
+    boolean opening(Entry entry) { return routes.get(entry.route()).opening(); }
     Node node(Entry entry) { return routes.get(entry.route()).nodes().get(entry.index()); }
     String id(Entry entry) { return key(node(entry)); }
     Entry article(String id) { return articles.get(id); }
@@ -65,6 +66,8 @@ final class JournalChapters {
                     case "frame" -> "jade";
                     case "stock" -> "frame";
                     case "gear" -> "ingot";
+                    // A coastal find can reveal Lossa before the woodland trials appear.
+                    case "lossa" -> pages.containsKey("prepare") ? "prepare" : "trail_lossa";
                     case "material/thread" -> pages.containsKey("material/glue") ? "material/glue" : "study";
                     case "tank" -> "hammer";
                     case "steel" -> "kiln";

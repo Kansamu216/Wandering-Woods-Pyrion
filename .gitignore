@@ -49,6 +49,7 @@ run-gametest/
 /docs/
 /downloads/
 /net/
+/logs/
 /javac.*.args
 /outputs/
 /installer.jar.log

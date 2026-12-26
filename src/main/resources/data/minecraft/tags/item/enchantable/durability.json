@@ -1,0 +1,13 @@
+{
+  "replace": false,
+  "values": [
+    "pyrion:pyrion_steel_bow",
+    "pyrion:driven_bow",
+    "pyrion:pyrion_steel_crossbow",
+    "pyrion:driven_crossbow",
+    "pyrion:pyrion_steel_spear",
+    "pyrion:driven_spear",
+    "pyrion:pyrion_steel_shield",
+    "pyrion:driven_shield"
+  ]
+}

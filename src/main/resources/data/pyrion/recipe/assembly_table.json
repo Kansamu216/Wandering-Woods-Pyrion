@@ -23,7 +23,10 @@
       "item": "pyrion:wooden_frame"
     },
     "B": {
-      "item": "pyrion:pyrion_tank"
+      "type": "neoforge:components",
+      "items": "pyrion:pyrion_tank",
+      "components": {},
+      "strict": true
     }
   },
   "result": {

@@ -1,0 +1,205 @@
+﻿分组,声音,文件,秒,声道,字节,本组音源编号
+自然环境,维拉密林 · 林叶与晨鸟,beds/veyra.ogg,25.0,2,275052,pine dawnchorus crickets fi6 warblingvireo
+自然环境,埃兰群岛 · 掠过草坡的风,beds/elan.ogg,24.0,2,268135,pine fi6 le2
+自然环境,索瓦雪国 · 雪松林,beds/sova.ogg,26.0,2,277127,pine ft5
+自然环境,地热峡谷 · 岩隙热泉,beds/canyon.ogg,24.0,2,264807,soundscapes pine fi6 fumaroles ear
+自然环境,洛萨沉城 · 白沙湾,beds/lossa.ogg,26.0,2,277487,wt18 pine oc1 surf
+自然环境,洛萨沉城 · 潮闸水下,beds/channel.ogg,22.0,2,197099,wt18 soundscapes wt2
+地表行走,林下落叶,step/leaves_01.ogg,0.49647,1,7331,ft2 impact-sounds le1 le2
+地表行走,林下落叶,step/leaves_02.ogg,0.50722,1,7682,ft2 impact-sounds le1 le2
+地表行走,林下落叶,step/leaves_03.ogg,0.49588,1,7336,ft2 impact-sounds le1 le2
+地表行走,林下落叶,step/leaves_04.ogg,0.50316,1,7403,ft2 impact-sounds le1 le2
+地表行走,林下落叶,step/leaves_05.ogg,0.50178,1,7461,ft2 impact-sounds le1 le2
+地表行走,林下落叶,step/leaves_06.ogg,0.49972,1,7521,ft2 impact-sounds le1 le2
+地表行走,湿苔,step/moss_01.ogg,0.31425,1,6052,impact-sounds le1 le2
+地表行走,湿苔,step/moss_02.ogg,0.31278,1,5742,impact-sounds le1 le2
+地表行走,湿苔,step/moss_03.ogg,0.31456,1,6046,impact-sounds le1 le2
+地表行走,湿苔,step/moss_04.ogg,0.3085,1,5711,impact-sounds le1 le2
+地表行走,湿苔,step/moss_05.ogg,0.31366,1,5833,impact-sounds le1 le2
+地表行走,湿苔,step/moss_06.ogg,0.312,1,5928,impact-sounds le1 le2
+地表行走,古树根,step/roots_01.ogg,0.39303,1,6482,ft2 le1 le2
+地表行走,古树根,step/roots_02.ogg,0.39819,1,6611,ft2 le1 le2
+地表行走,古树根,step/roots_03.ogg,0.40034,1,6504,ft2 le1 le2
+地表行走,古树根,step/roots_04.ogg,0.38828,1,6594,ft2 le1 le2
+地表行走,古树根,step/roots_05.ogg,0.39669,1,6454,ft2 le1 le2
+地表行走,古树根,step/roots_06.ogg,0.38319,1,6438,ft2 le1 le2
+地表行走,矿坑碎石,step/cliffs_01.ogg,0.45587,1,7323,ft2 impact-sounds le1
+地表行走,矿坑碎石,step/cliffs_02.ogg,0.45306,1,7306,ft2 impact-sounds le1
+地表行走,矿坑碎石,step/cliffs_03.ogg,0.45453,1,7392,ft2 impact-sounds le1
+地表行走,矿坑碎石,step/cliffs_04.ogg,0.45809,1,7098,ft2 impact-sounds le1
+地表行走,矿坑碎石,step/cliffs_05.ogg,0.45756,1,7215,ft2 impact-sounds le1
+地表行走,矿坑碎石,step/cliffs_06.ogg,0.45944,1,7430,ft2 impact-sounds le1
+地表行走,锻场铁板,step/steelstep_01.ogg,0.42991,1,6264,ft2 impact-sounds wd2
+地表行走,锻场铁板,step/steelstep_02.ogg,0.38753,1,5829,ft2 impact-sounds wd2
+地表行走,锻场铁板,step/steelstep_03.ogg,0.37809,1,5807,ft2 impact-sounds wd2
+地表行走,锻场铁板,step/steelstep_04.ogg,0.4245,1,6293,ft2 impact-sounds wd2
+地表行走,锻场铁板,step/steelstep_05.ogg,0.42516,1,6330,ft2 impact-sounds wd2
+地表行走,锻场铁板,step/steelstep_06.ogg,0.41772,1,6407,ft2 impact-sounds wd2
+地表行走,岛上草坡,step/slope_01.ogg,0.37419,1,6576,ft2 impact-sounds le2 rpg-audio
+地表行走,岛上草坡,step/slope_02.ogg,0.37481,1,6201,ft2 impact-sounds le2 rpg-audio
+地表行走,岛上草坡,step/slope_03.ogg,0.37888,1,6365,ft2 impact-sounds le2 rpg-audio
+地表行走,岛上草坡,step/slope_04.ogg,0.37381,1,6358,ft2 impact-sounds le2 rpg-audio
+地表行走,岛上草坡,step/slope_05.ogg,0.37609,1,6405,ft2 impact-sounds le2 rpg-audio
+地表行走,岛上草坡,step/slope_06.ogg,0.34784,1,5945,ft2 impact-sounds le2 rpg-audio
+地表行走,白沙,step/whitesand_01.ogg,0.45653,1,6653,ft2 ft7 impact-sounds
+地表行走,白沙,step/whitesand_02.ogg,0.45706,1,6682,ft2 ft7 impact-sounds
+地表行走,白沙,step/whitesand_03.ogg,0.40669,1,6401,ft2 ft7 impact-sounds
+地表行走,白沙,step/whitesand_04.ogg,0.44531,1,6530,ft2 ft7 impact-sounds
+地表行走,白沙,step/whitesand_05.ogg,0.39784,1,6420,ft2 ft7 impact-sounds
+地表行走,白沙,step/whitesand_06.ogg,0.44475,1,6820,ft2 ft7 impact-sounds
+地表行走,浅滩,step/shoal_01.ogg,0.52866,1,7346,impact-sounds wt2 wt7
+地表行走,浅滩,step/shoal_02.ogg,0.51928,1,7624,impact-sounds wt2 wt7
+地表行走,浅滩,step/shoal_03.ogg,0.53031,1,7394,impact-sounds wt2 wt7
+地表行走,浅滩,step/shoal_04.ogg,0.48322,1,7831,impact-sounds wt2 wt7
+地表行走,浅滩,step/shoal_05.ogg,0.51838,1,7502,impact-sounds wt2 wt7
+地表行走,浅滩,step/shoal_06.ogg,0.48538,1,7411,impact-sounds wt2 wt7
+地表行走,积雪,step/step_snow_01.ogg,0.49494,1,7038,ft5 impact-sounds
+地表行走,积雪,step/step_snow_02.ogg,0.569,1,7543,ft5 impact-sounds
+地表行走,积雪,step/step_snow_03.ogg,0.55641,1,7527,ft5 impact-sounds
+地表行走,积雪,step/step_snow_04.ogg,0.45122,1,6728,ft5 impact-sounds
+地表行走,积雪,step/step_snow_05.ogg,0.56822,1,7594,ft5 impact-sounds
+地表行走,积雪,step/step_snow_06.ogg,0.55794,1,7507,ft5 impact-sounds
+地表行走,蓝冰,step/blueice_01.ogg,0.38978,1,6524,ft2 ft5 impact-sounds
+地表行走,蓝冰,step/blueice_02.ogg,0.39547,1,6501,ft2 ft5 impact-sounds
+地表行走,蓝冰,step/blueice_03.ogg,0.38528,1,6341,ft2 ft5 impact-sounds
+地表行走,蓝冰,step/blueice_04.ogg,0.38959,1,6515,ft2 ft5 impact-sounds
+地表行走,蓝冰,step/blueice_05.ogg,0.38834,1,6360,ft2 ft5 impact-sounds
+地表行走,蓝冰,step/blueice_06.ogg,0.38791,1,6321,ft2 ft5 impact-sounds
+地表行走,冰层开裂,step/breakice_01.ogg,0.59728,1,8798,ft5 wd1 wd6
+地表行走,冰层开裂,step/breakice_02.ogg,0.59553,1,9160,ft5 wd1 wd6
+地表行走,冰层开裂,step/breakice_03.ogg,0.59947,1,8897,ft5 wd1 wd6
+地表行走,热岩,step/hotrock_01.ogg,0.30725,1,5773,ft2 ft5 impact-sounds
+地表行走,热岩,step/hotrock_02.ogg,0.31331,1,5724,ft2 ft5 impact-sounds
+地表行走,热岩,step/hotrock_03.ogg,0.31116,1,5805,ft2 ft5 impact-sounds
+地表行走,热岩,step/hotrock_04.ogg,0.31084,1,5692,ft2 ft5 impact-sounds
+地表行走,热岩,step/hotrock_05.ogg,0.31441,1,5702,ft2 ft5 impact-sounds
+地表行走,热岩,step/hotrock_06.ogg,0.31125,1,5729,ft2 ft5 impact-sounds
+采集与培育,赤纹木芯掉落,grow/redcore_01.ogg,0.41047,1,6802,le2 wd1
+采集与培育,赤纹木芯掉落,grow/redcore_02.ogg,0.41534,1,7037,le2 wd1
+采集与培育,折取木材,grow/twig_01.ogg,0.77725,1,10189,le2 wd1 wd6
+采集与培育,折取木材,grow/twig_02.ogg,0.82009,1,10204,le2 wd1 wd6
+采集与培育,折取木材,grow/twig_03.ogg,0.78394,1,9842,le2 wd1 wd6
+采集与培育,折取木材,grow/twig_04.ogg,0.75953,1,9938,le2 wd1 wd6
+采集与培育,摘下鸣脂,grow/resin_01.ogg,0.73253,1,9378,le1 le2 rpg-audio wd2 wd6
+采集与培育,摘下鸣脂,grow/resin_02.ogg,0.6575,1,9057,le1 le2 rpg-audio wd2 wd6
+采集与培育,摘下鸣脂,grow/resin_03.ogg,0.73303,1,9446,le1 le2 rpg-audio wd2 wd6
+采集与培育,摘下鸣脂,grow/resin_04.ogg,0.72556,1,9493,le1 le2 rpg-audio wd2 wd6
+采集与培育,剪下灯菌,grow/cut_01.ogg,0.62428,1,8651,le2 rpg-audio wd2
+采集与培育,剪下灯菌,grow/cut_02.ogg,0.58125,1,8265,le2 rpg-audio wd2
+采集与培育,剪下灯菌,grow/cut_03.ogg,0.61384,1,8499,le2 rpg-audio wd2
+采集与培育,挖取萤珀,grow/amber_01.ogg,0.50391,1,8257,ft2 le2 wd1
+采集与培育,挖取萤珀,grow/amber_02.ogg,0.50262,1,8100,ft2 le2 wd1
+采集与培育,挖取萤珀,grow/amber_03.ogg,0.50862,1,7928,ft2 le2 wd1
+采集与培育,敲碎晶矿,grow/chip_01.ogg,0.68531,1,10108,ft2 le1 wd1
+采集与培育,敲碎晶矿,grow/chip_02.ogg,0.70794,1,10272,ft2 le1 wd1
+采集与培育,敲碎晶矿,grow/chip_03.ogg,0.699,1,10247,ft2 le1 wd1
+采集与培育,敲碎晶矿,grow/chip_04.ogg,0.68891,1,9809,ft2 le1 wd1
+采集与培育,敲碎晶矿,grow/chip_05.ogg,0.64972,1,9512,ft2 le1 wd1
+采集与培育,鸣铁矿花采收,grow/ore_01.ogg,0.52581,1,8670,ft2 wd1 wd2
+采集与培育,鸣铁矿花采收,grow/ore_02.ogg,0.48997,1,8359,ft2 wd1 wd2
+采集与培育,鸣铁矿花采收,grow/ore_03.ogg,0.53291,1,8358,ft2 wd1 wd2
+采集与培育,鸣铁矿花采收,grow/ore_04.ogg,0.51487,1,8340,ft2 wd1 wd2
+采集与培育,苔床种下,grow/plant_01.ogg,0.60375,1,8059,ft2 impact-sounds le1 le2
+采集与培育,苔床种下,grow/plant_02.ogg,0.5815,1,8219,ft2 impact-sounds le1 le2
+采集与培育,苔床种下,grow/plant_03.ogg,0.58644,1,8028,ft2 impact-sounds le1 le2
+采集与培育,苔床种下,grow/plant_04.ogg,0.62197,1,8301,ft2 impact-sounds le1 le2
+采集与培育,灯菌成熟,grow/mature_01.ogg,0.98281,1,11181,le1 le2
+采集与培育,采集云冠飘果,grow/fruit_01.ogg,0.66991,1,9184,le1 le2 rpg-audio wd2
+采集与培育,采集云冠飘果,grow/fruit_02.ogg,0.63566,1,8454,le1 le2 rpg-audio wd2
+采集与培育,采集云冠飘果,grow/fruit_03.ogg,0.66256,1,9000,le1 le2 rpg-audio wd2
+采集与培育,采集云冠飘果,grow/fruit_04.ogg,0.68744,1,8856,le1 le2 rpg-audio wd2
+采集与培育,飘果展开,grow/unfurl_01.ogg,0.93828,1,10799,le2 rpg-audio
+采集与培育,飘果展开,grow/unfurl_02.ogg,0.98984,1,11129,le2 rpg-audio
+采集与培育,剪取丝尾绒,grow/fur_01.ogg,0.62903,1,8161,le2 rpg-audio wd2
+采集与培育,剪取丝尾绒,grow/fur_02.ogg,0.64866,1,8396,le2 rpg-audio wd2
+采集与培育,剪取丝尾绒,grow/fur_03.ogg,0.60797,1,8102,le2 rpg-audio wd2
+采集与培育,采集风绒,grow/fluff_01.ogg,0.50456,1,7441,le2 rpg-audio
+采集与培育,采集风绒,grow/fluff_02.ogg,0.50038,1,7338,le2 rpg-audio
+采集与培育,采集风绒,grow/fluff_03.ogg,0.50113,1,7387,le2 rpg-audio
+采集与培育,采集风绒,grow/fluff_04.ogg,0.4985,1,7307,le2 rpg-audio
+采集与培育,冻松脂剥落,grow/icepine_01.ogg,0.65809,1,9006,ft5 le2 wd1 wd6
+采集与培育,冻松脂剥落,grow/icepine_02.ogg,0.63144,1,9128,ft5 le2 wd1 wd6
+采集与培育,冻松脂剥落,grow/icepine_03.ogg,0.61591,1,8548,ft5 le2 wd1 wd6
+采集与培育,晶兰开花,grow/bloom_01.ogg,0.98856,1,11455,ft5 le2
+采集与培育,晶兰移栽,grow/transplant_01.ogg,0.80063,1,10297,ft2 impact-sounds le1 le2
+采集与培育,晶兰移栽,grow/transplant_02.ogg,0.86372,1,10387,ft2 impact-sounds le1 le2
+采集与培育,晶兰移栽,grow/transplant_03.ogg,0.84475,1,10535,ft2 impact-sounds le1 le2
+采集与培育,海湾拾潮珠,grow/pearlpick_01.ogg,0.77525,1,9742,wd1 wt2 wt7
+采集与培育,海湾拾潮珠,grow/pearlpick_02.ogg,0.65419,1,9078,wd1 wt2 wt7
+采集与培育,海湾拾潮珠,grow/pearlpick_03.ogg,0.62506,1,8871,wd1 wt2 wt7
+采集与培育,海湾拾潮珠,grow/pearlpick_04.ogg,0.75506,1,9675,wd1 wt2 wt7
+采集与培育,换下蟹壳,grow/shell_01.ogg,0.76825,1,10143,wd1 wd2 wt2 wt7
+采集与培育,换下蟹壳,grow/shell_02.ogg,0.60866,1,9063,wd1 wd2 wt2 wt7
+采集与培育,换下蟹壳,grow/shell_03.ogg,0.78394,1,10291,wd1 wd2 wt2 wt7
+采集与培育,开采硫黄晶簇,grow/basalt_01.ogg,0.67138,1,9478,ft2 le1 wd1
+采集与培育,开采硫黄晶簇,grow/basalt_02.ogg,0.69731,1,9941,ft2 le1 wd1
+采集与培育,开采硫黄晶簇,grow/basalt_03.ogg,0.69672,1,9885,ft2 le1 wd1
+采集与培育,宝石镶嵌,grow/inlay_01.ogg,0.32916,1,6293,ft2 wd1 wd2
+采集与培育,宝石镶嵌,grow/inlay_02.ogg,0.39831,1,6516,ft2 wd1 wd2
+采集与培育,宝石镶嵌,grow/inlay_03.ogg,0.33344,1,6160,ft2 wd1 wd2
+采集与培育,悬挂果壳灯,grow/hang_01.ogg,0.68231,1,9238,le2 rpg-audio wd1
+采集与培育,悬挂果壳灯,grow/hang_02.ogg,0.6645,1,9009,le2 rpg-audio wd1
+探索与林门,图腾轻触,trail/totem_01.ogg,0.37872,1,7000,rpg-audio wd1
+探索与林门,图腾轻触,trail/totem_02.ogg,0.2925,1,5952,rpg-audio wd1
+探索与林门,图腾轻触,trail/totem_03.ogg,0.37891,1,6664,rpg-audio wd1
+探索与林门,点燃林门,trail/gate_01.ogg,2.00441,1,19256,le2 pine wd1 wd2 wd6
+探索与林门,穿越林门,trail/journey_01.ogg,2.33709,1,20966,le2 pine rpg-audio
+探索与林门,返程落地,trail/return_01.ogg,0.65059,1,8610,ft5 impact-sounds le2
+探索与林门,薄翅蛾引路,trail/moth_01.ogg,0.41903,1,7029,le2
+探索与林门,薄翅蛾引路,trail/moth_02.ogg,0.40331,1,6869,le2
+探索与林门,薄翅蛾引路,trail/moth_03.ogg,0.42094,1,7122,le2
+探索与林门,薄翅蛾引路,trail/moth_04.ogg,0.41309,1,6748,le2
+探索与林门,鹿鸣石回应,trail/stag_01.ogg,1.82503,1,15829,pine wd1
+探索与林门,鸣铁回应,trail/echo_01.ogg,0.84244,1,9796,pine wd1 wd2
+探索与林门,鸣铁回应,trail/echo_02.ogg,0.83628,1,9892,pine wd1 wd2
+探索与林门,低浓度探测,trail/thin_01.ogg,0.42806,1,6989,ft5 wd1
+探索与林门,燃素富集,trail/rich_01.ogg,0.9815,1,10909,ft5 pine wd1
+探索与林门,敲白脉石,trail/vein_01.ogg,0.43166,1,7411,wd1 wd2
+探索与林门,敲白脉石,trail/vein_02.ogg,0.42725,1,7483,wd1 wd2
+探索与林门,敲白脉石,trail/vein_03.ogg,0.42453,1,7509,wd1 wd2
+探索与林门,敲白脉石,trail/vein_04.ogg,0.43053,1,7637,wd1 wd2
+探索与林门,探洞灯点亮,trail/lamp_01.ogg,0.66556,1,8897,pine wd2
+探索与林门,探洞灯点亮,trail/lamp_02.ogg,0.66297,1,8617,pine wd2
+探索与林门,显影术展开,trail/reveal_01.ogg,1.64,1,14686,le2 pine
+探索与林门,萤光丝逐段亮起,trail/thread_01.ogg,0.24253,1,5439,le2
+探索与林门,萤光丝逐段亮起,trail/thread_02.ogg,0.25028,1,5425,le2
+探索与林门,萤光丝逐段亮起,trail/thread_03.ogg,0.246,1,5512,le2
+探索与林门,浮泡托起物品,trail/float_01.ogg,0.75147,1,9516,wt2 wt7
+探索与林门,浮泡托起物品,trail/float_02.ogg,0.75075,1,9458,wt2 wt7
+探索与林门,梦境剪影浮现,trail/memory_01.ogg,2.07528,1,18114,fi6 le2 pine
+探索与林门,余温融冰,trail/thaw_01.ogg,0.82419,1,10315,ft5 wd6 wt7
+探索与林门,余温融冰,trail/thaw_02.ogg,0.77119,1,10055,ft5 wd6 wt7
+探索与林门,上升风掠过,trail/updraft_01.ogg,1.94956,1,17503,le2 pine
+探索与林门,上升风掠过,trail/updraft_02.ogg,1.9475,1,17389,le2 pine
+探索与林门,上升风掠过,trail/updraft_03.ogg,1.9435,1,17433,le2 pine
+探索与林门,风塔叶片掠过,trail/vane_01.ogg,1.16009,1,11485,le2 pine rpg-audio
+探索与林门,风塔叶片掠过,trail/vane_02.ogg,1.16147,1,11690,le2 pine rpg-audio
+探索与林门,风塔叶片掠过,trail/vane_03.ogg,1.16312,1,11478,le2 pine rpg-audio
+探索与林门,地热喷气,trail/vent_01.ogg,1.59609,1,15457,ear pine
+探索与林门,地热喷气,trail/vent_02.ogg,1.59931,1,15362,ear pine
+探索与林门,地热喷气,trail/vent_03.ogg,1.60309,1,15484,ear pine
+白沙湾与沉城,入水,under/dive_01.ogg,1.78812,1,16724,wt18 wt2 wt7
+白沙湾与沉城,入水,under/dive_02.ogg,1.77628,1,17019,wt18 wt2 wt7
+白沙湾与沉城,入水,under/dive_03.ogg,1.80344,1,16287,wt18 wt2 wt7
+白沙湾与沉城,划水,under/swim_01.ogg,1.13678,1,10506,wt18 wt2 wt7
+白沙湾与沉城,划水,under/swim_02.ogg,1.12947,1,10291,wt18 wt2 wt7
+白沙湾与沉城,划水,under/swim_03.ogg,1.11931,1,10545,wt18 wt2 wt7
+白沙湾与沉城,划水,under/swim_04.ogg,1.14469,1,10578,wt18 wt2 wt7
+白沙湾与沉城,冲出海面,under/rise_01.ogg,1.68813,1,15869,wt18 wt2 wt7
+白沙湾与沉城,冲出海面,under/rise_02.ogg,1.69863,1,16389,wt18 wt2 wt7
+白沙湾与沉城,开启浅滩藏箱,under/cache_01.ogg,0.96622,1,11175,wd1 wd2 wt2
+白沙湾与沉城,开启浅滩藏箱,under/cache_02.ogg,0.95813,1,11095,wd1 wd2 wt2
+白沙湾与沉城,开启浅滩藏箱,under/cache_03.ogg,0.95872,1,11374,wd1 wd2 wt2
+白沙湾与沉城,潮汐螺号,under/conch_01.ogg,2.17459,1,14467,pine wt18
+白沙湾与沉城,图腾触封,under/underseal_01.ogg,1.30944,1,10416,wd1 wd6 wt18
+白沙湾与沉城,图腾触封,under/underseal_02.ogg,1.31575,1,10782,wd1 wd6 wt18
+白沙湾与沉城,东湾潮闸回应,under/east_01.ogg,1.56131,1,14129,wd1 wd6 wt2
+白沙湾与沉城,西礁双灵回应,under/west_01.ogg,1.31425,1,11786,wd1 wd6 wt18
+白沙湾与沉城,深沟电柱回应,under/deep_01.ogg,1.90019,1,13414,wd1 wd6 wt18
+白沙湾与沉城,升流离底,under/rising_01.ogg,1.76253,1,13550,wt18 wt2 wt7
+白沙湾与沉城,升流离底,under/rising_02.ogg,1.76309,1,13820,wt18 wt2 wt7
+白沙湾与沉城,封印未开,under/locked_01.ogg,0.68719,1,8476,wd1 wd6
+白沙湾与沉城,三印解封,under/seals_01.ogg,2.71569,1,18580,wd1 wd6 wt18
+白沙湾与沉城,取闸芯销,under/pin_01.ogg,0.80712,1,8774,wd1 wd2 wd6 wt18 wt2
+白沙湾与沉城,取双潮纹章,under/badge_01.ogg,0.80856,1,8527,wd1 wd2 wd6 wt18 wt2
+白沙湾与沉城,取雷鳍刺,under/fin_01.ogg,0.80637,1,8819,wd1 wd2 wd6 wt18 wt2

@@ -1,6 +1,10 @@
 {
   "replace": false,
   "values": [
+    "pyrion:honey_cap_block",
+    "pyrion:veil_cap_block",
+    "pyrion:giant_stipe",
+    "pyrion:lantern_gills",
     "pyrion:redheart_leaves",
     "pyrion:jadevein_leaves",
     "pyrion:bannerfig_leaves",

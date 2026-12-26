@@ -1,0 +1,13 @@
+{
+  "type": "pyrion:forging",
+  "operation": "assembly",
+  "inputs": [
+    { "ingredient": { "item": "pyrion:golem_core" } },
+    { "ingredient": { "item": "pyrion:ring_spring" } },
+    { "ingredient": { "item": "pyrion:tide_pearl" } },
+    { "ingredient": { "item": "pyrion:pyrion_steel_plate" } }
+  ],
+  "pyrion": 1000,
+  "ticks": 200,
+  "result": { "id": "pyrion:golem_core", "count": 2 }
+}

@@ -4,7 +4,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.Container;
 import net.minecraft.world.Containers;
 import net.minecraft.world.SimpleContainer;
@@ -105,7 +104,7 @@ final class AssemblyTable extends WorkshopMachine {
         if (level == null || isRemoved() || !job.start(level, operation)) return;
         refreshPreview();
         setChanged();
-        level.playSound(null, worldPosition, PyrionSounds.WORKSHOP_FIT.get(), SoundSource.BLOCKS, .55f, .8f);
+        cue(START, 0);
     }
 
     static void tick(Level level, BlockPos pos, BlockState state, AssemblyTable table) {
@@ -126,7 +125,7 @@ final class AssemblyTable extends WorkshopMachine {
             table.rpm = 0;
             table.refreshPreview();
             if (table.status() == 5) {
-                level.playSound(null, pos, PyrionSounds.WORKSHOP_RELEASE.get(), SoundSource.BLOCKS, .65f, 1.15f);
+                table.cue(FINISH, 0);
             }
         }
         boolean moving = table.rpm != 0;
@@ -143,9 +142,29 @@ final class AssemblyTable extends WorkshopMachine {
             var pass = passes[i];
             int contact = Math.round(pass.start() * EquipmentAssembly.WORK);
             if (before >= contact || after < contact) continue;
-            var sound = pass.tracing() ? PyrionSounds.WORKSHOP_INLAY : PyrionSounds.WORKSHOP_FIT;
-            level.playSound(null, worldPosition, sound.get(), SoundSource.BLOCKS, .38f, .9f + .12f*i);
+            cue(pass.tracing() ? TRACE : FIT, i);
         }
+    }
+
+    private static final int START = 41, FIT = 42, TRACE = 43, FINISH = 44;
+
+    private void cue(int event, int pass) {
+        level.blockEvent(worldPosition, getBlockState().getBlock(), event, pass);
+    }
+
+    @Override public boolean triggerEvent(int event, int pass) {
+        if (event < START || event > FINISH) return super.triggerEvent(event, pass);
+        if (level != null && level.isClientSide) {
+            var sound = switch (event) {
+                case FINISH -> AudioBank.get("forge.precision");
+                case TRACE -> PyrionSounds.WORKSHOP_INLAY.get();
+                default -> PyrionSounds.WORKSHOP_FIT.get();
+            };
+            float pitch = event == START ? .8f : event == FINISH ? 1f : .9f + .12f * pass;
+            WorkshopAudio.play(level, worldPosition.getCenter(), sound, event == FIT || event == TRACE ? .38f : .55f,
+                    pitch, event == FINISH ? 32 : 8);
+        }
+        return true;
     }
 
     float liquidFraction() { return gauge / 32f; }

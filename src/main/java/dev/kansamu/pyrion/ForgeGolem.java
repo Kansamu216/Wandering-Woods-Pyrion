@@ -9,7 +9,6 @@ import java.util.Map;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -23,6 +22,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
+import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
@@ -50,7 +50,7 @@ final class ForgeGolem extends Monster {
     private static final EntityDataAccessor<Integer> INTERRUPTS = SynchedEntityData.defineId(ForgeGolem.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<BlockPos> VALVE = SynchedEntityData.defineId(ForgeGolem.class, EntityDataSerializers.BLOCK_POS);
     private static final EntityDataAccessor<Integer> HELD = SynchedEntityData.defineId(ForgeGolem.class, EntityDataSerializers.INT);
-    private int operator = -1;
+    private final WardenValve plate = new WardenValve();
     private static final EntityDataAccessor<Long> DEFLECTED = SynchedEntityData.defineId(ForgeGolem.class, EntityDataSerializers.LONG);
     private static final EntityDataAccessor<Integer> STRAIN = SynchedEntityData.defineId(ForgeGolem.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Long> START = SynchedEntityData.defineId(ForgeGolem.class, EntityDataSerializers.LONG);
@@ -73,16 +73,19 @@ final class ForgeGolem extends Monster {
     private final BossBalance balance = new BossBalance(fight, this::parried, arena::contribute);
     private final ForgeTactics tactics = new ForgeTactics();
     private final EncounterBar bar = new EncounterBar(this, BossEvent.BossBarColor.YELLOW);
+    private static final int INFUSION_INTERVAL = 4;
     private int cycle, recovery = 32;
     private WardenMove previous = IDLE;
     private int markedTarget = -1;
     private final Map<UUID,CombatRead> reads = new HashMap<>();
     private long nextIntercept, nextShot, nextStep;
     private long nextSeeker;
+    private long nextValveSound;
     private int seekerTarget;
     private ForgeSalvo.Guidance guidance;
     private int lastStep;
-    private boolean connected;
+    private boolean connected, pressureCast;
+    private boolean vented;
     private float lastAim, currentAim;
     private long aimStart = Long.MIN_VALUE;
     private Vec3 previousFlight = Vec3.ZERO;
@@ -94,7 +97,7 @@ final class ForgeGolem extends Monster {
     }
 
     static AttributeSupplier attributes() {
-        return createMonsterAttributes().add(Attributes.MAX_HEALTH, 300).add(Attributes.ARMOR, 7)
+        return createMonsterAttributes().add(Attributes.MAX_HEALTH, 555).add(Attributes.ARMOR, 7)
                 .add(Attributes.FOLLOW_RANGE, 46).add(Attributes.KNOCKBACK_RESISTANCE, 1)
                 .add(Attributes.STEP_HEIGHT, 1.25).add(Attributes.MOVEMENT_SPEED, .32).build();
     }
@@ -201,7 +204,7 @@ final class ForgeGolem extends Monster {
         return heading+delta*(1-Curve.ease(age,0,5));
     }
     float elapsed(float partial) {
-        return Math.clamp(level().getGameTime() - entityData.get(START) + partial, 0f, (float)move().duration());
+        return dev.kansamu.boss.AttackWindow.age(level().getGameTime(),entityData.get(START),partial,move().duration());
     }
     float driveAge(float partial) {
         return phase() < 2 ? 0 : Math.max(0,level().getGameTime()-entityData.get(DRIVE_START)+partial);
@@ -219,16 +222,15 @@ final class ForgeGolem extends Monster {
         entityData.set(START, frame.start());
         entityData.set(AIM, frame.yaw());
         entityData.set(INTERRUPTS, fight.pressure());
-        if (move()!=INFUSE && !(move()==EXPOSED && held()==ForgeCourt.HOLD_TICKS)) {
-            operator = -1;
-            entityData.set(VALVE, BlockPos.ZERO);
-            entityData.set(HELD, 0);
+        if (move()!=INFUSE && move()!=VALVE_BREAK) clearValve();
+        if (frame.transforming() || move().exposed()) resetBalance();
+        if (frame.transforming() || move().exposed() || move()==INFUSE) {
+            stopSeeker();
+            tactics.watch(-1);
         }
-        if (frame.transforming() || move()==EXPOSED) resetBalance();
-        if (frame.transforming() || move()==EXPOSED || move()==INFUSE) stopSeeker();
         getNavigation().stop();
         setDeltaMovement(0, getDeltaMovement().y, 0);
-        bar.setColor(move() == EXPOSED ? BossEvent.BossBarColor.WHITE : phase() == 2 ? BossEvent.BossBarColor.RED
+        bar.setColor(move().exposed() ? BossEvent.BossBarColor.WHITE : phase() == 2 ? BossEvent.BossBarColor.RED
                 : phase() == 1 ? BossEvent.BossBarColor.PURPLE : BossEvent.BossBarColor.YELLOW);
     }
     @Override public void addAdditionalSaveData(CompoundTag tag) {
@@ -236,7 +238,8 @@ final class ForgeGolem extends Monster {
         arena.save(tag);
         if (wakeAge(0)<WAKE_TICKS+16) tag.putLong("ForgeAwakened",entityData.get(AWAKENED));
         tag.putInt("ForgePhase", fight.frame().phase());
-        tag.putInt("ForgeStep", move() == INFUSE && elapsed(0) < IGNITION ? 5 : cycle);
+        tag.putBoolean("ForgeVented", vented);
+        tag.putInt("ForgeStep", move() == INFUSE && elapsed(0) < IGNITION ? INFUSION_INTERVAL : cycle);
     }
     @Override public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
@@ -248,14 +251,23 @@ final class ForgeGolem extends Monster {
         stopSeeker();
         resetBalance();
         markedTarget = -1;
+        tactics.watch(-1);
         fight.restore(tag.getInt("ForgePhase"));
-        cycle = Math.max(0, tag.getInt("ForgeStep"));
+        vented = tag.getBoolean("ForgeVented");
+        cycle = Math.clamp(tag.getInt("ForgeStep"), 0, INFUSION_INTERVAL);
         publish();
     }
     float damageLimit() {
         if (wakeAge(0)<WAKE_TICKS || fight.frame().transforming()) return 0;
-        return Math.max(0, getHealth() - (float)(getMaxHealth() * fight.nextThreshold()));
+        double floor = vented ? fight.nextThreshold() : Math.max(.2, fight.nextThreshold());
+        return Math.max(0, getHealth() - (float)(getMaxHealth() * floor));
     }
+    boolean infusionDue(double distance) {
+        if (distance > 10) return false;
+        return cycle >= INFUSION_INTERVAL || !vented && (phase()==0 && cycle>=2
+                || phase()==2 && getHealth()<=getMaxHealth()*.25f);
+    }
+
     private void resetBalance() {
         balance.reset();
         entityData.set(STRAIN, 0);
@@ -264,7 +276,8 @@ final class ForgeGolem extends Monster {
     private void parried(int strength) {
         long tick = level().getGameTime();
         if (strength == BossBalance.LIMIT) {
-            if (fight.interrupt(fight.frame(), tick, EXPOSED)) vent();
+            // The strike loop owns the defender and settles the break after shield resolution.
+            fight.interrupt(fight.frame(), tick, EXPOSED);
             return;
         }
         entityData.set(DEFLECTED, tick);
@@ -272,27 +285,39 @@ final class ForgeGolem extends Monster {
         playSound(PyrionSounds.GOLEM_GUARD.get(), 1.6f, .84f + .25f * strength);
     }
 
-    private void vent() {
+    private boolean vent(Player player, DamageSource source, float openingHit) {
+        vented = true;
         markedTarget = -1;
         publish();
-        playSound(PyrionSounds.GOLEM_VENT.get(), 1.75f, 1);
+        if (move() == VALVE_BREAK) playSound(PyrionSounds.GOLEM_VENT.get(), 1.75f, 1);
+        else if (openingHit > 0) playSound(AudioBank.get("boss.forge.backbreak"), 1.8f, 1);
+        else playSound(AudioBank.get("boss.forge.exposed"), 1.75f, 1);
         invulnerableTime = 0;
-    }
-    private float counterDamage(float amount) {
-        return move() == EXPOSED ? amount * 1.75f : amount;
+        // Combine the opener and pressure release into one attributed hit. CrownStone
+        // still caps the result after armor, even for a fully charged critical strike.
+        boolean hit = super.hurt(source, move().ventDamage(getMaxHealth()) + move().counterDamage(openingHit));
+        if (openingHit == 0) invulnerableTime = 0;
+        else if (hit) tactics.struck(player.getId(), level().getGameTime());
+        return hit;
     }
 
     @Override public boolean hurt(DamageSource source, float damage) {
         if (source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return super.hurt(source, damage);
-        if (move().transforming()) return false;
-        if (level().isClientSide || damageLimit() <= 0 || !(source.getEntity() instanceof Player player)
+        if (level().isClientSide || wakeAge(0)<WAKE_TICKS || move().transforming()
+                || !(source.getEntity() instanceof Player player)
                 || player.level()!=level() || player.isSpectator() || !player.isAlive()
                 || damage<=0 || !CrownStone.inForge(player.blockPosition())) return false;
+        // A counter at the floor must resolve before the damage cap is applied.
+        boolean infusing = move()==INFUSE && elapsed(0)<IGNITION;
+        boolean guarding = move()==GUARD && elapsed(0)<GUARD.combo.beats().getFirst().cue().impact();
+        boolean locked = damageLimit()<=0;
+        if (locked && (phase()!=2 || !infusing && !guarding)) return false;
         long tick = level().getGameTime();
         if (source.is(DamageTypeTags.IS_PROJECTILE) || source.getDirectEntity() instanceof Projectile) {
+            if (locked) return false;
             tactics.ranged(player.getId(),tick);
             var volley=tactics.volley(player.getId());
-            boolean hit=super.hurt(source,counterDamage(damage*volley.multiplier(tick)));
+            boolean hit=super.hurt(source,move().counterDamage(damage*volley.multiplier(tick)));
             if (hit) {
                 arena.contribute(player);
                 volley.hit(tick);
@@ -304,9 +329,10 @@ final class ForgeGolem extends Monster {
         if (player != source.getDirectEntity() || (distanceToSqr(player) > POSTURE.reach() * POSTURE.reach()
                 && !player.canInteractWithEntity(this, 0))
                 || !hasLineOfSight(player)) return false;
-        if (move() == INFUSE && elapsed(0) < IGNITION) {
+        if ((infusing || guarding) && !source.is(DamageTypes.PLAYER_ATTACK)) return false;
+        if (infusing) {
             if (damage < 4) return false;
-            var result = fight.counter(VENT,tick,1);
+            var result = strikeVent(fight,tick,player.getX()-getX(),player.getZ()-getZ());
             if (result == Encounter.Counter.MISSED) return false;
             arena.contribute(player);
             if (result == Encounter.Counter.WEAKENED) {
@@ -315,17 +341,22 @@ final class ForgeGolem extends Monster {
                 playSound(PyrionSounds.GOLEM_GUARD.get(), 1, 1.13f);
                 return true;
             }
-            vent();
-        } else if (move() == GUARD && elapsed(0) < GUARD.combo.beats().getFirst().cue().impact()) {
+            return vent(player,source,damage);
+        } else if (guarding) {
             if (!POSTURE.behind(player.getX()-getX(),player.getZ()-getZ(),aim())) return false;
             if (!fight.interrupt(fight.frame(), tick, EXPOSED)) return false;
             arena.contribute(player);
-            vent();
+            return vent(player,source,damage);
         }
-        boolean landed=super.hurt(source, counterDamage(damage));
+        boolean landed=super.hurt(source, move().counterDamage(damage));
         if (landed) {
             arena.contribute(player);
             tactics.struck(player.getId(), tick);
+            if (player.getId()==markedTarget && source.is(DamageTypes.PLAYER_ATTACK)
+                    && !move().transforming() && move()!=INFUSE && move()!=EXPOSED && move()!=VALVE_BREAK) {
+                tactics.cut(markedTarget,tick);
+                if (POSTURE.behind(player.getX()-getX(),player.getZ()-getZ(),aim())) tactics.rearHit(markedTarget,tick);
+            }
         }
         return landed;
     }
@@ -352,21 +383,9 @@ final class ForgeGolem extends Monster {
             CrownStone.releaseForge(world);
         }
     }
-    private static boolean restoring(Player player) {
-        if (!player.isUsingItem() || player.getHealth() >= player.getMaxHealth()) return false;
-        var item = player.getUseItem();
-        if (item.has(DataComponents.FOOD)) return true;
-        var potion = item.get(DataComponents.POTION_CONTENTS);
-        if (potion == null) return false;
-        for (var effect : potion.getAllEffects()) {
-            if (effect.is(MobEffects.HEAL) || effect.is(MobEffects.REGENERATION)) return true;
-        }
-        return false;
-    }
-
     private CombatRead.Habit observe(Player player, long tick) {
         return reads.computeIfAbsent(player.getUUID(),id -> new CombatRead())
-                .observeTarget(tick,getX(),getZ(),player.getX(),player.getZ(),player.isBlocking(),restoring(player));
+                .observeTarget(tick,getX(),getZ(),player.getX(),player.getZ(),player.isBlocking(),MinecraftCombat.restoring(player));
     }
 
     private Player opponent(ServerLevel world) {
@@ -416,7 +435,8 @@ final class ForgeGolem extends Monster {
             recovery = before.move().sidestep()!=0 ? 0 : 12 - phase()*5;
             if (fight.frame().transforming()) {
                 for (var slot:LANDINGS) entityData.set(slot,new Vector3f());
-                cycle = 2;
+                // Offer a vent before the next melee combo after the three-wave barrage.
+                cycle = move()==OVERDRIVE ? INFUSION_INTERVAL : INFUSION_INTERVAL - 1;
                 previous = IDLE;
                 markedTarget = -1;
                 playSound(PyrionSounds.GOLEM_VENT.get(), 2, .81f);
@@ -425,6 +445,7 @@ final class ForgeGolem extends Monster {
         if (!CrownStone.inForge(blockPosition())) {
             var center = CrownStone.FLOOR_CENTER;
             teleportTo(center.getX()+.5, center.getY(), center.getZ()+.5);
+            tactics.watch(-1);
             markedTarget = -1;
             resetBalance();
             stopSeeker();
@@ -437,6 +458,7 @@ final class ForgeGolem extends Monster {
         if (wake==38) playSound(PyrionSounds.GOLEM_LOCK.get(),2.1f,1);
         var target = opponent(world);
         if (target == null) {
+            tactics.watch(-1);
             markedTarget = -1;
             stopSeeker();
             getNavigation().stop();
@@ -450,6 +472,9 @@ final class ForgeGolem extends Monster {
             return;
         }
         arena.resume();
+        // A sidestep clears markedTarget but retains the same visible opponent's approach.
+        if (move()==IDLE || move().sidestep()!=0)
+            tactics.retainTarget(hasLineOfSight(target) ? target.getId() : -1);
         if (wake<WAKE_TICKS) {
             getNavigation().stop();
             if (wake>=25) {
@@ -488,7 +513,9 @@ final class ForgeGolem extends Monster {
                         : (float)Math.atan2(x,z);
                 float heading=move().steer(age,aim(),bearing);
                 if (heading!=aim() && fight.steer(fight.frame(),heading)) entityData.set(AIM,heading);
-                var follow=tactics.reply(move(),phase(),age,x,z,aim(),habit,markedTarget,tick);
+                var beat=move().combo.active(age);
+                if (beat!=null && age==beat.cue().impact()) tactics.impact(markedTarget,habit);
+                var follow=pressureCast ? IDLE : tactics.reply(move(),phase(),age,x,z,aim(),habit,markedTarget,tick);
                 if (follow!=IDLE && fight.interrupt(fight.frame(),tick,follow)) {
                     if (follow==FLASH) tactics.flashed(phase(),tick);
                     publish();
@@ -497,7 +524,7 @@ final class ForgeGolem extends Monster {
                     // The new finish shares the opener. Keep its start, stride and entry pose.
                     if (fight.branch(fight.frame(),tick,finish)) entityData.set(MOVE,finish.ordinal());
                 }
-            }
+            } else tactics.watch(-1);
         }
         if (move() == IDLE) {
             getLookControl().setLookAt(target, 40, 25);
@@ -509,7 +536,7 @@ final class ForgeGolem extends Monster {
                     && !before.transforming() && !connected && !tactics.pursuing(target.getId(),tick)
                     && random.nextInt(3)>=phase();
             if (reset && tick>=nextStep && distance>2 && distance<7.5 && onGround() && hasLineOfSight(target)
-                    && !restoring(target) && circle(world,target,tick,angle)) return;
+                    && !MinecraftCombat.restoring(target) && circle(world,target,tick,angle)) return;
             if (distance <= 3.8) getNavigation().stop();
             else if (tickCount % 5 == 0 || getNavigation().isDone()) {
                 double pace = 1.12 + .11*phase() + (distance>9 ? .32 : 0);
@@ -517,26 +544,49 @@ final class ForgeGolem extends Monster {
             }
             if (recovery > 0) { recovery--; return; }
             if (distance > 29 || !hasLineOfSight(target)) return;
-            var next = tactics.choose(phase(), cycle, distance, previous, observe(target,tick),
+            // Pressure takes priority over recovery reads, including on a retry at the floor.
+            var habit=observe(target,tick);
+            var next = infusionDue(distance)
+                    ? INFUSE : tactics.choose(phase(), cycle, distance, previous, habit,
                     tick>=nextIntercept && tick>=nextShot, tick>=nextShot, random.nextInt(100),target.getId(),tick);
-            if (next==IDLE) return;
-            if (!fight.cast(next, tick, angle)) return;
-            markedTarget = target.getId();
-            tactics.opened(previous,random.nextInt(100));
-            if (next==FLASH) tactics.flashed(phase(),tick);
-            connected = false;
-            entityData.set(STRIDE,(float)Math.clamp(distance-2.8,0,4.7));
-            previous = next;
-            if (next==INTERCEPT) nextIntercept = tick+140;
-            if (next.handShot()) nextShot = tick+80-phase()*8;
-            else if (next==INFUSE) {
-                cycle = 0;
-                entityData.set(VALVE, ForgeCourt.valve(world, target.position(), position()));
+            boolean behind=POSTURE.behind(target.getX()-getX(),target.getZ()-getZ(),aim());
+            var response=tactics.pressure(target.getId(),tick,phase(),distance,behind,habit,next);
+            if (response!=null) {
+                next=response.move;
+                // BACKDRAFT strikes behind the locked body, not behind a newly turned body.
+                if (next==BACKDRAFT) angle=aim();
             }
-            else cycle = Math.min(5,cycle+1);
-            publish();
+            float sweepLead=ForgeTactics.sweepLead(next,distance,habit);
+            if (!beginAttack(next,target,tick,angle+sweepLead)) return;
+            if (Math.abs(sweepLead)>.01) BossPressure.note(this,target.getId(),"forge-cutoff",next);
+            if (response!=null) {
+                pressureCast=true;
+                tactics.watch(-1);
+                BossPressure.note(this,target.getId(),response.strategy,next);
+            }
         }
         perform(world, (int)elapsed(0));
+    }
+
+    boolean beginAttack(WardenMove next, Player target, long tick, float angle) {
+        if (next==IDLE || !fight.cast(next,tick,angle)) return false;
+        markedTarget = target.getId();
+        pressureCast=false;
+        tactics.watch(markedTarget);
+        tactics.opened(previous,random.nextInt(100));
+        if (next==FLASH) tactics.flashed(phase(),tick);
+        connected = false;
+        entityData.set(STRIDE,(float)Math.clamp(distanceTo(target)-2.8,0,4.7));
+        previous = next;
+        if (next==INTERCEPT) nextIntercept = tick+140;
+        if (next.handShot()) nextShot = tick+80-phase()*8;
+        else if (next==INFUSE) {
+            cycle = 0;
+            entityData.set(VALVE, ForgeCourt.valve((ServerLevel)level(), target.position(), position()));
+        }
+        else cycle = Math.min(INFUSION_INTERVAL,cycle+1);
+        publish();
+        return true;
     }
 
     private void stopSeeker() {
@@ -606,7 +656,8 @@ final class ForgeGolem extends Monster {
                 first=player;
             }
         }
-        if (first != null && first.hurt(damageSources().mobProjectile(this, this), 10)) missileHit(first);
+        if (first != null && !BossCombat.avoided(first, BossBalance.Hit.NORMAL, true)
+                && first.hurt(damageSources().mobProjectile(this, this), 13)) missileHit(first);
         if (first!=null || obstacle.getType()!=HitResult.Type.MISS || !CrownStone.inForge(BlockPos.containing(to))) {
             stopSeeker();
             return;
@@ -648,33 +699,45 @@ final class ForgeGolem extends Monster {
         tactics.missileHit(player.getId(),level().getGameTime());
     }
 
-    private boolean pressValve(ServerLevel world) {
+    private void clearValve() {
+        plate.reset();
+        entityData.set(VALVE, BlockPos.ZERO);
+        entityData.set(HELD, 0);
+    }
+
+    private boolean pressValve(ServerLevel world, int age) {
         ServerPlayer standing = null;
         for (var player : world.players()) {
             if (!player.isAlive() || !player.onGround() || !ForgeCourt.onValve(valve(), player.position()) || !canAttack(player)) continue;
             standing = player;
-            if (player.getId() == operator) break;
+            if (plate.operating(player.getId())) break;
         }
-        if (standing == null) {
-            operator = -1;
-            entityData.set(HELD, 0);
+        boolean opened = plate.sample(fight,world.getGameTime(),standing == null ? -1 : standing.getId());
+        if (!opened && !plate.canFinish(age)) {
+            clearValve();
             return false;
         }
-        int progress = standing.getId() == operator ? held() + 1 : 1;
-        operator = standing.getId();
+        int progress = plate.held();
         entityData.set(HELD, progress);
-        if (progress == 1) playSound(PyrionSounds.GOLEM_LOCK.get(), 1.1f, .78f);
-        if (progress < ForgeCourt.HOLD_TICKS || !fight.interrupt(fight.frame(), world.getGameTime(), EXPOSED)) return false;
+        if (progress == 1 && world.getGameTime() >= nextValveSound) {
+            playSound(AudioBank.get("boss.forge.hold"), 1.1f, 1);
+            nextValveSound = world.getGameTime() + ForgeCourt.HOLD_TICKS;
+        }
+        if (!opened) return false;
         arena.contribute(standing);
-        vent();
+        vent(standing,damageSources().playerAttack(standing),0);
         return true;
     }
 
     private void perform(ServerLevel world, int age) {
-        if (move()==INFUSE && hasValve() && age < IGNITION && pressValve(world)) return;
+        if (move()==INFUSE && hasValve() && age < IGNITION && pressValve(world,age)) return;
+        if (move()==VALVE_BREAK && age==move().duration()-12)
+            playSound(PyrionSounds.GOLEM_LOCK.get(),1.3f,.7f);
         setYRot((float)-Math.toDegrees(aim()));
         setYBodyRot(getYRot());
         setYHeadRot(getYRot());
+        if (move() == DRAW && age == 0) playSound(AudioBank.get("boss.forge.draw"), 1.35f, 1);
+        if (move() == INFUSE && age == 0 && held() == 0) playSound(PyrionSounds.GOLEM_JET.get(), 1.65f, 1);
         if (age==move().ignition()) playSound(PyrionSounds.GOLEM_JET.get(),1.8f,move()==VAULT ? .89f : 1.07f);
         if (move().rushing() && age==14) playSound(PyrionSounds.GOLEM_STEP.get(),1.45f,.86f);
         if (move().handShot() && age==move().combo.beats().getFirst().cue().impact()-9)
@@ -688,6 +751,7 @@ final class ForgeGolem extends Monster {
             var floor=BlockPos.containing(getX()+offset.x,CrownStone.FLOOR_CENTER.getY(),getZ()+offset.z);
             setDeltaMovement(Vec3.ZERO);
             if (!CrownStone.inForge(floor) || !world.getBlockState(floor.below()).isFaceSturdy(world,floor.below(),Direction.UP)) {
+                tactics.watch(-1);
                 fight.cancel(world.getGameTime());
                 publish();
                 recovery=14;
@@ -695,6 +759,7 @@ final class ForgeGolem extends Monster {
             }
             move(MoverType.SELF,offset);
             if (horizontalCollision || up>0 && verticalCollision) {
+                tactics.watch(-1);
                 fight.cancel(world.getGameTime());
                 publish();
                 recovery=14;
@@ -705,29 +770,43 @@ final class ForgeGolem extends Monster {
             if (supported(world,offset)) move(MoverType.SELF,offset);
         }
         if (move().transforming()) {
-            if (age==8 || age==21) playSound(PyrionSounds.GOLEM_LOCK.get(),1.8f,age==8 ? .75f : .98f);
+            if (age == 8) playSound(PyrionSounds.GOLEM_LOCK.get(), 1.8f, .85f);
             for (var wave:move().combo.beats()) {
                 if (age==wave.cue().impact()-ForgeSalvo.FUSE-ForgeSalvo.FLIGHT) {
-                    playSound(PyrionSounds.GOLEM_LAUNCH.get(),2,.8f);
+                    if (move() == OVERDRIVE && wave.cue().pulse() == 0)
+                        playSound(AudioBank.get("boss.forge.salvo"), 2, 1);
+                    else playSound(PyrionSounds.GOLEM_LAUNCH.get(), 1.7f, 1.1f);
                 }
-                if (age==wave.cue().impact()-ForgeSalvo.FUSE) playSound(PyrionSounds.GOLEM_GUARD.get(),1.65f,1.24f);
+                if (age == wave.cue().impact() - ForgeSalvo.FUSE)
+                    playSound(AudioBank.get("boss.forge.warning"), 1.65f, 1.2f);
             }
         }
         var beat = move().combo.active(age);
         if (beat == null) return;
         var cue = beat.cue();
+        if ((move()==PRESS || move()==REHEAT && !move().heavy(cue) || beat.kind()==Edge.LINE) && age==cue.impact()-7)
+            playSound(PyrionSounds.GOLEM_LOCK.get(),1.25f,.85f);
+        if (move()==INFUSE && age==IGNITION-8) playSound(PyrionSounds.GOLEM_LOCK.get(),1.6f,1.38f);
         if (move().heavy(cue) && age==cue.impact()-10)
             playSound(PyrionSounds.GOLEM_LOCK.get(),1.5f,.68f);
         if (move().swings(beat) && age==cue.impact()-(move()==FLASH ? 1 : 2)) {
-            playSound(PyrionSounds.GOLEM_SWING.get(),1.45f,move()==FLASH ? 1.48f : cue.damage()>=11 ? .84f : 1.08f);
+            if (move() == FLASH) playSound(AudioBank.get("boss.forge.flash"), 1.45f, 1);
+            else if (beat.kind() == Edge.LOW_EDGE) playSound(AudioBank.get("boss.forge.low"), 1.45f, 1);
+            else playSound(PyrionSounds.GOLEM_SWING.get(), 1.45f, cue.damage() >= 11 ? .84f : 1.08f);
         }
         if (!cue.live(age)) return;
         if (age == cue.impact()) {
-            if (move().slam(beat)) playSound(PyrionSounds.GOLEM_SLAM.get(),1.85f,move()==VAULT ? .82f : 1);
+            if (move() == ECLIPSE && beat.kind() == Edge.RED)
+                playSound(AudioBank.get("boss.forge.reverse"), 1.85f, 1);
+            else if (move().slam(beat)) playSound(PyrionSounds.GOLEM_SLAM.get(),1.85f,move()==VAULT ? .82f : 1);
             else if (!move().swings(beat)) {
                 switch (beat.kind()) {
-                    case BOLT -> playSound(PyrionSounds.GOLEM_LAUNCH.get(),2.1f,.96f);
-                    case BARRAGE, SURGE -> playSound(PyrionSounds.GOLEM_BURST.get(),2,.91f);
+                    case BOLT -> playSound(move() == SPLIT ? AudioBank.get("boss.forge.split")
+                            : PyrionSounds.GOLEM_LAUNCH.get(), 2.1f, .96f);
+                    case BARRAGE -> playSound(PyrionSounds.GOLEM_BURST.get(), 2, 1);
+                    case SURGE -> playSound(AudioBank.get("boss.forge.surge"), 2, 1);
+                    case THRUST -> playSound(AudioBank.get("boss.forge.thrust"), 1.45f, 1);
+                    case LOW_EDGE -> playSound(AudioBank.get("boss.forge.low"), 1.45f, 1);
                     case OUTER -> playSound(PyrionSounds.GOLEM_VENT.get(),1.85f,.86f);
                     default -> playSound(PyrionSounds.GOLEM_SWING.get(),1.4f,.88f);
                 }
@@ -752,8 +831,12 @@ final class ForgeGolem extends Monster {
         }
         for (var player : targets) {
             if (!balance.contact(player, cue)) continue;
-            boolean hit = PyrionShield.strike(player, source, cue.damage(), type, balance);
-            if (fight.frame() != frame || !isAlive()) return;
+            boolean hit = PyrionShield.strike(player, source, move().strikeDamage(cue), type, balance, true);
+            if (!isAlive()) return;
+            if (fight.frame() != frame) {
+                if (fight.frame().move()==EXPOSED) vent(player,damageSources().playerAttack(player),0);
+                return;
+            }
             if (hit) {
                 if (beat.kind()==Edge.BOLT || beat.kind()==Edge.BARRAGE) missileHit(player);
                 if (player.getId()==markedTarget) connected=true;

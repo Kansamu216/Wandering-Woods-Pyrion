@@ -3,18 +3,17 @@ const fs = require("node:fs");
 const path = require("node:path");
 const {execFileSync} = require("node:child_process");
 const root = path.resolve(__dirname, "../..");
-const source = path.join(root, "src/boss-engine/src/main/java/dev/kansamu/boss");
+const version = fs.readFileSync(path.join(root, "gradle.properties"),"utf8").match(/^engine_version=(\S+)/m)[1];
+const engine = path.join(root, ".gradle/pyrion-api/maven/dev/kansamu/engine/pyrion-engine", version, `pyrion-engine-${version}.jar`);
 const output = path.join(root, "build/boss-engine");
 fs.mkdirSync(output, {recursive:true});
 const classes = fs.mkdtempSync(path.join(output, "classes-"));
 function run(name, args) {
     execFileSync(name, args, {cwd:root, stdio:"inherit"});
 }
-const sources = fs.readdirSync(source).filter(name => name.endsWith(".java")).map(name => path.join(source,name));
-run("javac", ["--release", "21", "-encoding", "UTF-8", "-d", classes, ...sources]);
-run("jar", ["--create", "--file", path.join(output,"pyrion-boss-core.jar"), "-C", classes, "."]);
-run("javac", ["--release", "21", "-cp", classes, "-d", classes, "tools/boss/EngineProbe.java",
+const cp = [classes,engine].join(path.delimiter);
+run("javac", ["--release", "21", "-encoding", "UTF-8", "-cp", cp, "-d", classes, "tools/boss/EngineProbe.java",
     "src/main/java/dev/kansamu/pyrion/StagMove.java", "src/main/java/dev/kansamu/pyrion/WardenMove.java",
     "src/main/java/dev/kansamu/pyrion/ForgeTactics.java",
     "src/main/java/dev/kansamu/pyrion/ForgeSalvo.java", "src/main/java/dev/kansamu/pyrion/ForgeJoints.java"]);
-run("java", ["-ea","-cp",classes,"dev.kansamu.pyrion.EngineProbe"]);
+run("java", ["-ea","-cp",cp,"dev.kansamu.pyrion.EngineProbe"]);

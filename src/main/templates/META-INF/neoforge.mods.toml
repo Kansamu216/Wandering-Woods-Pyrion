@@ -102,7 +102,7 @@ Refine Pyrion crystals, forge Pyrion steel and explore the giant trees of the Wa
 
 [[dependencies.${mod_id}]]
     modId="flywheel"
-    type="required"
+    type="optional"
     versionRange="[1.0.7,2.0)"
     ordering="AFTER"
     side="CLIENT"

@@ -1,7 +1,14 @@
 package dev.kansamu.pyrion;
 
 import dev.kansamu.boss.Encounter;
+import dev.kansamu.boss.BodyMotion;
+import dev.kansamu.boss.RigMotion;
+import dev.kansamu.boss.Curve;
 import dev.kansamu.boss.CombatRead;
+import dev.kansamu.boss.AttackExchange;
+import dev.kansamu.boss.CombatDirector;
+import dev.kansamu.boss.CombatDirector.Intent;
+import dev.kansamu.boss.CombatWindows;
 import dev.kansamu.boss.Pattern;
 import java.util.List;
 import java.util.UUID;
@@ -85,7 +92,141 @@ public final class EngineProbe {
         REST, SHIFT, BEAM;
         public int duration() { return 12; }
     }
+    private static void rig() {
+        var start=new RigMotion.Angles(0,0,(float)Math.toRadians(179));
+        var end=new RigMotion.Angles(0,0,(float)Math.toRadians(-179));
+        var middle=RigMotion.blend(start,end,.5f);
+        assert Math.abs(Math.abs(middle.z())-Math.PI)<.00001;
+        var spin=new RigMotion.Angles(.2f,(float)(2*Math.PI+.1),-.3f);
+        var rest=new RigMotion.Angles(.2f,.1f,-.3f);
+        var m=RigMotion.blend(rest,spin,.4f);
+        assert Math.abs(m.y()-.1)<.00001 && Math.abs(m.x()-.2)<.00001 && Math.abs(m.z()+.3)<.00001;
+        for (int i=0;i<=240;i++) {
+            double d=i*.1;
+            var bend=RigMotion.reach(11,10,d);
+            assert Math.abs(Math.hypot(11+10*Math.cos(bend.elbow()),10*Math.sin(bend.elbow()))
+                    -Math.clamp(d,1,21))<1e-6;
+            assert Double.isFinite(bend.shoulder());
+        }
+        var move=new Curve.Track(0,0,4,1,10,0);
+        for(int i=0;i<=60;i++) {
+            float t=i/3f;
+            float sample=RigMotion.follow(move,t,1.5f,.18f);
+            if (i%2==0) assert sample==RigMotion.follow(move,(i/2)*20f/30,1.5f,.18f);
+            assert sample==RigMotion.follow(move,(i*2)*20f/120,1.5f,.18f);
+            assert RigMotion.weight(t,0,10)>=0 && RigMotion.weight(t,0,10)<=1;
+        }
+        System.out.println("RigMotion passed: quaternion seam, turns, IK reach and secondary motion");
+    }
+
+    private static void bodyMotion() {
+        for (int fps:new int[]{30,60,120}) {
+            var rig=new BodyMotion(2,2);
+            // The same contact holds through translation, turning, a clip change and a second render pass.
+            for(int i=0;i<=fps;i++) {
+                double time=20.0*i/fps;
+                float heading=(float)(time*.021);
+                double x=8000000+time*.016,z=-7000000+time*.01;
+                var clip=time<6 ? IDLE : QUICK;
+                rig.begin(clip,time,4,x,z,heading,1f/16);
+                var a=rig.joint(0,clip==IDLE ? 0 : 4,0,0,0,0,clip==IDLE ? 3.10f : -3.10f);
+                var b=rig.joint(1,0,clip==IDLE ? 2 : -1,0,.3f,0,0);
+                var foot=rig.foot(0,3,0,1,.2f,0,false,20);
+                rig.foot(1,-3,3,0,0,0,true,20);
+                assert Math.abs(x+(foot.x()*Math.cos(heading)+foot.z()*Math.sin(heading))/16-8000000-3./16)<1e-5;
+                assert Math.abs(z+(foot.z()*Math.cos(heading)-foot.x()*Math.sin(heading))/16+7000000-1./16)<1e-5;
+                assert Math.abs(foot.yaw()+heading-.2)<1e-5;
+                assert rig.support().weight()==1 && rig.support().x()==foot.x();
+                assert Math.abs(a.rotation().z())>=3.09;
+                if(time>=6 && time<7) assert a.x()<1.5 && b.y()>1;
+                if(time>=10) assert a.x()==4 && b.y()==-1;
+                rig.begin(clip,time,4,x,z,heading,1f/16);
+                assert rig.joint(0,0,0,0,0,0,0).equals(a);
+                assert rig.foot(0,3,0,1,.2f,0,false,20).equals(foot);
+            }
+            rig.begin(QUICK,21,4,8000000.4,-7000000,.31f,1f/16);
+            rig.foot(0,1,3,0,0,0,true,20);
+            rig.foot(1,-1,4,0,0,0,true,20);
+            assert rig.support().weight()==0;
+            rig.begin(QUICK,22,4,0,0,0,1f/16);
+            assert rig.foot(0,1,0,0,0,0,false,20).x()==1;
+            rig.begin(IDLE,1,4,0,0,0,1f/16);
+            assert rig.joint(0,9,0,0,0,0,0).x()==9;
+        }
+        for(int i=-100;i<=100;i++){
+            float u=i*.01f;
+            var step=BodyMotion.stride(u,.55f,20);
+            assert Math.abs(step.forward()-BodyMotion.stride(u+1,.55f,20).forward())<.0001f;
+            if(u>=0 && u<=.55f) assert Math.abs(step.forward()+20*u-5.5f)<.00001f && step.lift()==0;
+        }
+        System.out.println("BodyMotion passed: 30/60/120 fps, world anchors, support, handoff, duplicate pass and seek");
+    }
+
+    private static void director() {
+        var ai = new CombatDirector();
+        UUID a = UUID.randomUUID(), b = UUID.randomUUID();
+        for (int i=0;i<18;i++) ai.observe(i,a,0,0,0,1,5,true,false,false,true);
+        var decision = ai.commit(17,16);
+        assert decision.intent()==Intent.FLUSH;
+        for (int i=18;i<33;i++) {
+            ai.observe(i,a,0,0,0,1+(i-17)*.22,5,false,false,false,true);
+            assert ai.commit(i,16)==decision;
+        }
+        ai.observe(33,a,0,0,0,4.5,5,false,false,false,true);
+        assert ai.commit(33,10).intent()==Intent.INTERCEPT;
+        assert Math.abs(ai.lead(33,10,1.35).y()-1.35)<.00001;
+        for (int i=34;i<=43;i++) ai.observe(i,a,0,0,0,4.5+(i-33)*.2,5,false,false,false,true);
+        assert ai.commit(43,10).intent()==Intent.BASE;
+        for (int i=44;i<=53;i++) ai.observe(i,a,0,0,0,6.5,5+(i-43)*.28,false,false,false,true);
+        assert ai.commit(53,10).intent()==Intent.PURSUE;
+        assert ai.lead(53,4,1.35).z()>.9;
+        ai.observe(54,b,0,0,1,2,3,true,false,true,true);
+        assert ai.lead(54,10,1.35).equals(CombatDirector.Lead.NONE);
+        ai.forget();
+        assert ai.lead(55,7,1.35).equals(CombatDirector.Lead.NONE);
+        ai.reset();
+        for (int i=0;i<20;i++) ai.observe(i,a,i*.35,0,0,0,4,false,false,true,true);
+        assert ai.commit(19,1).intent()==Intent.CLOSE;
+        ai.observe(20,a,0,0,15,0,4,true,false,false,true);
+        assert ai.commit(20,1).intent()==Intent.BASE;
+        for (int i=21;i<38;i++) ai.observe(i,a,0,0,15,0,4,false,true,false,true);
+        assert ai.commit(37,10).intent()==Intent.PURSUE;
+
+        var exchange=new AttackExchange<StagMove>();
+        exchange.begin(a,StagMove.SWEEP,12);
+        exchange.landed(b);
+        assert exchange.finish(a,StagMove.SWEEP,12)==AttackExchange.Result.MISSED;
+        exchange.begin(b,StagMove.CHARGE,24);
+        exchange.parried(b);
+        exchange.landed(b);
+        assert exchange.finish(b,StagMove.CHARGE,24)==AttackExchange.Result.PARRIED;
+        exchange.begin(a,StagMove.CHARGE,36);
+        assert exchange.finish(b,StagMove.CHARGE,36)==AttackExchange.Result.NONE;
+        exchange.begin(a,StagMove.SWEEP,48);
+        assert exchange.finish(a,StagMove.SWEEP,47)==AttackExchange.Result.NONE;
+        var still=new CombatRead.Habit(0,0,0,0);
+        assert StagMove.adjust(StagMove.HEAVY,StagMove.SWEEP,3.5,still,1)==StagMove.STAMP;
+        assert StagMove.adjust(StagMove.TIDE,StagMove.SWEEP,3.5,still,1)==StagMove.TIDE;
+        assert StagMove.adjust(StagMove.HEAVY,StagMove.CHARGE,4,still,0)==StagMove.HEAVY;
+
+        var windows = new CombatWindows();
+        windows.contact(a,100,10,26);
+        windows.contact(b,100,8,0);
+        assert windows.protectedAt(a,109) && !windows.protectedAt(a,110);
+        assert !windows.canCounter(b,100) && !windows.protectedAt(b,108);
+        windows.contact(a,111,8,0);
+        assert windows.canCounter(a,125) && !windows.canCounter(a,126);
+        windows.spent(a);
+        assert !windows.canCounter(a,112) && windows.protectedAt(a,112);
+        windows.reset();
+        assert !windows.protectedAt(a,112);
+        System.out.println("CombatDirector passed: commitment, spacing, vertical swim, target switch, parry");
+    }
+
     public static void main(String[] args) {
+        director();
+        rig();
+        bodyMotion();
         tactics();
         var fight = new Encounter<>(TestMove.REST, List.of(new Encounter.Threshold<>(.75,TestMove.SHIFT),
                 new Encounter.Threshold<>(.25,TestMove.SHIFT)));
@@ -115,21 +256,18 @@ public final class EngineProbe {
         assert stag.counter(rule,78,3)==Encounter.Counter.MISSED;
         stag.advance(79,48.0/160);
         assert stag.frame().move()==StagMove.RENEW;
-        assert stag.counter(rule,79,1)==Encounter.Counter.WEAKENED;
-        assert stag.counter(rule,88,1)==Encounter.Counter.MISSED;
-        assert stag.counter(rule,89,1)==Encounter.Counter.WEAKENED;
-        assert stag.counter(rule,99,1)==Encounter.Counter.BROKEN;
+        assert stag.counter(rule,79,1)==Encounter.Counter.BROKEN;
+        assert stag.counter(rule,80,1)==Encounter.Counter.MISSED;
         assert stag.frame().move()==StagMove.STAGGER && stag.pressure()==0;
         stag.advance(154,.2);
         assert stag.frame().move()==StagMove.IDLE && stag.nextThreshold()==0;
         stag.restore(1);
         stag.advance(1000,.3);
-        assert stag.counter(rule,1098,1)==Encounter.Counter.WEAKENED;
-        assert stag.counter(rule,1099,3)==Encounter.Counter.BROKEN;
-        assert stag.counter(rule,1099,3)==Encounter.Counter.MISSED;
+        assert stag.counter(rule,1099,1)==Encounter.Counter.BROKEN;
+        assert stag.counter(rule,1099,1)==Encounter.Counter.MISSED;
         stag.restore(1);
         stag.advance(2000,.3);
-        assert stag.counter(rule,2100,3)==Encounter.Counter.MISSED;
+        assert stag.counter(rule,2100,1)==Encounter.Counter.MISSED;
         stag.advance(2100,.3);
         assert stag.frame().move()==StagMove.IDLE;
         stag.advance(2101,1);
@@ -149,7 +287,7 @@ public final class EngineProbe {
                 assert cue.end() <= move.duration();
                 cue.shape().trace((x,z,u,v) -> { assert Double.isFinite(x+z+u+v); });
                 if (move==StagMove.TIDE) assert !cue.hits(t,0,3.4,0);
-                if (move.stomp()) assert !cue.hits(t,0,3,1);
+                if (move.stomp() && cue!=StagMove.ROOT_SLAM) assert !cue.hits(t,0,3,1);
             }
         }
         assert StagMove.choose(true,4,5) == StagMove.ECHO;

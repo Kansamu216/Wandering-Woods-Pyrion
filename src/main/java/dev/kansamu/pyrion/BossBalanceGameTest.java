@@ -8,6 +8,7 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.Snowball;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
@@ -23,6 +24,193 @@ import static dev.kansamu.pyrion.WardenMove.*;
 @GameTestHolder(Pyrion.ID)
 @PrefixGameTestTemplate(false)
 public final class BossBalanceGameTest {
+    private static final float STAG_MAX = 320;
+    private static final float STAG_EVOLVE = STAG_MAX * .60f;
+    private static final float STAG_ROOT = STAG_MAX * .40f;
+    private static final float STAG_HEAL = STAG_MAX * .24f;
+    private static final float STAG_RENEWED = STAG_ROOT + STAG_HEAL;
+
+    @GameTest(template = "kiln_test")
+    public static void crownSeedsAndHollowBloom(GameTestHelper test) {
+        var bloom=StagMove.BLOOM;
+        var first=StagMove.CANOPY.getFirst();
+        var outer=StagMove.CANOPY.getLast();
+        test.assertTrue(StagMove.choose(false,1,4)==bloom && StagMove.choose(true,1,4)==StagMove.SOW,
+                "New casts never selected");
+        test.assertTrue(bloom.connects(first,28,0,4.75,0,0) && !bloom.connects(first,28,0,4.85,0,0)
+                && !bloom.connects(outer,55,0,4.75,0,0) && bloom.connects(outer,55,0,4.85,0,0)
+                && !bloom.connects(outer,60,0,5,0,0),"Bloom reversed its openings");
+        var fight=StagMove.create();
+        fight.cast(StagMove.SOW,0,0);
+        var cast=fight.frame();
+        int mask=0;
+        for (var cue:StagMove.SEEDS) {
+            int lane=cue.pulse();
+            double x=StagMove.seedX(lane),z=StagMove.seedZ(lane);
+            int hit=cue.impact();
+            test.assertTrue(!StagMove.tread(lane,17,0,x,z,0)
+                    && StagMove.tread(lane,hit-1,mask,x,z,0)
+                    && !StagMove.tread(lane,hit,mask,x,z,0)
+                    && !StagMove.tread(lane,hit-1,mask,x,z,2),"Seed counter window");
+            mask|=1<<lane;
+            test.assertFalse(StagMove.tread(lane,hit-1,mask,x,z,0),"Seed was claimed twice");
+            test.assertTrue(StagMove.SOW.connects(cue,hit,z,-x,0,(float)Math.PI/2)
+                    && !StagMove.SOW.connects(cue,hit,z+2.6,-x,0,(float)Math.PI/2),"Seed burst orientation");
+            if (lane==1) test.assertTrue(fight.interrupt(cast,hit-1,StagMove.STAGGER)
+                    && !fight.interrupt(cast,hit-1,StagMove.STAGGER),"Interruption repeated");
+        }
+        test.succeed();
+    }
+
+    @GameTest(template = "kiln_test")
+    public static void crownRootSlamAndJump(GameTestHelper test) {
+        var rend=StagMove.REND;
+        var slam=StagMove.ROOT_SLAM;
+        test.assertTrue(StagMove.RENEW.rootTime(StagMove.RENEW.duration())==rend.rootTime(0)
+                && StagMove.ROOT_TELL.impact()==rend.rootTime(rend.impact)
+                && StagMove.RENEW.cues(99).isEmpty(),"Warning detached from damage");
+        test.assertTrue(!rend.connects(slam,18,3,0,0,0) && rend.connects(slam,19,6.24,0,1.2,0)
+                && !rend.connects(slam,19,6.26,0,0,0) && !rend.connects(slam,23,0,0,0,0),
+                "First impact escaped its warning");
+        var fight=StagMove.create();
+        // A failed renewal re-arms the 40% gate in the evolved phase.
+        fight.restore(1);
+        test.assertTrue(fight.cast(rend,0,0), "Failed to start the retaliation");
+        var p=UUID.randomUUID();
+        var outside=UUID.randomUUID();
+        int close=0, retreat=0, jump=0;
+        for(int age=0;age<rend.duration();age++) {
+            fight.advance(age, STAG_RENEWED / STAG_MAX);
+            test.assertTrue(fight.frame().move() == rend, "Double stomp interrupted at tick " + age);
+            for(var cue:rend.cues(age)) {
+                test.assertTrue(BossBalance.hit(rend,cue)==UNBLOCKABLE,"Shield bypass lost");
+                if(rend.connects(cue,age,0,3,0,0) && fight.contact(cue.pulse(),p)) close++;
+                if(rend.connects(cue,age,7,0,0,0) && fight.contact(cue.pulse(),outside)) retreat++;
+                double height=age>=54 && age<=60 ? .8 : 0;
+                if(rend.connects(cue,age,7,0,height,0)) jump++;
+                test.assertFalse(rend.connects(cue,age,14.1,0,0,0),"Wave exceeded final ring");
+            }
+        }
+        test.assertTrue(close==2 && retreat==1 && jump==0 && rend.braced(67) && !rend.braced(68),
+                "Expected two contacts at the feet, one outside and none on a jump");
+        test.succeed();
+    }
+
+    private static CrownStag rootingStag(GameTestHelper test, Player player) {
+        var world = test.getLevel();
+        var stag = new CrownStag(WoodlandFauna.STAG.get(), world);
+        stag.setPos(net.minecraft.world.phys.Vec3.atBottomCenterOf(CrownStone.SITE.north(8)));
+        player.setPos(stag.position().add(0, 0, 2));
+        long now = world.getGameTime();
+        test.assertTrue(stag.getMaxHealth() == STAG_MAX && stag.damageLimit() == STAG_MAX - STAG_EVOLVE,
+                "Incorrect starting health or evolution gate");
+        stag.setHealth(STAG_EVOLVE);
+        stag.advanceFight(world, now - StagMove.EVOLVE.duration() - 1);
+        test.assertTrue(stag.move() == StagMove.EVOLVE, "Missing evolution at 60% health");
+        stag.advanceFight(world, now - 1);
+        test.assertTrue(stag.move() == StagMove.IDLE && stag.damageLimit() == STAG_EVOLVE - STAG_ROOT,
+                "Incorrect floor after evolution");
+        stag.setHealth(STAG_ROOT);
+        stag.advanceFight(world, now);
+        test.assertTrue(stag.move() == StagMove.RENEW && stag.damageLimit() == 0, "Missing renewal at 40% health");
+        return stag;
+    }
+
+    @GameTest(template = "kiln_test")
+    public static void crownReloadAnnouncesOnlyUnspentStomps(GameTestHelper test) {
+        var world = test.getLevel();
+        long now = world.getGameTime();
+        var stag = rootingStag(test, test.makeMockPlayer(GameType.SURVIVAL));
+        stag.advanceFight(world, now + StagMove.RENEW.duration());
+        var data = new net.minecraft.nbt.CompoundTag();
+        stag.addAdditionalSaveData(data);
+        for (int beat = 1; beat <= 3; beat++) {
+            var copy = new CrownStag(WoodlandFauna.STAG.get(), world);
+            copy.readAdditionalSaveData(data);
+            copy.resumeStomp(now);
+            test.assertTrue(Math.abs(copy.getHealth() - STAG_RENEWED) < .001f
+                    && Math.abs(copy.damageLimit() - STAG_HEAL) < .001f, "Reload repeated the heal or lost the floor");
+            if (beat == 3) {
+                test.assertTrue(copy.move() == StagMove.IDLE, "Replayed a spent wave");
+                break;
+            }
+            int warning = beat == 1 ? 0 : StagMove.RESET_HOOVES;
+            test.assertTrue(copy.move() == StagMove.REND && copy.elapsed(0) == warning, "Lost warning " + beat);
+            // Shift the original world clock back by the elapsed time at each impact.
+            data.putInt("CrownStomp", 1);
+            copy.readAdditionalSaveData(data);
+            copy.resumeStomp(now - (beat == 1 ? StagMove.REND.impact : StagMove.REBOUND));
+            copy.addAdditionalSaveData(data);
+        }
+        test.succeed();
+    }
+
+    @GameTest(template = "kiln_test")
+    public static void crownRenewalHealsOnce(GameTestHelper test) {
+        var world = test.getLevel();
+        var player = test.makeMockPlayer(GameType.SURVIVAL);
+        var stag = rootingStag(test, player);
+        var melee = world.damageSources().playerAttack(player);
+        for (int hit = 0; hit < 3; hit++) {
+            test.assertFalse(stag.hurt(melee, 12), "Heavy hit weakened renewal");
+        }
+        var snowball = new Snowball(world, player);
+        test.assertFalse(stag.hurt(world.damageSources().thrown(snowball, player), 12),
+                "Ordinary projectile weakened renewal");
+        long end = world.getGameTime() + StagMove.RENEW.duration();
+        stag.advanceFight(world, end - 1);
+        test.assertTrue(stag.move() == StagMove.RENEW && stag.brokenRoots() == 0 && stag.getHealth() == STAG_ROOT,
+                "Renewal changed before the deadline");
+        stag.advanceFight(world, end);
+        stag.advanceFight(world, end + 1);
+        test.assertTrue(stag.move() == StagMove.REND && Math.abs(stag.getHealth() - STAG_RENEWED) < .001f,
+                "Renewal must restore exactly 24% of maximum health once");
+        test.assertTrue(stag.hurt(melee, 500) && stag.getHealth() == STAG_ROOT && stag.damageLimit() == 0,
+                "Retaliation must take damage down to the 40% floor");
+        long retry = end + StagMove.REND.duration();
+        stag.invulnerableTime = 0;
+        stag.advanceFight(world, retry - 1);
+        test.assertTrue(stag.move() == StagMove.REND && !stag.hurt(melee, 500) && stag.getHealth() == STAG_ROOT,
+                "Burst cancelled the double stomp or pierced the floor");
+        stag.advanceFight(world, retry);
+        test.assertTrue(stag.move() == StagMove.RENEW && stag.damageLimit() == 0 && !stag.hurt(melee, 6),
+                "Missing protected retry after the double stomp");
+        stag.advanceFight(world, retry + StagMove.RENEW.duration() - 1);
+        test.assertTrue(stag.move() == StagMove.RENEW && stag.getHealth() == STAG_ROOT, "Retry healed early");
+        test.succeed();
+    }
+
+    @GameTest(template = "kiln_test")
+    public static void crownFruitStopsHealing(GameTestHelper test) {
+        var world = test.getLevel();
+        var player = test.makeMockPlayer(GameType.SURVIVAL);
+        var stag = rootingStag(test, player);
+        var fruit = new Snowball(world, player);
+        fruit.setItem(new ItemStack(Pyrion.RESONANT_FRUIT.get()));
+        var thrown = world.damageSources().thrown(fruit, player);
+        test.assertTrue(stag.hurt(thrown, 0) && stag.move() == StagMove.STAGGER
+                && stag.isAlive() && stag.getHealth() <= STAG_ROOT - STAG_MAX * .275f,
+                "Thrown fruit failed to stagger and wound the stag");
+        float wounded = stag.getHealth();
+        test.assertFalse(stag.hurt(thrown, 0), "Fruit triggered twice");
+        long now = world.getGameTime();
+        stag.advanceFight(world, now + StagMove.STAGGER.duration());
+        stag.advanceFight(world, now + StagMove.RENEW.duration());
+        test.assertTrue(stag.move() == StagMove.IDLE && stag.getHealth() == wounded && stag.damageLimit() > 0,
+                "Interrupted renewal healed or locked the next phase");
+        var saved = new net.minecraft.nbt.CompoundTag();
+        stag.addAdditionalSaveData(saved);
+        var restored = new CrownStag(WoodlandFauna.STAG.get(), world);
+        restored.setPos(stag.position());
+        restored.readAdditionalSaveData(saved);
+        restored.advanceFight(world, now + StagMove.RENEW.duration() + 1);
+        test.assertTrue(restored.move() == StagMove.IDLE && restored.getHealth() == wounded
+                && restored.damageLimit() == Float.MAX_VALUE
+                && restored.hurt(world.damageSources().playerAttack(player), 6) && restored.getHealth() < wounded,
+                "Reload reinstated the floor after a successful fruit break");
+        test.succeed();
+    }
+
     @GameTest(template = "kiln_test")
     public static void openingFollowsTheRootWave(GameTestHelper test) {
         var tide = StagMove.TIDE;
@@ -178,11 +366,17 @@ public final class BossBalanceGameTest {
         var echo = StagMove.ECHO;
         var stamp = echo.cues(echo.impact).getFirst();
         var rebound = echo.cues(StagMove.REBOUND).getFirst();
-        test.assertTrue(BossBalance.hit(echo, stamp) == NORMAL && BossBalance.hit(echo, rebound) == HEAVY
+        var secondHit = BossBalance.hit(echo, rebound);
+        test.assertTrue(BossBalance.hit(echo, stamp) == NORMAL && secondHit == HEAVY
                 && BossBalance.hit(StagMove.BOUND, StagMove.BOUND.cues(39).getFirst()) == UNBLOCKABLE, "Stag hit types");
+        for (var move : List.of(StagMove.HEAVY, StagMove.CHARGE, StagMove.BUCK)) {
+            int impact = move == StagMove.BUCK ? move.secondHit() : move.impact;
+            var cue = move.cues(impact).getFirst();
+            test.assertTrue(cue.live(impact) && BossBalance.hit(move, cue) == HEAVY, "Missing heavy hit for " + move);
+        }
         fight.cast(echo, now - rebound.impact(), 0);
         test.assertTrue(balance.contact(player, rebound), "Missing rebound");
-        balance.parry(player, HEAVY, false);
+        balance.parry(player, secondHit, false);
         test.assertTrue(fight.frame().move() == StagMove.STAGGER && balance.points(now) == 0, "Heavy did not break");
         fight.advance(now + 55, 1);
         test.assertTrue(fight.frame().move() == StagMove.IDLE, "Stag window failed to close");
@@ -191,10 +385,12 @@ public final class BossBalanceGameTest {
         test.assertTrue(balance.contact(player, stamp), "Missing stamp");
         balance.parry(player, NORMAL, true);
         test.assertTrue(balance.points(now) == 2 && fight.pressure() == 0, "Parry broke roots");
-        fight.advance(now, .3);
+        fight.advance(now, (double)STAG_ROOT / STAG_MAX);
+        test.assertTrue(fight.frame().move() == StagMove.RENEW, "Parry prevented the 40% renewal");
         balance.reset();
-        test.assertTrue(fight.counter(StagMove.ROOT_BIND, now, 1) == Encounter.Counter.WEAKENED
-                && fight.pressure() == 1 && balance.points(now) == 0, "Phase retained parry progress");
+        test.assertTrue(fight.pressure() == 0 && balance.points(now) == 0, "Phase retained parry progress");
+        test.assertTrue(fight.counter(StagMove.ROOT_BIND, now, 1) == Encounter.Counter.BROKEN
+                && fight.frame().move() == StagMove.STAGGER, "One fruit must break the channel");
         test.succeed();
     }
 }

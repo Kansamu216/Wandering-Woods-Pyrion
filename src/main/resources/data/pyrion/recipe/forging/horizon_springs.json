@@ -1,0 +1,13 @@
+{
+  "type": "pyrion:forging",
+  "operation": "assembly",
+  "inputs": [
+    { "ingredient": { "item": "pyrion:raw_ring_iron" } },
+    { "ingredient": { "item": "pyrion:wind_floss" } },
+    { "ingredient": { "item": "pyrion:frost_resin" } },
+    { "ingredient": { "item": "pyrion:sulfur_crystal" } }
+  ],
+  "pyrion": 500,
+  "ticks": 150,
+  "result": { "id": "pyrion:ring_spring", "count": 4 }
+}

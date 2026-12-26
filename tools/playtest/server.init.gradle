@@ -1,0 +1,28 @@
+allprojects {
+    afterEvaluate { p ->
+        def base = p.file('build/review/p0')
+        def pack = p.file(p.findProperty('auditPack') ?: "build/libs/pyrion-${p.mod_version}.jar")
+        def fixtures = new File(base, 'fixtures')
+        def runDir = new File(base, p.findProperty('auditRunDir') ?: 'pack-run')
+        def fixturesTask = p.tasks.register('stageGameTestFixtures',Sync) {
+            dependsOn p.tasks.classes
+            from(p.sourceSets.main.output.classesDirs) {
+               include 'dev/kansamu/**/*GameTest*.class', 'dev/kansamu/**/*Survey*.class','dev/kansamu/**/NaturalWorld*.class', 'dev/kansamu/**/CreateSteelLine*.class'
+            }
+            from(p.file('src/main/resources')) {include 'data/**/structure/**/*_test.nbt'}
+            into fixtures
+        }
+        p.tasks.named('runGameTestServer',JavaExec) {
+          dependsOn fixturesTask
+          doFirst {
+            if(!pack.isFile()) throw new GradleException('Missing audit input')
+            runDir.mkdirs()
+            workingDir runDir
+            def roots = [pack,fixtures].collect{'pyrion%%'+it.absolutePath}.join(File.pathSeparator)
+            println 'AUDIT gameTestServer ' + roots
+            environment 'MOD_CLASSES', roots
+            systemProperty 'fml.modFolders', roots
+          }
+        }
+    }
+}

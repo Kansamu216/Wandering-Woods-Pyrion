@@ -3,7 +3,6 @@
   "temperature": 0.76,
   "downfall": 0.91,
   "effects": {
-    "additions_sound": { "sound": "pyrion:ambient.fig_bank", "tick_chance": 0.0025 },
     "water_color": 4093315,
     "water_fog_color": 1915972,
     "sky_color": 10668522,

@@ -666,8 +666,19 @@ public final class ResearchTableGameTest {
         var book = new JournalRecipes(level, GuideRoute.routes());
         for (var signature : Infusion.values()) {
             var plates = book.making(new ItemStack(signature.plate.get()));
-            test.assertTrue(plates.size() == 2 && book.making(new ItemStack(signature.vial.get())).size() == 2,
+            var drinks = book.making(new ItemStack(signature.vial.get()));
+            int expectedDrinks = switch (signature) {
+                case DRIFT, RIME, CINDER -> 3;
+                case ECHO, TIDE -> 2;
+            };
+            test.assertTrue(plates.size() == 2 && plates.stream().allMatch(page -> page.station().is(Pyrion.RESEARCH_TABLE.get().asItem()))
+                    && plates.stream().anyMatch(page -> page.cells().size() == 4 && page.fluid() == 250)
+                    && plates.stream().anyMatch(page -> page.cells().size() == 3 && page.fluid() == 0),
                     "Missing bottled or loose specimen route for " + signature);
+            test.assertTrue(drinks.size() == expectedDrinks
+                    && drinks.stream().anyMatch(page -> page.station().is(Pyrion.BREW_POT.get().asItem()))
+                    && drinks.stream().anyMatch(page -> page.station().is(Pyrion.MECHANICAL_POT.get().asItem())),
+                    "Wrong drink sources for " + signature);
         }
         for (var core : InlayCore.values()) {
             var fitting = new ItemStack(core.get());

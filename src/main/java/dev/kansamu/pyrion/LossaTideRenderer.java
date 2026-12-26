@@ -30,6 +30,7 @@ final class LossaTideRenderer {
             4.8f, 6.1f, 7.6f, (float) LossaTide.LENGTH};
     private final RenderType water;
     private final LossaCurrentRenderer current = new LossaCurrentRenderer();
+    private final LossaCounterPixels pixels = new LossaCounterPixels();
     // Iris can draw the entity again in a shadow pass. Keep the two damaging jets and core
     // readable in every pass, even when debris has spent the shared particle allowance.
     private final FxBudget signals = new FxBudget(128);
@@ -61,6 +62,9 @@ final class LossaTideRenderer {
     void render(LossaGuardian boss, LossaTide tide, float partial, PoseStack pose, MultiBufferSource buffers, int light) {
         LossaSluiceRenderer.render(boss, tide, partial, pose, buffers, light);
         var move = boss.move();
+        if (move == Move.TIDECALL || move == Move.BROKEN || move == Move.RIPOSTE) {
+            shieldSignals(boss, tide, partial, pose, buffers);
+        }
         if (move == Move.SWEEP || move == Move.CLEAVE || move == Move.UPPERCUT) {
             bladeWake(boss, partial, pose, buffers);
             return;
@@ -113,6 +117,57 @@ final class LossaTideRenderer {
             scatter(fx, flow, right, up, age, move == Move.FLOOD);
         }
         pose.popPose();
+    }
+
+    private void shieldSignals(LossaGuardian boss, LossaTide tide, float partial, PoseStack pose, MultiBufferSource buffers) {
+        float age = boss.elapsed(partial);
+        pixels.begin(tide.origin(partial));
+        if (boss.move() == Move.RIPOSTE) {
+            // Teeth close on the back plate, then ride the leading edge of the turning shield.
+            float yaw = Mth.rotLerp(partial, boss.yRotO, boss.getYRot());
+            var forward = Vec3.directionFromRotation(0, yaw);
+            var across = forward.cross(LossaCounterPixels.UP);
+            float close = Curve.ease(age, 0, 9);
+            for (int side = -1; side <= 1; side += 2) {
+                for (int tooth = -1; tooth <= 1; tooth++) {
+                    var root = forward.scale(age < 7 ? -1 : 1.5).add(0, .46 * tooth, 0)
+                            .add(across.scale(side * (1.75 - .72 * close)));
+                    var tip = root.add(across.scale(-side * .43));
+                    double alpha = 1 - Curve.ease(age, 11, 17);
+                    pixels.stroke(root.add(0, .23, 0), tip, .12, 0xff932c, alpha);
+                    pixels.stroke(root.add(0, -.23, 0), tip, .12, 0xffe6a0, alpha);
+                }
+            }
+        } else {
+            var flow = tide.flow();
+            var right = new Vec3(flow.z, 0, -flow.x).normalize();
+            var up = flow.cross(right);
+            var core = tide.coreCenter(partial).subtract(tide.origin(partial));
+            boolean broken = boss.move() == Move.BROKEN;
+            float split = broken ? Curve.ease(age, 0, 13) : 0;
+            float open = broken ? 1 - split : Curve.ease(age, LossaTide.OPEN - 6, LossaTide.OPEN);
+            for (int side = -1; side <= 1; side += 2) {
+                if (!broken) {
+                    // Still, paired waterlines appear before the moving foam reaches the rim.
+                    for (int i = 0; i < 6; i++) {
+                        double z = 1.5 + i * 1.45;
+                        var rim = flow.scale(z - 1.35).add(right.scale(side * LossaTide.radius(z)));
+                        float rise = Curve.ease(age, LossaTide.BRACE + i * 2, LossaTide.BRACE + i * 2 + 5);
+                        pixels.stroke(rim, rim.add(flow.scale(.42)), .1, SEA_GLASS, rise);
+                        pixels.stroke(rim, rim.add(up.scale(.24)), .095, SPINDRIFT, rise);
+                        pixels.splinter(rim, side * age * .04, .055, SEA_GLASS, .64 * rise);
+                    }
+                }
+                var edge = core.add(right.scale(side * (.57 + split))).add(flow.scale(.26 + split));
+                pixels.stroke(edge.subtract(up.scale(.4)), edge.add(up.scale(.4)), .1, SEA_GLASS, open);
+                for (int end = -1; end <= 1; end += 2) {
+                    var corner = edge.add(up.scale(end * (.4 + split)));
+                    pixels.stroke(corner, corner.add(right.scale(-side * .28)), .1, SPINDRIFT, open);
+                    pixels.splinter(corner, side * split * 4, .085, SPINDRIFT, open);
+                }
+            }
+        }
+        pixels.submit(pose, buffers, boss.getBbHeight() * .5);
     }
 
     // A pair of curved, two-sided sheets with the gaps above and below the shield left open.

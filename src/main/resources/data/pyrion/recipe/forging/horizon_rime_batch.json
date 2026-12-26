@@ -1,0 +1,13 @@
+{
+  "type": "pyrion:forging",
+  "operation": "inlay",
+  "inputs": [
+    { "ingredient": { "item": "pyrion:rime_plate" } },
+    { "ingredient": { "item": "pyrion:essence_warmth" } },
+    { "ingredient": { "item": "pyrion:glow_amber" } },
+    { "ingredient": { "item": "pyrion:sealed_vial" }, "count": 5 }
+  ],
+  "pyrion": 250,
+  "ticks": 120,
+  "result": { "id": "pyrion:rime_vial", "count": 6 }
+}

@@ -29,17 +29,31 @@ final class EquipmentAssembly {
     }
 
     boolean active() { return definition != null; }
-    int progress() { return (int) work; }
-    double workRate(float rpm) {
-        return locked == null ? 0 : workRate(locked.operation, rpm);
+    // Recipes specify ticks at native speed. Count shaft work before scaling so a
+    // 240-tick job never gains a tick from accumulating rounded 5120/240 steps.
+    static int duration(Operation operation, ForgingPlan plan) {
+        if (plan != null) return plan.ticks;
+        return operation == Operation.ASSEMBLE ? 160 : 40;
     }
 
-    static double workRate(Operation operation, float rpm) {
-        if (!Float.isFinite(rpm)) return 0;
-        // Keep one progress scale for saved jobs, the menu, and the moving clamps.
-        int multiplier = operation == Operation.ASSEMBLE ? 1 : 4;
-        return Math.min(Math.abs(rpm), 64) * multiplier;
+    private int target() {
+        if (locked == null) return WORK;
+        var plan = locked.recipe == null ? null : locked.recipe.value();
+        return duration(locked.operation, plan) * MechanicalDrive.RPM;
     }
+
+    // The menu, moving clamps and old saves share the same 0..5120 progress scale.
+    private double scaledWork() { return work * WORK / target(); }
+    int progress() { return (int) scaledWork(); }
+
+    private static double speed(float rpm) {
+        return Float.isFinite(rpm) ? Math.min(Math.abs(rpm), 64) : 0;
+    }
+
+    double workRate(float rpm) {
+        return locked == null ? 0 : speed(rpm) * WORK / target();
+    }
+
     int stored() { return stored; }
     ItemStack item(int slot) { return items.get(slot).copy(); }
 
@@ -92,12 +106,15 @@ final class EquipmentAssembly {
                 reset();
                 return true;
             }
+            // A loaded job holds normalized work until its saved recipe is validated.
+            boolean restoring = locked == null;
             locked = match;
+            if (restoring) work = work * target() / WORK;
         }
-        double rate = workRate(rpm);
+        double rate = speed(rpm);
         if (overloaded || rate == 0) return false;
         work += rate;
-        if (work < WORK) return true;
+        if (work < target()) return true;
 
         for (int slot = EQUIPMENT; slot < OUTPUT; slot++) {
             if (locked.usage()[slot] > 0) items.get(slot).shrink(locked.usage()[slot]);
@@ -126,7 +143,7 @@ final class EquipmentAssembly {
         if (active()) {
             tag.putString("Recipe", recipeId);
             tag.put("Definition", definition.copy());
-            tag.putDouble("Work", work);
+            tag.putDouble("Work", scaledWork());
         }
         return tag;
     }
@@ -164,22 +181,43 @@ final class EquipmentAssembly {
     static Operation operation(ItemStack input, ItemStack result) {
         if (!GearCharge.accepts(input) || result.isEmpty()) return Operation.ASSEMBLE;
         if (!GearCharge.reinforced(input) && GearCharge.reinforced(result)) return Operation.ASSEMBLE;
+        if (result.getDamageValue() < input.getDamageValue()) return Operation.ASSEMBLE;
         if (!result.has(Pyrion.MODULE.get())) return Operation.REMOVE;
         return input.has(Pyrion.MODULE.get()) ? Operation.SWAP : Operation.INSTALL;
+    }
+
+    private static boolean isRepairGem(ItemStack stack) {
+        return stack.is(RegionalCraft.Gem.WIND.item.get()) || stack.is(RegionalCraft.Gem.ICE.item.get())
+                || stack.is(RegionalCraft.Gem.GARNET.item.get());
     }
 
     private Match module(ItemStack base) {
         var previous = GearModule.installed(base);
         if (base.has(Pyrion.MODULE.get()) && !(previous.getItem() instanceof GearModule)) return null;
         var next = ItemStack.EMPTY;
+        boolean spring = false;
         int[] usage = new int[OUTPUT];
         usage[EQUIPMENT] = 1;
         for (int slot = 1; slot < OUTPUT; slot++) {
             var stack = items.get(slot);
             if (stack.isEmpty()) continue;
-            if (!next.isEmpty()) return null;
-            next = stack;
+            if (stack.is(Pyrion.REED_SPRING.get())) {
+                if (spring) return null;
+                spring = true;
+            } else {
+                if (!next.isEmpty()) return null;
+                next = stack;
+            }
             usage[slot] = 1;
+        }
+        if (spring) {
+            if (!base.isDamaged()) return null;
+            boolean fullRepair = !next.isEmpty();
+            if (fullRepair ? !isRepairGem(next) : !GearCharge.reinforced(base)) return null;
+            // Replace the worn spring without extracting the installed core or resetting the reservoir.
+            var product = base.copy();
+            product.setDamageValue(fullRepair ? 0 : Math.max(0, base.getDamageValue() - base.getMaxDamage() / 2));
+            return new Match(null, usage, Operation.ASSEMBLE, 250, product, ItemStack.EMPTY);
         }
         if (next.is(RegionalCraft.STEEL.get())) {
             var product = GearCharge.reinforce(base);

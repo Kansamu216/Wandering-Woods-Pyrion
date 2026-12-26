@@ -17,6 +17,7 @@ import net.minecraft.world.effect.MobEffectUtil;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
@@ -32,7 +33,7 @@ import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 /** Each forged piece keeps its own reservoir, including while unequipped. */
-final class PyrionArmor extends ArmorItem {
+public final class PyrionArmor extends ArmorItem {
     private static final ResourceLocation TEXTURE = Pyrion.id("textures/models/armor/driven.png");
     private static final Map<ServerPlayer, WearState> WEARERS = new WeakHashMap<>();
     private static final AttributeModifier LIGHT_STEP = new AttributeModifier(Pyrion.id("light_step"),
@@ -47,6 +48,8 @@ final class PyrionArmor extends ArmorItem {
     private static final class WearState {
         private Vec3 previous;
         private int previousTick;
+        private boolean wasFlying;
+        private int safeLandingTick = Integer.MIN_VALUE;
 
         boolean moved(ServerPlayer player) {
             Vec3 position = player.position();
@@ -147,16 +150,49 @@ final class PyrionArmor extends ArmorItem {
         var abilities = player.getAbilities();
         boolean available = player.isAlive() && !player.isCreative() && !player.isSpectator()
                 && !abilities.mayfly && InlayCore.FLIGHT.active(chest) && GearCharge.stored(chest) > 0;
-        if (available) {
-            attribute.addOrUpdateTransientModifier(FLIGHT);
-            if (abilities.flying) {
-                GearCharge.spend(chest, 1, player.level().getGameTime());
-                player.fallDistance = 0;
-            }
-        } else if (attribute.removeModifier(FLIGHT.id()) && abilities.flying && !player.mayFly()) {
+        if (available) attribute.addOrUpdateTransientModifier(FLIGHT);
+
+        boolean powered = available && abilities.flying && !independentFlight(attribute);
+        if (powered) {
+            GearCharge.spend(chest, 1, player.level().getGameTime());
+            available = GearCharge.stored(chest) > 0;
+        }
+        boolean stopped = !available && attribute.removeModifier(FLIGHT.id())
+                && abilities.flying && !player.mayFly();
+        if (stopped) {
             abilities.flying = false;
             player.onUpdateAbilities();
         }
+
+        // A landing packet can follow the flight toggle in the same tick. Discard flight descent
+        // on shutdown, then let a new fall accumulate normally even if the chest is still charged.
+        var state = powered || stopped ? wearState(player) : WEARERS.get(player);
+        if (state != null && (powered || stopped || state.wasFlying)) {
+            state.wasFlying = powered && !stopped;
+            state.safeLandingTick = player.tickCount;
+            player.resetFallDistance();
+        }
+    }
+
+    // BooleanAttribute clamps every positive value to one. Evaluate other grants without
+    // temporarily removing the live modifier or changing the player's synced abilities.
+    private static boolean independentFlight(AttributeInstance flight) {
+        if (flight.getModifiers().size() == 1) return flight.getBaseValue() > 0;
+        var other = new AttributeInstance(NeoForgeMod.CREATIVE_FLIGHT, ignored -> {});
+        other.replaceFrom(flight);
+        other.removeModifier(FLIGHT.id());
+        return other.getValue() > 0;
+    }
+
+    public static boolean flightProtectsLanding(Player player, boolean mayFly) {
+        if (player instanceof ServerPlayer server) {
+            var state = WEARERS.get(server);
+            if (state != null && state.safeLandingTick == server.tickCount) return true;
+        }
+        if (!mayFly || player.getAbilities().flying || player.getAbilities().mayfly
+                || player.isCreative() || player.isSpectator()) return mayFly;
+        var flight = player.getAttribute(NeoForgeMod.CREATIVE_FLIGHT);
+        return !flight.hasModifier(FLIGHT.id()) || independentFlight(flight);
     }
 
     // Run the same surface correction on the local client and on the server.
@@ -257,7 +293,7 @@ final class PyrionArmor extends ArmorItem {
 
     static void onFall(LivingFallEvent event) {
         if (event.isCanceled() || !(event.getEntity() instanceof ServerPlayer player) || !canUse(player)
-                || player.mayFly() || player.isInvulnerableTo(player.damageSources().fall())
+                || flightProtectsLanding(player, player.mayFly()) || player.isInvulnerableTo(player.damageSources().fall())
                 || player.getType().is(EntityTypeTags.FALL_DAMAGE_IMMUNE)) return;
         if (event.getDistance() > player.getAttributeValue(Attributes.SAFE_FALL_DISTANCE)
                 && event.getDamageMultiplier() > 0 && player.getAttributeValue(Attributes.FALL_DAMAGE_MULTIPLIER) > 0

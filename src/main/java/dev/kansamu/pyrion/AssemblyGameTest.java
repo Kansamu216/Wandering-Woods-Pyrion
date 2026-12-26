@@ -59,7 +59,10 @@ public final class AssemblyGameTest {
                     && machine.setInput(slot, stack.split(stack.getCount())), "Assembly rejected slot " + slot);
         }
         test.assertTrue(machine.preview(level).cost() == cost && machine.start(level), "Could not start equipment assembly");
-        for (int tick = 0; tick < 160; tick++) machine.tick(level, 32, false);
+        int ticks = machine.preview(level).result().getItem() instanceof PyrionArmor ? 240 : 160;
+        for (int tick = 1; tick < ticks; tick++) machine.tick(level, 32, false);
+        test.assertTrue(machine.active() && machine.stored() == before, "Assembly finished early");
+        machine.tick(level, 32, false);
         var result = machine.removeItem(EquipmentAssembly.OUTPUT, 1);
         test.assertTrue(!result.isEmpty() && !machine.active() && machine.stored() == before - cost,
                 "Incorrect assembly settlement");
@@ -171,8 +174,9 @@ public final class AssemblyGameTest {
                 default -> 32;
             };
             int ticks = switch (i) {
-                case 0 -> 320;
-                case 1, 2 -> 80;
+                case 0 -> 480;
+                case 1, 2 -> 120;
+                case 3 -> 240;
                 default -> 160;
             };
             for (int tick = 1; tick < ticks; tick++) machine.tick(level, rpm, false);
@@ -222,7 +226,7 @@ public final class AssemblyGameTest {
             var entries = product.getAttributeModifiers().modifiers();
             double toughness = entries.stream().filter(entry -> entry.attribute().equals(Attributes.ARMOR_TOUGHNESS))
                     .mapToDouble(entry -> entry.modifier().amount()).sum();
-            test.assertTrue(toughness == 3 && entries.stream().anyMatch(entry ->
+            test.assertTrue(toughness == 4 && entries.stream().anyMatch(entry ->
                     entry.attribute().equals(Attributes.KNOCKBACK_RESISTANCE) && entry.modifier().amount() == .05),
                     "Reinforced armour attributes");
         } else {
@@ -235,6 +239,32 @@ public final class AssemblyGameTest {
         }
         table.setInput(0, product);
         test.assertFalse(table.start(level), "Repeated streak steel reinforcement");
+    }
+
+    @GameTest(template = "kiln_test")
+    public static void legacyArmorClock(GameTestHelper test) {
+        var level = test.getLevel();
+        var job = prepare(SteelGear.CHEST.get(), true);
+        job.fill(1000, false);
+        test.assertTrue(job.start(level), "Missing armor plan");
+        var saved = job.save(level.registryAccess());
+        // A half-complete pre-migration chestplate had 80 powered ticks on the old clock.
+        saved.putDouble("Work", 80 * 32);
+        job.load(saved, level.registryAccess());
+        test.assertTrue(job.progress() == 2560 && !job.tick(level, 0, false)
+                && job.progress() == 2560 && Math.abs(job.workRate(32) * 240 - 5120) < .001,
+                "Restore changed the completed fraction or animation rate");
+        for (int tick = 0; tick < 60; tick++) job.tick(level, 32, false);
+        var checkpoint = job.save(level.registryAccess());
+        test.assertTrue(checkpoint.getDouble("Work") == 3840, "Saved clock changed units");
+        job.load(checkpoint, level.registryAccess());
+        for (int tick = 0; tick < 59; tick++) job.tick(level, -32, false);
+        test.assertTrue(job.active() && job.stored() == 1000 && job.item(10).isEmpty(), "Early migration settlement");
+        job.load(job.save(level.registryAccess()), level.registryAccess());
+        job.tick(level, 32, false);
+        test.assertTrue(!job.active() && job.stored() == 0 && job.item(10).is(SteelGear.DRIVEN_CHEST.get()),
+                "Legacy armor failed to finish after 120 more powered ticks");
+        test.succeed();
     }
 
     @GameTest(template = "kiln_test")
@@ -267,10 +297,12 @@ public final class AssemblyGameTest {
         var saved = machine.save(registry);
         var restored = new EquipmentAssembly();
         restored.load(saved, registry);
-        test.assertTrue(restored.active() && restored.progress() == 31 && !restored.tick(level, 0, false)
+        test.assertTrue(restored.active() && restored.progress() == 21 && !restored.tick(level, 0, false)
                 && restored.item(5).getCount() == 2 && restored.stored() == 4000, "Pause or restore lost work");
         restored.tick(level, -32.5f, false);
-        for (int tick = 0; tick < 79; tick++) restored.tick(level, 64, false);
+        for (int tick = 0; tick < 118; tick++) restored.tick(level, 64, false);
+        test.assertTrue(restored.active() && restored.stored() == 4000, "Fractional job settled early");
+        restored.tick(level, 64, false);
         test.assertTrue(restored.item(10).is(SteelGear.DRIVEN_CHEST.get()) && restored.item(10).getDamageValue() == 0
                 && restored.item(4).getCount() == 2 && restored.stored() == 3000, "Fractional work or stacked plates");
         restored.load(restored.save(registry), registry);

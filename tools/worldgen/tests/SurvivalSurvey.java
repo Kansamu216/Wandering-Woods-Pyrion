@@ -196,7 +196,7 @@ public final class SurvivalSurvey {
                 + " sill=1 steel=18 steelPlates=8 liquid=7750 steelCost=2250 forgeCost=1750 assemblyCost=1750 refill=2000 spent=25");
     }
 
-    private static void install(GameTestHelper test, BlockPos pos, BlockState state, ItemStack product) {
+    static void install(GameTestHelper test, BlockPos pos, BlockState state, ItemStack product) {
         var level = test.getLevel();
         test.assertTrue(product.is(state.getBlock().asItem()) && product.getCount() == 1,
                 "Expected one " + state.getBlock() + ", got " + product);
@@ -236,7 +236,7 @@ public final class SurvivalSurvey {
                 && boards.is(WorkshopTrees.JADEVEIN.planks.get().asItem()) && boards.getCount() == 3, "Gate frame wood bill");
     }
 
-    private static ItemStack smelt(GameTestHelper test, AbstractFurnaceBlockEntity oven, ItemStack raw, Item product) {
+    static ItemStack smelt(GameTestHelper test, AbstractFurnaceBlockEntity oven, ItemStack raw, Item product) {
         int count = raw.getCount();
         oven.setItem(0, raw);
         for (int i = 0; i < count * 200; i++) {
@@ -277,10 +277,12 @@ public final class SurvivalSurvey {
         int before = table.data.get(0);
         for (int i = 0; i < inputs.length; i++) table.inventory.setItem(i, inputs[i].split(inputs[i].getCount()));
         test.assertTrue(table.data.get(1) == cost, "Wrong assembly cost");
+        int duration = table.inventory.getItem(0).is(SteelGear.BOOTS.get()) ? 240 : 160;
         table.start(EquipmentAssembly.Operation.ASSEMBLE);
-        for (int tick = 0; tick < 160; tick++) {
+        for (int tick = 0; tick < duration; tick++) {
             ExpeditionSurvey.crank(test, table.getBlockPos(), tick);
-            if (tick == 159) test.assertTrue(table.data.get(2) == 159 * 32 && table.data.get(0) == before, "Early assembly");
+            if (tick == duration - 1) test.assertTrue(table.data.get(2) == tick * EquipmentAssembly.WORK / duration
+                    && table.data.get(0) == before && table.inventory.getItem(EquipmentAssembly.OUTPUT).isEmpty(), "Early assembly");
             AssemblyTable.tick(test.getLevel(), table.getBlockPos(), table.getBlockState(), table);
         }
         var product = table.inventory.removeItem(EquipmentAssembly.OUTPUT, 1);
@@ -289,7 +291,7 @@ public final class SurvivalSurvey {
         return product;
     }
 
-    private static ItemStack craft(GameTestHelper test, int width, ItemStack... slots) {
+    static ItemStack craft(GameTestHelper test, int width, ItemStack... slots) {
         var grid = new ArrayList<ItemStack>();
         for (var stack : slots) {
             if (stack != ItemStack.EMPTY && stack.isEmpty()) throw new AssertionError("Crafting stock exhausted");

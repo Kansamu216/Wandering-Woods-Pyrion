@@ -1,67 +1,4 @@
 {
-  "research.quill": {
-    "subtitle": "subtitles.pyrion.research.quill",
-    "sounds": ["pyrion:research/quill"]
-  },
-  "research.unfold": {
-    "subtitle": "subtitles.pyrion.research.unfold",
-    "sounds": ["pyrion:research/unfold"]
-  },
-  "research.place": {
-    "subtitle": "subtitles.pyrion.research.place",
-    "sounds": ["pyrion:research/place"]
-  },
-  "research.lift": {
-    "subtitle": "subtitles.pyrion.research.lift",
-    "sounds": ["pyrion:research/lift"]
-  },
-  "research.reed": {
-    "subtitle": "subtitles.pyrion.research.reed",
-    "sounds": ["pyrion:research/reed"]
-  },
-  "research.damp": {
-    "subtitle": "subtitles.pyrion.research.damp",
-    "sounds": ["pyrion:research/damp"]
-  },
-  "research.bloom": {
-    "subtitle": "subtitles.pyrion.research.bloom",
-    "sounds": ["pyrion:research/bloom"]
-  },
-  "music.forest_path": {
-    "sounds": [
-      { "name": "pyrion:music/forest_path", "stream": true }
-    ]
-  },
-  "music.underriver": {
-    "sounds": [
-      { "name": "pyrion:music/underriver", "stream": true }
-    ]
-  },
-  "music.crown_stag": {
-    "sounds": [
-      { "name": "pyrion:music/crown_stag", "stream": true }
-    ]
-  },
-  "music.crown_bloom": {
-    "sounds": [
-      { "name": "pyrion:music/crown_bloom", "stream": true }
-    ]
-  },
-  "music.ember_oath": {
-    "sounds": [
-      { "name": "pyrion:music/ember_oath", "stream": true }
-    ]
-  },
-  "music.ember_drive": {
-    "sounds": [
-      { "name": "pyrion:music/ember_drive", "stream": true }
-    ]
-  },
-  "music.ember_break": {
-    "sounds": [
-      { "name": "pyrion:music/ember_break", "stream": true }
-    ]
-  },
   "fig_cicada.call": {
     "subtitle": "subtitles.pyrion.fig_cicada.call",
     "sounds": [
@@ -70,480 +7,638 @@
       "pyrion:highwood/cicada_3"
     ]
   },
+  "music.forest_path": {
+    "sounds": [
+      {
+        "name": "pyrion:album/music/forest_path",
+        "stream": true
+      }
+    ]
+  },
+  "music.underriver": {
+    "sounds": [
+      {
+        "name": "pyrion:album/music/underriver",
+        "stream": true
+      }
+    ]
+  },
+  "music.crown_stag": {
+    "sounds": [
+      {
+        "name": "pyrion:album/music/crown_stag",
+        "stream": true
+      }
+    ]
+  },
+  "music.crown_bloom": {
+    "sounds": [
+      {
+        "name": "pyrion:album/music/crown_stag",
+        "stream": true
+      }
+    ]
+  },
+  "music.ember_oath": {
+    "sounds": [
+      {
+        "name": "pyrion:album/music/ember_oath",
+        "stream": true
+      }
+    ]
+  },
+  "music.ember_drive": {
+    "sounds": [
+      {
+        "name": "pyrion:album/music/ember_oath",
+        "stream": true
+      }
+    ]
+  },
+  "music.ember_break": {
+    "sounds": [
+      {
+        "name": "pyrion:album/music/ember_oath",
+        "stream": true
+      }
+    ]
+  },
   "golem.awaken": {
     "subtitle": "subtitles.pyrion.golem.awaken",
     "sounds": [
-      "pyrion:golem/awaken"
+      "pyrion:album/fx/12/7689b7c9d47d_1"
     ]
   },
   "golem.lock": {
     "subtitle": "subtitles.pyrion.golem.lock",
     "sounds": [
-      "pyrion:golem/lock"
+      "pyrion:album/fx/12/f8ad8abeb92b_1",
+      "pyrion:album/fx/12/f8ad8abeb92b_2",
+      "pyrion:album/fx/12/f8ad8abeb92b_3"
     ]
   },
   "golem.jet": {
     "subtitle": "subtitles.pyrion.golem.jet",
     "sounds": [
-      "pyrion:golem/jet_1",
-      "pyrion:golem/jet_2"
+      "pyrion:album/fx/12/454ff5438758_1"
     ]
   },
   "golem.step": {
     "subtitle": "subtitles.pyrion.golem.step",
     "sounds": [
-      "pyrion:golem/step_1",
-      "pyrion:golem/step_2",
-      "pyrion:golem/step_3"
+      "pyrion:album/fx/12/d6274eedcafd_1",
+      "pyrion:album/fx/12/d6274eedcafd_2",
+      "pyrion:album/fx/12/d6274eedcafd_3",
+      "pyrion:album/fx/12/d6274eedcafd_4"
     ]
   },
   "golem.swing": {
     "subtitle": "subtitles.pyrion.golem.swing",
     "sounds": [
-      "pyrion:golem/swing_1",
-      "pyrion:golem/swing_2",
-      "pyrion:golem/swing_3"
+      "pyrion:album/fx/12/4eb4bc3dbc50_1",
+      "pyrion:album/fx/12/4eb4bc3dbc50_2",
+      "pyrion:album/fx/12/4eb4bc3dbc50_3"
     ]
   },
   "golem.slam": {
     "subtitle": "subtitles.pyrion.golem.slam",
     "sounds": [
-      "pyrion:golem/slam_1",
-      "pyrion:golem/slam_2"
+      "pyrion:album/fx/12/ed419cc70f23_1"
     ]
   },
   "golem.launch": {
     "subtitle": "subtitles.pyrion.golem.launch",
     "sounds": [
-      "pyrion:golem/launch_1",
-      "pyrion:golem/launch_2"
+      "pyrion:album/fx/12/99f01f6b9e7b_1",
+      "pyrion:album/fx/12/99f01f6b9e7b_2",
+      "pyrion:album/fx/12/99f01f6b9e7b_3"
     ]
   },
   "golem.burst": {
     "subtitle": "subtitles.pyrion.golem.burst",
     "sounds": [
-      "pyrion:golem/burst_1",
-      "pyrion:golem/burst_2"
+      "pyrion:album/fx/12/1a7d6329d459_1",
+      "pyrion:album/fx/12/1a7d6329d459_2",
+      "pyrion:album/fx/12/1a7d6329d459_3",
+      "pyrion:album/fx/12/1a7d6329d459_4"
     ]
   },
   "golem.guard": {
     "subtitle": "subtitles.pyrion.golem.guard",
     "sounds": [
-      "pyrion:golem/guard_1",
-      "pyrion:golem/guard_2"
+      "pyrion:album/fx/12/ab45962cc218_1"
     ]
   },
   "golem.vent": {
     "subtitle": "subtitles.pyrion.golem.vent",
     "sounds": [
-      "pyrion:golem/vent"
+      "pyrion:album/fx/12/030ea8724f9f_1"
     ]
   },
   "golem.down": {
     "subtitle": "subtitles.pyrion.golem.down",
     "sounds": [
-      "pyrion:golem/down"
+      "pyrion:album/fx/12/efc080c36244_1"
     ]
   },
   "stag.breath": {
     "subtitle": "subtitles.pyrion.stag.breath",
     "sounds": [
-      "pyrion:stag/breath_1",
-      "pyrion:stag/breath_2"
+      "pyrion:album/fx/11/f33b6f408053_1",
+      "pyrion:album/fx/11/f33b6f408053_2"
     ]
   },
   "stag.bellow": {
     "subtitle": "subtitles.pyrion.stag.bellow",
     "sounds": [
-      "pyrion:stag/bellow_1",
-      "pyrion:stag/bellow_2"
+      "pyrion:album/fx/11/b663ab376a40_1"
     ]
   },
   "stag.bloom": {
     "subtitle": "subtitles.pyrion.stag.bloom",
     "sounds": [
-      "pyrion:stag/bloom"
+      "pyrion:album/fx/11/4385c26aea02_1"
     ]
   },
   "stag.roots": {
     "subtitle": "subtitles.pyrion.stag.roots",
     "sounds": [
-      "pyrion:stag/roots_1",
-      "pyrion:stag/roots_2"
+      "pyrion:album/fx/11/02e465c6a868_1"
     ]
   },
   "stag.stamp": {
     "subtitle": "subtitles.pyrion.stag.stamp",
     "sounds": [
-      "pyrion:stag/stamp_1",
-      "pyrion:stag/stamp_2"
+      "pyrion:album/fx/11/c965f8b03c9a_1",
+      "pyrion:album/fx/11/c965f8b03c9a_2",
+      "pyrion:album/fx/11/c965f8b03c9a_3",
+      "pyrion:album/fx/11/c965f8b03c9a_4"
     ]
   },
   "stag.rush": {
     "subtitle": "subtitles.pyrion.stag.rush",
     "sounds": [
-      "pyrion:stag/rush_1",
-      "pyrion:stag/rush_2"
+      "pyrion:album/fx/11/ea6aa69f9fcc_1"
     ]
   },
   "stag.sweep": {
     "subtitle": "subtitles.pyrion.stag.sweep",
     "sounds": [
-      "pyrion:stag/sweep_1",
-      "pyrion:stag/sweep_2"
+      "pyrion:album/fx/11/c7da231a641a_1",
+      "pyrion:album/fx/11/c7da231a641a_2",
+      "pyrion:album/fx/11/c7da231a641a_3"
     ]
   },
   "stag.sap": {
     "subtitle": "subtitles.pyrion.stag.sap",
     "sounds": [
-      "pyrion:stag/sap_1",
-      "pyrion:stag/sap_2"
+      "pyrion:album/fx/11/bcac2d192b65_1"
     ]
   },
   "stag.break": {
     "subtitle": "subtitles.pyrion.stag.break",
     "sounds": [
-      "pyrion:stag/break"
+      "pyrion:album/fx/11/df4137d67568_1",
+      "pyrion:album/fx/11/df4137d67568_2"
     ]
   },
   "stag.fade": {
     "subtitle": "subtitles.pyrion.stag.fade",
     "sounds": [
-      "pyrion:stag/fade"
+      "pyrion:album/fx/11/e4d8a36e569f_1"
     ]
   },
   "workshop.kiln": {
     "subtitle": "subtitles.pyrion.workshop.kiln",
     "sounds": [
-      "pyrion:workshop/kiln_1",
-      "pyrion:workshop/kiln_2",
-      "pyrion:workshop/kiln_3"
+      "pyrion:album/forge/ignite_01"
     ]
   },
   "workshop.furnace": {
     "subtitle": "subtitles.pyrion.workshop.furnace",
     "sounds": [
-      "pyrion:workshop/furnace_1",
-      "pyrion:workshop/furnace_2"
+      "pyrion:album/forge/load_01"
     ]
   },
   "workshop.hoist": {
     "subtitle": "subtitles.pyrion.workshop.hoist",
     "sounds": [
-      "pyrion:workshop/hoist_1",
-      "pyrion:workshop/hoist_2"
+      "pyrion:album/forge/lift_01",
+      "pyrion:album/forge/lift_02"
     ]
   },
   "workshop.strike": {
     "subtitle": "subtitles.pyrion.workshop.strike",
     "sounds": [
-      "pyrion:workshop/strike_1",
-      "pyrion:workshop/strike_2",
-      "pyrion:workshop/strike_3"
+      "pyrion:album/forge/hammer_01",
+      "pyrion:album/forge/hammer_02",
+      "pyrion:album/forge/hammer_03",
+      "pyrion:album/forge/hammer_04",
+      "pyrion:album/forge/hammer_05"
     ]
   },
   "workshop.inlay": {
     "subtitle": "subtitles.pyrion.workshop.inlay",
     "sounds": [
-      "pyrion:workshop/inlay_1",
-      "pyrion:workshop/inlay_2"
+      "pyrion:album/forge/socket_01",
+      "pyrion:album/forge/socket_02"
     ]
   },
   "workshop.pour": {
     "subtitle": "subtitles.pyrion.workshop.pour",
     "sounds": [
-      "pyrion:workshop/pour_1",
-      "pyrion:workshop/pour_2"
+      "pyrion:album/forge/fill_01"
     ]
   },
   "workshop.temper": {
     "subtitle": "subtitles.pyrion.workshop.temper",
     "sounds": [
-      "pyrion:workshop/temper_1",
-      "pyrion:workshop/temper_2"
+      "pyrion:album/forge/temper_01"
     ]
   },
   "workshop.sail": {
     "subtitle": "subtitles.pyrion.workshop.sail",
     "sounds": [
-      "pyrion:workshop/sail_1",
-      "pyrion:workshop/sail_2",
-      "pyrion:workshop/sail_3"
+      "pyrion:album/forge/sail_01"
     ]
   },
   "workshop.precision": {
     "subtitle": "subtitles.pyrion.workshop.precision",
     "sounds": [
-      "pyrion:workshop/precision_1",
-      "pyrion:workshop/precision_2"
+      "pyrion:album/forge/precision_01"
     ]
   },
   "workshop.drop": {
     "subtitle": "subtitles.pyrion.workshop.drop",
     "sounds": [
-      "pyrion:workshop/drop_1",
-      "pyrion:workshop/drop_2",
-      "pyrion:workshop/drop_3"
+      "pyrion:album/forge/condense_01",
+      "pyrion:album/forge/condense_02"
     ]
   },
   "workshop.wheel": {
     "subtitle": "subtitles.pyrion.workshop.wheel",
     "sounds": [
-      "pyrion:workshop/wheel_1",
-      "pyrion:workshop/wheel_2",
-      "pyrion:workshop/wheel_3"
+      "pyrion:album/forge/wheel_01"
     ]
   },
   "workshop.gear": {
     "subtitle": "subtitles.pyrion.workshop.gear",
     "sounds": [
-      "pyrion:workshop/gear_1",
-      "pyrion:workshop/gear_2"
+      "pyrion:album/forge/couple_01",
+      "pyrion:album/forge/couple_02",
+      "pyrion:album/forge/couple_03"
     ]
   },
   "workshop.crank": {
     "subtitle": "subtitles.pyrion.workshop.crank",
     "sounds": [
-      "pyrion:workshop/crank_1",
-      "pyrion:workshop/crank_2"
+      "pyrion:album/forge/crank_01",
+      "pyrion:album/forge/crank_02",
+      "pyrion:album/forge/crank_03",
+      "pyrion:album/forge/crank_04",
+      "pyrion:album/forge/crank_05"
     ]
   },
   "workshop.wrench": {
     "subtitle": "subtitles.pyrion.workshop.wrench",
     "sounds": [
-      "pyrion:workshop/wrench_1",
-      "pyrion:workshop/wrench_2"
+      "pyrion:album/forge/reverse_01",
+      "pyrion:album/forge/reverse_02",
+      "pyrion:album/forge/reverse_03"
     ]
   },
   "workshop.fit": {
     "subtitle": "subtitles.pyrion.workshop.fit",
     "sounds": [
-      "pyrion:workshop/fit"
+      "pyrion:album/forge/couple_01",
+      "pyrion:album/forge/couple_02",
+      "pyrion:album/forge/couple_03"
     ]
   },
   "workshop.release": {
     "subtitle": "subtitles.pyrion.workshop.release",
     "sounds": [
-      "pyrion:workshop/release"
+      "pyrion:album/forge/release_01",
+      "pyrion:album/forge/release_02"
     ]
   },
   "workshop.pipe": {
     "subtitle": "subtitles.pyrion.workshop.pipe",
     "sounds": [
-      "pyrion:workshop/pipe_1",
-      "pyrion:workshop/pipe_2"
+      "pyrion:album/forge/pipe_01",
+      "pyrion:album/forge/pipe_02",
+      "pyrion:album/forge/pipe_03"
     ]
   },
   "workshop.gauge": {
     "subtitle": "subtitles.pyrion.workshop.gauge",
-    "sounds": ["pyrion:workshop/gauge_1", "pyrion:workshop/gauge_2"]
+    "sounds": [
+      "pyrion:album/forge/needle_01",
+      "pyrion:album/forge/needle_02",
+      "pyrion:album/forge/needle_03"
+    ]
   },
   "fluid.fill": {
     "subtitle": "subtitles.pyrion.fluid.fill",
     "sounds": [
-      "pyrion:fluid/fill_1",
-      "pyrion:fluid/fill_2"
+      "pyrion:album/forge/fill_01"
     ]
   },
   "fluid.empty": {
     "subtitle": "subtitles.pyrion.fluid.empty",
     "sounds": [
-      "pyrion:fluid/empty_1",
-      "pyrion:fluid/empty_2"
+      "pyrion:album/forge/outlet_01"
     ]
   },
   "gear.equip": {
     "subtitle": "subtitles.pyrion.gear.equip",
     "sounds": [
-      "pyrion:gear/equip_1",
-      "pyrion:gear/equip_2",
-      "pyrion:gear/equip_3"
+      "pyrion:album/fx/05/84566dd0df06_1"
     ]
   },
   "gear.refill": {
     "subtitle": "subtitles.pyrion.gear.refill",
     "sounds": [
-      "pyrion:gear/refill"
+      "pyrion:album/fx/05/382a220b2851_1"
     ]
   },
   "gear.air": {
     "subtitle": "subtitles.pyrion.gear.air",
     "sounds": [
-      "pyrion:gear/air_1",
-      "pyrion:gear/air_2"
+      "pyrion:album/fx/05/d96cb2304183_1"
     ]
   },
   "gear.boost": {
     "subtitle": "subtitles.pyrion.gear.boost",
     "sounds": [
-      "pyrion:gear/boost_1",
-      "pyrion:gear/boost_2"
+      "pyrion:album/fx/05/3c74ebdac01d_1",
+      "pyrion:album/fx/05/3c74ebdac01d_2",
+      "pyrion:album/fx/05/3c74ebdac01d_3"
     ]
   },
   "gear.dash": {
     "subtitle": "subtitles.pyrion.gear.dash",
     "sounds": [
-      "pyrion:gear/dash_1",
-      "pyrion:gear/dash_2"
+      "pyrion:album/fx/04/cd54e8e5f16d_1",
+      "pyrion:album/fx/04/cd54e8e5f16d_2",
+      "pyrion:album/fx/04/cd54e8e5f16d_3",
+      "pyrion:album/fx/04/cd54e8e5f16d_4"
     ]
   },
   "gear.wave": {
     "subtitle": "subtitles.pyrion.gear.wave",
-    "sounds": ["pyrion:gear/wave"]
+    "sounds": [
+      "pyrion:album/fx/04/fb6c93ac1b61_1",
+      "pyrion:album/fx/04/fb6c93ac1b61_2",
+      "pyrion:album/fx/04/fb6c93ac1b61_3"
+    ]
   },
   "gear.dig": {
     "subtitle": "subtitles.pyrion.gear.dig",
-    "sounds": ["pyrion:gear/dig_1", "pyrion:gear/dig_2"]
+    "sounds": [
+      "pyrion:album/fx/05/2e0ff1f8487a_1",
+      "pyrion:album/fx/05/2e0ff1f8487a_2",
+      "pyrion:album/fx/05/2e0ff1f8487a_3",
+      "pyrion:album/fx/05/2e0ff1f8487a_4"
+    ]
   },
   "gear.depleted": {
     "subtitle": "subtitles.pyrion.gear.depleted",
-    "sounds": ["pyrion:gear/depleted"]
+    "sounds": [
+      "pyrion:album/fx/05/063790e9cc23_1"
+    ]
   },
   "gear.flask": {
     "subtitle": "subtitles.pyrion.gear.flask",
-    "sounds": ["pyrion:gear/flask_1", "pyrion:gear/flask_2"]
+    "sounds": [
+      "pyrion:album/brew/stopper_01",
+      "pyrion:album/brew/stopper_02",
+      "pyrion:album/brew/stopper_03"
+    ]
   },
   "gear.lens": {
     "subtitle": "subtitles.pyrion.gear.lens",
-    "sounds": ["pyrion:gear/lens"]
+    "sounds": [
+      "pyrion:album/trail/reveal_01"
+    ]
   },
   "gear.lens_miss": {
     "subtitle": "subtitles.pyrion.gear.lens_miss",
-    "sounds": ["pyrion:gear/lens_miss"]
+    "sounds": [
+      "pyrion:album/trail/thin_01"
+    ]
   },
   "gear.land": {
     "subtitle": "subtitles.pyrion.gear.land",
     "sounds": [
-      "pyrion:gear/land_1",
-      "pyrion:gear/land_2"
+      "pyrion:album/fx/05/451a93ba90eb_1",
+      "pyrion:album/fx/05/451a93ba90eb_2",
+      "pyrion:album/fx/05/451a93ba90eb_3",
+      "pyrion:album/fx/05/451a93ba90eb_4"
     ]
   },
   "guide.read": {
     "subtitle": "subtitles.pyrion.guide.read",
     "sounds": [
-      "pyrion:guide/read"
+      "pyrion:album/book/open_01"
     ]
   },
   "guide.page": {
     "subtitle": "subtitles.pyrion.guide.page",
     "sounds": [
-      "pyrion:guide/page_1",
-      "pyrion:guide/page_2",
-      "pyrion:guide/page_3"
+      "pyrion:album/book/page_01",
+      "pyrion:album/book/page_02",
+      "pyrion:album/book/page_03",
+      "pyrion:album/book/page_04",
+      "pyrion:album/book/page_05"
+    ]
+  },
+  "research.place": {
+    "subtitle": "subtitles.pyrion.research.place",
+    "sounds": [
+      "pyrion:album/book/sample_01",
+      "pyrion:album/book/sample_02",
+      "pyrion:album/book/sample_03",
+      "pyrion:album/book/sample_04"
+    ]
+  },
+  "research.lift": {
+    "subtitle": "subtitles.pyrion.research.lift",
+    "sounds": [
+      "pyrion:album/book/recover_01",
+      "pyrion:album/book/recover_02"
+    ]
+  },
+  "research.reed": {
+    "subtitle": "subtitles.pyrion.research.reed",
+    "sounds": [
+      "pyrion:album/book/fix_01",
+      "pyrion:album/book/fix_02"
+    ]
+  },
+  "research.damp": {
+    "subtitle": "subtitles.pyrion.research.damp",
+    "sounds": [
+      "pyrion:album/book/grind_01",
+      "pyrion:album/book/grind_02",
+      "pyrion:album/book/grind_03",
+      "pyrion:album/book/grind_04"
+    ]
+  },
+  "research.bloom": {
+    "subtitle": "subtitles.pyrion.research.bloom",
+    "sounds": [
+      "pyrion:album/book/learn_01"
+    ]
+  },
+  "research.quill": {
+    "subtitle": "subtitles.pyrion.research.quill",
+    "sounds": [
+      "pyrion:album/book/pen_01",
+      "pyrion:album/book/pen_02",
+      "pyrion:album/book/pen_03",
+      "pyrion:album/book/pen_04",
+      "pyrion:album/book/pen_05"
+    ]
+  },
+  "research.unfold": {
+    "subtitle": "subtitles.pyrion.research.unfold",
+    "sounds": [
+      "pyrion:album/book/sketch_01",
+      "pyrion:album/book/sketch_02"
     ]
   },
   "grove.totem": {
     "subtitle": "subtitles.pyrion.grove.totem",
     "sounds": [
-      "pyrion:grove/totem"
+      "pyrion:album/trail/totem_01",
+      "pyrion:album/trail/totem_02",
+      "pyrion:album/trail/totem_03"
     ]
   },
   "grove.enter": {
     "subtitle": "subtitles.pyrion.grove.enter",
     "sounds": [
-      "pyrion:grove/enter"
+      "pyrion:album/trail/journey_01"
     ]
   },
   "grove.return": {
     "subtitle": "subtitles.pyrion.grove.return",
     "sounds": [
-      "pyrion:grove/return"
+      "pyrion:album/trail/return_01"
     ]
   },
   "grove.cache": {
     "subtitle": "subtitles.pyrion.grove.cache",
     "sounds": [
-      "pyrion:grove/cache"
+      "pyrion:album/under/cache_01",
+      "pyrion:album/under/cache_02",
+      "pyrion:album/under/cache_03"
     ]
   },
   "grove.seal": {
     "subtitle": "subtitles.pyrion.grove.seal",
     "sounds": [
-      "pyrion:grove/seal"
+      "pyrion:album/under/underseal_01",
+      "pyrion:album/under/underseal_02"
     ]
   },
   "grove.echo": {
     "subtitle": "subtitles.pyrion.grove.echo",
     "sounds": [
-      "pyrion:grove/echo"
+      "pyrion:album/trail/echo_01",
+      "pyrion:album/trail/echo_02"
     ]
   },
   "grove.tap": {
     "subtitle": "subtitles.pyrion.grove.tap",
     "sounds": [
-      "pyrion:grove/tap_1",
-      "pyrion:grove/tap_2"
+      "pyrion:album/trail/vein_01",
+      "pyrion:album/trail/vein_02",
+      "pyrion:album/trail/vein_03",
+      "pyrion:album/trail/vein_04"
     ]
   },
   "grove.lamp": {
     "subtitle": "subtitles.pyrion.grove.lamp",
     "sounds": [
-      "pyrion:grove/lamp"
+      "pyrion:album/trail/lamp_01",
+      "pyrion:album/trail/lamp_02"
     ]
   },
   "grove.cut": {
     "subtitle": "subtitles.pyrion.grove.cut",
     "sounds": [
-      "pyrion:grove/cut_1",
-      "pyrion:grove/cut_2",
-      "pyrion:grove/cut_3"
+      "pyrion:album/grow/cut_01",
+      "pyrion:album/grow/cut_02",
+      "pyrion:album/grow/cut_03"
     ]
   },
   "grove.fruit": {
     "subtitle": "subtitles.pyrion.grove.fruit",
     "sounds": [
-      "pyrion:grove/fruit_1",
-      "pyrion:grove/fruit_2",
-      "pyrion:grove/fruit_3"
+      "pyrion:album/grow/fruit_01",
+      "pyrion:album/grow/fruit_02",
+      "pyrion:album/grow/fruit_03",
+      "pyrion:album/grow/fruit_04"
     ]
   },
   "grove.resin": {
     "subtitle": "subtitles.pyrion.grove.resin",
     "sounds": [
-      "pyrion:grove/resin_1",
-      "pyrion:grove/resin_2"
+      "pyrion:album/grow/resin_01",
+      "pyrion:album/grow/resin_02",
+      "pyrion:album/grow/resin_03",
+      "pyrion:album/grow/resin_04"
     ]
   },
   "grove.pluck": {
     "subtitle": "subtitles.pyrion.grove.pluck",
     "sounds": [
-      "pyrion:grove/pluck_1",
-      "pyrion:grove/pluck_2"
+      "pyrion:album/grow/twig_01",
+      "pyrion:album/grow/twig_02",
+      "pyrion:album/grow/twig_03",
+      "pyrion:album/grow/twig_04"
     ]
   },
   "animal.shear": {
     "subtitle": "subtitles.pyrion.animal.shear",
     "sounds": [
-      "pyrion:animal/shear_1",
-      "pyrion:animal/shear_2"
+      "pyrion:album/grow/fur_01",
+      "pyrion:album/grow/fur_02",
+      "pyrion:album/grow/fur_03"
     ]
   },
   "animal.nibble": {
     "subtitle": "subtitles.pyrion.animal.nibble",
     "sounds": [
-      "pyrion:animal/nibble_1",
-      "pyrion:animal/nibble_2"
+      "pyrion:album/fx/08/70cc0710d576_1",
+      "pyrion:album/fx/08/70cc0710d576_2",
+      "pyrion:album/fx/08/70cc0710d576_3"
     ]
   },
   "animal.forage": {
     "subtitle": "subtitles.pyrion.animal.forage",
     "sounds": [
-      "pyrion:animal/forage_1",
-      "pyrion:animal/forage_2"
+      "pyrion:album/fx/08/b64e1092e1ca_1",
+      "pyrion:album/fx/08/b64e1092e1ca_2",
+      "pyrion:album/fx/08/b64e1092e1ca_3"
     ]
   },
   "animal.shell": {
     "subtitle": "subtitles.pyrion.animal.shell",
     "sounds": [
-      "pyrion:animal/shell_1",
-      "pyrion:animal/shell_2"
+      "pyrion:album/grow/shell_01",
+      "pyrion:album/grow/shell_02",
+      "pyrion:album/grow/shell_03"
     ]
   },
   "animal.glide": {
     "subtitle": "subtitles.pyrion.animal.glide",
     "sounds": [
-      "pyrion:animal/glide_1",
-      "pyrion:animal/glide_2"
+      "pyrion:album/fx/08/1f6671f2c449_1",
+      "pyrion:album/fx/08/1f6671f2c449_2",
+      "pyrion:album/fx/08/1f6671f2c449_3"
     ]
   },
   "hunter.cap": {
@@ -556,154 +651,184 @@
   "hunter.spore": {
     "subtitle": "subtitles.pyrion.hunter.spore",
     "sounds": [
-      "pyrion:hunter/spore_1",
-      "pyrion:hunter/spore_2"
+      "pyrion:album/fx/08/824153d8cc70_1",
+      "pyrion:album/fx/08/824153d8cc70_2",
+      "pyrion:album/fx/08/824153d8cc70_3"
     ]
   },
   "hunter.skitter": {
     "subtitle": "subtitles.pyrion.hunter.skitter",
     "sounds": [
-      "pyrion:hunter/skitter_1",
-      "pyrion:hunter/skitter_2"
+      "pyrion:album/fx/08/0a7680367062_1",
+      "pyrion:album/fx/08/0a7680367062_2",
+      "pyrion:album/fx/08/0a7680367062_3"
     ]
   },
   "hunter.slate": {
     "subtitle": "subtitles.pyrion.hunter.slate",
     "sounds": [
-      "pyrion:hunter/slate_1",
-      "pyrion:hunter/slate_2"
+      "pyrion:album/fx/08/6aea89a4c72f_1",
+      "pyrion:album/fx/08/6aea89a4c72f_2",
+      "pyrion:album/fx/08/6aea89a4c72f_3"
     ]
   },
   "hunter.thorn": {
     "subtitle": "subtitles.pyrion.hunter.thorn",
     "sounds": [
-      "pyrion:hunter/thorn_1",
-      "pyrion:hunter/thorn_2"
+      "pyrion:album/fx/08/f8afeae906d6_1",
+      "pyrion:album/fx/08/f8afeae906d6_2",
+      "pyrion:album/fx/08/f8afeae906d6_3"
     ]
   },
   "hunter.wraith": {
     "subtitle": "subtitles.pyrion.hunter.wraith",
     "sounds": [
-      "pyrion:hunter/wraith"
+      "pyrion:album/fx/08/46a51a08a2a3_1"
     ]
   },
   "animal.doe": {
     "subtitle": "subtitles.pyrion.animal.doe",
     "sounds": [
-      "pyrion:animal/doe_1",
-      "pyrion:animal/doe_2"
+      "pyrion:album/fx/08/e9bc60f04a25_1",
+      "pyrion:album/fx/08/e9bc60f04a25_2",
+      "pyrion:album/fx/08/e9bc60f04a25_3"
     ]
   },
   "animal.boar": {
     "subtitle": "subtitles.pyrion.animal.boar",
     "sounds": [
-      "pyrion:animal/boar_1",
-      "pyrion:animal/boar_2"
+      "pyrion:album/fx/08/6abe26eb2359_1",
+      "pyrion:album/fx/08/6abe26eb2359_2",
+      "pyrion:album/fx/08/6abe26eb2359_3"
     ]
   },
   "animal.badger": {
     "subtitle": "subtitles.pyrion.animal.badger",
     "sounds": [
-      "pyrion:animal/badger_1",
-      "pyrion:animal/badger_2"
+      "pyrion:album/fx/08/f9c89ae9b3e3_1",
+      "pyrion:album/fx/08/f9c89ae9b3e3_2",
+      "pyrion:album/fx/08/f9c89ae9b3e3_3"
     ]
   },
   "animal.hare": {
     "subtitle": "subtitles.pyrion.animal.hare",
     "sounds": [
-      "pyrion:animal/hare_1",
-      "pyrion:animal/hare_2"
+      "pyrion:album/fx/08/a6da45d6200a_1",
+      "pyrion:album/fx/08/a6da45d6200a_2",
+      "pyrion:album/fx/08/a6da45d6200a_3"
     ]
   },
   "animal.glider": {
     "subtitle": "subtitles.pyrion.animal.glider",
     "sounds": [
-      "pyrion:animal/glider_1",
-      "pyrion:animal/glider_2"
+      "pyrion:album/fx/08/1f6671f2c449_1",
+      "pyrion:album/fx/08/1f6671f2c449_2",
+      "pyrion:album/fx/08/1f6671f2c449_3"
     ]
   },
   "animal.crab": {
     "subtitle": "subtitles.pyrion.animal.crab",
     "sounds": [
-      "pyrion:animal/crab_1",
-      "pyrion:animal/crab_2"
+      "pyrion:album/fx/08/60fbb1ccc258_1",
+      "pyrion:album/fx/08/60fbb1ccc258_2",
+      "pyrion:album/fx/08/60fbb1ccc258_3"
     ]
   },
   "animal.beetle": {
     "subtitle": "subtitles.pyrion.animal.beetle",
     "sounds": [
-      "pyrion:animal/beetle_1",
-      "pyrion:animal/beetle_2"
+      "pyrion:album/fx/08/29eb4fe3742a_1",
+      "pyrion:album/fx/08/29eb4fe3742a_2",
+      "pyrion:album/fx/08/29eb4fe3742a_3"
     ]
   },
   "animal.turtle": {
     "subtitle": "subtitles.pyrion.animal.turtle",
     "sounds": [
-      "pyrion:animal/turtle_1",
-      "pyrion:animal/turtle_2"
+      "pyrion:album/fx/08/bcbf15289695_1",
+      "pyrion:album/fx/08/bcbf15289695_2",
+      "pyrion:album/fx/08/bcbf15289695_3"
     ]
   },
   "ambient.highwood": {
     "subtitle": "subtitles.pyrion.ambient.highwood",
     "sounds": [
-      "pyrion:ambient/highwood_1",
-      "pyrion:ambient/highwood_2"
+      {
+        "name": "pyrion:album/beds/veyra",
+        "stream": true
+      }
     ]
   },
   "ambient.banyan_grove": {
     "subtitle": "subtitles.pyrion.ambient.banyan_grove",
     "sounds": [
-      "pyrion:ambient/banyan_grove_1",
-      "pyrion:ambient/banyan_grove_2"
+      {
+        "name": "pyrion:album/beds/veyra",
+        "stream": true
+      }
     ]
   },
   "ambient.plum_glade": {
     "subtitle": "subtitles.pyrion.ambient.plum_glade",
     "sounds": [
-      "pyrion:ambient/plum_glade_1",
-      "pyrion:ambient/plum_glade_2"
+      {
+        "name": "pyrion:album/beds/veyra",
+        "stream": true
+      }
     ]
   },
   "ambient.fig_bank": {
     "subtitle": "subtitles.pyrion.ambient.fig_bank",
     "sounds": [
-      "pyrion:ambient/fig_bank_1",
-      "pyrion:ambient/fig_bank_2"
+      {
+        "name": "pyrion:album/beds/creek",
+        "stream": true
+      }
     ]
   },
   "ambient.flooded_valley": {
     "subtitle": "subtitles.pyrion.ambient.flooded_valley",
     "sounds": [
-      "pyrion:ambient/flooded_valley_1",
-      "pyrion:ambient/flooded_valley_2"
+      {
+        "name": "pyrion:album/beds/creek",
+        "stream": true
+      }
     ]
   },
   "ambient.firefly_wood": {
     "subtitle": "subtitles.pyrion.ambient.firefly_wood",
     "sounds": [
-      "pyrion:ambient/firefly_wood_1",
-      "pyrion:ambient/firefly_wood_2"
+      {
+        "name": "pyrion:album/beds/night",
+        "stream": true
+      }
     ]
   },
   "ambient.underriver": {
     "subtitle": "subtitles.pyrion.ambient.underriver",
     "sounds": [
-      "pyrion:ambient/underriver_1",
-      "pyrion:ambient/underriver_2"
+      {
+        "name": "pyrion:album/beds/cavern",
+        "stream": true
+      }
     ]
   },
   "ambient.glowroot_grotto": {
     "subtitle": "subtitles.pyrion.ambient.glowroot_grotto",
     "sounds": [
-      "pyrion:ambient/glowroot_grotto_1",
-      "pyrion:ambient/glowroot_grotto_2"
+      {
+        "name": "pyrion:album/beds/cavern",
+        "stream": true
+      }
     ]
   },
   "ambient.hanging_forest": {
     "subtitle": "subtitles.pyrion.ambient.hanging_forest",
     "sounds": [
-      "pyrion:ambient/hanging_forest_1",
-      "pyrion:ambient/hanging_forest_2"
+      {
+        "name": "pyrion:album/beds/cavern",
+        "stream": true
+      }
     ]
   },
   "material.bronze_place": {
@@ -723,9 +848,12 @@
   "material.bronze_step": {
     "subtitle": "subtitles.pyrion.material.bronze_step",
     "sounds": [
-      "pyrion:material/bronze_step_1",
-      "pyrion:material/bronze_step_2",
-      "pyrion:material/bronze_step_3"
+      "pyrion:album/step/steelstep_01",
+      "pyrion:album/step/steelstep_02",
+      "pyrion:album/step/steelstep_03",
+      "pyrion:album/step/steelstep_04",
+      "pyrion:album/step/steelstep_05",
+      "pyrion:album/step/steelstep_06"
     ]
   },
   "material.bronze_hit": {
@@ -781,9 +909,12 @@
   "material.wood_step": {
     "subtitle": "subtitles.pyrion.material.wood_step",
     "sounds": [
-      "pyrion:material/wood_step_1",
-      "pyrion:material/wood_step_2",
-      "pyrion:material/wood_step_3"
+      "pyrion:album/step/roots_01",
+      "pyrion:album/step/roots_02",
+      "pyrion:album/step/roots_03",
+      "pyrion:album/step/roots_04",
+      "pyrion:album/step/roots_05",
+      "pyrion:album/step/roots_06"
     ]
   },
   "material.wood_hit": {
@@ -803,16 +934,22 @@
   "material.ore_break": {
     "subtitle": "subtitles.pyrion.material.ore_break",
     "sounds": [
-      "pyrion:material/ore_break_1",
-      "pyrion:material/ore_break_2"
+      "pyrion:album/grow/chip_01",
+      "pyrion:album/grow/chip_02",
+      "pyrion:album/grow/chip_03",
+      "pyrion:album/grow/chip_04",
+      "pyrion:album/grow/chip_05"
     ]
   },
   "material.ore_step": {
     "subtitle": "subtitles.pyrion.material.ore_step",
     "sounds": [
-      "pyrion:material/ore_step_1",
-      "pyrion:material/ore_step_2",
-      "pyrion:material/ore_step_3"
+      "pyrion:album/step/cliffs_01",
+      "pyrion:album/step/cliffs_02",
+      "pyrion:album/step/cliffs_03",
+      "pyrion:album/step/cliffs_04",
+      "pyrion:album/step/cliffs_05",
+      "pyrion:album/step/cliffs_06"
     ]
   },
   "material.ore_hit": {
@@ -839,9 +976,12 @@
   "material.leaf_step": {
     "subtitle": "subtitles.pyrion.material.leaf_step",
     "sounds": [
-      "pyrion:material/leaf_step_1",
-      "pyrion:material/leaf_step_2",
-      "pyrion:material/leaf_step_3"
+      "pyrion:album/step/leaves_01",
+      "pyrion:album/step/leaves_02",
+      "pyrion:album/step/leaves_03",
+      "pyrion:album/step/leaves_04",
+      "pyrion:album/step/leaves_05",
+      "pyrion:album/step/leaves_06"
     ]
   },
   "material.leaf_hit": {
@@ -849,6 +989,1816 @@
     "sounds": [
       "pyrion:material/leaf_hit_1",
       "pyrion:material/leaf_hit_2"
+    ]
+  },
+  "boss.duet.ward": {
+    "sounds": [
+      "pyrion:album/fx/13/e983f391e10c_1"
+    ]
+  },
+  "boss.duet.mark_surge": {
+    "sounds": [
+      "pyrion:album/fx/13/b02976ea668e_1"
+    ]
+  },
+  "boss.duet.mark_depth": {
+    "sounds": [
+      "pyrion:album/fx/13/9777522a817e_1"
+    ]
+  },
+  "boss.duet.repeat": {
+    "sounds": [
+      "pyrion:album/fx/13/5aa40789dd44_1"
+    ]
+  },
+  "boss.duet.break": {
+    "sounds": [
+      "pyrion:album/fx/13/46f357a1914b_1"
+    ]
+  },
+  "boss.duet.approach": {
+    "sounds": [
+      "pyrion:album/fx/13/fec7c6d95e52_1"
+    ]
+  },
+  "boss.duet.open": {
+    "sounds": [
+      "pyrion:album/fx/13/fdac27a2091c_1"
+    ]
+  },
+  "boss.duet.close": {
+    "sounds": [
+      "pyrion:album/fx/13/64abc4929d3b_1"
+    ]
+  },
+  "boss.duet.swell": {
+    "sounds": [
+      "pyrion:album/fx/13/a4974a0979ec_1"
+    ]
+  },
+  "boss.duet.crest": {
+    "sounds": [
+      "pyrion:album/fx/13/3572fd400034_1"
+    ]
+  },
+  "boss.duet.first": {
+    "sounds": [
+      "pyrion:album/fx/13/b9b606b290f1_1"
+    ]
+  },
+  "boss.duet.second": {
+    "sounds": [
+      "pyrion:album/fx/13/164ea8670640_1"
+    ]
+  },
+  "boss.duet.clasp": {
+    "sounds": [
+      "pyrion:album/fx/13/a2553a8fe3aa_1"
+    ]
+  },
+  "boss.duet.cut": {
+    "sounds": [
+      "pyrion:album/fx/13/cb357ee0e2d1_1"
+    ]
+  },
+  "boss.duet.return": {
+    "sounds": [
+      "pyrion:album/fx/13/b953a28d4f1d_1"
+    ]
+  },
+  "boss.duet.aim": {
+    "sounds": [
+      "pyrion:album/fx/13/4651e2b51df1_1",
+      "pyrion:album/fx/13/4651e2b51df1_2"
+    ]
+  },
+  "boss.duet.surge": {
+    "sounds": [
+      "pyrion:album/fx/13/8d1a9a4c6c52_1",
+      "pyrion:album/fx/13/8d1a9a4c6c52_2",
+      "pyrion:album/fx/13/8d1a9a4c6c52_3"
+    ]
+  },
+  "boss.duet.depth": {
+    "sounds": [
+      "pyrion:album/fx/13/01230adf14ce_1",
+      "pyrion:album/fx/13/01230adf14ce_2",
+      "pyrion:album/fx/13/01230adf14ce_3"
+    ]
+  },
+  "boss.duet.sweep": {
+    "sounds": [
+      "pyrion:album/fx/13/baa5a1a32a1f_1",
+      "pyrion:album/fx/13/baa5a1a32a1f_2"
+    ]
+  },
+  "boss.duet.jet_warn": {
+    "sounds": [
+      "pyrion:album/fx/13/4aaee8850dcb_1"
+    ]
+  },
+  "boss.duet.jet": {
+    "sounds": [
+      "pyrion:album/fx/13/9836b5edcdc6_1",
+      "pyrion:album/fx/13/9836b5edcdc6_2",
+      "pyrion:album/fx/13/9836b5edcdc6_3"
+    ]
+  },
+  "boss.guard.shield": {
+    "sounds": [
+      "pyrion:album/fx/14/24f3ec0f9b20_1"
+    ]
+  },
+  "boss.guard.wave": {
+    "sounds": [
+      "pyrion:album/fx/14/18fca5d04da7_1"
+    ]
+  },
+  "boss.guard.low_wave": {
+    "sounds": [
+      "pyrion:album/fx/14/cfcf70dca9da_1"
+    ]
+  },
+  "boss.guard.sweep": {
+    "sounds": [
+      "pyrion:album/fx/14/44c1ab9d246b_1",
+      "pyrion:album/fx/14/44c1ab9d246b_2",
+      "pyrion:album/fx/14/44c1ab9d246b_3"
+    ]
+  },
+  "boss.guard.cleave": {
+    "sounds": [
+      "pyrion:album/fx/14/d3e371de94b7_1",
+      "pyrion:album/fx/14/d3e371de94b7_2"
+    ]
+  },
+  "boss.guard.uppercut": {
+    "sounds": [
+      "pyrion:album/fx/14/b73f614ae873_1"
+    ]
+  },
+  "boss.guard.riposte": {
+    "sounds": [
+      "pyrion:album/fx/14/2cc4dd5c7113_1"
+    ]
+  },
+  "boss.guard.throw": {
+    "sounds": [
+      "pyrion:album/fx/14/6db79a1b52c8_1"
+    ]
+  },
+  "boss.guard.land": {
+    "sounds": [
+      "pyrion:album/fx/14/c5308e4a17fb_1",
+      "pyrion:album/fx/14/c5308e4a17fb_2"
+    ]
+  },
+  "boss.guard.bash": {
+    "sounds": [
+      "pyrion:album/fx/14/6bf6fe06da5c_1"
+    ]
+  },
+  "boss.guard.fracture": {
+    "sounds": [
+      "pyrion:album/fx/14/58300bec056b_1"
+    ]
+  },
+  "boss.guard.tide": {
+    "sounds": [
+      "pyrion:album/fx/14/28c75e48bc17_1"
+    ]
+  },
+  "boss.guard.shelter": {
+    "sounds": [
+      "pyrion:album/fx/14/12a435e75803_1"
+    ]
+  },
+  "boss.guard.open": {
+    "sounds": [
+      "pyrion:album/fx/14/83c29f2bc551_1"
+    ]
+  },
+  "boss.guard.hit": {
+    "sounds": [
+      "pyrion:album/fx/14/186e2503531f_1",
+      "pyrion:album/fx/14/186e2503531f_2",
+      "pyrion:album/fx/14/186e2503531f_3"
+    ]
+  },
+  "boss.guard.break": {
+    "sounds": [
+      "pyrion:album/fx/14/4a92d474ee32_1"
+    ]
+  },
+  "boss.guard.flood": {
+    "sounds": [
+      "pyrion:album/fx/14/9dc089ea06b2_1"
+    ]
+  },
+  "boss.eel.bite": {
+    "sounds": [
+      "pyrion:album/fx/15/e24094f7a497_1",
+      "pyrion:album/fx/15/e24094f7a497_2"
+    ]
+  },
+  "boss.eel.coil": {
+    "sounds": [
+      "pyrion:album/fx/15/bfee6123471c_1"
+    ]
+  },
+  "boss.eel.dive": {
+    "sounds": [
+      "pyrion:album/fx/15/60681ef1756a_1"
+    ]
+  },
+  "boss.eel.lock": {
+    "sounds": [
+      "pyrion:album/fx/15/f3238c46cfd3_1"
+    ]
+  },
+  "boss.eel.rush": {
+    "sounds": [
+      "pyrion:album/fx/15/a1d7f951f091_1",
+      "pyrion:album/fx/15/a1d7f951f091_2",
+      "pyrion:album/fx/15/a1d7f951f091_3"
+    ]
+  },
+  "boss.eel.crash": {
+    "sounds": [
+      "pyrion:album/fx/15/8e80ee152293_1"
+    ]
+  },
+  "boss.eel.fan": {
+    "sounds": [
+      "pyrion:album/fx/15/c2000e190bac_1"
+    ]
+  },
+  "boss.eel.light": {
+    "sounds": [
+      "pyrion:album/fx/15/98cec0d2f638_1",
+      "pyrion:album/fx/15/98cec0d2f638_2",
+      "pyrion:album/fx/15/98cec0d2f638_3"
+    ]
+  },
+  "boss.eel.charge": {
+    "sounds": [
+      "pyrion:album/fx/15/b6b21794f344_1"
+    ]
+  },
+  "boss.eel.conduct": {
+    "sounds": [
+      "pyrion:album/fx/15/f50cdf7c7847_1"
+    ]
+  },
+  "boss.eel.shock": {
+    "sounds": [
+      "pyrion:album/fx/15/aa8408c5ce80_1"
+    ]
+  },
+  "boss.eel.rebound_warn": {
+    "sounds": [
+      "pyrion:album/fx/15/0a215186f761_1"
+    ]
+  },
+  "boss.eel.rebound": {
+    "sounds": [
+      "pyrion:album/fx/15/5c7d2ce010b0_1"
+    ]
+  },
+  "boss.eel.fade": {
+    "sounds": [
+      "pyrion:album/fx/15/7c0d3fe73f64_1"
+    ]
+  },
+  "boss.eel.hit": {
+    "sounds": [
+      "pyrion:album/fx/15/ca3ffe201f52_1"
+    ]
+  },
+  "boss.eel.dark": {
+    "sounds": [
+      "pyrion:album/fx/15/28f610d6e60d_1",
+      "pyrion:album/fx/15/28f610d6e60d_2"
+    ]
+  },
+  "boss.eel.ground": {
+    "sounds": [
+      "pyrion:album/fx/15/940587236c00_1"
+    ]
+  },
+  "boss.eel.break": {
+    "sounds": [
+      "pyrion:album/fx/15/7dc759c89ff9_1"
+    ]
+  },
+  "boss.stag.molt": {
+    "sounds": [
+      "pyrion:album/fx/11/67a5bf21c960_1"
+    ]
+  },
+  "boss.stag.interrupt": {
+    "sounds": [
+      "pyrion:album/fx/11/24731b7c7b59_1"
+    ]
+  },
+  "boss.stag.renew": {
+    "sounds": [
+      "pyrion:album/fx/11/e864c28eedc6_1"
+    ]
+  },
+  "boss.stag.sprout": {
+    "sounds": [
+      "pyrion:album/fx/11/25b0f0faaa22_1",
+      "pyrion:album/fx/11/25b0f0faaa22_2",
+      "pyrion:album/fx/11/25b0f0faaa22_3"
+    ]
+  },
+  "boss.stag.crush": {
+    "sounds": [
+      "pyrion:album/fx/11/1d5599ec0f52_1",
+      "pyrion:album/fx/11/1d5599ec0f52_2",
+      "pyrion:album/fx/11/1d5599ec0f52_3"
+    ]
+  },
+  "boss.stag.burst": {
+    "sounds": [
+      "pyrion:album/fx/11/5e8310961aac_1"
+    ]
+  },
+  "boss.stag.rend": {
+    "sounds": [
+      "pyrion:album/fx/11/025c5d33bba0_1"
+    ]
+  },
+  "boss.stag.wave": {
+    "sounds": [
+      "pyrion:album/fx/11/b8a462049193_1"
+    ]
+  },
+  "boss.stag.return": {
+    "sounds": [
+      "pyrion:album/fx/11/a9edf7d4256e_1"
+    ]
+  },
+  "boss.stag.kick": {
+    "sounds": [
+      "pyrion:album/fx/11/45ca20aa1d78_1",
+      "pyrion:album/fx/11/45ca20aa1d78_2"
+    ]
+  },
+  "boss.stag.land": {
+    "sounds": [
+      "pyrion:album/fx/11/002464dbff86_1"
+    ]
+  },
+  "boss.forge.reverse": {
+    "sounds": [
+      "pyrion:album/fx/12/ad99b274b789_1"
+    ]
+  },
+  "boss.forge.backbreak": {
+    "sounds": [
+      "pyrion:album/fx/12/906cc3b0fe88_1"
+    ]
+  },
+  "boss.forge.exposed": {
+    "sounds": [
+      "pyrion:album/fx/12/176d4e968189_1"
+    ]
+  },
+  "boss.forge.hold": {
+    "sounds": [
+      "pyrion:album/fx/12/1e6071ea6d92_1"
+    ]
+  },
+  "boss.forge.surge": {
+    "sounds": [
+      "pyrion:album/fx/12/c90cf1f1ae98_1"
+    ]
+  },
+  "boss.forge.salvo": {
+    "sounds": [
+      "pyrion:album/fx/12/043b831154a8_1"
+    ]
+  },
+  "boss.forge.warning": {
+    "sounds": [
+      "pyrion:album/fx/12/534b07260072_1"
+    ]
+  },
+  "boss.forge.split": {
+    "sounds": [
+      "pyrion:album/fx/12/2b820b698ef5_1"
+    ]
+  },
+  "boss.forge.flash": {
+    "sounds": [
+      "pyrion:album/fx/12/faec55b225bb_1"
+    ]
+  },
+  "boss.forge.draw": {
+    "sounds": [
+      "pyrion:album/fx/12/de3a50986b1b_1"
+    ]
+  },
+  "boss.forge.thrust": {
+    "sounds": [
+      "pyrion:album/fx/12/c1da030a6032_1",
+      "pyrion:album/fx/12/c1da030a6032_2"
+    ]
+  },
+  "boss.forge.low": {
+    "sounds": [
+      "pyrion:album/fx/12/161cfece9f85_1",
+      "pyrion:album/fx/12/161cfece9f85_2"
+    ]
+  },
+  "weapon.spear": {
+    "sounds": [
+      "pyrion:album/fx/04/bac757274726_1",
+      "pyrion:album/fx/04/bac757274726_2",
+      "pyrion:album/fx/04/bac757274726_3"
+    ]
+  },
+  "weapon.loose": {
+    "sounds": [
+      "pyrion:album/fx/04/f45c2206f1fd_1",
+      "pyrion:album/fx/04/f45c2206f1fd_2",
+      "pyrion:album/fx/04/f45c2206f1fd_3"
+    ]
+  },
+  "weapon.recoil": {
+    "sounds": [
+      "pyrion:album/fx/04/ceb1c14c51b7_1"
+    ]
+  },
+  "weapon.block": {
+    "sounds": [
+      "pyrion:album/fx/04/04a6ffaa7a25_1",
+      "pyrion:album/fx/04/04a6ffaa7a25_2",
+      "pyrion:album/fx/04/04a6ffaa7a25_3",
+      "pyrion:album/fx/04/04a6ffaa7a25_4"
+    ]
+  },
+  "music.theme": {
+    "sounds": [
+      {
+        "name": "pyrion:album/music/theme",
+        "stream": true
+      }
+    ]
+  },
+  "music.workshop": {
+    "sounds": [
+      {
+        "name": "pyrion:album/music/workshop",
+        "stream": true
+      }
+    ]
+  },
+  "music.study": {
+    "sounds": [
+      {
+        "name": "pyrion:album/music/study",
+        "stream": true
+      }
+    ]
+  },
+  "music.night": {
+    "sounds": [
+      {
+        "name": "pyrion:album/music/night",
+        "stream": true
+      }
+    ]
+  },
+  "music.stream": {
+    "sounds": [
+      {
+        "name": "pyrion:album/music/stream",
+        "stream": true
+      }
+    ]
+  },
+  "music.quarry": {
+    "sounds": [
+      {
+        "name": "pyrion:album/music/quarry",
+        "stream": true
+      }
+    ]
+  },
+  "music.bay": {
+    "sounds": [
+      {
+        "name": "pyrion:album/music/bay",
+        "stream": true
+      }
+    ]
+  },
+  "music.lossa": {
+    "sounds": [
+      {
+        "name": "pyrion:album/music/lossa",
+        "stream": true
+      }
+    ]
+  },
+  "music.elan": {
+    "sounds": [
+      {
+        "name": "pyrion:album/music/elan",
+        "stream": true
+      }
+    ]
+  },
+  "music.sova": {
+    "sounds": [
+      {
+        "name": "pyrion:album/music/sova",
+        "stream": true
+      }
+    ]
+  },
+  "music.canyon": {
+    "sounds": [
+      {
+        "name": "pyrion:album/music/canyon",
+        "stream": true
+      }
+    ]
+  },
+  "music.encounter": {
+    "sounds": [
+      {
+        "name": "pyrion:album/music/encounter",
+        "stream": true
+      }
+    ]
+  },
+  "music.guard": {
+    "sounds": [
+      {
+        "name": "pyrion:album/music/guard",
+        "stream": true
+      }
+    ]
+  },
+  "music.eel": {
+    "sounds": [
+      {
+        "name": "pyrion:album/music/eel",
+        "stream": true
+      }
+    ]
+  },
+  "music.duet": {
+    "sounds": [
+      {
+        "name": "pyrion:album/music/duet",
+        "stream": true
+      }
+    ]
+  },
+  "music.home": {
+    "sounds": [
+      {
+        "name": "pyrion:album/music/home",
+        "stream": true
+      }
+    ]
+  },
+  "music.rain": {
+    "sounds": [
+      {
+        "name": "pyrion:album/music/rain",
+        "stream": true
+      }
+    ]
+  },
+  "music.ascent": {
+    "sounds": [
+      {
+        "name": "pyrion:album/music/ascent",
+        "stream": true
+      }
+    ]
+  },
+  "music.moon": {
+    "sounds": [
+      {
+        "name": "pyrion:album/music/moon",
+        "stream": true
+      }
+    ]
+  },
+  "phrase.gate": {
+    "sounds": [
+      {
+        "name": "pyrion:album/phrase/gate",
+        "stream": true
+      }
+    ]
+  },
+  "phrase.steel": {
+    "sounds": [
+      {
+        "name": "pyrion:album/phrase/steel",
+        "stream": true
+      }
+    ]
+  },
+  "phrase.study": {
+    "sounds": [
+      {
+        "name": "pyrion:album/phrase/study",
+        "stream": true
+      }
+    ]
+  },
+  "phrase.lossa": {
+    "sounds": [
+      {
+        "name": "pyrion:album/phrase/lossa",
+        "stream": true
+      }
+    ]
+  },
+  "phrase.elan": {
+    "sounds": [
+      {
+        "name": "pyrion:album/phrase/elan",
+        "stream": true
+      }
+    ]
+  },
+  "phrase.sova": {
+    "sounds": [
+      {
+        "name": "pyrion:album/phrase/sova",
+        "stream": true
+      }
+    ]
+  },
+  "phrase.canyon": {
+    "sounds": [
+      {
+        "name": "pyrion:album/phrase/canyon",
+        "stream": true
+      }
+    ]
+  },
+  "phrase.retreat": {
+    "sounds": [
+      {
+        "name": "pyrion:album/phrase/retreat",
+        "stream": true
+      }
+    ]
+  },
+  "phrase.stag": {
+    "sounds": [
+      {
+        "name": "pyrion:album/phrase/stag",
+        "stream": true
+      }
+    ]
+  },
+  "phrase.forge": {
+    "sounds": [
+      {
+        "name": "pyrion:album/phrase/forge",
+        "stream": true
+      }
+    ]
+  },
+  "phrase.guard": {
+    "sounds": [
+      {
+        "name": "pyrion:album/phrase/guard",
+        "stream": true
+      }
+    ]
+  },
+  "phrase.eel": {
+    "sounds": [
+      {
+        "name": "pyrion:album/phrase/eel",
+        "stream": true
+      }
+    ]
+  },
+  "phrase.duet": {
+    "sounds": [
+      {
+        "name": "pyrion:album/phrase/duet",
+        "stream": true
+      }
+    ]
+  },
+  "phrase.surface": {
+    "sounds": [
+      {
+        "name": "pyrion:album/phrase/surface",
+        "stream": true
+      }
+    ]
+  },
+  "phrase.harvest": {
+    "sounds": [
+      {
+        "name": "pyrion:album/phrase/harvest",
+        "stream": true
+      }
+    ]
+  },
+  "phrase.night": {
+    "sounds": [
+      {
+        "name": "pyrion:album/phrase/night",
+        "stream": true
+      }
+    ]
+  },
+  "beds.workshop": {
+    "sounds": [
+      {
+        "name": "pyrion:album/beds/workshop",
+        "stream": true
+      }
+    ]
+  },
+  "beds.night": {
+    "sounds": [
+      {
+        "name": "pyrion:album/beds/night",
+        "stream": true
+      }
+    ]
+  },
+  "beds.rain": {
+    "sounds": [
+      {
+        "name": "pyrion:album/beds/rain",
+        "stream": true
+      }
+    ]
+  },
+  "beds.creek": {
+    "sounds": [
+      {
+        "name": "pyrion:album/beds/creek",
+        "stream": true
+      }
+    ]
+  },
+  "beds.quarry": {
+    "sounds": [
+      {
+        "name": "pyrion:album/beds/quarry",
+        "stream": true
+      }
+    ]
+  },
+  "beds.cavern": {
+    "sounds": [
+      {
+        "name": "pyrion:album/beds/cavern",
+        "stream": true
+      }
+    ]
+  },
+  "beds.trench": {
+    "sounds": [
+      {
+        "name": "pyrion:album/beds/trench",
+        "stream": true
+      }
+    ]
+  },
+  "beds.ice": {
+    "sounds": [
+      {
+        "name": "pyrion:album/beds/ice",
+        "stream": true
+      }
+    ]
+  },
+  "beds.steam": {
+    "sounds": [
+      {
+        "name": "pyrion:album/beds/steam",
+        "stream": true
+      }
+    ]
+  },
+  "book.back": {
+    "sounds": [
+      "pyrion:album/book/back_01",
+      "pyrion:album/book/back_02"
+    ]
+  },
+  "book.clasp": {
+    "sounds": [
+      "pyrion:album/book/clasp_01",
+      "pyrion:album/book/clasp_02"
+    ]
+  },
+  "book.close": {
+    "sounds": [
+      "pyrion:album/book/close_01"
+    ]
+  },
+  "book.clue": {
+    "sounds": [
+      "pyrion:album/book/clue_01"
+    ]
+  },
+  "book.fix": {
+    "sounds": [
+      "pyrion:album/book/fix_01",
+      "pyrion:album/book/fix_02"
+    ]
+  },
+  "book.grind": {
+    "sounds": [
+      "pyrion:album/book/grind_01",
+      "pyrion:album/book/grind_02",
+      "pyrion:album/book/grind_03",
+      "pyrion:album/book/grind_04"
+    ]
+  },
+  "book.hover": {
+    "sounds": [
+      "pyrion:album/book/hover_01",
+      "pyrion:album/book/hover_02",
+      "pyrion:album/book/hover_03",
+      "pyrion:album/book/hover_04"
+    ]
+  },
+  "book.learn": {
+    "sounds": [
+      "pyrion:album/book/learn_01"
+    ]
+  },
+  "book.missing": {
+    "sounds": [
+      "pyrion:album/book/missing_01",
+      "pyrion:album/book/missing_02"
+    ]
+  },
+  "book.open": {
+    "sounds": [
+      "pyrion:album/book/open_01"
+    ]
+  },
+  "book.page": {
+    "sounds": [
+      "pyrion:album/book/page_01",
+      "pyrion:album/book/page_02",
+      "pyrion:album/book/page_03",
+      "pyrion:album/book/page_04",
+      "pyrion:album/book/page_05"
+    ]
+  },
+  "book.pen": {
+    "sounds": [
+      "pyrion:album/book/pen_01",
+      "pyrion:album/book/pen_02",
+      "pyrion:album/book/pen_03",
+      "pyrion:album/book/pen_04",
+      "pyrion:album/book/pen_05"
+    ]
+  },
+  "book.pick": {
+    "sounds": [
+      "pyrion:album/book/pick_01",
+      "pyrion:album/book/pick_02",
+      "pyrion:album/book/pick_03"
+    ]
+  },
+  "book.placepot": {
+    "sounds": [
+      "pyrion:album/book/placepot_01",
+      "pyrion:album/book/placepot_02"
+    ]
+  },
+  "book.recover": {
+    "sounds": [
+      "pyrion:album/book/recover_01",
+      "pyrion:album/book/recover_02"
+    ]
+  },
+  "book.sample": {
+    "sounds": [
+      "pyrion:album/book/sample_01",
+      "pyrion:album/book/sample_02",
+      "pyrion:album/book/sample_03",
+      "pyrion:album/book/sample_04"
+    ]
+  },
+  "book.sketch": {
+    "sounds": [
+      "pyrion:album/book/sketch_01",
+      "pyrion:album/book/sketch_02"
+    ]
+  },
+  "book.stampbook": {
+    "sounds": [
+      "pyrion:album/book/stampbook_01",
+      "pyrion:album/book/stampbook_02"
+    ]
+  },
+  "brew.addcrystal": {
+    "sounds": [
+      "pyrion:album/brew/addcrystal_01",
+      "pyrion:album/brew/addcrystal_02",
+      "pyrion:album/brew/addcrystal_03"
+    ]
+  },
+  "brew.bubble": {
+    "sounds": [
+      "pyrion:album/brew/bubble_01"
+    ]
+  },
+  "brew.decant": {
+    "sounds": [
+      "pyrion:album/brew/decant_01",
+      "pyrion:album/brew/decant_02"
+    ]
+  },
+  "brew.dream": {
+    "sounds": [
+      "pyrion:album/brew/dream_01"
+    ]
+  },
+  "brew.drink": {
+    "sounds": [
+      "pyrion:album/brew/drink_01",
+      "pyrion:album/brew/drink_02",
+      "pyrion:album/brew/drink_03"
+    ]
+  },
+  "brew.drip": {
+    "sounds": [
+      "pyrion:album/brew/drip_01",
+      "pyrion:album/brew/drip_02",
+      "pyrion:album/brew/drip_03",
+      "pyrion:album/brew/drip_04"
+    ]
+  },
+  "brew.extract": {
+    "sounds": [
+      "pyrion:album/brew/extract_01",
+      "pyrion:album/brew/extract_02",
+      "pyrion:album/brew/extract_03"
+    ]
+  },
+  "brew.fade": {
+    "sounds": [
+      "pyrion:album/brew/fade_01"
+    ]
+  },
+  "brew.guide": {
+    "sounds": [
+      "pyrion:album/brew/guide_01"
+    ]
+  },
+  "brew.mix": {
+    "sounds": [
+      "pyrion:album/brew/mix_01"
+    ]
+  },
+  "brew.prism": {
+    "sounds": [
+      "pyrion:album/brew/prism_01"
+    ]
+  },
+  "brew.reagent": {
+    "sounds": [
+      "pyrion:album/brew/reagent_01",
+      "pyrion:album/brew/reagent_02",
+      "pyrion:album/brew/reagent_03"
+    ]
+  },
+  "brew.rootmesh": {
+    "sounds": [
+      "pyrion:album/brew/rootmesh_01"
+    ]
+  },
+  "brew.seal": {
+    "sounds": [
+      "pyrion:album/brew/seal_01",
+      "pyrion:album/brew/seal_02",
+      "pyrion:album/brew/seal_03"
+    ]
+  },
+  "brew.steam": {
+    "sounds": [
+      "pyrion:album/brew/steam_01"
+    ]
+  },
+  "brew.stopper": {
+    "sounds": [
+      "pyrion:album/brew/stopper_01",
+      "pyrion:album/brew/stopper_02",
+      "pyrion:album/brew/stopper_03"
+    ]
+  },
+  "brew.unstable": {
+    "sounds": [
+      "pyrion:album/brew/unstable_01"
+    ]
+  },
+  "brew.warm": {
+    "sounds": [
+      "pyrion:album/brew/warm_01"
+    ]
+  },
+  "brew.water": {
+    "sounds": [
+      "pyrion:album/brew/water_01",
+      "pyrion:album/brew/water_02",
+      "pyrion:album/brew/water_03"
+    ]
+  },
+  "forge.bleed": {
+    "sounds": [
+      "pyrion:album/forge/bleed_01"
+    ]
+  },
+  "forge.chest": {
+    "sounds": [
+      "pyrion:album/forge/chest_01",
+      "pyrion:album/forge/chest_02",
+      "pyrion:album/forge/chest_03"
+    ]
+  },
+  "forge.condense": {
+    "sounds": [
+      "pyrion:album/forge/condense_01",
+      "pyrion:album/forge/condense_02"
+    ]
+  },
+  "forge.couple": {
+    "sounds": [
+      "pyrion:album/forge/couple_01",
+      "pyrion:album/forge/couple_02",
+      "pyrion:album/forge/couple_03"
+    ]
+  },
+  "forge.crank": {
+    "sounds": [
+      "pyrion:album/forge/crank_01",
+      "pyrion:album/forge/crank_02",
+      "pyrion:album/forge/crank_03",
+      "pyrion:album/forge/crank_04",
+      "pyrion:album/forge/crank_05"
+    ]
+  },
+  "forge.empty": {
+    "sounds": [
+      "pyrion:album/forge/empty_01"
+    ]
+  },
+  "forge.fill": {
+    "sounds": [
+      "pyrion:album/forge/fill_01"
+    ]
+  },
+  "forge.free": {
+    "sounds": [
+      "pyrion:album/forge/free_01"
+    ]
+  },
+  "forge.full": {
+    "sounds": [
+      "pyrion:album/forge/full_01"
+    ]
+  },
+  "forge.hammer": {
+    "sounds": [
+      "pyrion:album/forge/hammer_01",
+      "pyrion:album/forge/hammer_02",
+      "pyrion:album/forge/hammer_03",
+      "pyrion:album/forge/hammer_04",
+      "pyrion:album/forge/hammer_05"
+    ]
+  },
+  "forge.ignite": {
+    "sounds": [
+      "pyrion:album/forge/ignite_01"
+    ]
+  },
+  "forge.ingot": {
+    "sounds": [
+      "pyrion:album/forge/ingot_01",
+      "pyrion:album/forge/ingot_02",
+      "pyrion:album/forge/ingot_03"
+    ]
+  },
+  "forge.inlet": {
+    "sounds": [
+      "pyrion:album/forge/inlet_01"
+    ]
+  },
+  "forge.jam": {
+    "sounds": [
+      "pyrion:album/forge/jam_01"
+    ]
+  },
+  "forge.lift": {
+    "sounds": [
+      "pyrion:album/forge/lift_01",
+      "pyrion:album/forge/lift_02"
+    ]
+  },
+  "forge.load": {
+    "sounds": [
+      "pyrion:album/forge/load_01"
+    ]
+  },
+  "forge.needle": {
+    "sounds": [
+      "pyrion:album/forge/needle_01",
+      "pyrion:album/forge/needle_02",
+      "pyrion:album/forge/needle_03"
+    ]
+  },
+  "forge.outlet": {
+    "sounds": [
+      "pyrion:album/forge/outlet_01"
+    ]
+  },
+  "forge.pipe": {
+    "sounds": [
+      "pyrion:album/forge/pipe_01",
+      "pyrion:album/forge/pipe_02",
+      "pyrion:album/forge/pipe_03"
+    ]
+  },
+  "forge.plateout": {
+    "sounds": [
+      "pyrion:album/forge/plateout_01",
+      "pyrion:album/forge/plateout_02"
+    ]
+  },
+  "forge.powder": {
+    "sounds": [
+      "pyrion:album/forge/powder_01",
+      "pyrion:album/forge/powder_02",
+      "pyrion:album/forge/powder_03"
+    ]
+  },
+  "forge.precision": {
+    "sounds": [
+      "pyrion:album/forge/precision_01"
+    ]
+  },
+  "forge.quench": {
+    "sounds": [
+      "pyrion:album/forge/quench_01"
+    ]
+  },
+  "forge.release": {
+    "sounds": [
+      "pyrion:album/forge/release_01",
+      "pyrion:album/forge/release_02"
+    ]
+  },
+  "forge.remove": {
+    "sounds": [
+      "pyrion:album/forge/remove_01",
+      "pyrion:album/forge/remove_02"
+    ]
+  },
+  "forge.reverse": {
+    "sounds": [
+      "pyrion:album/forge/reverse_01",
+      "pyrion:album/forge/reverse_02",
+      "pyrion:album/forge/reverse_03"
+    ]
+  },
+  "forge.sail": {
+    "sounds": [
+      "pyrion:album/forge/sail_01"
+    ]
+  },
+  "forge.shaft": {
+    "sounds": [
+      "pyrion:album/forge/shaft_01",
+      "pyrion:album/forge/shaft_02",
+      "pyrion:album/forge/shaft_03"
+    ]
+  },
+  "forge.socket": {
+    "sounds": [
+      "pyrion:album/forge/socket_01",
+      "pyrion:album/forge/socket_02"
+    ]
+  },
+  "forge.stamp": {
+    "sounds": [
+      "pyrion:album/forge/stamp_01",
+      "pyrion:album/forge/stamp_02",
+      "pyrion:album/forge/stamp_03",
+      "pyrion:album/forge/stamp_04"
+    ]
+  },
+  "forge.stock": {
+    "sounds": [
+      "pyrion:album/forge/stock_01",
+      "pyrion:album/forge/stock_02",
+      "pyrion:album/forge/stock_03"
+    ]
+  },
+  "forge.temper": {
+    "sounds": [
+      "pyrion:album/forge/temper_01"
+    ]
+  },
+  "forge.tray": {
+    "sounds": [
+      "pyrion:album/forge/tray_01"
+    ]
+  },
+  "forge.wheel": {
+    "sounds": [
+      "pyrion:album/forge/wheel_01"
+    ]
+  },
+  "loops.bellows": {
+    "sounds": [
+      "pyrion:album/loops/bellows_01"
+    ]
+  },
+  "loops.current": {
+    "sounds": [
+      "pyrion:album/loops/current_01"
+    ]
+  },
+  "loops.dew": {
+    "sounds": [
+      "pyrion:album/loops/dew_01"
+    ]
+  },
+  "loops.furnace": {
+    "sounds": [
+      "pyrion:album/loops/furnace_01"
+    ]
+  },
+  "loops.gears": {
+    "sounds": [
+      "pyrion:album/loops/gears_01"
+    ]
+  },
+  "loops.pressrun": {
+    "sounds": [
+      "pyrion:album/loops/pressrun_01"
+    ]
+  },
+  "loops.rotation": {
+    "sounds": [
+      "pyrion:album/loops/rotation_01"
+    ]
+  },
+  "loops.simmer": {
+    "sounds": [
+      "pyrion:album/loops/simmer_01"
+    ]
+  },
+  "loops.stream": {
+    "sounds": [
+      "pyrion:album/loops/stream_01"
+    ]
+  },
+  "loops.threshold": {
+    "sounds": [
+      "pyrion:album/loops/threshold_01"
+    ]
+  },
+  "loops.waterwheel": {
+    "sounds": [
+      "pyrion:album/loops/waterwheel_01"
+    ]
+  },
+  "loops.windcatcher": {
+    "sounds": [
+      "pyrion:album/loops/windcatcher_01"
+    ]
+  },
+  "beds.canyon": {
+    "sounds": [
+      {
+        "name": "pyrion:album/beds/canyon",
+        "stream": true
+      }
+    ]
+  },
+  "beds.channel": {
+    "sounds": [
+      {
+        "name": "pyrion:album/beds/channel",
+        "stream": true
+      }
+    ]
+  },
+  "beds.elan": {
+    "sounds": [
+      {
+        "name": "pyrion:album/beds/elan",
+        "stream": true
+      }
+    ]
+  },
+  "beds.lossa": {
+    "sounds": [
+      {
+        "name": "pyrion:album/beds/lossa",
+        "stream": true
+      }
+    ]
+  },
+  "beds.sova": {
+    "sounds": [
+      {
+        "name": "pyrion:album/beds/sova",
+        "stream": true
+      }
+    ]
+  },
+  "beds.veyra": {
+    "sounds": [
+      {
+        "name": "pyrion:album/beds/veyra",
+        "stream": true
+      }
+    ]
+  },
+  "grow.amber": {
+    "sounds": [
+      "pyrion:album/grow/amber_01",
+      "pyrion:album/grow/amber_02",
+      "pyrion:album/grow/amber_03"
+    ]
+  },
+  "grow.basalt": {
+    "sounds": [
+      "pyrion:album/grow/basalt_01",
+      "pyrion:album/grow/basalt_02",
+      "pyrion:album/grow/basalt_03"
+    ]
+  },
+  "grow.bloom": {
+    "sounds": [
+      "pyrion:album/grow/bloom_01"
+    ]
+  },
+  "grow.chip": {
+    "sounds": [
+      "pyrion:album/grow/chip_01",
+      "pyrion:album/grow/chip_02",
+      "pyrion:album/grow/chip_03",
+      "pyrion:album/grow/chip_04",
+      "pyrion:album/grow/chip_05"
+    ]
+  },
+  "grow.cut": {
+    "sounds": [
+      "pyrion:album/grow/cut_01",
+      "pyrion:album/grow/cut_02",
+      "pyrion:album/grow/cut_03"
+    ]
+  },
+  "grow.fluff": {
+    "sounds": [
+      "pyrion:album/grow/fluff_01",
+      "pyrion:album/grow/fluff_02",
+      "pyrion:album/grow/fluff_03",
+      "pyrion:album/grow/fluff_04"
+    ]
+  },
+  "grow.fruit": {
+    "sounds": [
+      "pyrion:album/grow/fruit_01",
+      "pyrion:album/grow/fruit_02",
+      "pyrion:album/grow/fruit_03",
+      "pyrion:album/grow/fruit_04"
+    ]
+  },
+  "grow.fur": {
+    "sounds": [
+      "pyrion:album/grow/fur_01",
+      "pyrion:album/grow/fur_02",
+      "pyrion:album/grow/fur_03"
+    ]
+  },
+  "grow.hang": {
+    "sounds": [
+      "pyrion:album/grow/hang_01",
+      "pyrion:album/grow/hang_02"
+    ]
+  },
+  "grow.icepine": {
+    "sounds": [
+      "pyrion:album/grow/icepine_01",
+      "pyrion:album/grow/icepine_02",
+      "pyrion:album/grow/icepine_03"
+    ]
+  },
+  "grow.inlay": {
+    "sounds": [
+      "pyrion:album/grow/inlay_01",
+      "pyrion:album/grow/inlay_02",
+      "pyrion:album/grow/inlay_03"
+    ]
+  },
+  "grow.mature": {
+    "sounds": [
+      "pyrion:album/grow/mature_01"
+    ]
+  },
+  "grow.ore": {
+    "sounds": [
+      "pyrion:album/grow/ore_01",
+      "pyrion:album/grow/ore_02",
+      "pyrion:album/grow/ore_03",
+      "pyrion:album/grow/ore_04"
+    ]
+  },
+  "grow.pearlpick": {
+    "sounds": [
+      "pyrion:album/grow/pearlpick_01",
+      "pyrion:album/grow/pearlpick_02",
+      "pyrion:album/grow/pearlpick_03",
+      "pyrion:album/grow/pearlpick_04"
+    ]
+  },
+  "grow.plant": {
+    "sounds": [
+      "pyrion:album/grow/plant_01",
+      "pyrion:album/grow/plant_02",
+      "pyrion:album/grow/plant_03",
+      "pyrion:album/grow/plant_04"
+    ]
+  },
+  "grow.redcore": {
+    "sounds": [
+      "pyrion:album/grow/redcore_01",
+      "pyrion:album/grow/redcore_02"
+    ]
+  },
+  "grow.resin": {
+    "sounds": [
+      "pyrion:album/grow/resin_01",
+      "pyrion:album/grow/resin_02",
+      "pyrion:album/grow/resin_03",
+      "pyrion:album/grow/resin_04"
+    ]
+  },
+  "grow.shell": {
+    "sounds": [
+      "pyrion:album/grow/shell_01",
+      "pyrion:album/grow/shell_02",
+      "pyrion:album/grow/shell_03"
+    ]
+  },
+  "grow.transplant": {
+    "sounds": [
+      "pyrion:album/grow/transplant_01",
+      "pyrion:album/grow/transplant_02",
+      "pyrion:album/grow/transplant_03"
+    ]
+  },
+  "grow.twig": {
+    "sounds": [
+      "pyrion:album/grow/twig_01",
+      "pyrion:album/grow/twig_02",
+      "pyrion:album/grow/twig_03",
+      "pyrion:album/grow/twig_04"
+    ]
+  },
+  "grow.unfurl": {
+    "sounds": [
+      "pyrion:album/grow/unfurl_01",
+      "pyrion:album/grow/unfurl_02"
+    ]
+  },
+  "step.blueice": {
+    "sounds": [
+      "pyrion:album/step/blueice_01",
+      "pyrion:album/step/blueice_02",
+      "pyrion:album/step/blueice_03",
+      "pyrion:album/step/blueice_04",
+      "pyrion:album/step/blueice_05",
+      "pyrion:album/step/blueice_06"
+    ]
+  },
+  "step.breakice": {
+    "sounds": [
+      "pyrion:album/step/breakice_01",
+      "pyrion:album/step/breakice_02",
+      "pyrion:album/step/breakice_03"
+    ]
+  },
+  "step.cliffs": {
+    "sounds": [
+      "pyrion:album/step/cliffs_01",
+      "pyrion:album/step/cliffs_02",
+      "pyrion:album/step/cliffs_03",
+      "pyrion:album/step/cliffs_04",
+      "pyrion:album/step/cliffs_05",
+      "pyrion:album/step/cliffs_06"
+    ]
+  },
+  "step.hotrock": {
+    "sounds": [
+      "pyrion:album/step/hotrock_01",
+      "pyrion:album/step/hotrock_02",
+      "pyrion:album/step/hotrock_03",
+      "pyrion:album/step/hotrock_04",
+      "pyrion:album/step/hotrock_05",
+      "pyrion:album/step/hotrock_06"
+    ]
+  },
+  "step.leaves": {
+    "sounds": [
+      "pyrion:album/step/leaves_01",
+      "pyrion:album/step/leaves_02",
+      "pyrion:album/step/leaves_03",
+      "pyrion:album/step/leaves_04",
+      "pyrion:album/step/leaves_05",
+      "pyrion:album/step/leaves_06"
+    ]
+  },
+  "step.moss": {
+    "sounds": [
+      "pyrion:album/step/moss_01",
+      "pyrion:album/step/moss_02",
+      "pyrion:album/step/moss_03",
+      "pyrion:album/step/moss_04",
+      "pyrion:album/step/moss_05",
+      "pyrion:album/step/moss_06"
+    ]
+  },
+  "step.roots": {
+    "sounds": [
+      "pyrion:album/step/roots_01",
+      "pyrion:album/step/roots_02",
+      "pyrion:album/step/roots_03",
+      "pyrion:album/step/roots_04",
+      "pyrion:album/step/roots_05",
+      "pyrion:album/step/roots_06"
+    ]
+  },
+  "step.shoal": {
+    "sounds": [
+      "pyrion:album/step/shoal_01",
+      "pyrion:album/step/shoal_02",
+      "pyrion:album/step/shoal_03",
+      "pyrion:album/step/shoal_04",
+      "pyrion:album/step/shoal_05",
+      "pyrion:album/step/shoal_06"
+    ]
+  },
+  "step.slope": {
+    "sounds": [
+      "pyrion:album/step/slope_01",
+      "pyrion:album/step/slope_02",
+      "pyrion:album/step/slope_03",
+      "pyrion:album/step/slope_04",
+      "pyrion:album/step/slope_05",
+      "pyrion:album/step/slope_06"
+    ]
+  },
+  "step.steelstep": {
+    "sounds": [
+      "pyrion:album/step/steelstep_01",
+      "pyrion:album/step/steelstep_02",
+      "pyrion:album/step/steelstep_03",
+      "pyrion:album/step/steelstep_04",
+      "pyrion:album/step/steelstep_05",
+      "pyrion:album/step/steelstep_06"
+    ]
+  },
+  "step.step_snow": {
+    "sounds": [
+      "pyrion:album/step/step_snow_01",
+      "pyrion:album/step/step_snow_02",
+      "pyrion:album/step/step_snow_03",
+      "pyrion:album/step/step_snow_04",
+      "pyrion:album/step/step_snow_05",
+      "pyrion:album/step/step_snow_06"
+    ]
+  },
+  "step.whitesand": {
+    "sounds": [
+      "pyrion:album/step/whitesand_01",
+      "pyrion:album/step/whitesand_02",
+      "pyrion:album/step/whitesand_03",
+      "pyrion:album/step/whitesand_04",
+      "pyrion:album/step/whitesand_05",
+      "pyrion:album/step/whitesand_06"
+    ]
+  },
+  "trail.echo": {
+    "sounds": [
+      "pyrion:album/trail/echo_01",
+      "pyrion:album/trail/echo_02"
+    ]
+  },
+  "trail.float": {
+    "sounds": [
+      "pyrion:album/trail/float_01",
+      "pyrion:album/trail/float_02"
+    ]
+  },
+  "trail.gate": {
+    "sounds": [
+      "pyrion:album/trail/gate_01"
+    ]
+  },
+  "trail.journey": {
+    "sounds": [
+      "pyrion:album/trail/journey_01"
+    ]
+  },
+  "trail.lamp": {
+    "sounds": [
+      "pyrion:album/trail/lamp_01",
+      "pyrion:album/trail/lamp_02"
+    ]
+  },
+  "trail.memory": {
+    "sounds": [
+      "pyrion:album/trail/memory_01"
+    ]
+  },
+  "trail.moth": {
+    "sounds": [
+      "pyrion:album/trail/moth_01",
+      "pyrion:album/trail/moth_02",
+      "pyrion:album/trail/moth_03",
+      "pyrion:album/trail/moth_04"
+    ]
+  },
+  "trail.return": {
+    "sounds": [
+      "pyrion:album/trail/return_01"
+    ]
+  },
+  "trail.reveal": {
+    "sounds": [
+      "pyrion:album/trail/reveal_01"
+    ]
+  },
+  "trail.rich": {
+    "sounds": [
+      "pyrion:album/trail/rich_01"
+    ]
+  },
+  "trail.stag": {
+    "sounds": [
+      "pyrion:album/trail/stag_01"
+    ]
+  },
+  "trail.thaw": {
+    "sounds": [
+      "pyrion:album/trail/thaw_01",
+      "pyrion:album/trail/thaw_02"
+    ]
+  },
+  "trail.thin": {
+    "sounds": [
+      "pyrion:album/trail/thin_01"
+    ]
+  },
+  "trail.thread": {
+    "sounds": [
+      "pyrion:album/trail/thread_01",
+      "pyrion:album/trail/thread_02",
+      "pyrion:album/trail/thread_03"
+    ]
+  },
+  "trail.totem": {
+    "sounds": [
+      "pyrion:album/trail/totem_01",
+      "pyrion:album/trail/totem_02",
+      "pyrion:album/trail/totem_03"
+    ]
+  },
+  "trail.updraft": {
+    "sounds": [
+      "pyrion:album/trail/updraft_01",
+      "pyrion:album/trail/updraft_02",
+      "pyrion:album/trail/updraft_03"
+    ]
+  },
+  "trail.vane": {
+    "sounds": [
+      "pyrion:album/trail/vane_01",
+      "pyrion:album/trail/vane_02",
+      "pyrion:album/trail/vane_03"
+    ]
+  },
+  "trail.vein": {
+    "sounds": [
+      "pyrion:album/trail/vein_01",
+      "pyrion:album/trail/vein_02",
+      "pyrion:album/trail/vein_03",
+      "pyrion:album/trail/vein_04"
+    ]
+  },
+  "trail.vent": {
+    "sounds": [
+      "pyrion:album/trail/vent_01",
+      "pyrion:album/trail/vent_02",
+      "pyrion:album/trail/vent_03"
+    ]
+  },
+  "under.badge": {
+    "sounds": [
+      "pyrion:album/under/badge_01"
+    ]
+  },
+  "under.cache": {
+    "sounds": [
+      "pyrion:album/under/cache_01",
+      "pyrion:album/under/cache_02",
+      "pyrion:album/under/cache_03"
+    ]
+  },
+  "under.conch": {
+    "sounds": [
+      "pyrion:album/under/conch_01"
+    ]
+  },
+  "under.deep": {
+    "sounds": [
+      "pyrion:album/under/deep_01"
+    ]
+  },
+  "under.dive": {
+    "sounds": [
+      "pyrion:album/under/dive_01",
+      "pyrion:album/under/dive_02",
+      "pyrion:album/under/dive_03"
+    ]
+  },
+  "under.east": {
+    "sounds": [
+      "pyrion:album/under/east_01"
+    ]
+  },
+  "under.fin": {
+    "sounds": [
+      "pyrion:album/under/fin_01"
+    ]
+  },
+  "under.locked": {
+    "sounds": [
+      "pyrion:album/under/locked_01"
+    ]
+  },
+  "under.pin": {
+    "sounds": [
+      "pyrion:album/under/pin_01"
+    ]
+  },
+  "under.rise": {
+    "sounds": [
+      "pyrion:album/under/rise_01",
+      "pyrion:album/under/rise_02"
+    ]
+  },
+  "under.rising": {
+    "sounds": [
+      "pyrion:album/under/rising_01",
+      "pyrion:album/under/rising_02"
+    ]
+  },
+  "under.seals": {
+    "sounds": [
+      "pyrion:album/under/seals_01"
+    ]
+  },
+  "under.swim": {
+    "sounds": [
+      "pyrion:album/under/swim_01",
+      "pyrion:album/under/swim_02",
+      "pyrion:album/under/swim_03",
+      "pyrion:album/under/swim_04"
+    ]
+  },
+  "under.underseal": {
+    "sounds": [
+      "pyrion:album/under/underseal_01",
+      "pyrion:album/under/underseal_02"
+    ]
+  },
+  "under.west": {
+    "sounds": [
+      "pyrion:album/under/west_01"
     ]
   }
 }

@@ -21,7 +21,7 @@ final class JournalSheet {
     private static final int INK = 0xff40291e, GREEN = 0xff245344, RUST = 0xff923e24;
     private final Font font;
     private final JournalRecipes recipes;
-    private final java.util.Set<String> articles;
+    private final java.util.Map<String, GuideRoute.Node> articles = new LinkedHashMap<>();
     private final List<Link> links = new ArrayList<>();
     private final List<Line> lines = new ArrayList<>();
     private final List<ItemStack> slots = new ArrayList<>();
@@ -29,9 +29,11 @@ final class JournalSheet {
     JournalSheet(Font font, JournalRecipes recipes, List<GuideRoute> routes) {
         this.font = font;
         this.recipes = recipes;
-        articles = routes.stream().flatMap(route -> route.nodes().stream())
-                .filter(node -> node.study() == null).map(GuideRoute.Node::key)
-                .collect(java.util.stream.Collectors.toSet());
+        for (var route : routes) {
+            for (var node : route.nodes()) {
+                articles.put(node.study() == null ? node.key() : node.study().article(), node);
+            }
+        }
     }
 
     record Link(int x, int y, int width, int height, ItemStack stack, String article, List<Page> pages,
@@ -50,12 +52,13 @@ final class JournalSheet {
 
     void tooltip(GuiGraphics g, Link link, int x, int y) {
         var text = new ArrayList<Component>();
-        text.add(link.stack.getHoverName());
+        var name = link.stack.getHoverName().copy();
+        if (link.stack.getCount() > 1) name.append(" \u00d7" + link.stack.getCount());
+        text.add(name);
         if (link.choices > 1) text.add(Component.translatable("journal.pyrion.choices", link.choices));
         if (!link.pages.isEmpty()) text.add(Component.translatable("journal.pyrion.follow"));
-        if (link.article != null) text.add(Component.translatable("journal.pyrion.lookup",
-                link.article.startsWith("material/") ? link.stack.getHoverName()
-                        : Component.translatable("guide.pyrion.node." + link.article)));
+        var target = link.article == null ? null : articles.get(link.article);
+        if (target != null) text.add(Component.translatable("journal.pyrion.lookup", target.label()));
         g.renderComponentTooltip(font, text, x, y);
     }
 
@@ -75,6 +78,13 @@ final class JournalSheet {
             case "tough_thread", "wind_leather" -> "material/thread";
             case "chime_sand" -> "material/sand";
             case "glow_amber" -> "grotto";
+            case "tide_pearl" -> FieldStudy.TIDE.article();
+            case "sluice_pin" -> "seal_guard";
+            case "storm_barb" -> "seal_eel";
+            case "twin_crest" -> "seal_duet";
+            case "wind_floss" -> FieldStudy.DRIFT.article();
+            case "frost_resin" -> FieldStudy.RIME.article();
+            case "sulfur_crystal" -> FieldStudy.CINDER.article();
             case "stranded_fruit", "clay_shell" -> "drift_shore";
             case "driftfruit" -> "driftfruit";
             case "loom_silk" -> "wildlife";
@@ -88,8 +98,12 @@ final class JournalSheet {
         if (stack.isEmpty()) return;
         var pages = recipes.making(stack);
         String article = source(stack);
+        // The doubling recipe needs a first core. Its source page also lists the recipe.
+        if (stack.is(Pyrion.GOLEM_CORE.get()) && articles.containsKey("golem")) pages = List.of();
         if (!pages.isEmpty() && !"material/glue".equals(article) && !"frame".equals(article)) article = null;
-        if (article != null && !articles.contains(article)) article = null;
+        if (article != null && !articles.containsKey(article)) {
+            article = article.startsWith("desk/") && articles.containsKey("trail_beyond") ? "trail_beyond" : null;
+        }
         links.add(new Link(x, y, width, height, stack, article, pages, choices));
     }
 
@@ -158,8 +172,9 @@ final class JournalSheet {
         boolean grid = equipment || recipe.layout() == Layout.GRID || recipe.layout() == Layout.MIX;
         int width = grid ? 57 + (equipment ? 24 : 0) : 19 * slots.size();
         boolean compact = right - left < width + 36;
-        int start = Math.max(left + 1, (left + right - width - 48) / 2);
-        int middle = top + 47;
+        boolean stacked = compact && !grid && recipe.layout() != Layout.EXTRACT;
+        int start = Math.max(left + 1, (left + right - width - (stacked ? 0 : 48)) / 2);
+        int middle = top + (stacked ? 32 : 47);
         int output = compact ? right - 21 : Math.min(right - 20, start + width + 25);
         if (recipe.layout() == Layout.EXTRACT) {
             var tool = new ItemStack(Alchemy.Essence.of(recipe.result()).tool.item.get());
@@ -181,9 +196,16 @@ final class JournalSheet {
             drawSlot(g, stack, x, y, equipment && cell < 0);
             item(stack, x, y, 17, 17, recipe.cells().get(i).ingredient().getItems().length);
         }
-        if (!compact) {
+        if (stacked) {
+            int center = (left + right) / 2;
+            output = center - 8;
+            for (int i = 0; i < 5; i++) g.fill(center - 5 + i, middle + 13 + i, center + 5 - i, middle + 14 + i, RUST);
+            middle += 29;
+        } else if (!compact) {
             g.fill(start + width, middle - 1, output - 9, middle + 1, RUST);
             for (int i = 0; i < 5; i++) g.fill(output - 13 + i, middle - 5 + i, output - 11 + i, middle + 5 - i, RUST);
+        }
+        if (!compact || stacked) {
             drawSlot(g, recipe.result(), output, middle - 8, true);
             links.add(new Link(output, middle - 8, 16, 16, recipe.result(), null, List.of(), 1));
         }

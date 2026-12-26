@@ -3,7 +3,6 @@
   "temperature": 0.76,
   "downfall": 0.78,
   "effects": {
-    "additions_sound": { "sound": "pyrion:ambient.glowroot_grotto", "tick_chance": 0.0025 },
     "water_color": 3303780,
     "water_fog_color": 1323060,
     "sky_color": 9947625,

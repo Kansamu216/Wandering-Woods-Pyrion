@@ -48,15 +48,25 @@ final class PyrionShield extends ShieldItem {
     private static final class Strike extends DamageSource {
         final BossBalance.Hit hit;
         final BossBalance balance;
+        final boolean waterBlade;
 
         Strike(DamageSource source, BossBalance.Hit hit, BossBalance balance) {
             super(source.typeHolder(), source.getDirectEntity(), source.getEntity(), source.sourcePositionRaw());
             this.hit = hit;
             this.balance = balance;
+            this.waterBlade = source instanceof LossaDuet.BladeDamage && hit==BossBalance.Hit.NORMAL;
         }
     }
 
     static boolean strike(LivingEntity victim, DamageSource source, float damage, BossBalance.Hit hit, BossBalance balance) {
+        return strike(victim, source, damage, hit, balance, false);
+    }
+
+    // A discrete impact is consumed by the encounter before the dodge check.
+    // Persistent arena hazards must still force movement.
+    static boolean strike(LivingEntity victim, DamageSource source, float damage, BossBalance.Hit hit,
+                          BossBalance balance, boolean pulse) {
+        if (victim instanceof Player player && BossCombat.avoided(player, hit, pulse)) return false;
         return victim.hurt(new Strike(source, hit, balance), damage);
     }
 
@@ -78,17 +88,21 @@ final class PyrionShield extends ShieldItem {
                 && !source.is(DamageTypeTags.IS_PROJECTILE) && !source.is(DamageTypeTags.IS_EXPLOSION)
                 && event.getBlockedDamage() > 0;
         if (melee) WoodlandCurio.onPerfectBlock(player);
-        boolean driven = melee && shield.is(DRIVEN.get()) && GearCharge.spend(shield, RECOIL_COST, player.level().getGameTime());
-        if (melee && source instanceof Strike strike) {
+        // Heavy parries already fill the meter. Keep a charged shield's secondary strikes without billing recoil.
+        boolean heavy = source instanceof Strike strike && strike.hit == BossBalance.Hit.HEAVY;
+        boolean driven = melee && shield.is(DRIVEN.get()) && (heavy
+                ? GearCharge.stored(shield) >= RECOIL_COST
+                : GearCharge.spend(shield, RECOIL_COST, player.level().getGameTime()));
+        if (source instanceof Strike strike && (melee || strike.waterBlade && event.getBlockedDamage()>0)) {
             strike.balance.parry(player, strike.hit, driven);
         } else if (driven && source.getDirectEntity() instanceof LivingEntity attacker) {
             attacker.knockback(InlayCore.AMPLIFY.active(shield) ? 1.2 : .7,
                     player.getX() - attacker.getX(), player.getZ() - attacker.getZ());
         }
         if (driven && source.getDirectEntity() instanceof LivingEntity attacker) InlayCore.strike(shield, player, attacker);
-        player.level().playSound(null, player.blockPosition(), PyrionSounds.MATERIAL_BRONZE_HIT.get(),
+        player.level().playSound(null, player.blockPosition(), AudioBank.get("weapon.block"),
                 SoundSource.PLAYERS, .85f, driven ? 1.45f : 1.2f);
-        if (driven) player.level().playSound(null, player.blockPosition(), PyrionSounds.GEAR_WAVE.get(),
+        if (driven) player.level().playSound(null, player.blockPosition(), AudioBank.get("weapon.recoil"),
                 SoundSource.PLAYERS, .48f, .82f);
     }
 

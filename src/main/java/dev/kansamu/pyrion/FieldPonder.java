@@ -23,7 +23,7 @@ final class FieldPonder {
     private FieldPonder() {}
 
     static void ore(SceneBuilder scene, SceneBuildingUtil util) {
-        begin(scene, "hand_ore", "Crushing and rinsing ore by hand");
+        begin(scene, "hand_ore", "Crushing ore and hammering plates");
         var anvil = new BlockPos(3, 1, 5);
         var pot = anvil.east(2);
         place(scene, util, anvil, Pyrion.ANVIL.get().defaultBlockState());
@@ -55,6 +55,19 @@ final class FieldPonder {
         scene.effects().indicateSuccess(pot);
         scene.overlay().showControls(pot.above().getCenter(), Pointing.DOWN, 56).withItem(new ItemStack(Pyrion.CRYSTAL.get()));
         explain(scene, pot, "You always get one crystal. One rinse in four gives a second, on average.");
+        click(scene, anvil, Items.COPPER_INGOT);
+        var copper = new ItemStack(Items.COPPER_INGOT);
+        piece(scene, util, anvil, copper, 0);
+        var job = BenchAnvil.Job.COPPER;
+        scene.overlay().showControls(anvil.above().getCenter(), Pointing.DOWN, 46)
+                .rightClick().withItem(new ItemStack(Pyrion.HAMMER.get()));
+        for (int hit = 1; hit <= job.hits; hit++) {
+            scene.idle(SmithingHammer.CYCLE);
+            piece(scene, util, anvil, hit == job.hits ? new ItemStack(job.result) : copper, hit);
+        }
+        explain(scene, anvil, "Hold use to flatten an ingot. Copper takes two blows, iron three. Collect the plate empty-handed.");
+        click(scene, anvil, Items.AIR);
+        piece(scene, util, anvil, ItemStack.EMPTY, 0);
         scene.markAsFinished();
     }
 

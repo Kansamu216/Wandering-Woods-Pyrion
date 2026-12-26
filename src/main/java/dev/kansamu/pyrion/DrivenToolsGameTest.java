@@ -8,6 +8,7 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -58,6 +59,31 @@ public final class DrivenToolsGameTest {
         player.attack(second);
         test.assertTrue(!second.hasEffect(MobEffects.MOVEMENT_SLOWDOWN) && GearCharge.stored(spear) == 20
                 && spear.getDamageValue() == 2, "Rapid hit applied a second pulse");
+        test.succeed();
+    }
+
+    @GameTest(template = "kiln_test")
+    public static void spearCoresSurviveStrongerSlowness(GameTestHelper test) {
+        for (var core : java.util.List.of(InlayCore.SPREAD, InlayCore.CHAIN, InlayCore.AMPLIFY)) {
+            var player = test.makeMockPlayer(GameType.SURVIVAL);
+            var spear = GearModule.with(new ItemStack(HuntingGear.DRIVEN_SPEAR.get()), new ItemStack(core.get()));
+            charge(spear, 40);
+            player.setItemInHand(InteractionHand.MAIN_HAND, spear);
+            player.setPos(test.absolutePos(new BlockPos(2, 2, 1)).getBottomCenter());
+            for (int i = 0; i < 21; i++) player.tick();
+            var target = test.spawn(EntityType.COW, new BlockPos(2, 2, 3));
+            var nearby = test.spawn(EntityType.ZOMBIE, new BlockPos(3, 2, 3));
+            target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 200, 3));
+            float before = nearby.getHealth();
+            player.attack(target);
+            boolean area = core != InlayCore.AMPLIFY;
+            var slow = target.getEffect(MobEffects.MOVEMENT_SLOWDOWN);
+            test.assertTrue(target.isAlive() && slow != null && slow.getAmplifier() == 3
+                    && (nearby.getHealth() < before) == area && GearCharge.stored(spear) == (area ? 20 : 40)
+                    && spear.getDamageValue() == 1, "Stronger slow changed spear pulse " + core);
+            target.discard();
+            nearby.discard();
+        }
         test.succeed();
     }
 
@@ -119,6 +145,49 @@ public final class DrivenToolsGameTest {
     }
 
     @GameTest(template = "kiln_test")
+    public static void crossbowWaterPulse(GameTestHelper test) {
+        checkBolt(test, false, true, false, 4);
+        checkBolt(test, true, false, false, 4);
+        checkBolt(test, true, true, false, 6);
+        checkBolt(test, true, true, true, 8);
+        test.succeed();
+    }
+
+    private static void checkBolt(GameTestHelper test, boolean wet, boolean powered, boolean amplify, int expected) {
+        var level = test.getLevel();
+        var player = createPlayer(test);
+        var bow = new ItemStack(HuntingGear.DRIVEN_CROSSBOW.get());
+        if (amplify) bow = GearModule.with(bow, new ItemStack(InlayCore.AMPLIFY.get()));
+        if (powered) charge(bow, 15);
+        bow.enchant(level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.PIERCING), 1);
+        player.setItemInHand(InteractionHand.MAIN_HAND, bow);
+        player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.ARROW));
+        bow.use(level, player, InteractionHand.MAIN_HAND);
+        bow.releaseUsing(level, player, 0);
+        player.stopUsingItem();
+        bow.use(level, player, InteractionHand.MAIN_HAND);
+        var shots = level.getEntitiesOfClass(AbstractArrow.class, player.getBoundingBox().inflate(2),
+                arrow -> arrow.getOwner() == player);
+        test.assertTrue(shots.size() == 1 && GearCharge.stored(bow) == 0, "Unexpected crossbow discharge");
+        var arrow = shots.getFirst();
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        var pos = new BlockPos(2, 2, 4);
+        test.setBlock(pos, wet ? Blocks.WATER : Blocks.AIR);
+        if (wet) arrow.clearFire();
+        for (int hit = 0; hit < 2; hit++) {
+            var target = test.spawn(EntityType.COW, pos);
+            target.baseTick();
+            float before = target.getHealth();
+            test.assertTrue(target.isInWaterOrBubble() == wet && target.hurt(level.damageSources().arrow(arrow, player), 4)
+                    && before - target.getHealth() == (hit == 0 ? expected : 4),
+                    "Incorrect bolt damage wet=" + wet + " powered=" + powered + " amplify=" + amplify + " hit=" + hit);
+            target.discard();
+        }
+        arrow.discard();
+        test.setBlock(pos, Blocks.AIR);
+    }
+
+    @GameTest(template = "kiln_test")
     public static void digAndRefill(GameTestHelper test) {
         var level = test.getLevel();
         var player = createPlayer(test);
@@ -175,6 +244,64 @@ public final class DrivenToolsGameTest {
                     && level.getBlockState(pos.west()).isAir() == (core == InlayCore.SPREAD)
                     && GearCharge.stored(pick) == (core == InlayCore.SPREAD ? 0 : 5),
                     "Wrong harvest scope or charge for " + core);
+        }
+        test.succeed();
+    }
+
+    @GameTest(template = "kiln_test")
+    public static void spreadRespectsRelativeHardness(GameTestHelper test) {
+        var level = test.getLevel();
+        var player = createPlayer(test);
+        player.setYRot(0);
+        player.setXRot(0);
+        var pick = GearModule.with(new ItemStack(DrivenTools.PICKAXE.get()), new ItemStack(InlayCore.SPREAD.get()));
+        charge(pick, 100);
+        player.setItemInHand(InteractionHand.MAIN_HAND, pick);
+        var pos = test.absolutePos(new BlockPos(2, 2, 3));
+        for (var block : BlockPos.betweenClosed(pos.west().below(), pos.east().above())) {
+            level.setBlockAndUpdate(block.immutable(), Blocks.OBSIDIAN.defaultBlockState());
+        }
+        level.setBlockAndUpdate(pos, Blocks.NETHERRACK.defaultBlockState());
+        test.assertTrue(player.gameMode.destroyBlock(pos) && GearCharge.stored(pick) == 95
+                && pick.getDamageValue() == 1, "Soft center bypassed obsidian");
+        for (var block : BlockPos.betweenClosed(pos.west().below(), pos.east().above())) {
+            test.assertTrue(block.equals(pos) || level.getBlockState(block).is(Blocks.OBSIDIAN), "Removed hard neighbor");
+        }
+        level.setBlockAndUpdate(pos, Blocks.STONE.defaultBlockState());
+        level.setBlockAndUpdate(pos.east(), Blocks.IRON_ORE.defaultBlockState());
+        level.setBlockAndUpdate(pos.west(), Blocks.DEEPSLATE_IRON_ORE.defaultBlockState());
+        test.assertTrue(player.gameMode.destroyBlock(pos) && level.isEmptyBlock(pos.east())
+                && level.getBlockState(pos.west()).is(Blocks.DEEPSLATE_IRON_ORE)
+                && GearCharge.stored(pick) == 85 && pick.getDamageValue() == 3, "Spread hardness boundary or debit");
+        test.succeed();
+    }
+
+    @GameTest(template = "kiln_test")
+    public static void heavyParryKeepsFuel(GameTestHelper test) {
+        var player = test.makeMockPlayer(GameType.SURVIVAL);
+        player.setPos(test.absolutePos(new BlockPos(2, 2, 1)).getBottomCenter());
+        var shield = GearModule.with(new ItemStack(PyrionShield.DRIVEN.get()), new ItemStack(InlayCore.SPREAD.get()));
+        charge(shield, 25);
+        player.setItemInHand(InteractionHand.OFF_HAND, shield);
+        shield.use(test.getLevel(), player, InteractionHand.OFF_HAND);
+        player.setYHeadRot(0);
+        var attacker = test.makeMockPlayer(GameType.SURVIVAL);
+        attacker.setPos(player.position().add(0, 0, 2));
+        var source = test.getLevel().damageSources().playerAttack(attacker);
+        var nearby = test.spawn(EntityType.ZOMBIE, new BlockPos(3, 2, 3));
+        float before = nearby.getHealth();
+        for (var move : java.util.List.of(StagMove.HEAVY, StagMove.STAMP)) {
+            var fight = StagMove.create();
+            var cue = move.cues(move.impact).getFirst();
+            int[] power = {0};
+            var balance = new BossBalance(fight, points -> power[0] = points);
+            fight.cast(move, test.getLevel().getGameTime() - move.impact, 0);
+            var hit = BossBalance.hit(move, cue);
+            boolean heavy = move == StagMove.HEAVY;
+            test.assertTrue(balance.contact(player, cue) && !PyrionShield.strike(player, source, 6, hit, balance)
+                    && power[0] == (heavy ? BossBalance.LIMIT : 2) && GearCharge.stored(shield) == (heavy ? 25 : 0)
+                    && shield.getDamageValue() == 0, "Wrong shield fuel or parry strength " + move);
+            if (heavy) test.assertTrue(nearby.getHealth() < before, "Charged heavy parry lost its spread strike");
         }
         test.succeed();
     }

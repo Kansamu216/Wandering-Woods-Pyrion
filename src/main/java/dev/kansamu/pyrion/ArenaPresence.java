@@ -27,6 +27,8 @@ final class ArenaPresence {
         if (player.isAlive() && !player.isSpectator() && !player.isCreative()) contributors.add(player.getUUID());
     }
 
+    boolean contributed(Player player) { return contributors.contains(player.getUUID()); }
+
     boolean qualifies(Player player, boolean stag) {
         if (!contributors.contains(player.getUUID()) || !player.isAlive() || player.isSpectator() || player.isCreative()) return false;
         return stag ? CrownStone.inside(player.blockPosition()) : CrownStone.inForge(player.blockPosition());
@@ -37,7 +39,11 @@ final class ArenaPresence {
         var advancement = world.getServer().getAdvancements().get(Pyrion.id("highwood/" + id));
         if (advancement == null) return;
         for (var player : world.players()) {
-            if (qualifies(player, stag)) player.getAdvancements().award(advancement, "killed_" + id);
+            if (qualifies(player, stag)) {
+                player.getAdvancements().award(advancement, "killed_" + id);
+                player.playNotifySound(AudioBank.get(stag ? "phrase.stag" : "phrase.forge"),
+                        net.minecraft.sounds.SoundSource.MUSIC, .52f, 1);
+            }
         }
     }
 

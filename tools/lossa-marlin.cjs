@@ -72,3 +72,70 @@ tile('sunfin_marlin_glow', palette, (x, y) => {
     if (ink === 13 && (x < 72 || y >= 80)) return ink;
     return -1;
 }, 'entity', 128);
+
+// Slots are permanent. Keep each crest, flank pattern and wing edge visible even in deep water.
+function twin(name, colors, depth) {
+    function skin(x, y) {
+        const base = paint(x, y);
+        if (y < 32 || (y < 52 && x < 56)) {
+            // Use the local height of each unfolded torso segment to continue the lateral line.
+            const row = y < 32 ? y - (x < 56 ? 16 : x < 88 ? 8 : 9) : y - (x < 32 ? 40 : 38);
+            const mid = y < 32 ? (x < 56 ? 4 : 3) : x < 32 ? 2 : 1;
+            const d = Math.abs(row - mid);
+            if (row < 0) return base;
+            if (depth) {
+                // A chain of cyan lozenges against deep violet.
+                const diamond = Math.abs((x + 2) % 8 - 4) + d;
+                if (diamond === 2) return 13;
+                if (diamond === 1) return 9;
+                if (diamond === 0) return 14;
+            } else {
+                // A continuous gold line with pairs of rising slashes.
+                if (d === 0) return 13;
+                if (row < mid && (x + row) % 8 < 2) return 12;
+            }
+            return base === 15 ? 4 : base;
+        }
+        if (y < 52) return x >= 88 && y % 3 === 0 ? 13 : base;
+        if (y < 80) {
+            if (x >= 72) return 13;
+            const rib = Math.floor(x / 10);
+            const u = x % 10;
+            const v = y - 55;
+            if (v < 1) return 13;
+            if (depth) {
+                if (v === 1 || v === 4 && rib % 3 !== 0) return 12;
+                return u === 0 || u === 6 ? 8 : v < 4 ? 10 : 9;
+            }
+            if (v === 1 || v === 2) return 12;
+            if (v === 5 && rib > 0 && rib < 6) return 13;
+            return base;
+        }
+        if (y < 96) {
+            if (x < 20) return base === 11 ? 12 : 0;
+            if (x < 32) return 14;
+            if (x < 56) return y === 86 ? 12 : base;
+            if (x < 96) return (x + Math.floor(y / 2)) % 5 < 2 ? 12 : 9;
+            return 13;
+        }
+        if (y >= 110) return x >= 32 ? 14 : y % 4 === 0 || x % 3 === 0 ? 12 : 9;
+        if (x < 56) return (x + y) % (depth ? 6 : 10) < 2 ? 12 : base;
+        return y === 102 || x % 9 === 2 ? 12 : base;
+    }
+
+    const id = 'sunfin_marlin_' + name;
+    tile(id, colors, skin, 'entity', 128);
+    tile(id + '_glow', colors, (x, y) => {
+        const ink = skin(x, y);
+        return ink >= 12 ? ink : -1;
+    }, 'entity', 128);
+}
+
+twin('surge', [
+    0x27112b, 0x502337, 0x8e372f, 0xc96128, 0xe78738, 0xf7bc65, 0xffde9a, 0xfff2ce,
+    0x7b1f28, 0xb03222, 0xd84b18, 0xf87a17, 0xff8119, 0xffc345, 0xfff2a3
+], false);
+twin('depth', [
+    0x0c0d2f, 0x14163e, 0x212663, 0x354995, 0x456cbd, 0x6675bd, 0x8c99d8, 0xb2ccf9,
+    0x251651, 0x383d96, 0x295bc0, 0x2e8ed0, 0x059af5, 0x1ae7ff, 0x9afafa
+], true);

@@ -1,0 +1,13 @@
+{
+  "type": "pyrion:forging",
+  "operation": "assembly",
+  "inputs": [
+    { "ingredient": { "item": "pyrion:precision_transmission" } },
+    { "ingredient": { "item": "pyrion:chime_sand" }, "count": 2 },
+    { "ingredient": { "item": "pyrion:ring_iron_ingot" }, "count": 2 },
+    { "ingredient": { "item": "pyrion:streak_steel_ingot" } }
+  ],
+  "pyrion": 750,
+  "ticks": 180,
+  "result": { "id": "pyrion:ring_spring", "count": 8 }
+}

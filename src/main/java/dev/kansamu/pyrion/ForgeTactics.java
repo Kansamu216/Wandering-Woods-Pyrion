@@ -34,12 +34,97 @@ final class ForgeTactics {
     private final Map<Integer,AttackMemory<WardenMove>> results=new HashMap<>();
     private final Map<Integer,Long> pursuitUntil=new HashMap<>();
 
+    enum Pressure {
+        REAR("forge-rear",BACKDRAFT), FLANK("forge-flank",LOW),
+        RHYTHM("forge-rhythm",QUICK), SWEEP("forge-sweep",LOW), LEAP("forge-leap",VAULT);
+
+        final String strategy;
+        final WardenMove move;
+
+        Pressure(String strategy, WardenMove move) {
+            this.strategy=strategy;
+            this.move=move;
+        }
+    }
+
+    // Only ordinary, uninterrupted openings teach the next response.
+    private int watched=-1, side, missesInRow, rearHits;
+    private long lastRear, lastCut;
+    private int interval, cuts;
+    private WardenMove missed=IDLE;
+
+    void watch(int player) {
+        side=0;
+        if (watched==player) return;
+        watched=player;
+        missesInRow=rearHits=cuts=interval=0;
+        missed=IDLE;
+    }
+
+    void retainTarget(int player) {
+        if (watched!=player) watch(-1);
+    }
+
+    void rearHit(int player,long tick) {
+        if (watched!=player || player<0 || rearHits>0 && tick==lastRear) return;
+        rearHits=rearHits>0 && tick-lastRear<=32 ? 2 : 1;
+        lastRear=tick;
+    }
+
+    // Three real, evenly spaced hits, never extrapolate clicks or a held button.
+    void cut(int player,long tick) {
+        if (watched!=player || player<0 || cuts>0 && tick==lastCut) return;
+        long gap=tick-lastCut;
+        if (cuts==0 || gap<7 || gap>24) cuts=1;
+        else cuts=cuts>=2 && Math.abs(interval-gap)<=3 ? 3 : 2;
+        interval=(int)gap;
+        lastCut=tick;
+    }
+
+    // The second beat of LOW is a straight fissure. Aim it ahead of a persistent orbit
+    // before the spin starts. The floor cue and both hits keep that same yaw.
+    static float sweepLead(WardenMove move, double range, CombatRead.Habit habit) {
+        if (move != LOW || range > 5.25 || !habit.circling()) return 0;
+        return (float)Math.clamp(Math.atan2(habit.lateral() * 11, Math.max(2, range)), -.52, .52);
+    }
+
+    private static int drift(CombatRead.Habit habit) {
+        if (Math.abs(habit.lateral())<=.13 || habit.orbit()*habit.lateral()<=0) return 0;
+        return habit.lateral()>0 ? 1 : -1;
+    }
+
+    void impact(int player,CombatRead.Habit habit) {
+        if (watched==player) side=drift(habit);
+    }
+
+    Pressure pressure(int player,long tick,int phase,double range,boolean behind,
+                      CombatRead.Habit habit,WardenMove ordinary) {
+        if (player<0 || watched!=player || habit.bracing() || habit.recovering()
+                || ordinary==IDLE || ordinary==INFUSE || ordinary==GUARD || ordinary==INTERCEPT) return null;
+        if (behind && range<=POSTURE.reach() && rearHits>=2 && tick-lastRear<=32) return Pressure.REAR;
+        if (!behind && range<=4.8 && cuts==3 && tick-lastCut<=24 && ordinary!=QUICK) return Pressure.RHYTHM;
+        if (missed==IDLE || misses(player,missed,tick)==0) return null;
+        boolean repeated=side!=0 && side==drift(habit);
+        if (range<=5.25 && ordinary!=LOW && missed!=LOW) {
+            if (repeated) return Pressure.FLANK;
+            if (missesInRow>=2) return Pressure.SWEEP;
+        }
+        if (phase>0 && range>5.4 && range<=10 && ordinary!=VAULT && missed!=VAULT
+                && missesInRow>=2 && (repeated || habit.withdrawing())) return Pressure.LEAP;
+        return null;
+    }
+
     void missileHit(int player,long tick) {
         pursuitUntil.put(player,tick+60);
     }
 
     void finish(int player, WardenMove move, long tick, boolean landed) {
         if (player<0 || move.combo.beats().isEmpty() || move.transforming() || move==INFUSE) return;
+        if (watched==player) {
+            boolean recent=missed!=IDLE && misses(player,missed,tick)>0;
+            missesInRow=landed ? 0 : recent ? 2 : 1;
+            missed=landed ? IDLE : move;
+        }
         results.computeIfAbsent(player,id -> new AttackMemory<>(240)).finish(move,tick,landed);
     }
 

@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "top": "pyrion:block/giant_stipe_end",
+    "side": "pyrion:block/giant_stipe_1",
+    "bottom": "pyrion:block/giant_stipe_end"
+  }
+}

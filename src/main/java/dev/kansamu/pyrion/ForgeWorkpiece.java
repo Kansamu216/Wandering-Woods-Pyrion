@@ -16,6 +16,8 @@ final class ForgeWorkpiece {
     private final float elapsed;
     private final int stage;
     private final Profile profile;
+    private enum Layer { FULL, BODY, SEAM }
+    private final Layer layer;
 
     private static ResourceLocation metal(String name) { return Pyrion.id("block/forge/" + name); }
 
@@ -50,6 +52,11 @@ final class ForgeWorkpiece {
     }
 
     ForgeWorkpiece(WorkshopRenderer.Parts parts, Profile profile) {
+        this(parts,profile,Layer.FULL);
+    }
+
+    private ForgeWorkpiece(WorkshopRenderer.Parts parts, Profile profile, Layer layer) {
+        this.layer=layer;
         this.parts = parts.warm(12 * WorkshopGlow.decay(profile.elapsed(), 5));
         this.profile = profile;
         this.stage = profile.stage();
@@ -57,6 +64,11 @@ final class ForgeWorkpiece {
     }
 
     private void box(ResourceLocation material, float x, float z, float bottom, float width, float depth, float height) {
+        if (layer==Layer.SEAM) return;
+        drawBox(material,x,z,bottom,width,depth,height);
+    }
+
+    private void drawBox(ResourceLocation material, float x, float z, float bottom, float width, float depth, float height) {
         if (height < .005f || width < .005f || depth < .005f) return;
         float left = BILLET_X + x - width / 2, front = BILLET_Z + z - depth / 2;
         parts.box(material, left, ANVIL_Y + bottom, front, left + width, ANVIL_Y + bottom + height, front + depth);
@@ -71,13 +83,35 @@ final class ForgeWorkpiece {
     private float closing(int blow) { return profile.closing(blow); }
 
     private void glowingSeam(float x, float z, float y, float width, float depth, float height) {
+        if (layer==Layer.BODY) return;
         if (elapsed >= 8) {
-            box(RED, x, z, y, width, depth, height);
+            drawBox(RED, x, z, y, width, depth, height);
             return;
         }
         var lit = parts.warm(7 + 8 * WorkshopGlow.decay(elapsed, 8));
         float left = BILLET_X + x - width / 2, front = BILLET_Z + z - depth / 2;
         lit.box(HOT, left, ANVIL_Y + y, front, left + width, ANVIL_Y + y + height, front + depth);
+    }
+
+    // Mesh identities are fixed. Texture atlas changes are handled by MachineVisual's reload cache.
+    private static final MachineAnimation.Part[] BODY=stages(Layer.BODY,8);
+    private static final MachineAnimation.Part[] HOT_SEAM=stages(Layer.SEAM,2);
+    private static final MachineAnimation.Part[] COOL_SEAM=stages(Layer.SEAM,8);
+
+    private static MachineAnimation.Part[] stages(Layer layer,float elapsed) {
+        var meshes=new MachineAnimation.Part[5];
+        for (int i=0;i<meshes.length;i++) {
+            var shape=new Profile(i,elapsed,i);
+            meshes[i]=MachineAnimation.Part.boxes(parts -> new ForgeWorkpiece(parts,shape,layer).press());
+        }
+        return meshes;
+    }
+
+    static void instance(Profile form,com.mojang.blaze3d.vertex.PoseStack pose,MachineAnimation.HeatedOutput out) {
+        int heat=Math.round(12*WorkshopGlow.decay(form.elapsed,5));
+        int seam=Math.max(heat,Math.round(7+8*WorkshopGlow.decay(form.elapsed,8)));
+        out.heated(BODY[form.stage],pose,heat);
+        out.heated((form.elapsed<8?HOT_SEAM:COOL_SEAM)[form.stage],pose,seam);
     }
 
     void press() {

@@ -1,0 +1,5 @@
+﻿[
+  {"kind":"stamp","sprite":"pyrion:block/fx/marlin_eddy","color":"#9affff","size":0.24,"end_size":1.22,"turns":-0.42,"end":0.46,"alpha":0.48},
+  {"kind":"spiral","sprite":"pyrion:block/fx/marlin_drop","color":"#bcfff6","size":0.15,"end_size":0.07,"radius":0.56,"rise":3.2,"y":-1.6,"turns":0.96,"count":8,"start":0.36,"end":0.76},
+  {"kind":"burst","sprite":"pyrion:block/fx/marlin_drop","color":"#efffff","size":0.16,"end_size":0.025,"radius":1.45,"rise":0.8,"start":0.66,"count":7}
+]

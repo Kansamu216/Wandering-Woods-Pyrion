@@ -7,6 +7,7 @@ import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
@@ -29,7 +30,7 @@ public final class LossaGuardGameTest {
         var guard = LossaTrials.type(Kind.GUARD).create(level);
         guard.setPos(center.getCenter());
         guard.anchor(center);
-        guard.cycle = 2;
+        guard.cycle = 1;
         var combat = (LossaGuardCombat)guard.behavior;
         var tide = combat.tide;
         var diver = test.makeMockPlayer(GameType.SURVIVAL);
@@ -59,15 +60,125 @@ public final class LossaGuardGameTest {
             }
             if (age == LossaTide.OPEN + 8) {
                 test.assertTrue(guard.hurt(source, 6) && !core.isPickable() && guard.move() == Move.BROKEN
-                        && !tide.bound(diver) && guard.getHealth() == guard.getMaxHealth(), "Failed to break on a second hit");
-                guard.setHealth(220);
+                        && !tide.bound(diver), "Failed to break on a second hit");
+                float after = guard.getHealth();
+                test.assertTrue(after >= guard.getMaxHealth() * .74f && after <= guard.getMaxHealth() * .77f
+                        && !guard.hurt(source, 6) && guard.getHealth() == after, "Missing or duplicate core damage");
                 guard.begin(Move.TIDECALL);
             }
             if (age == LossaTide.OPEN + 8 + Move.TIDECALL.ticks) {
-                test.assertTrue(guard.move() == Move.FLOOD && guard.getHealth() == 220 && !core.isPickable(),
+                test.assertTrue(guard.move() == Move.FLOOD && guard.getHealth() >= guard.getMaxHealth() * .74f
+                        && guard.getHealth() <= guard.getMaxHealth() * .77f && !core.isPickable(),
                         "Tide deadline, health or part cleanup was wrong");
                 guard.begin(Move.SWIM);
                 test.assertFalse(tide.bound(diver), "An abandoned tide still owned a player");
+                test.succeed();
+            }
+        });
+    }
+
+    @GameTest(template = "kiln_test")
+    public static void coreStopsAtFractureAndCannotPrepayRoofSeal(GameTestHelper test) {
+        var world = test.getLevel();
+        var center = test.absolutePos(new BlockPos(2, 6, 2));
+        var guard = LossaTrials.type(Kind.GUARD).create(world);
+        guard.setPos(center.getCenter());
+        guard.anchor(center);
+        var tide = ((LossaGuardCombat)guard.behavior).tide;
+        var diver = test.makeMockPlayer(GameType.SURVIVAL);
+        var source = world.damageSources().playerAttack(diver);
+        guard.cycle = 1;
+        guard.begin(Move.TIDECALL);
+        guard.setHealth(guard.getMaxHealth() * .6f);
+        dive(world, diver, guard.getBoundingBox().getCenter().add(tide.flow().scale(2)));
+        test.assertTrue(tide.strikeCoreAt(source, 12, diver, LossaTide.OPEN)
+                && guard.getHealth() == guard.getMaxHealth() / 2 && guard.damageLimit() == 0
+                && !tide.strikeCoreAt(source, 12, diver, LossaTide.OPEN), "Core bypassed the fracture");
+        guard.engage(world, diver);
+        test.assertTrue(guard.move() == Move.RUPTURE && tide.sealed(), "Early break prepaid the roof seal");
+        guard.begin(Move.SWIM);
+        test.assertTrue(!guard.hurt(source, 1000) && tide.due(), "Interrupted transition bypassed or stuck the seal");
+        dive(world, diver, guard.getBoundingBox().getCenter().add(tide.flow().scale(2)));
+        breakSluice(test, guard, diver);
+        guard.cycle++;
+        test.assertFalse(tide.due(), "No ordinary combo after a successful break");
+        guard.cycle++;
+        test.assertTrue(tide.due(), "Second tide waited more than one ordinary combo");
+        guard.begin(Move.TIDECALL);
+        guard.setHealth(1);
+        test.assertTrue(tide.strikeCoreAt(source, 12, diver, LossaTide.OPEN) && guard.isDeadOrDying()
+                && guard.getKillCredit() == diver && guard.contributed(diver)
+                && !tide.strikeCoreAt(source, 12, diver, LossaTide.OPEN), "Lethal break lost credit or repeated");
+        test.succeed();
+    }
+
+    // Stationary loot and supply surveys advance the attack clock without ticking the world.
+    static void breakSluice(GameTestHelper test, LossaGuardian guard, Player diver) {
+        var tide = ((LossaGuardCombat)guard.behavior).tide;
+        test.assertTrue(tide.sealed(), "Expected a sealed roof breach");
+        var feet = diver.position();
+        guard.begin(Move.TIDECALL);
+        diver.setPos(guard.getBoundingBox().getCenter().add(tide.flow().scale(2)).add(0, -diver.getBbHeight() * .5, 0));
+        diver.baseTick();
+        var source = guard.damageSources().playerAttack(diver);
+        test.assertTrue(guard.participant(diver) && tide.strikeCoreAt(source, 12, diver, LossaTide.OPEN)
+                && guard.move() == Move.BROKEN && !tide.sealed(), "Survey failed to break the roof tide");
+        diver.setPos(feet);
+        diver.baseTick();
+    }
+
+    @GameTest(template = "kiln_test", timeoutTicks = 440)
+    public static void roofTideRequiresAFullBreakAfterFlood(GameTestHelper test) {
+        var world = test.getLevel();
+        var center = test.absolutePos(new BlockPos(2, 7, 2));
+        var guard = LossaTrials.type(Kind.GUARD).create(world);
+        guard.setPos(center.getCenter());
+        guard.anchor(center);
+        var diver = test.makeMockPlayer(GameType.SURVIVAL);
+        var source = world.damageSources().playerAttack(diver);
+        var combat = (LossaGuardCombat)guard.behavior;
+        var tide = combat.tide;
+        float half = guard.getMaxHealth() / 2;
+        guard.setHealth(half);
+        guard.engage(world, diver);
+        test.assertTrue(tide.sealed(), "Fracture did not protect the guard");
+        guard.begin(Move.TIDECALL);
+        int retry = Move.TIDECALL.ticks + Move.FLOOD.ticks + Move.RESET.ticks + Move.PRESS.ticks;
+        long start = world.getGameTime();
+        test.onEachTick(() -> {
+            int age = (int)(world.getGameTime() - start);
+            guard.engage(world, diver);
+            var body = guard.getBoundingBox().getCenter();
+            if (age == LossaTide.OPEN || age == retry + LossaTide.OPEN) {
+                dive(world, diver, body.subtract(tide.flow().scale(2)));
+                guard.hurt(source, 1000);
+                test.assertTrue(guard.getHealth() == half && tide.sealed(), "Frontal damage bypassed the seal");
+                dive(world, diver, body.add(tide.flow().scale(2)));
+                test.assertTrue(guard.hurt(source, 6) && guard.move() == Move.TIDECALL && tide.sealed(),
+                        "Core progress leaked across tides or retry was unavailable");
+            }
+            if (age == Move.TIDECALL.ticks) {
+                guard.invulnerableTime = 0;
+                guard.hurt(source, 1000);
+                test.assertTrue(guard.move() == Move.FLOOD && guard.getHealth() == half && tide.sealed(),
+                        "Timeout unlocked the seal");
+                var loaded = LossaTrials.type(Kind.GUARD).create(world);
+                loaded.load(guard.saveWithoutId(new CompoundTag()));
+                test.assertTrue(((LossaGuardCombat)loaded.behavior).tide.sealed(), "Reload skipped the seal");
+            }
+            if (age == retry + LossaTide.OPEN + 12) {
+                test.assertTrue(tide.parts[0].hurt(source, 6) && !tide.sealed() && guard.move() == Move.BROKEN,
+                        "Second iron hit did not unlock the guard");
+                test.assertTrue(guard.getHealth() >= half * .48f && guard.getHealth() <= half * .54f,
+                        "Roof core did not remove a quarter of maximum health");
+            }
+            if (age == retry + LossaTide.OPEN + 13) {
+                float before = guard.getHealth();
+                test.assertTrue(guard.hurt(source, 10) && guard.getHealth() < before - 25, "Missing break bonus");
+                var loaded = LossaTrials.type(Kind.GUARD).create(world);
+                loaded.load(guard.saveWithoutId(new CompoundTag()));
+                test.assertTrue(loaded.breached() && !((LossaGuardCombat)loaded.behavior).tide.sealed(),
+                        "Reload lost the successful break");
                 test.succeed();
             }
         });
@@ -93,7 +204,7 @@ public final class LossaGuardGameTest {
         var observer = test.makeMockPlayer(GameType.SURVIVAL);
         var reference = test.makeMockPlayer(GameType.SURVIVAL);
         reference.hurt(level.damageSources().mobAttack(guard), LossaTide.FLOOD_DAMAGE);
-        float damage = reference.getMaxHealth() - reference.getHealth();
+        float damage = Math.min(19, reference.getMaxHealth() - reference.getHealth());
         test.assertTrue(damage > 0, "Expected a damaging difficulty");
         level.setBlockAndUpdate(center.north(), Blocks.WATER.defaultBlockState());
         for (var player : List.of(swimmer, defender)) {
@@ -122,7 +233,7 @@ public final class LossaGuardGameTest {
         float defenderHealth = defender.getHealth();
         guard.begin(Move.FLOOD);
         test.assertTrue(swimmerHealth - swimmer.getHealth() == damage, "Retreating shield user escaped the tide");
-        test.assertTrue(defenderHealth - defender.getHealth() == damage, "Parry or hurt cooldown absorbed the tide");
+        test.assertTrue(defenderHealth - defender.getHealth() == Math.min(defenderHealth, damage), "Parry or hurt cooldown absorbed the tide");
         test.assertTrue(observer.getHealth() == observer.getMaxHealth(), "Flood hit a bystander");
         test.succeed();
     }
@@ -193,6 +304,7 @@ public final class LossaGuardGameTest {
         guard.setYRot(0);
         var combat = (LossaGuardCombat)guard.behavior;
         var diver = test.makeMockPlayer(GameType.SURVIVAL);
+        guard.begin(Move.TIDECALL);
         guard.begin(Move.PRESS);
         for (int tick = 0; tick < 7; tick++) combat.engage(world, diver, tick, new Vec3(0, 2, 2));
         test.assertTrue(combat.nextMove() == Move.UPPERCUT, "No response to repeated high approaches");
@@ -209,6 +321,7 @@ public final class LossaGuardGameTest {
         guard.setPos(center.getCenter());
         guard.anchor(center);
         guard.cycle = 1;
+        guard.begin(Move.TIDECALL);
         guard.begin(Move.PRESS);
         var combat = (LossaGuardCombat)guard.behavior;
         var diver = test.makeMockPlayer(GameType.SURVIVAL);

@@ -3,6 +3,9 @@ package dev.kansamu.pyrion;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.kansamu.boss.Curve;
+import dev.kansamu.boss.AttackWindow;
+import dev.kansamu.boss.Pattern;
+import dev.kansamu.fx.FxImpact;
 import net.minecraft.util.Mth;
 import org.joml.Matrix4f;
 
@@ -65,6 +68,79 @@ final class BossInk {
             point(x*tip,height,z*tip,tint(0xff561b,0));
             point(x*(foot+.18f)-z*width,height*.22f,z*(foot+.18f)+x*width,tint(0xff7323,flare*.38f));
         }
+    }
+
+    // Always submitted, including minimal particles. Only the live contact has two solid rims.
+    void impact(AttackWindow timing, float age, Pattern.Arc area, double reach, int color) {
+        if (age<timing.warning() || age>=timing.end()) return;
+        var pulse=FxImpact.sample(timing.charge(age),timing.offset(age),timing.span());
+        if (timing.warningAt(age)) {
+            double r=reach;
+            double alpha=.18+.52*pulse.warning();
+            // Broken outer line stays still. The inner line contracts toward impact.
+            for (int i=0;i<24;i++) {
+                double a=i*Math.TAU/24,b=a+.16;
+                double inner=r-.09;
+                int tint=tint(color,alpha);
+                point(inner*Math.sin(a),.055,inner*Math.cos(a),tint);
+                point(r*Math.sin(a),.055,r*Math.cos(a),tint);
+                point(r*Math.sin(b),.055,r*Math.cos(b),tint);
+                point(inner*Math.sin(b),.055,inner*Math.cos(b),tint);
+            }
+            double hole=area.inner()>0 && area.outer()==reach ? area.inner() : 0;
+            if (area.outer()==reach) band(hole,r,Math.PI,.042,color,.04,.08+.065*pulse.warning());
+            if (hole>0) band(hole,hole+.11,Math.PI,.058,color,alpha,.05);
+            double front=hole+(reach-hole)*(1-pulse.warning());
+            if (front>hole+.13) band(front-.085,front,Math.PI,.06,color,0,alpha*.72);
+            return;
+        }
+        double a=area.inner(), b=area.outer();
+        double w=Math.min(.135,(b-a)*.32);
+        band(a,b,Math.PI,.047,color,.04,.16*pulse.edge());
+        band(b-w,b,Math.PI,.067,color,.24,pulse.edge());
+        if (a>.01) band(a,a+w,Math.PI,.068,color,pulse.edge()*.72,.08);
+        if (pulse.flash()>0) band(b-w*.6,b,Math.PI,.073,0xfff9d4,0,pulse.flash());
+    }
+
+    void petal(double angle,double distance,double foot,double reach,double rise,double width,int color,double alpha) {
+        if (alpha<=.005 || width<=.001) return;
+        double x=Math.sin(angle), z=Math.cos(angle);
+        double waist=distance+reach*.46;
+        for(int side:new int[]{1,-1}) {
+            point(distance*x,foot,distance*z,tint(color,alpha*.39));
+            point(x*waist+side*z*width,foot+rise*.37,z*waist-side*x*width,tint(color,alpha));
+            point(x*(distance+reach),foot+rise,z*(distance+reach),tint(0xffef9b,alpha*.96));
+            point(x*waist-side*z*width,foot+rise*.37,z*waist+side*x*width,tint(color,alpha*.67));
+        }
+    }
+
+    void seed(float age,float warning,float impact) {
+        float f=Curve.ease(age,0,warning);
+        float pressure=Curve.ease(age,warning,impact);
+        double lift=(1-f)*(3.4+3*Math.sin(f*Math.PI))+.46+.08*Math.sin(age*.26);
+        double size=.29+.11*pressure;
+        for(int i=0;i<6;i++){
+            double a=i*Math.TAU/6+age*.09;
+            double b=a+Math.TAU/6;
+            point(0,lift-size*1.24,0,0xffff8f19);
+            point(size*Math.sin(a),lift,size*Math.cos(a),0xffffc340);
+            point(0,lift+size*1.52,0,0xffffffcb);
+            point(size*Math.sin(b),lift,size*Math.cos(b),0xffffdf6c);
+            petal(a,.05,lift-.31,.44,.13+.27*(1-pressure),.13,0x58e8ad,.9*f);
+        }
+    }
+
+    void strip(Pattern.Strip line,double lo,double hi,int rgb,double alpha) {
+        if (hi<=lo) return;
+        double dx=line.endX()-line.x(), dz=line.endZ()-line.z();
+        double half=line.width()*.5/Math.hypot(dx,dz);
+        double x=dz*half, z=-dx*half;
+        double a=line.x()+lo*dx,b=line.z()+lo*dz,c=line.x()+hi*dx,d=line.z()+hi*dz;
+        int tint=tint(rgb,alpha);
+        point(a-x,.06,b-z,tint);
+        point(c-x,.06,d-z,tint);
+        point(c+x,.06,d+z,tint);
+        point(a+x,.06,b+z,tint);
     }
 
     void band(double inner, double outer, double half, double height, int color, double a, double b) {

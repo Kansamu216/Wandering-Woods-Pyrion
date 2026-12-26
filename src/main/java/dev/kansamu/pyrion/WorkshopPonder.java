@@ -2,11 +2,15 @@ package dev.kansamu.pyrion;
 
 import com.simibubi.create.foundation.ponder.CreateSceneBuilder;
 import java.util.Arrays;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.function.ObjIntConsumer;
 import net.createmod.catnip.math.Pointing;
 import net.createmod.ponder.api.PonderPalette;
 import net.createmod.ponder.api.registration.PonderPlugin;
 import net.createmod.ponder.api.registration.PonderSceneRegistrationHelper;
+import net.createmod.ponder.api.registration.StoryBoardEntry;
 import net.createmod.ponder.api.scene.PonderStoryBoard;
 import net.createmod.ponder.api.scene.SceneBuilder;
 import net.createmod.ponder.api.scene.SceneBuildingUtil;
@@ -43,21 +47,33 @@ public final class WorkshopPonder implements PonderPlugin {
                 ? preview.scene.getCurrentTime() : -1;
     }
 
+    // Rebuilt on Ponder reload. Keep registration metadata only, never scenes with a live level.
+    private record Lesson(ItemLike item, List<StoryBoardEntry> entries) {}
+    private static volatile Map<String, Lesson> lessons = Map.of();
+
+    private static Lesson lesson(GuideRoute.Node article) {
+        if (article == null) return null;
+        var key = article.study() == null ? article.key() : article.study().article();
+        var lesson = lessons.get(key);
+        if (lesson == null) return null;
+        return PonderIndex.getSceneAccess().doScenesExistForId(lesson.entries().getFirst().getComponent())
+                ? lesson : null;
+    }
+
+    static boolean supports(GuideRoute.Node article) {
+        return lesson(article) != null;
+    }
+
+    static ItemStack subject(GuideRoute.Node article) {
+        var lesson = lesson(article);
+        return lesson == null ? ItemStack.EMPTY : new ItemStack(lesson.item());
+    }
+
     static void open(Screen guide, GuideRoute.Node article) {
-        var item = article.demonstration();
-        var id = BuiltInRegistries.ITEM.getKey(item.asItem());
-        var scenes = new java.util.ArrayList<>(PonderIndex.getSceneAccess().compile(id));
+        var lesson = lesson(article);
+        if (lesson == null) return;
+        var scenes = PonderIndex.getSceneAccess().compile(lesson.entries());
         if (scenes.isEmpty()) return;
-        String lesson = switch (article.key()) {
-            case "tower", "upgrade" -> "tower";
-            case "assembly", "enricher", "compass", "bearing" -> "collection";
-            case "horizontal", "forest_spar", "wildlife" -> "sails";
-            case "ore", "hammer" -> "hand_ore";
-            case "flask", "refill" -> "refill";
-            case "gate", "walk" -> "gate";
-            default -> article.key();
-        };
-        scenes.sort(java.util.Comparator.comparing(s -> !s.getId().equals(Pyrion.id(lesson))));
         Minecraft.getInstance().setScreen(new PonderUI(scenes) {
             @Override public void onClose() {
                 super.onClose();
@@ -69,44 +85,103 @@ public final class WorkshopPonder implements PonderPlugin {
     @Override public String getModId() { return Pyrion.ID; }
 
     @Override public void registerScenes(PonderSceneRegistrationHelper<ResourceLocation> helper) {
-        scene(helper, FieldPonder::ore, Pyrion.ANVIL.get(), Pyrion.HAMMER.get(), Pyrion.RAW.get(),
-                Pyrion.CRUSHED.get(), Pyrion.ORE.get(), Pyrion.RICH.get(), Pyrion.CRYSTAL.get(), Pyrion.TOTEM.get());
-        scene(helper, WorkshopPonder::smelt, Pyrion.CORE.get(), Pyrion.CRYSTAL.get(), Pyrion.PIPE.get(),
-                Pyrion.TANK.get(), Pyrion.BUCKET.get(), Pyrion.TOTEM.get());
-        scene(helper, WorkshopPonder::steel, Pyrion.STEEL_FURNACE.get(), SteelGear.INGOT.get(), Pyrion.PIPE.get(),
-                Pyrion.TANK.get(), Pyrion.TOTEM.get());
-        scene(helper, WorkshopPonder::forge, Pyrion.FORGING_TABLE.get(), Pyrion.STEEL_PLATE.get(),
-                SteelGear.INGOT.get(), Pyrion.DRIVE_CORE.get(), Pyrion.TOTEM.get());
-        scene(helper, WorkshopPonder::drive, Pyrion.WHEEL.get(), Pyrion.SHAFT.get(), Pyrion.GEARBOX.get(),
-                Pyrion.CRANK.get(), Pyrion.WRENCH.get(), Pyrion.TOTEM.get());
+        var hand = scene(helper, FieldPonder::ore, Pyrion.ANVIL.get(), Pyrion.HAMMER.get(), Pyrion.RAW.get(),
+                Pyrion.CRUSHED.get(), Pyrion.ORE.get(), Pyrion.RICH.get(), Pyrion.CRYSTAL.get(),
+                Pyrion.COPPER_PLATE.get(), Pyrion.IRON_PLATE.get());
+        var kiln = scene(helper, WorkshopPonder::smelt, Pyrion.CORE.get(), Pyrion.CRYSTAL.get(), Pyrion.PIPE.get(),
+                Pyrion.TANK.get(), Pyrion.BUCKET.get());
+        var drive = scene(helper, WorkshopPonder::drive, Pyrion.WHEEL.get(), Pyrion.SHAFT.get(),
+                Pyrion.GEARBOX.get(), Pyrion.CRANK.get(), Pyrion.WRENCH.get());
+        var steel = scene(helper, WorkshopPonder::steel, Pyrion.STEEL_FURNACE.get(), SteelGear.INGOT.get(),
+                Pyrion.PIPE.get(), Pyrion.TANK.get(), Pyrion.WHEEL.get());
+        var forge = scene(helper, WorkshopPonder::forge, Pyrion.FORGING_TABLE.get(), Pyrion.STEEL_PLATE.get(),
+                SteelGear.INGOT.get(), Pyrion.DRIVE_CORE.get(), Pyrion.FOCUS.get(), Pyrion.RING_INGOT.get(),
+                Pyrion.RING_RESIN.get(), Pyrion.WHEEL.get());
         ItemLike[] collector = {Pyrion.HUB.get(), Pyrion.PRECISION_HUB.get(), Pyrion.SPAR.get(), Pyrion.CANVAS.get(),
-                Pyrion.MIST.get(), Pyrion.STILL.get(), Pyrion.WRENCH.get(), Pyrion.TOTEM.get()};
-        scene(helper, CollectorPonder::collection, Pyrion.HUB.get(), Pyrion.PRECISION_HUB.get(),
+                Pyrion.MIST.get(), Pyrion.STILL.get(), Pyrion.WRENCH.get(), Pyrion.CRANK.get(), Pyrion.GEARBOX.get()};
+        var collection = scene(helper, CollectorPonder::collection, Pyrion.HUB.get(), Pyrion.PRECISION_HUB.get(),
                 Pyrion.STILL.get(), Pyrion.MIST.get(), Pyrion.COMPASS.get(), Pyrion.SHED_CROWN.get(),
-                Pyrion.WHEEL.get(), Pyrion.TANK.get(), Pyrion.TOTEM.get());
-        scene(helper, CollectorPonder::horizontal, collector);
-        scene(helper, CollectorPonder::tower, collector);
-        scene(helper, ProcessingPonder::ore, Pyrion.RAW.get(), Pyrion.CRUSHED.get(), Pyrion.CRYSTAL.get(),
-                Pyrion.ORE.get(), Pyrion.RICH.get(), Pyrion.TOTEM.get());
-        scene(helper, ProcessingPonder::equipment, Pyrion.ASSEMBLY_TABLE.get(), Pyrion.GOLEM_CORE.get(),
-                SteelGear.DRIVEN_CHEST.get(), SteelGear.DRIVEN_HELMET.get(), SteelGear.DRIVEN_LEGS.get(),
+                Pyrion.WHEEL.get(), Pyrion.TANK.get(), Pyrion.PIPE.get(), Pyrion.BUCKET.get(), Pyrion.TOTEM.get(),
+                Pyrion.WRENCH.get(), Pyrion.SHAFT.get(), Pyrion.GEARBOX.get(), Pyrion.SPAR.get(), Pyrion.CANVAS.get());
+        var sails = scene(helper, CollectorPonder::horizontal, collector);
+        var tower = scene(helper, CollectorPonder::tower, collector);
+        var washing = scene(helper, ProcessingPonder::ore, Pyrion.RAW.get(), Pyrion.CRUSHED.get(),
+                Pyrion.CRYSTAL.get(), Pyrion.ORE.get(), Pyrion.RICH.get(), Pyrion.WHEEL.get());
+
+        ItemLike[] driven = {SteelGear.DRIVEN_CHEST.get(), SteelGear.DRIVEN_HELMET.get(), SteelGear.DRIVEN_LEGS.get(),
                 SteelGear.DRIVEN_BOOTS.get(), DrivenTools.SWORD.get(), DrivenTools.PICKAXE.get(),
                 DrivenTools.AXE.get(), DrivenTools.SHOVEL.get(), DrivenTools.HOE.get(), PyrionShield.DRIVEN.get(),
-                HuntingGear.DRIVEN_SPEAR.get(), HuntingGear.DRIVEN_BOW.get(), HuntingGear.DRIVEN_CROSSBOW.get(),
-                Pyrion.TOTEM.get());
-        scene(helper, ProcessingPonder::modules, Pyrion.ASSEMBLY_TABLE.get(), InlayCore.AMPLIFY.get(),
-                InlayCore.SPREAD.get(), Pyrion.TOTEM.get());
-        scene(helper, FieldPonder::gate, Pyrion.GROVE_SILL.get(), WorkshopTrees.REDHEART.log.get(),
+                HuntingGear.DRIVEN_SPEAR.get(), HuntingGear.DRIVEN_BOW.get(), HuntingGear.DRIVEN_CROSSBOW.get()};
+        var equipment = groups(helper, ProcessingPonder::equipment, driven, new ItemLike[] {
+                Pyrion.ASSEMBLY_TABLE.get(), Pyrion.GOLEM_CORE.get(), Pyrion.FOCUS.get(), Pyrion.STEEL_PLATE.get(),
+                Pyrion.DRIVE_CORE.get(), Pyrion.GLOW_AMBER.get(), Pyrion.RING_RESIN.get(), SteelGear.CHEST.get(),
+                SteelGear.HELMET.get(), SteelGear.LEGS.get(), SteelGear.BOOTS.get(), SteelGear.PICKAXE.get(),
+                SteelGear.SWORD.get(), SteelGear.AXE.get(), SteelGear.SHOVEL.get(), SteelGear.HOE.get(),
+                HuntingGear.SPEAR.get(), HuntingGear.BOW.get(), HuntingGear.CROSSBOW.get(), PyrionShield.STEEL.get()});
+        var modules = groups(helper, ProcessingPonder::modules, driven, new ItemLike[] {Pyrion.ASSEMBLY_TABLE.get()},
+                Arrays.stream(InlayCore.values()).map(InlayCore::get).toArray(ItemLike[]::new));
+        var gate = scene(helper, FieldPonder::gate, Pyrion.GROVE_SILL.get(), WorkshopTrees.REDHEART.log.get(),
                 WorkshopTrees.JADEVEIN.log.get(), WorkshopTrees.JADEVEIN.planks.get(), Pyrion.TOTEM.get());
-        scene(helper, FieldPonder::refill, Pyrion.FIELD_FLASK.get(), Pyrion.TANK.get(), Pyrion.BUCKET.get(),
-                SteelGear.DRIVEN_CHEST.get(), SteelGear.DRIVEN_HELMET.get(), SteelGear.DRIVEN_LEGS.get(),
-                SteelGear.DRIVEN_BOOTS.get(), DrivenTools.PICKAXE.get(), Pyrion.TOTEM.get());
+        var refill = groups(helper, FieldPonder::refill, driven,
+                new ItemLike[] {Pyrion.FIELD_FLASK.get(), Pyrion.TANK.get()});
+
+        // Explicit subjects keep shared icons (especially the totem and samples) from unlocking unrelated pages.
+        var pages = new HashMap<String, Lesson>();
+        link(pages, Pyrion.RAW.get(), List.of(hand, washing), "ore", "field/ore");
+        link(pages, Pyrion.ANVIL.get(), List.of(hand), "hammer");
+        link(pages, Pyrion.CORE.get(), List.of(kiln), "kiln");
+        link(pages, Pyrion.PIPE.get(), List.of(kiln, steel), "ports");
+        link(pages, Pyrion.TANK.get(), List.of(kiln, steel), "tank");
+        link(pages, Pyrion.STEEL_FURNACE.get(), List.of(steel), "steel", "field/steel", "supply");
+        link(pages, SteelGear.INGOT.get(), List.of(steel), "ingot");
+        link(pages, Pyrion.CRANK.get(), List.of(drive), "crank");
+        link(pages, Pyrion.WHEEL.get(), List.of(drive), "automation", "trouble");
+        link(pages, Pyrion.WHEEL.get(), List.of(forge, steel), "create_drive");
+        link(pages, Pyrion.FORGING_TABLE.get(), List.of(forge), "bench", "parts");
+        link(pages, Pyrion.DRIVE_CORE.get(), List.of(forge, equipment), "drive", "field/resin");
+        link(pages, Pyrion.GROVE_SILL.get(), List.of(gate), "gate", "walk", "trail_home");
+        link(pages, Pyrion.TOTEM.get(), List.of(gate, collection), "totem");
+        link(pages, Pyrion.HUB.get(), List.of(sails, tower, collection), "assembly");
+        link(pages, Pyrion.HUB.get(), List.of(collection, sails), "bearing", "field/crown", "field/air");
+        link(pages, Pyrion.COMPASS.get(), List.of(collection), "compass");
+        link(pages, Pyrion.STILL.get(), List.of(collection), "enricher");
+        link(pages, Pyrion.CANVAS.get(), List.of(sails), "horizontal");
+        link(pages, Pyrion.SPAR.get(), List.of(sails, tower), "forest_spar");
+        link(pages, Pyrion.PRECISION_HUB.get(), List.of(tower), "tower", "upgrade");
+        link(pages, Pyrion.ASSEMBLY_TABLE.get(), List.of(equipment, modules), "outfitting");
+        link(pages, Pyrion.GOLEM_CORE.get(), List.of(equipment), "armor", "golem", "field/golem");
+        link(pages, DrivenTools.PICKAXE.get(), List.of(equipment), "tools", "field/amber");
+        link(pages, Pyrion.ASSEMBLY_TABLE.get(), List.of(modules), "field/module");
+        link(pages, SteelGear.DRIVEN_CHEST.get(), List.of(refill), "refill");
+        link(pages, Pyrion.FIELD_FLASK.get(), List.of(refill), "flask");
+        lessons = Map.copyOf(pages);
     }
 
-    private static void scene(PonderSceneRegistrationHelper<ResourceLocation> helper, PonderStoryBoard story,
-                              ItemLike... items) {
-        var ids = Arrays.stream(items).map(item -> BuiltInRegistries.ITEM.getKey(item.asItem())).toList();
-        helper.forComponents(ids).addStoryBoard("workshop", story);
+    private record Board(Map<ItemLike, StoryBoardEntry> entries) {}
+
+    private static void link(Map<String, Lesson> pages, ItemLike item, List<Board> boards, String... keys) {
+        var entries = boards.stream().map(board -> board.entries().get(item)).toList();
+        if (entries.stream().anyMatch(java.util.Objects::isNull)) return;
+        var lesson = new Lesson(item, entries);
+        for (var key : keys) pages.put(key, lesson);
+    }
+
+    private static Board scene(PonderSceneRegistrationHelper<ResourceLocation> helper, PonderStoryBoard story,
+                               ItemLike... items) {
+        return groups(helper, story, items);
+    }
+
+    private static Board groups(PonderSceneRegistrationHelper<ResourceLocation> helper, PonderStoryBoard story,
+                                ItemLike[]... groups) {
+        var entries = new HashMap<ItemLike, StoryBoardEntry>();
+        for (var group : groups) {
+            for (var item : group) {
+                var id = BuiltInRegistries.ITEM.getKey(item.asItem());
+                entries.put(item, helper.addStoryBoard(id, "workshop", story));
+            }
+        }
+        helper.addStoryBoard(BuiltInRegistries.ITEM.getKey(Pyrion.JOURNAL.get()), "workshop", story);
+        return new Board(entries);
     }
 
     static void begin(SceneBuilder scene, String key, String title) {
@@ -305,7 +380,7 @@ public final class WorkshopPonder implements PonderPlugin {
         var root = new BlockPos(4, 2, 5);
         pedestal(scene, util, root.north().west(), root.east());
         var shell = machine(scene, util, root, Pyrion.FORGING_TABLE.get());
-        createInput(scene, util, root, 540);
+        createInput(scene, util, root, 800);
         explain(scene, root.east(), "Connect the water wheel to the front right socket with a Create shaft.");
         var anvil = root.west().above();
         for (int count = 1; count <= 2; count++) {
@@ -339,6 +414,16 @@ public final class WorkshopPonder implements PonderPlugin {
         scene.overlay().showControls(anvil.above().getCenter(), Pointing.DOWN, 46)
                 .withItem(new ItemStack(Pyrion.STEEL_PLATE.get(), 2));
         explain(scene, anvil, "Right-click with an empty hand to collect the result. Recipes using liquid draw it from the rear.");
+        var tank = root.north(2);
+        pedestal(scene, util, tank, tank);
+        place(scene, util, tank, Pyrion.TANK.get().defaultBlockState());
+        fill(scene, tank, 1000);
+        scene.rotateCameraY(145);
+        scene.idle(32);
+        focus(scene, root.north(), PonderPalette.INPUT, 80);
+        scene.overlay().showControls(root.above(3).getCenter(), Pointing.DOWN, 80)
+                .withItem(new ItemStack(Pyrion.DRIVE_CORE.get()));
+        explain(scene, tank, "For a drive core, supply 1,000 mB here. Add four plates, two focuses, two Ringing Iron ingots and one Ringing Resin.");
         scene.markAsFinished();
     }
 

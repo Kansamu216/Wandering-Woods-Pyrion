@@ -113,7 +113,8 @@ function write(name, model) {
 }
 const transform = (rotation,translation,scale) => ({rotation, translation, scale:[scale,scale,scale]});
 // ShieldMotion pivots these resting transforms continuously during a block.
-const first = transform([14,151,-6],[-1.4,-.7,-3],.78);
+// Leave the reticle and the foot of a nearby enemy visible during a block.
+const first = transform([14,151,-6],[-.5,-1.65,-3],.70);
 const third = transform([90,84,0],[3,0,0],1.04);
 write('shield_frame', {
     textures:{particle:'#cover'}, gui_light:'front', elements,

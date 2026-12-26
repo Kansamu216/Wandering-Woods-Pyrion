@@ -81,8 +81,9 @@ final class SampleVial extends Item {
                     new ItemStack(Pyrion.VIAL.get())));
         }
         player.getCooldowns().addCooldown(this, essence == Alchemy.Essence.BUBBLE ? SALVAGE_TICKS : 30);
-        player.level().playSound(null, player.blockPosition(), PyrionSounds.RESEARCH_BLOOM.get(),
-                SoundSource.PLAYERS, .52f, 1.25f);
+        player.level().playSound(null, player.blockPosition(), essence == Alchemy.Essence.BUBBLE
+                || essence == Alchemy.Essence.EMBER || this == Infusion.ECHO.vial.get()
+                ? AudioBank.get("brew.stopper") : AudioBank.get("brew.drink"), SoundSource.PLAYERS, .52f, 1f);
     }
 
     @Override public InteractionResult useOn(UseOnContext context) {

@@ -1,0 +1,127 @@
+import java.nio.file.Files
+import java.nio.file.LinkOption
+import java.nio.file.attribute.BasicFileAttributes
+
+// Attach the test driver only to the isolated client. Run with --no-configuration-cache.
+allprojects {
+    afterEvaluate { p ->
+        def id = p.findProperty('playtestId')
+        if (!(id ==~ /p0-[0-9]+/)) throw new GradleException('Use a new p0-<number> for playtestId')
+        def root = p.file("build/review/p0/${id}")
+        def restore = p.findProperty('trailRestore')
+        def trip = p.findProperty('trip') ?: (restore != null ? 'trail' : 'none')
+        def eelShow = p.findProperty('eelShow') == 'true'
+        if (eelShow) {
+            if (restore != null || p.findProperty('restorePlaytest') == 'true' ||
+                    p.findProperty('landscape') || p.findProperty('stagCheck') || p.findProperty('eelCheck') == 'true')
+                throw new GradleException('eelShow requires a fresh, dedicated playtest')
+            trip = 'trail'
+        }
+        if (restore != null) {
+            if (!(restore ==~ /p0-[0-9]+/) || restore == id)
+                throw new GradleException('trailRestore must identify a different p0-<number>')
+            if (trip != 'trail' || p.findProperty('landscape') || p.findProperty('stagCheck') ||
+                    p.findProperty('eelCheck') == 'true' || p.findProperty('restorePlaytest') == 'true')
+                throw new GradleException('trailRestore requires an isolated trail run')
+        }
+        def pattern = p.findProperty('trailPattern') ?: 'read'
+        if (!(pattern in ['read','orbit','brace'])) throw new GradleException('Expected trailPattern=read, orbit or brace')
+        def gear = p.findProperty('trailGear') ?: 'steel'
+        if (!(gear in ['steel', 'driven', 'reinforced']) ||
+                (gear != 'steel' && (trip != 'trail' || restore || eelShow || p.findProperty('landscape') || p.findProperty('restorePlaytest') == 'true')))
+            throw new GradleException('Use trailGear=steel, driven or reinforced on a fresh trail run')
+        def addon = p.findProperty('combatJar')
+        def audio = trip in ['audio-full','audio-lite']
+        def pack = p.tasks.named(audio ? (trip == 'audio-lite' ? 'packageAudioLite' : 'packageAudioFull') : 'jar',Jar)
+        def driver = p.tasks.register('compilePlaytestDriver',JavaCompile) {
+            dependsOn p.tasks.classes
+            source p.fileTree('tools/playtest/java')
+            classpath = p.sourceSets.main.output + p.sourceSets.main.compileClasspath
+            options.encoding = 'UTF-8'
+            destinationDirectory = p.layout.buildDirectory.dir('playtest-driver')
+        }
+        p.tasks.named('runClient',JavaExec) {
+            // Preserve source allocation and mixing without playing unattended tests on speakers.
+            if (audio) dependsOn p.tasks.named('audioRelease')
+            if (audio || trip == 'boss-audio' || p.hasProperty('audioTour') || p.hasProperty('silentAudio')) environment 'ALSOFT_DRIVERS', 'null'
+            systemProperty 'pyrion.audioTrace', p.hasProperty('silentAudio').toString()
+            dependsOn driver, p.tasks.named('verifyProtectedResources')
+            systemProperty 'pyrion.trailGear', gear
+            systemProperty 'pyrion.trailPattern', pattern
+            systemProperty 'pyrion.missFirstCircuit', (p.findProperty('missFirstCircuit') == 'true').toString()
+            systemProperty 'pyrion.stagCheck', p.findProperty('stagCheck') ?: ''
+            systemProperty 'pyrion.landscape', p.findProperty('landscape') ?: ''
+            systemProperty 'pyrion.eelReaction', (p.findProperty('eelReaction') ?: '0').toString()
+            systemProperty 'pyrion.eelShow', eelShow.toString()
+            systemProperty 'pyrion.eelCheck', (p.findProperty('eelCheck') == 'true').toString()
+            systemProperty 'pyrion.expectCombat', (addon != null).toString()
+            systemProperty 'pyrion.testDir', root.absolutePath
+            systemProperty 'pyrion.trail', (trip == 'trail').toString()
+            systemProperty 'pyrion.pressure', (trip == 'trail').toString()
+            systemProperty 'pyrion.trailRestore', restore ?: ''
+            systemProperty 'pyrion.restore', p.findProperty('restorePlaytest') ?: 'false'
+            systemProperty 'pyrion.trip', trip
+            systemProperty 'pyrion.audioTour', p.hasProperty('audioTour').toString()
+            systemProperty 'pyrion.duetAudio', (trip == 'trail' && restore == null && p.hasProperty('audioTour') && p.hasProperty('duetAudio')).toString()
+            systemProperty 'pyrion.guideTour', (trip == 'trail' && p.hasProperty('guideTour')).toString()
+            jvmArgs '-Xmx4G'
+            doFirst {
+                if (addon != null) {
+                    if (!p.file(addon).isFile() || !addon.endsWith('.jar')) throw new GradleException("Invalid combatJar")
+                }
+                if (audio || trip == 'trail' || addon != null) {
+                    def base = root.parentFile.toPath()
+                    Files.createDirectories(base)
+                    if (base.toRealPath() != base) throw new GradleException("Linked playtest directory: $base")
+                    Files.createDirectory(root.toPath()) // atomic, never reuse a run, even without combat
+                }
+                if (restore != null) {
+                    def source = root.parentFile.toPath().resolve(restore).resolve('saves/Trail-Survival')
+                    def target = root.toPath().resolve('saves/Trail-Survival')
+                    def inspect = { path ->
+                        def attrs = Files.readAttributes(path, BasicFileAttributes, LinkOption.NOFOLLOW_LINKS)
+                        if (attrs.isOther() || attrs.isSymbolicLink() || path.toRealPath() != path ||
+                                !(attrs.isDirectory() || attrs.isRegularFile()))
+                            throw new GradleException("Unsafe trail path: $path")
+                        attrs
+                    }
+                    inspect(source.parent.parent)
+                    inspect(source.parent)
+                    if (!inspect(source).isDirectory() || !inspect(source.resolve('level.dat')).isRegularFile())
+                        throw new GradleException("Missing trail save: $source")
+                    Files.createDirectory(target.parent)
+                    Files.walk(source).withCloseable { paths ->
+                        paths.forEachOrdered { path ->
+                            def attrs = inspect(path)
+                            def dest = target.resolve(source.relativize(path)).normalize()
+                            if (!dest.startsWith(target)) throw new GradleException("Unsafe destination: $dest")
+                            if (attrs.isDirectory()) Files.createDirectory(dest)
+                            else if (path != source.resolve('session.lock')) Files.copy(path, dest)
+                        }
+                    }
+                    println "TRAIL CLONE from=$source to=$target"
+                }
+                if (addon != null) {
+                    p.copy { from p.file(addon); into new File(root, 'mods') }
+                }
+                if (trip == 'audio-lite') {
+                    p.copy { from p.tasks.named('packageAudioScore').get().archiveFile; into new File(root,'resourcepacks') }
+                }
+                root.mkdirs()
+                new File(root,"options.txt").setText("onboardAccessibility:false\nlang:zh_cn\npauseOnLostFocus:false\nmaxFps:75\ntutorialStep:none\n", "UTF-8")
+                workingDir root
+                // A second build may rewrite build/libs or recompile the driver during a long survival run.
+                def input = new File(root, 'playtest-input')
+                def jar = pack.get().archiveFile.get().asFile
+                def classes = new File(input, 'driver')
+                p.copy { from jar; into input }
+                p.copy { from driver.get().destinationDirectory.get().asFile; into classes }
+                def roots = [new File(input, jar.name), classes]
+                    .collect{'pyrion%%'+it.absolutePath}.join(File.pathSeparator)
+                environment 'MOD_CLASSES',roots
+                systemProperty 'fml.modFolders',roots
+                println "PLAYTEST root=$root input=$roots"
+            }
+        }
+    }
+}

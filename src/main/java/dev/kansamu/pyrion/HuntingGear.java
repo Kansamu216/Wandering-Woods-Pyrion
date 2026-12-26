@@ -22,6 +22,7 @@ import net.minecraft.world.item.component.ChargedProjectiles;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
 import net.neoforged.neoforge.registries.DeferredItem;
 
@@ -40,6 +41,7 @@ final class HuntingGear {
 
     static void register() {
         NeoForge.EVENT_BUS.addListener(HuntingGear::describe);
+        NeoForge.EVENT_BUS.addListener(HuntingGear::submergedHit);
         NeoForge.EVENT_BUS.addListener(HuntingGear::impact);
     }
 
@@ -69,15 +71,26 @@ final class HuntingGear {
     private static boolean pulse(ItemStack stack, LivingEntity user) {
         if (!(user.level() instanceof ServerLevel level) || !driven(stack)
                 || !GearCharge.spend(stack, cost(stack), level.getGameTime())) return false;
-        level.playSound(null, user.blockPosition(), PyrionSounds.GEAR_WAVE.get(), SoundSource.PLAYERS, .42f, 1.22f);
+        level.playSound(null, user.blockPosition(), AudioBank.get(stack.is(DRIVEN_SPEAR.get()) ? "weapon.spear" : "weapon.loose"), SoundSource.PLAYERS, .62f, 1);
         return true;
+    }
+
+    // Use the same arrow hit before armor and shield reductions. The first damaging hit
+    // consumes the paid pulse in impact(), including for piercing crossbows.
+    private static void submergedHit(LivingIncomingDamageEvent event) {
+        if (event.getAmount() <= 0 || !(event.getSource().getDirectEntity() instanceof AbstractArrow arrow)
+                || !arrow.getTags().contains(POWERED_ARROW) || !event.getEntity().isInWaterOrBubble()) return;
+        var weapon = arrow.getWeaponItem();
+        if (weapon != null && weapon.is(DRIVEN_CROSSBOW.get())) {
+            event.setAmount(event.getAmount() + (InlayCore.AMPLIFY.active(weapon) ? 4 : 2));
+        }
     }
 
     private static void impact(LivingDamageEvent.Post event) {
         if (event.getNewDamage() <= 0 || !(event.getSource().getDirectEntity() instanceof AbstractArrow arrow)
-                || !arrow.getTags().contains(POWERED_ARROW) || !(arrow.getOwner() instanceof LivingEntity owner)) return;
+                || !arrow.removeTag(POWERED_ARROW) || !(arrow.getOwner() instanceof LivingEntity owner)) return;
         var weapon = arrow.getWeaponItem();
-        if (weapon != null && arrow.removeTag(POWERED_ARROW)) InlayCore.strike(weapon, owner, event.getEntity());
+        if (weapon != null) InlayCore.strike(weapon, owner, event.getEntity());
     }
 
     static final class Spear extends Item {
@@ -95,11 +108,13 @@ final class HuntingGear {
 
         @Override public void postHurtEnemy(ItemStack stack, LivingEntity target, LivingEntity attacker) {
             if (stack.is(DRIVEN_SPEAR.get()) && attacker instanceof Player player && player.level() instanceof ServerLevel
-                    && player.getAttackStrengthScale(.5f) >= 1 && target.isAlive() && ready(stack)
-                    && target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN,
-                            InlayCore.AMPLIFY.active(stack) ? 80 : 40, 1), player)
-                    && pulse(stack, player)) {
-                InlayCore.strike(stack, player, target);
+                    && player.getAttackStrengthScale(.5f) >= 1 && target.isAlive() && ready(stack)) {
+                boolean slowed = target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN,
+                        InlayCore.AMPLIFY.active(stack) ? 80 : 40, 1), player);
+                if ((slowed || InlayCore.SPREAD.active(stack) || InlayCore.CHAIN.active(stack))
+                        && pulse(stack, player)) {
+                    InlayCore.strike(stack, player, target);
+                }
             }
             stack.hurtAndBreak(1, attacker, EquipmentSlot.MAINHAND);
         }

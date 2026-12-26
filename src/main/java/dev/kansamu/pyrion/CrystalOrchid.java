@@ -73,7 +73,9 @@ final class CrystalOrchid extends BushBlock {
 
     @Override protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
         if (state.getValue(SAMPLE) == 0 || state.getValue(OPEN)) return;
-        level.setBlockAndUpdate(pos, state.setValue(OPEN, true));
+        if (level.setBlockAndUpdate(pos, state.setValue(OPEN, true)) && level.dimension() == GroveTravel.WOODS) {
+            level.playSound(null, pos, AudioBank.get("grow.bloom"), SoundSource.BLOCKS, .45f, 1f);
+        }
         level.sendParticles(Pyrion.GROVE_FIREFLY.get(), pos.getX() + .5, pos.getY() + .6,
                 pos.getZ() + .5, 6, .09, .06, .09, .02);
     }

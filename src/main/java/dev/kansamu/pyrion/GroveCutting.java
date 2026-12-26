@@ -74,7 +74,10 @@ final class GroveCutting extends Block {
         if (hanging) {
             if (!world.isEmptyBlock(pos.below()) && !world.getBlockState(pos.below()).is(this)) return;
         } else if (!moist(world, pos.below())) return;
-        world.setBlockAndUpdate(pos, state.cycle(AGE));
+        if (world.setBlockAndUpdate(pos, state.cycle(AGE)) && !hanging && state.getValue(AGE) == 1
+                && world.dimension() == GroveTravel.WOODS) {
+            world.playSound(null, pos, AudioBank.get("grow.mature"), SoundSource.BLOCKS, .38f, 1f);
+        }
     }
 
     private boolean moist(ServerLevel world, BlockPos anchor) {
@@ -96,7 +99,10 @@ final class GroveCutting extends Block {
             if (!server.setBlockAndUpdate(pos, defaultBlockState())) return ItemInteractionResult.FAIL;
             player.getInventory().placeItemBackInInventory(new ItemStack(this));
             stack.hurtAndBreak(1, player, LivingEntity.getSlotForHand(hand));
-            server.playSound(null, pos, PyrionSounds.GROVE_PLUCK.get(), SoundSource.BLOCKS, .6f, .95f);
+            var sound = server.dimension() == GroveTravel.WOODS
+                    ? (hanging ? AudioBank.get("grow.twig") : AudioBank.get("grow.cut"))
+                    : PyrionSounds.GROVE_PLUCK.get();
+            server.playSound(null, pos, sound, SoundSource.BLOCKS, .6f, .95f);
         }
         return ItemInteractionResult.sidedSuccess(level.isClientSide);
     }

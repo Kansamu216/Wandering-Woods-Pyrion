@@ -1,0 +1,36 @@
+{
+  "type": "pyrion:forging",
+  "operation": "assembly",
+  "inputs": [
+    {
+      "ingredient": {
+        "item": "pyrion:tide_pearl"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "pyrion:twin_crest"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "pyrion:sluice_pin"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "pyrion:storm_barb"
+      },
+      "count": 1
+    }
+  ],
+  "pyrion": 750,
+  "ticks": 180,
+  "result": {
+    "id": "pyrion:tide_conch",
+    "count": 1
+  }
+}
