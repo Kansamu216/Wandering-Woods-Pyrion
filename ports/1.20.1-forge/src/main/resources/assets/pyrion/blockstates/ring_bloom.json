@@ -1,0 +1,34 @@
+{
+  "variants": {
+    "facing=up": {
+      "model": "pyrion:block/ring_bloom",
+      "x": 0,
+      "y": 0
+    },
+    "facing=down": {
+      "model": "pyrion:block/ring_bloom",
+      "x": 180,
+      "y": 0
+    },
+    "facing=north": {
+      "model": "pyrion:block/ring_bloom",
+      "x": 90,
+      "y": 0
+    },
+    "facing=east": {
+      "model": "pyrion:block/ring_bloom",
+      "x": 90,
+      "y": 90
+    },
+    "facing=south": {
+      "model": "pyrion:block/ring_bloom",
+      "x": 90,
+      "y": 180
+    },
+    "facing=west": {
+      "model": "pyrion:block/ring_bloom",
+      "x": 90,
+      "y": 270
+    }
+  }
+}

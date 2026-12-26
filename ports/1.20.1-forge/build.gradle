@@ -1,0 +1,341 @@
+plugins {
+    id 'java'
+    id 'eclipse'
+    id 'idea'
+    id 'maven-publish'
+    id 'net.minecraftforge.gradle' version '7.0.42'
+}
+
+version = mod_version
+group = mod_group_id
+
+base {
+    archivesName = mod_id + '-forge-1.20.1'
+}
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
+}
+
+minecraft {
+    mappings channel: 'official', version: minecraft_version
+
+    runs {
+        configureEach {
+            workingDir = project.file('run')
+            systemProperty 'forge.logging.markers', 'REGISTRIES'
+            systemProperty 'forge.logging.console.level', 'debug'
+            mods {
+                "${mod_id}" {
+                    source sourceSets.main
+                }
+            }
+        }
+
+        client {
+            systemProperty 'forge.enabledGameTestNamespaces', mod_id
+        }
+
+        server {
+            systemProperty 'forge.enabledGameTestNamespaces', mod_id
+            args '--nogui'
+        }
+
+        gameTestServer {
+            systemProperty 'forge.enabledGameTestNamespaces', mod_id
+        }
+
+        data {
+            workingDir = project.file('run-data')
+            args '--mod', mod_id, '--all', '--output', file('src/generated/resources/'), '--existing', file('src/main/resources/')
+        }
+    }
+}
+
+fgtools {
+    configure('slimelauncher') {
+        javaLauncher = project.javaToolchains.launcherFor {
+            languageVersion = JavaLanguageVersion.of(JavaVersion.current().majorVersion)
+        }
+    }
+}
+
+repositories {
+    minecraft.mavenizer(it)
+    maven fg.forgeMaven
+    maven fg.minecraftLibsMaven
+    maven { url = 'https://maven.minecraftforge.net' }
+    maven { url = 'https://maven.createmod.net' }
+    maven { url = 'https://maven.theillusivec4.top' }
+    maven { url = 'https://maven.blamejared.com' }
+}
+
+dependencies {
+    implementation minecraft.dependency("net.minecraftforge:forge:${minecraft_version}-${forge_version}")
+
+    // Optional API probes are opt-in so the minimum Forge line can build offline
+    // from the ForgeGradle and Forge artifacts already present in the local cache.
+    if (providers.gradleProperty('withOptionalApis').isPresent()) {
+        compileOnly("com.simibubi.create:create-${minecraft_version}:${create_version}:slim")
+        compileOnly("top.theillusivec4.curios:curios-forge:${curios_version}")
+        compileOnly("mezz.jei:jei-${minecraft_version}-common-api:${jei_version}")
+        compileOnly("mezz.jei:jei-${minecraft_version}-forge-api:${jei_version}")
+        compileOnly("dev.engine-room.flywheel:flywheel-forge-${minecraft_version}:${flywheel_version}")
+    }
+}
+
+if (providers.gradleProperty('withOptionalApis').isPresent()) {
+    sourceSets.named('main') {
+        java.srcDir('src/optional/java')
+    }
+}
+
+sourceSets.named('main') {
+    // Loader-neutral logic and the Forge 1.20.1 bridge are kept in separate
+    // source directories so a future NeoForge target can reuse common/.
+    java.srcDir('src/common/java')
+    java.srcDir('src/forge1201/java')
+    // Forge discovers @GameTestHolder classes from the mod source roots.
+    // Keep the port's runtime GameTests on the same mod classpath used by
+    // the gameTestServer run.
+    java.srcDir('src/gametest/java')
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = java_version as int
+}
+
+tasks.register('portingVerification', JavaExec) {
+    group = 'verification'
+    description = 'Runs deterministic checks for the shared porting slice.'
+    // The verification entry point only exercises loader-neutral classes.
+    // Keeping Forge's runtime dependencies out of this task makes it usable
+    // when the local offline cache does not contain every Forge tool artifact.
+    classpath = sourceSets.main.output
+    mainClass = 'dev.kansamu.pyrion.verification.PortingVerification'
+}
+
+tasks.register('researchRecipeVerification', JavaExec) {
+    group = 'verification'
+    description = 'Runs deterministic JSON, network and registry checks for ResearchRecipe.'
+    dependsOn(tasks.named('classes'))
+    classpath = sourceSets.main.output + sourceSets.main.compileClasspath
+    mainClass = 'dev.kansamu.pyrion.verification.ResearchRecipeVerification'
+}
+
+def portingRegistrySource = file('src/main/java/dev/kansamu/pyrion/forge/PyrionForgeRegistries.java')
+def portingIdsSource = file('src/main/java/dev/kansamu/pyrion/shared/PyrionIds.java')
+def portingResourcesRoot = file('src/main/resources')
+def portingAssetIntegrityReport = layout.buildDirectory.file('reports/pyrion-asset-integrity.md')
+
+tasks.register('verifyPortingAssets', JavaExec) {
+    group = 'verification'
+    description = 'Verifies registered item and block assets in source resources and the built JAR.'
+    dependsOn(tasks.named('classes'))
+    dependsOn(tasks.named('jar'))
+    classpath = sourceSets.main.output + sourceSets.main.compileClasspath
+    mainClass = 'dev.kansamu.pyrion.verification.PortingAssetIntegrityVerification'
+    inputs.file(portingRegistrySource)
+    inputs.file(portingIdsSource)
+    inputs.dir(portingResourcesRoot)
+    inputs.file(tasks.named('jar').flatMap { it.archiveFile })
+    outputs.file(portingAssetIntegrityReport)
+    doFirst {
+        args(
+                portingRegistrySource.absolutePath,
+                portingIdsSource.absolutePath,
+                portingResourcesRoot.absolutePath,
+                tasks.named('jar').get().archiveFile.get().asFile.absolutePath,
+                portingAssetIntegrityReport.get().asFile.absolutePath
+        )
+    }
+}
+
+def audioManifestFile = file('src/main/resources/assets/pyrion/sounds.json')
+def audioEventsSourceFile = file('src/common/java/dev/kansamu/pyrion/common/audio/AudioEvents.java')
+def audioCoverageReport = layout.buildDirectory.file('reports/pyrion-audio-coverage.json')
+
+tasks.register('verifyAudioCoverage') {
+    group = 'verification'
+    description = 'Verifies complete sound-event registration and referenced OGG coverage.'
+    dependsOn(tasks.named('jar'))
+    inputs.file(audioManifestFile)
+    inputs.file(audioEventsSourceFile)
+    outputs.file(audioCoverageReport)
+    doLast {
+        def manifest = new groovy.json.JsonSlurper().parse(audioManifestFile)
+        def manifestKeys = manifest.keySet() as Set
+        def sourceText = audioEventsSourceFile.getText('UTF-8')
+        def idsMatch = sourceText =~ /(?s)public static final List<String> IDS = List\.of\((.*?)\);/
+        if (!idsMatch.find()) {
+            throw new GradleException("Could not locate AudioEvents.IDS in ${audioEventsSourceFile}")
+        }
+        def registeredKeys = (idsMatch.group(1) =~ /"([^"]+)"/).collect { it[1] } as Set
+        def expectedCountMatch = sourceText =~ /public static final int EXPECTED_COUNT = (\d+);/
+        if (!expectedCountMatch.find()) {
+            throw new GradleException("Could not locate AudioEvents.EXPECTED_COUNT in ${audioEventsSourceFile}")
+        }
+        def expectedEventKeyCount = expectedCountMatch.group(1) as Integer
+        if (manifestKeys.size() != expectedEventKeyCount || registeredKeys.size() != expectedEventKeyCount) {
+            throw new GradleException(
+                    "Audio event-key count is incomplete, expected=${expectedEventKeyCount}, " +
+                            "sounds.json=${manifestKeys.size()}, registered=${registeredKeys.size()}"
+            )
+        }
+        if (registeredKeys != manifestKeys) {
+            def missing = registeredKeys - manifestKeys
+            def extra = manifestKeys - registeredKeys
+            throw new GradleException("Audio registration and sounds.json differ, missing=${missing}, extra=${extra}")
+        }
+
+        def audioReferences = [] as Set
+        manifest.values().each { event ->
+            (event.sounds ?: []).each { sound ->
+                def name = sound instanceof String ? sound : sound.name
+                if (name instanceof String && name.startsWith('pyrion:')) {
+                    audioReferences.add("assets/pyrion/sounds/${name.substring('pyrion:'.length())}.ogg")
+                }
+            }
+        }
+
+        def sourceAudioRoot = file('src/main/resources/assets/pyrion/sounds')
+        def sourceAudioFiles = fileTree(sourceAudioRoot).matching { include '**/*.ogg' }.files
+        def sourceAudioEntries = sourceAudioFiles.collect {
+            "assets/pyrion/sounds/${it.toPath().toFile().toPath().toString().substring(sourceAudioRoot.toPath().toString().length() + 1).replace(File.separatorChar, '/' as char)}"
+        } as Set
+        def sourceAudioBytes = sourceAudioFiles.sum { it.length() }
+
+        def jarFile = tasks.named('jar').get().archiveFile.get().asFile
+        def jarEntries = [] as Set
+        def jarAudioEntrySizes = [:]
+        def zip = new java.util.zip.ZipFile(jarFile)
+        try {
+            zip.entries().each { entry ->
+                jarEntries.add(entry.name)
+                if (entry.name.startsWith('assets/pyrion/sounds/') && entry.name.endsWith('.ogg')) {
+                    jarAudioEntrySizes[entry.name] = entry.size
+                }
+            }
+        } finally {
+            zip.close()
+        }
+
+        def sourceProvided = audioReferences.intersect(sourceAudioEntries)
+        def jarAudioEntries = jarAudioEntrySizes.keySet() as Set
+        def jarProvided = audioReferences.intersect(jarAudioEntries)
+        def sourceMissing = audioReferences - sourceAudioEntries
+        def sourceExtra = sourceAudioEntries - audioReferences
+        def jarMissing = audioReferences - jarAudioEntries
+        def jarExtra = jarAudioEntries - audioReferences
+        if (!sourceMissing.isEmpty() || !sourceExtra.isEmpty()) {
+            throw new GradleException(
+                    "Source OGG scope differs from sounds.json, missing=${sourceMissing.size()}, extra=${sourceExtra.size()}"
+            )
+        }
+        if (!jarMissing.isEmpty() || !jarExtra.isEmpty()) {
+            throw new GradleException(
+                    "JAR OGG scope differs from sounds.json, missing=${jarMissing.size()}, extra=${jarExtra.size()}"
+            )
+        }
+        def jarAudioBytes = jarAudioEntrySizes.values().sum { it as long }
+        def report = [
+                event_key_expected_count          : expectedEventKeyCount,
+                event_key_count                   : manifestKeys.size(),
+                sounds_json_event_key_count       : manifestKeys.size(),
+                forge_registered_event_key_count  : registeredKeys.size(),
+                event_key_coverage                : "${registeredKeys.size()}/${expectedEventKeyCount}",
+                event_key_coverage_percent        : registeredKeys.size() * 100.0 / expectedEventKeyCount,
+                audio_reference_count             : audioReferences.size(),
+                source_audio_file_count           : sourceAudioEntries.size(),
+                source_audio_bytes                : sourceAudioBytes,
+                jar_audio_file_count              : jarAudioEntries.size(),
+                jar_audio_bytes                   : jarAudioBytes,
+                source_audio_reference_count      : sourceProvided.size(),
+                jar_audio_reference_count         : jarProvided.size(),
+                audio_reference_coverage          : "${jarProvided.size()}/${audioReferences.size()}",
+                audio_reference_coverage_percent  : audioReferences.isEmpty() ? 100.0 : (jarProvided.size() * 100.0 / audioReferences.size()),
+                source_audio_missing_count        : sourceMissing.size(),
+                source_audio_extra_count          : sourceExtra.size(),
+                jar_audio_missing_count           : jarMissing.size(),
+                jar_audio_extra_count             : jarExtra.size(),
+                event_key_status                  : manifestKeys.size() == expectedEventKeyCount && registeredKeys == manifestKeys ? 'complete' : 'incomplete',
+                audio_file_status                 : jarProvided.size() == audioReferences.size() && jarAudioBytes > 0 ? 'complete' : 'incomplete',
+                jar                                : jarFile.name
+        ]
+        audioCoverageReport.get().asFile.parentFile.mkdirs()
+        audioCoverageReport.get().asFile.text = groovy.json.JsonOutput.prettyPrint(
+                groovy.json.JsonOutput.toJson(report)
+        ) + System.lineSeparator()
+        logger.lifecycle(
+                "Pyrion audio coverage: ${registeredKeys.size()}/${expectedEventKeyCount} event keys, " +
+                        "${jarProvided.size()}/${audioReferences.size()} referenced OGG files in JAR, " +
+                        "${jarAudioBytes} bytes"
+        )
+    }
+}
+
+tasks.named('check') {
+    dependsOn(tasks.named('portingVerification'))
+    dependsOn(tasks.named('researchRecipeVerification'))
+    dependsOn(tasks.named('verifyPortingAssets'))
+    dependsOn(tasks.named('verifyAudioCoverage'))
+}
+
+tasks.register('fastPortingCheck') {
+    group = 'verification'
+    description = 'Runs the incremental porting checks without launching the Forge GameTest server.'
+    dependsOn(tasks.named('classes'))
+    dependsOn(tasks.named('portingVerification'))
+    dependsOn(tasks.named('researchRecipeVerification'))
+    dependsOn(tasks.named('verifyPortingAssets'))
+    dependsOn(tasks.named('verifyAudioCoverage'))
+}
+
+tasks.named('processResources', ProcessResources).configure {
+    var replaceProperties = [
+            minecraft_version      : minecraft_version,
+            minecraft_version_range: minecraft_version_range,
+            forge_version          : forge_version,
+            forge_version_range    : forge_version_range,
+            loader_version_range   : loader_version_range,
+            mod_id                 : mod_id,
+            mod_name               : mod_name,
+            mod_license            : mod_license,
+            mod_version            : mod_version
+    ]
+    inputs.properties replaceProperties
+    filesMatching(['META-INF/mods.toml']) {
+        expand replaceProperties
+    }
+}
+
+publishing {
+    publications {
+        register('mavenJava', MavenPublication) {
+            from components.java
+        }
+    }
+    repositories {
+        maven {
+            url = layout.buildDirectory.dir('repo')
+        }
+    }
+}
+
+tasks.named('jar', Jar).configure {
+    // GameTests and verification entry points stay available in the userdev
+    // classpath, but are excluded from the player-facing JAR.
+    exclude 'dev/kansamu/pyrion/forge/**/*GameTests*.class'
+    exclude 'dev/kansamu/pyrion/verification/**/*.class'
+
+    // Keep the port's license notices visible in the built artifact.
+    from(projectDir) {
+        include 'LICENSE'
+        include 'LICENSE-ASSETS.md'
+        include 'ASSETS.md'
+        include 'THIRD_PARTY_NOTICES.txt'
+        include 'TEMPLATE_LICENSE.txt'
+    }
+}

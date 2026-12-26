@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "pyrion:pyrion_block"
+    }
+  ],
+  "result": {
+    "item": "pyrion:raw_pyrion",
+    "count": 9
+  }
+}

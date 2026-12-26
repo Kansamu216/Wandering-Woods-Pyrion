@@ -1,0 +1,38 @@
+{
+  "type": "pyrion:research",
+  "study": "resonance",
+  "finding": "control",
+  "cells": [
+    {
+      "forward": 0,
+      "ingredient": {
+        "item": "minecraft:iron_ingot"
+      }
+    },
+    {
+      "forward": 1,
+      "ingredient": {
+        "item": "minecraft:copper_ingot"
+      },
+      "consume": true
+    }
+  ],
+  "beats": [
+    {
+      "tick": 0,
+      "cell": 0,
+      "motion": "pluck",
+      "duration": 15
+    },
+    {
+      "tick": 5,
+      "cell": 1,
+      "motion": "pulse",
+      "duration": 6
+    }
+  ],
+  "result": {
+    "item": "minecraft:iron_nugget",
+    "count": 1
+  }
+}

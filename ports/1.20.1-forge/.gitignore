@@ -1,0 +1,29 @@
+# Build outputs and local runtime data
+.gradle/
+build/
+run/
+logs/
+
+# IDE and editor metadata
+.idea/
+.vscode/
+*.iml
+*.ipr
+*.iws
+.project
+.classpath
+.settings/
+
+# Local machine configuration
+local.properties
+user_jvm_args.txt
+hs_err_pid*.log
+replay_*.mcpr
+crash-reports/
+
+# Temporary files
+*.tmp
+*.bak
+*.swp
+.DS_Store
+Thumbs.db

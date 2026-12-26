@@ -56,6 +56,13 @@ node tools/worldgen/verify.cjs --create
 
 The playable JAR is written to `build/libs`.
 
+## Forge 1.20.1 port
+
+The Forge migration is maintained under [`ports/1.20.1-forge`](ports/1.20.1-forge).
+It currently ships as a technical preview for Minecraft 1.20.1 and Forge 47.4.20.
+The port has its own build and verification commands. Its README records the
+implemented slice and the remaining migration boundary.
+
 ## License
 
 - Code: [MIT](LICENSE)

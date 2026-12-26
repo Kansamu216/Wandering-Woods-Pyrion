@@ -1,0 +1,66 @@
+// Audio is part of the ordinary mod resources. The release path ships one JAR
+// and does not require a separate soundtrack or Lite package.
+def audioRoot = file('src/main/resources/assets/pyrion/sounds')
+def reportFile = layout.buildDirectory.file('reports/pyrion-audio.json')
+def ffmpegDefault = file('downloads/_tools/ffmpeg.exe')
+def ffmpeg = providers.gradleProperty('ffmpeg')
+        .orElse(ffmpegDefault.exists() ? ffmpegDefault.absolutePath : 'ffmpeg')
+        .get()
+def audioSampleRate = providers.gradleProperty('audioSampleRate').orElse('6000').get()
+def audioFiles = fileTree(audioRoot).matching { include '**/*.ogg' }.files.sort { a, b ->
+    a.absolutePath <=> b.absolutePath
+}
+
+def verifyAudioAssets = tasks.register('verifyAudioAssets') {
+    group = 'verification'
+    description = 'Verify the checked-in OGG library used by the single-JAR release.'
+    inputs.files(audioFiles)
+    outputs.file(reportFile)
+    doLast {
+        if (audioFiles.isEmpty()) {
+            throw new GradleException("No OGG assets found under ${audioRoot}")
+        }
+        def total = audioFiles.sum { it.length() }
+        def report = [
+                count       : audioFiles.size(),
+                bytes       : total,
+                mebibytes   : total / (1024d * 1024d),
+                sampleRate  : audioSampleRate as Integer,
+                singleJar   : true,
+                source      : 'src/main/resources/assets/pyrion/sounds'
+        ]
+        reportFile.get().asFile.parentFile.mkdirs()
+        reportFile.get().asFile.text = groovy.json.JsonOutput.prettyPrint(
+                groovy.json.JsonOutput.toJson(report)
+        ) + System.lineSeparator()
+        logger.lifecycle("Pyrion audio ${audioFiles.size()} OGG files, ${String.format('%.2f', report.mebibytes)} MiB")
+    }
+}
+
+// Optional maintenance task for regenerating the checked-in compressed OGG
+// library. It is deliberately separate from the normal build so a clean
+// checkout only needs the JDK and Gradle.
+def compactAudio = tasks.register('compactAudio', Exec) {
+    group = 'audio'
+    description = 'Regenerate the checked-in OGG library with FFmpeg.'
+    inputs.file('tools/audio/compact-direct.py')
+    inputs.dir(audioRoot)
+    outputs.dir(layout.buildDirectory.dir('audio-dist/recompressed'))
+    doFirst {
+        def python = providers.gradleProperty('python').orElse('python').get()
+        def output = layout.buildDirectory.dir('audio-dist/recompressed').get().asFile
+        output.mkdirs()
+        commandLine python, 'tools/audio/compact-direct.py', ffmpeg,
+                audioRoot.absolutePath, output.absolutePath, audioSampleRate
+    }
+}
+
+def audioRelease = tasks.register('audioRelease') {
+    group = 'build'
+    description = 'Build the single playable JAR with embedded compressed audio.'
+    dependsOn 'jar', verifyAudioAssets
+}
+
+tasks.named('jar') {
+    dependsOn verifyAudioAssets
+}

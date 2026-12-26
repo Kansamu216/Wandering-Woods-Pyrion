@@ -1,0 +1,35 @@
+Wandering Woods: Pyrion
+Third-party notices
+
+This file records third-party material used by the project. Each item keeps
+its original license. The project's own code remains under MIT and its
+original game resources remain under CC BY 4.0 as described in
+LICENSE-ASSETS.md.
+
+Kenney audio
+------------
+Some interface and impact sounds use samples from Kenney audio packs.
+The referenced packs are distributed under CC0.
+
+Sources:
+- https://kenney.nl/assets/casino-audio
+- https://kenney.nl/assets/impact-sounds
+- https://kenney.nl/assets/interface-sounds
+- https://kenney.nl/assets/rpg-audio
+- https://creativecommons.org/publicdomain/zero/1.0/
+
+VSCO-2-CE
+---------
+Some musical and audio material uses the VSCO-2-CE sound library.
+The referenced library is distributed under CC0.
+
+Source:
+- https://github.com/sgossner/VSCO-2-CE
+
+Minecraft and external dependencies
+-----------------------------------
+Minecraft, NeoForge, Curios, Create, Flywheel, JEI, 森罗物语 and
+机械动力航空学 are external projects. Their code, names, trademarks and
+licenses remain subject to the terms of their respective projects.
+
+NeoForge template material is covered by TEMPLATE_LICENSE.txt.
