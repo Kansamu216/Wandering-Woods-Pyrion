@@ -7,6 +7,8 @@
 !/README.md
 !/docs/
 /docs/*
+!/docs/project-management/
+!/docs/project-management/*
 !/docs/.nojekyll
 !/docs/index.html
 !/docs/style.css
@@ -93,3 +95,4 @@
 /artifacts/builds/
 /artifacts/fx/*.zip
 /design/combat/首领动作研究库.html
+/design/combat/research/
