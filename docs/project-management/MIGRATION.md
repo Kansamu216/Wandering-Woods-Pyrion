@@ -30,7 +30,7 @@ JAR 中存在而完整源码基线缺失的资源也已补回。
 
 - `Wandering-Woods-Pyrion-Audio-Release.zip`
 
-发布包统一使用压缩后的 OGG，保留五场首领战第二版 MP3。原始 WAV、FLAC、战斗分轨、重复试听文件和旧版本对照文件已经移除。声音索引和素材使用信息放在 `audio/design`。
+发布包统一使用压缩后的 OGG，音乐为单声道 24 kbps，游戏音效为单声道 16 kbps。原始 WAV、FLAC、MP3、战斗分轨、重复试听文件和旧版本对照文件已经移除。声音索引和素材使用信息放在 `audio/design`。
 
 ## 保留与清理决定
 
