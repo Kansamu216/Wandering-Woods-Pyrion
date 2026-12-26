@@ -17,10 +17,10 @@
 - Curios API 为必需依赖，版本范围为 `9.6.1` 至小于 `10`
 - Flywheel 为可选客户端依赖，版本范围为 `1.0.7` 至小于 `2.0`
 - 源代码采用 MIT 许可证
-- 原创美术、模型、贴图和声音的再利用需要遵循 [ASSETS.md](../../../ASSETS.md) 中的授权说明
+- 原创美术、模型、贴图和声音的再利用需要遵循 [ASSETS.md](../../../ASSETS.md) 和 [LICENSE-ASSETS.md](../../../LICENSE-ASSETS.md) 中的授权说明
 - 已验证构建包名称为 `pyrion-0.1.0-alpha.1.jar`
 - 当前已验证模组 JAR 约为 11.60 MB，其中音频资源约为 7.35 MB
-- 轻量音频整理包约为 18.35 MB，位于 `audio/packages/Wandering-Woods-Pyrion-Audio-Release.zip`
+- 音频不作为玩家安装包单独发布，只保留在模组 JAR 和开发归档中
 
 公开页面仍有若干字段需要补齐或确认。最重要的两个事项是确定 Create 联动的正式支持范围，以及明确音频 ZIP 是否作为附加资料。模组 JAR 已经包含游戏内所需的音频资源，平台玩家通常只需要下载模组 JAR。
 
@@ -41,7 +41,7 @@
 | 作者 | Kansamu | 与模组元数据一致 |
 | 源码许可证 | MIT | 只描述源码许可范围 |
 | 素材许可 | 见 `ASSETS.md` | 公开页面需要单独声明素材复用限制 |
-| 官网 | `https://kansamu216.github.io/Wandering-Woods-Pyrion/` | 可作为项目主页和截图图鉴链接 |
+| 项目主页 | GitHub 仓库首页 | GitHub Pages 已删除，README 作为唯一公开入口 |
 | 问题反馈 | 未填写 | 需要补 GitHub Issues 或其他固定反馈入口 |
 
 ## 当前功能概览
@@ -251,12 +251,12 @@ The mod JAR contains the required lightweight in-game audio. The separate audio 
 | Loader | NeoForge |
 | Summary | `Explore five regions, research Pyrion alchemy, build a living workshop, forge Pyrion steel gear, and face five boss encounters with distinct mechanics.` |
 | Author | Kansamu |
-| License | MIT for source code, with asset terms in `ASSETS.md` |
+| License | MIT for source code, CC BY 4.0 for original game resources |
 | Required dependency | Curios API 9.6.1 or newer, below 10 |
 | Optional dependencies | Flywheel, Create, JEI, and other integrations after version matrix confirmation |
 | Primary download | `pyrion-0.1.0-alpha.1.jar` |
-| Additional audio download | Do not list as required. Publish only as an optional archive if there is a clear reason |
-| Homepage | `https://kansamu216.github.io/Wandering-Woods-Pyrion/` |
+| Additional audio download | None. The single mod JAR contains the required lightweight audio |
+| Homepage | GitHub repository |
 | Issue tracker | Add a confirmed GitHub Issues URL before publishing |
 
 ## 宣传素材准备清单
