@@ -40,8 +40,11 @@ Pyrion 不打包 Create、Flywheel、JEI、Iris 或 Sodium 的实现。
 - 维拉密林、洛萨沉城、埃兰群岛、索瓦雪国和地热峡谷
 - 五场首领挑战
 - 首领动作、格挡、闪避和机制破招
-- 可选战斗附属与独立 Pyrion Engine 接口
+- 可选战斗附属 [Pyrion Combat 0.1.0-alpha.8](https://github.com/Kansamu216/Pyrion-Combat/releases/tag/v0.1.0-alpha.8) 与独立 Pyrion Engine 接口
 - 像素化特效和 Flywheel 兼容渲染路径
+
+
+战斗附属可以独立安装。首测若需要翻滚、闪避、精准格挡和武器战技，请额外安装 Pyrion Combat 0.1.0-alpha.8。它不需要 Create、Flywheel、Kinetics、Curios 或 JEI。
 
 进入世界后先查看燃素手记。手记会记录基础研究、区域线索、装备路线和
 战后回工坊的下一步。
@@ -79,3 +82,4 @@ node tools/worldgen/verify.cjs --create
 
 再利用原创资源时请保留署名
 `Wandering Woods: Pyrion by Kansamu`。
+
