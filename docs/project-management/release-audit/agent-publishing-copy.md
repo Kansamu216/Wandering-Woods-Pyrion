@@ -91,17 +91,17 @@
 | Flywheel 依赖 | 元数据声明为可选客户端依赖 | Create 会自带 Flywheel，重复安装可能造成冲突 | 明确写成可选项，并说明使用 Create 时无需另装 Flywheel |
 | Create 依赖 | 工程有编译和运行联动路径 | 没有平台元数据声明，也缺少稳定支持矩阵 | 在确认版本前只写“可选联动”，不要写“完整兼容” |
 | JEI 依赖 | 代码按可选 API 使用 | 没有平台元数据声明 | 写成可选联动 |
-| 许可证 | 模组元数据为 MIT | MIT 不能自动覆盖原创素材 | 同时链接 `LICENSE` 和 `ASSETS.md` |
-| 项目主页 | README 有图鉴站点 | `displayURL` 仍为空 | 发布平台填写图鉴站点，发布后再考虑写入模组元数据 |
+| 许可证 | 源码与原创资源使用不同许可 | MIT 不能自动覆盖原创素材 | 同时链接 `LICENSE`、`LICENSE-ASSETS.md` 和 `ASSETS.md` |
+| 项目主页 | README 和模组元数据均指向 GitHub 仓库 | GitHub Pages 已删除 | 以 GitHub 仓库首页作为唯一项目入口 |
 | 问题反馈 | 未见固定反馈地址 | 玩家无法确认反馈入口 | 创建或确认 GitHub Issues 地址后再发布 |
 | Logo | 未发现专用平台图标或封面文件 | `logoFile` 为空，现有 `icon_*.png` 是游戏内材质 | 制作独立项目标识、方形图标和横幅 |
-| 截图 | `docs/media` 有大量区域和物品图片 | 尚未整理成发布页精选图 | 选择区域、工坊、首领、装备和界面截图各一组 |
+| 截图 | GitHub Pages 已删除 | 不再维护独立图鉴站点 | 发布页面暂不附带独立截图站点 |
 | 视频 | 项目记录中存在本地研究视频和演示导出 | 大部分不适合直接作为公开链接 | 只使用已确认可公开访问的视频 |
 | 更新日志 | 没有独立的公开版 Changelog | 玩家无法快速了解首版内容 | 在 GitHub Release 和平台版本页各写一份短变更记录 |
 | 安装说明 | README 内容完整但偏开发记录 | 平台玩家需要更短的安装流程 | 只保留依赖、放置位置、新建世界和 Alpha 提醒 |
 | 已知问题 | 分散在 README 和研究记录 | 平台页面没有集中列出 | 发布页增加已知问题和测试范围 |
 | 文件校验 | 当前本地 JAR 已有内部验证 | 没有公开 SHA-256 字段 | 发布时记录最终上传文件的 SHA-256 |
-| 音频附件 | ZIP 在项目目录中存在且被 Git 忽略 | 容易被误认为安装必需包 | 平台只上传模组 JAR，音频 ZIP 作为可选附加资料或不公开 |
+| 音频附件 | 音频已合并进模组 JAR | 独立 ZIP 会造成安装困惑 | 平台只上传模组 JAR，不发布独立音频包 |
 
 ## 容易误导的表述
 
@@ -196,7 +196,7 @@ This is an early test release. A new world is recommended. Enable structure gene
 
 ## License
 
-The source code is available under the MIT License. Original artwork, textures, models, and sounds have separate reuse terms described in `ASSETS.md`.
+The source code is available under the MIT License. Original artwork, textures, models, and sounds are licensed under CC BY 4.0 as described in `LICENSE-ASSETS.md` and `ASSETS.md`.
 ```
 
 ## 建议的 GitHub Release 文案
@@ -283,7 +283,7 @@ The mod JAR contains the required lightweight in-game audio. The separate audio 
 - 五区地图或探索路线图
 - 性能和渲染后端说明图
 
-当前 `docs/media` 已有可用于筛选的区域、物品和首领图片。现有工程没有发现专用项目 Logo、平台图标或封面文件。游戏内的 `icon_*.png` 材质可以作为视觉参考，但不应直接当作最终平台标识。
+GitHub Pages 和旧的 `docs/media` 网站资源已经移除。项目标识和游戏内图标仍保留在 `branding/` 与 `src/main/resources/pyrion.png`，发布平台可从这些正式资源中选择素材。
 
 ## 发布前阻塞项
 
@@ -307,7 +307,7 @@ The mod JAR contains the required lightweight in-game audio. The separate audio 
 - “无需任何前置”
 - “所有内容已经完整实机验证”
 - “下载模组后还需要安装音频包”
-- “所有美术、模型和声音都采用 MIT 许可”
+- “所有源码和游戏资源都采用同一种许可证”
 - “五区已经完成无缺陷的连续生存通关”
 
 这些表述与当前元数据、README、构建配置或素材许可范围不一致。

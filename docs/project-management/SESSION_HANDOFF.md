@@ -17,7 +17,7 @@
 - Java 版本为 21
 - Mod ID 为 `pyrion`
 - 当前公开候选版本为 `0.1.0-alpha.1`
-- 当前主分支为 `master`
+- 当前主分支为 `main`
 - 当前基线提交为 `53f1b4e Reduce audio release package below 20 MB`
 - 主要可选兼容项为 Curios 9.x、Flywheel、Create、JEI
 - 源码许可为 MIT

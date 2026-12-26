@@ -10,7 +10,7 @@
 build/libs/pyrion-0.1.0-alpha.1.jar
 ```
 
-玩家发布只提供模组 JAR。JAR 已包含游戏运行所需的轻量音频。`audio/packages/Wandering-Woods-Pyrion-Audio-Release.zip` 是未加密的内部素材归档，安装模组不需要它，也不应作为第二个玩家发布包。
+玩家发布只提供模组 JAR。JAR 已包含游戏运行所需的轻量音频。音频归档只属于开发资料，不作为玩家发布附件。
 
 ## 已完成检查
 
@@ -22,22 +22,22 @@ build/libs/pyrion-0.1.0-alpha.1.jar
 - 287 个最终 OGG 已打入 JAR
 - JAR 内旧音频路径为 0
 - NeoForge 元数据已经配置 `pyrion.png`
-- 项目主页已经写入模组元数据
+- 项目主页已经统一为 GitHub 仓库，并写入模组元数据
 - 开发客户端启动回归通过，资源重载和音频引擎初始化正常
 - 四个蘑菇方块的 blockstate、方块模型和物品模型缺失问题已经修复
-- 发布 JAR 已同步覆盖 `artifacts/builds`
+- 发布流程固定读取 `build/libs`，不使用旧的 `artifacts/builds` 副本
 
 ## 构建物信息
 
 | 项目 | 值 |
 | --- | --- |
 | 文件 | `pyrion-0.1.0-alpha.1.jar` |
-| 大小 | 12,171,018 bytes，约 11.61 MiB |
+| 大小 | 12,171,015 bytes，约 11.61 MiB |
 | 音频资源 | 287 个 OGG，约 7.35 MiB |
-| 音频整理包 | 18.35 MiB |
+| 音频整理包 | 不作为玩家发布附件 |
 | 玩家发布包数量 | 1 个模组 JAR |
 | 玩家发布包上限 | 20 MB |
-| SHA-256 | `E9F4B656299B140FC9760F5FD68ACC398F04E9F7F0BDA32C331CF807372EEA13` |
+| SHA-256 | `A14CDE212659E62A91C4FA83B26876863FCECF7C8645517ED223B135B58FC8D5` |
 
 ## 已落地的像素标识
 
@@ -68,12 +68,12 @@ build/libs/pyrion-0.1.0-alpha.1.jar
 1. 在干净的 Minecraft 1.21.1 NeoForge 实例中安装 JAR 并启动一次客户端。开发客户端启动回归已经通过。
 2. 确认 CurseForge、Modrinth 或 GitHub Issues 的长期反馈地址。
 3. 固定 Create、Flywheel、JEI、机械动力航空学和 Sable 的公开支持矩阵。
-4. 从 `docs/media` 选择公开截图，并确认截图中的第三方内容可以公开使用。
+4. 如果以后准备宣传截图，单独确认截图中的第三方内容可以公开使用。
 5. 把本次工作区修改整理成一个 Git 提交，再生成最终上传文件和 SHA-256。
 
 ## 已知限制
 
 - `gradlew test` 没有 Java 单元测试源。当前验证依赖资源审计、首领验证和 GameTest。
 - 当前完成的是开发客户端启动回归，完整游玩体验和第三方发布平台上传尚未在本地执行。
-- `artifacts/builds` 已被当前 JAR 覆盖。根目录的历史 `assets` 与 `data` 镜像仍属于本地忽略内容，已确认不进入构建 JAR，发布时不要上传。
+- `artifacts/builds` 不属于发布来源。根目录的历史 `assets` 与 `data` 镜像仍属于本地忽略内容，已确认不进入构建 JAR，发布时不要上传。
 - Gradle 仍提示未来 Gradle 10 的弃用警告，不影响当前 NeoForge 构建。
