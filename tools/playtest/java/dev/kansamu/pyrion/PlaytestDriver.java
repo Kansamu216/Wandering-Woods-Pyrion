@@ -256,7 +256,7 @@ public final class PlaytestDriver {
                 check(ROOT.toRealPath().equals(mc.gameDirectory.toPath().toRealPath()),"unrecognized game directory");
                 check(ROOT.getFileName().toString().matches("p0-[0-9]+"),"unrecognized sandbox");
                 check(Files.exists(ROOT.resolve("saves/"+NAME))==RESTORE,"unexpected save");
-                if (TRIP.equals("audio-lite") || TRIP.equals("audio-full")) {
+                if (TRIP.equals("audio")) {
                     if (SoundtrackProbe.tick(mc)) { stage=-1; mc.stop(); }
                     return;
                 }

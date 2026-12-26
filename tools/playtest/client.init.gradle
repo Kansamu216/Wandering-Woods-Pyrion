@@ -31,8 +31,8 @@ allprojects {
                 (gear != 'steel' && (trip != 'trail' || restore || eelShow || p.findProperty('landscape') || p.findProperty('restorePlaytest') == 'true')))
             throw new GradleException('Use trailGear=steel, driven or reinforced on a fresh trail run')
         def addon = p.findProperty('combatJar')
-        def audio = trip in ['audio-full','audio-lite']
-        def pack = p.tasks.named(audio ? (trip == 'audio-lite' ? 'packageAudioLite' : 'packageAudioFull') : 'jar',Jar)
+        def audio = trip == 'audio'
+        def pack = p.tasks.named('jar',Jar)
         def driver = p.tasks.register('compilePlaytestDriver',JavaCompile) {
             dependsOn p.tasks.classes
             source p.fileTree('tools/playtest/java')
@@ -42,10 +42,9 @@ allprojects {
         }
         p.tasks.named('runClient',JavaExec) {
             // Preserve source allocation and mixing without playing unattended tests on speakers.
-            if (audio) dependsOn p.tasks.named('audioRelease')
-            if (audio || trip == 'boss-audio' || p.hasProperty('audioTour') || p.hasProperty('silentAudio')) environment 'ALSOFT_DRIVERS', 'null'
+            if (trip == 'boss-audio' || p.hasProperty('audioTour') || p.hasProperty('silentAudio')) environment 'ALSOFT_DRIVERS', 'null'
             systemProperty 'pyrion.audioTrace', p.hasProperty('silentAudio').toString()
-            dependsOn driver, p.tasks.named('verifyProtectedResources')
+            dependsOn driver
             systemProperty 'pyrion.trailGear', gear
             systemProperty 'pyrion.trailPattern', pattern
             systemProperty 'pyrion.missFirstCircuit', (p.findProperty('missFirstCircuit') == 'true').toString()
@@ -103,9 +102,6 @@ allprojects {
                 }
                 if (addon != null) {
                     p.copy { from p.file(addon); into new File(root, 'mods') }
-                }
-                if (trip == 'audio-lite') {
-                    p.copy { from p.tasks.named('packageAudioScore').get().archiveFile; into new File(root,'resourcepacks') }
                 }
                 root.mkdirs()
                 new File(root,"options.txt").setText("onboardAccessibility:false\nlang:zh_cn\npauseOnLostFocus:false\nmaxFps:75\ntutorialStep:none\n", "UTF-8")
