@@ -53,3 +53,6 @@ run-gametest/
 /outputs/
 /installer.jar.log
 /AGENTS.md
+
+### Release notices ###
+!/THIRD_PARTY_NOTICES.txt
