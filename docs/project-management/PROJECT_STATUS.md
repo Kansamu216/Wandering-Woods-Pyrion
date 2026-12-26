@@ -20,7 +20,7 @@
 - 真菌方块改动，包含蜂蜜帽、面纱帽、巨型菌柄和灯菌褶
 - 首领研究索引、战斗验证记录和沉城景观整改记录
 - 完整首领研究素材库，位于 `design/combat/research`
-- 四个整理后的音频包
+- 一个整理后的音频发布包，位于 `audio/packages/Wandering-Woods-Pyrion-Audio-Release.zip`
 
 ## 当前项目分区
 
