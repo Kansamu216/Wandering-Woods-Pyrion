@@ -1,0 +1,6 @@
+{
+  "parent": "pyrion:item/totem_frame",
+  "textures": {
+    "inlay": "pyrion:block/icon_light"
+  }
+}

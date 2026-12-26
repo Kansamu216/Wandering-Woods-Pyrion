@@ -1,0 +1,6 @@
+{
+  "parent": "pyrion:item/shield_drive_frame",
+  "textures": {
+    "cover": "pyrion:item/driven_shield_lit"
+  }
+}

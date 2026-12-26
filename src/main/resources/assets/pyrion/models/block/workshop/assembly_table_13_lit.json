@@ -1,0 +1,119 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "pyrion:block/forge/basalt",
+    "copper": "pyrion:block/forge/copper",
+    "blued": "pyrion:block/forge/blued"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        9
+      ],
+      "to": [
+        6,
+        0.75,
+        10.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#copper",
+          "uv": [
+            0,
+            0,
+            6,
+            0.75
+          ]
+        },
+        "east": {
+          "texture": "#copper",
+          "uv": [
+            0,
+            0,
+            1.5,
+            0.75
+          ]
+        },
+        "south": {
+          "texture": "#copper",
+          "uv": [
+            0,
+            0,
+            6,
+            0.75
+          ]
+        },
+        "up": {
+          "texture": "#copper",
+          "uv": [
+            0,
+            0,
+            6,
+            1.5
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        6,
+        0,
+        8
+      ],
+      "to": [
+        10,
+        1.5,
+        12
+      ],
+      "faces": {
+        "north": {
+          "texture": "#blued",
+          "uv": [
+            0,
+            0,
+            4,
+            1.5
+          ]
+        },
+        "east": {
+          "texture": "#blued",
+          "uv": [
+            0,
+            0,
+            4,
+            1.5
+          ]
+        },
+        "south": {
+          "texture": "#blued",
+          "uv": [
+            0,
+            0,
+            4,
+            1.5
+          ]
+        },
+        "west": {
+          "texture": "#blued",
+          "uv": [
+            0,
+            0,
+            4,
+            1.5
+          ]
+        },
+        "up": {
+          "texture": "#blued",
+          "uv": [
+            0,
+            0,
+            4,
+            4
+          ]
+        }
+      }
+    }
+  ]
+}

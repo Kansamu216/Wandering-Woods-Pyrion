@@ -1,0 +1,283 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "shell": "pyrion:entity/woodland_fauna",
+    "particle": "#shell"
+  },
+  "elements": [
+    {
+      "from": [
+        4.5,
+        0,
+        5
+      ],
+      "to": [
+        11.5,
+        2,
+        11
+      ],
+      "faces": {
+        "up": {
+          "uv": [
+            1.5,
+            3,
+            3.25,
+            4.5
+          ],
+          "texture": "#shell"
+        },
+        "down": {
+          "uv": [
+            3.25,
+            3,
+            5,
+            4.5
+          ],
+          "texture": "#shell"
+        },
+        "north": {
+          "uv": [
+            1.5,
+            4.5,
+            3.25,
+            5
+          ],
+          "texture": "#shell"
+        },
+        "east": {
+          "uv": [
+            0,
+            4.5,
+            1.5,
+            5
+          ],
+          "texture": "#shell"
+        },
+        "south": {
+          "uv": [
+            4.75,
+            4.5,
+            6.5,
+            5
+          ],
+          "texture": "#shell"
+        },
+        "west": {
+          "uv": [
+            3.25,
+            4.5,
+            4.75,
+            5
+          ],
+          "texture": "#shell"
+        }
+      }
+    },
+    {
+      "from": [
+        4,
+        2,
+        4.5
+      ],
+      "to": [
+        12,
+        3,
+        11.5
+      ],
+      "faces": {
+        "up": {
+          "uv": [
+            1.75,
+            5.5,
+            3.75,
+            7.25
+          ],
+          "texture": "#shell"
+        },
+        "down": {
+          "uv": [
+            3.75,
+            5.5,
+            5.75,
+            7.25
+          ],
+          "texture": "#shell"
+        },
+        "north": {
+          "uv": [
+            1.75,
+            7.25,
+            3.75,
+            7.5
+          ],
+          "texture": "#shell"
+        },
+        "east": {
+          "uv": [
+            0,
+            7.25,
+            1.75,
+            7.5
+          ],
+          "texture": "#shell"
+        },
+        "south": {
+          "uv": [
+            5.5,
+            7.25,
+            7.5,
+            7.5
+          ],
+          "texture": "#shell"
+        },
+        "west": {
+          "uv": [
+            3.75,
+            7.25,
+            5.5,
+            7.5
+          ],
+          "texture": "#shell"
+        }
+      }
+    },
+    {
+      "from": [
+        5,
+        3,
+        5.5
+      ],
+      "to": [
+        11,
+        3.5,
+        10.5
+      ],
+      "faces": {
+        "up": {
+          "uv": [
+            1.25,
+            8,
+            2.75,
+            9.25
+          ],
+          "texture": "#shell"
+        },
+        "down": {
+          "uv": [
+            2.75,
+            8,
+            4.25,
+            9.25
+          ],
+          "texture": "#shell"
+        },
+        "north": {
+          "uv": [
+            1.25,
+            9.25,
+            2.75,
+            9.5
+          ],
+          "texture": "#shell"
+        },
+        "east": {
+          "uv": [
+            0,
+            9.25,
+            1.25,
+            9.5
+          ],
+          "texture": "#shell"
+        },
+        "south": {
+          "uv": [
+            4,
+            9.25,
+            5.5,
+            9.5
+          ],
+          "texture": "#shell"
+        },
+        "west": {
+          "uv": [
+            2.75,
+            9.25,
+            4,
+            9.5
+          ],
+          "texture": "#shell"
+        }
+      }
+    },
+    {
+      "from": [
+        7,
+        3.5,
+        7
+      ],
+      "to": [
+        9,
+        4.5,
+        9
+      ],
+      "faces": {
+        "up": {
+          "uv": [
+            8.5,
+            12,
+            9,
+            12.5
+          ],
+          "texture": "#shell"
+        },
+        "down": {
+          "uv": [
+            9,
+            12,
+            9.5,
+            12.5
+          ],
+          "texture": "#shell"
+        },
+        "north": {
+          "uv": [
+            8.5,
+            12.5,
+            9,
+            12.75
+          ],
+          "texture": "#shell"
+        },
+        "east": {
+          "uv": [
+            8,
+            12.5,
+            8.5,
+            12.75
+          ],
+          "texture": "#shell"
+        },
+        "south": {
+          "uv": [
+            9.5,
+            12.5,
+            10,
+            12.75
+          ],
+          "texture": "#shell"
+        },
+        "west": {
+          "uv": [
+            9,
+            12.5,
+            9.5,
+            12.75
+          ],
+          "texture": "#shell"
+        }
+      }
+    },
+    {"name":"pyrion_relief","from":[5.5,3.5,6.25],"to":[6.5,3.86,9.75],"faces":{"west":{"texture":"#shell","uv":[1.25,8,2.75,9.25]},"east":{"texture":"#shell","uv":[1.25,8,2.75,9.25]},"up":{"texture":"#shell","uv":[1.25,8,2.75,9.25]},"north":{"texture":"#shell","uv":[1.25,8,2.75,9.25]},"south":{"texture":"#shell","uv":[1.25,8,2.75,9.25]}}},
+    {"name":"pyrion_relief","from":[9.5,3.5,6.25],"to":[10.5,3.86,9.75],"faces":{"west":{"texture":"#shell","uv":[1.25,8,2.75,9.25]},"east":{"texture":"#shell","uv":[1.25,8,2.75,9.25]},"up":{"texture":"#shell","uv":[1.25,8,2.75,9.25]},"north":{"texture":"#shell","uv":[1.25,8,2.75,9.25]},"south":{"texture":"#shell","uv":[1.25,8,2.75,9.25]}}}
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "type": "pyrion:creek_tree",
+  "biomes": [
+    "pyrion:fig_bank",
+    "pyrion:flooded_valley",
+    "pyrion:highwood"
+  ],
+  "spawn_overrides": {},
+  "step": "surface_structures",
+  "terrain_adaptation": "none"
+}

@@ -1,0 +1,580 @@
+{
+  "variants": {
+    "cell=0,facing=north,lit=false": {
+      "model": "pyrion:block/workshop/kiln_core_0",
+      "y": 0
+    },
+    "cell=0,facing=east,lit=false": {
+      "model": "pyrion:block/workshop/kiln_core_0",
+      "y": 90
+    },
+    "cell=0,facing=south,lit=false": {
+      "model": "pyrion:block/workshop/kiln_core_0",
+      "y": 180
+    },
+    "cell=0,facing=west,lit=false": {
+      "model": "pyrion:block/workshop/kiln_core_0",
+      "y": 270
+    },
+    "cell=1,facing=north,lit=false": {
+      "model": "pyrion:block/workshop/kiln_core_1",
+      "y": 0
+    },
+    "cell=1,facing=east,lit=false": {
+      "model": "pyrion:block/workshop/kiln_core_1",
+      "y": 90
+    },
+    "cell=1,facing=south,lit=false": {
+      "model": "pyrion:block/workshop/kiln_core_1",
+      "y": 180
+    },
+    "cell=1,facing=west,lit=false": {
+      "model": "pyrion:block/workshop/kiln_core_1",
+      "y": 270
+    },
+    "cell=2,facing=north,lit=false": {
+      "model": "pyrion:block/workshop/kiln_core_2",
+      "y": 0
+    },
+    "cell=2,facing=east,lit=false": {
+      "model": "pyrion:block/workshop/kiln_core_2",
+      "y": 90
+    },
+    "cell=2,facing=south,lit=false": {
+      "model": "pyrion:block/workshop/kiln_core_2",
+      "y": 180
+    },
+    "cell=2,facing=west,lit=false": {
+      "model": "pyrion:block/workshop/kiln_core_2",
+      "y": 270
+    },
+    "cell=3,facing=north,lit=false": {
+      "model": "pyrion:block/workshop/kiln_core_3",
+      "y": 0
+    },
+    "cell=3,facing=east,lit=false": {
+      "model": "pyrion:block/workshop/kiln_core_3",
+      "y": 90
+    },
+    "cell=3,facing=south,lit=false": {
+      "model": "pyrion:block/workshop/kiln_core_3",
+      "y": 180
+    },
+    "cell=3,facing=west,lit=false": {
+      "model": "pyrion:block/workshop/kiln_core_3",
+      "y": 270
+    },
+    "cell=4,facing=north,lit=false": {
+      "model": "pyrion:block/workshop/kiln_core_4",
+      "y": 0
+    },
+    "cell=4,facing=east,lit=false": {
+      "model": "pyrion:block/workshop/kiln_core_4",
+      "y": 90
+    },
+    "cell=4,facing=south,lit=false": {
+      "model": "pyrion:block/workshop/kiln_core_4",
+      "y": 180
+    },
+    "cell=4,facing=west,lit=false": {
+      "model": "pyrion:block/workshop/kiln_core_4",
+      "y": 270
+    },
+    "cell=5,facing=north,lit=false": {
+      "model": "pyrion:block/workshop/kiln_core_5",
+      "y": 0
+    },
+    "cell=5,facing=east,lit=false": {
+      "model": "pyrion:block/workshop/kiln_core_5",
+      "y": 90
+    },
+    "cell=5,facing=south,lit=false": {
+      "model": "pyrion:block/workshop/kiln_core_5",
+      "y": 180
+    },
+    "cell=5,facing=west,lit=false": {
+      "model": "pyrion:block/workshop/kiln_core_5",
+      "y": 270
+    },
+    "cell=6,facing=north,lit=false": {
+      "model": "pyrion:block/workshop/kiln_core_6",
+      "y": 0
+    },
+    "cell=6,facing=east,lit=false": {
+      "model": "pyrion:block/workshop/kiln_core_6",
+      "y": 90
+    },
+    "cell=6,facing=south,lit=false": {
+      "model": "pyrion:block/workshop/kiln_core_6",
+      "y": 180
+    },
+    "cell=6,facing=west,lit=false": {
+      "model": "pyrion:block/workshop/kiln_core_6",
+      "y": 270
+    },
+    "cell=7,facing=north,lit=false": {
+      "model": "pyrion:block/workshop/kiln_core_7",
+      "y": 0
+    },
+    "cell=7,facing=east,lit=false": {
+      "model": "pyrion:block/workshop/kiln_core_7",
+      "y": 90
+    },
+    "cell=7,facing=south,lit=false": {
+      "model": "pyrion:block/workshop/kiln_core_7",
+      "y": 180
+    },
+    "cell=7,facing=west,lit=false": {
+      "model": "pyrion:block/workshop/kiln_core_7",
+      "y": 270
+    },
+    "cell=8,facing=north,lit=false": {
+      "model": "pyrion:block/workshop/kiln_core_8",
+      "y": 0
+    },
+    "cell=8,facing=east,lit=false": {
+      "model": "pyrion:block/workshop/kiln_core_8",
+      "y": 90
+    },
+    "cell=8,facing=south,lit=false": {
+      "model": "pyrion:block/workshop/kiln_core_8",
+      "y": 180
+    },
+    "cell=8,facing=west,lit=false": {
+      "model": "pyrion:block/workshop/kiln_core_8",
+      "y": 270
+    },
+    "cell=9,facing=north,lit=false": {
+      "model": "pyrion:block/workshop/kiln_core_9",
+      "y": 0
+    },
+    "cell=9,facing=east,lit=false": {
+      "model": "pyrion:block/workshop/kiln_core_9",
+      "y": 90
+    },
+    "cell=9,facing=south,lit=false": {
+      "model": "pyrion:block/workshop/kiln_core_9",
+      "y": 180
+    },
+    "cell=9,facing=west,lit=false": {
+      "model": "pyrion:block/workshop/kiln_core_9",
+      "y": 270
+    },
+    "cell=10,facing=north,lit=false": {
+      "model": "pyrion:block/workshop/kiln_core_10",
+      "y": 0
+    },
+    "cell=10,facing=east,lit=false": {
+      "model": "pyrion:block/workshop/kiln_core_10",
+      "y": 90
+    },
+    "cell=10,facing=south,lit=false": {
+      "model": "pyrion:block/workshop/kiln_core_10",
+      "y": 180
+    },
+    "cell=10,facing=west,lit=false": {
+      "model": "pyrion:block/workshop/kiln_core_10",
+      "y": 270
+    },
+    "cell=11,facing=north,lit=false": {
+      "model": "pyrion:block/workshop/kiln_core_11",
+      "y": 0
+    },
+    "cell=11,facing=east,lit=false": {
+      "model": "pyrion:block/workshop/kiln_core_11",
+      "y": 90
+    },
+    "cell=11,facing=south,lit=false": {
+      "model": "pyrion:block/workshop/kiln_core_11",
+      "y": 180
+    },
+    "cell=11,facing=west,lit=false": {
+      "model": "pyrion:block/workshop/kiln_core_11",
+      "y": 270
+    },
+    "cell=12,facing=north,lit=false": {
+      "model": "pyrion:block/workshop/kiln_core_12",
+      "y": 0
+    },
+    "cell=12,facing=east,lit=false": {
+      "model": "pyrion:block/workshop/kiln_core_12",
+      "y": 90
+    },
+    "cell=12,facing=south,lit=false": {
+      "model": "pyrion:block/workshop/kiln_core_12",
+      "y": 180
+    },
+    "cell=12,facing=west,lit=false": {
+      "model": "pyrion:block/workshop/kiln_core_12",
+      "y": 270
+    },
+    "cell=13,facing=north,lit=false": {
+      "model": "pyrion:block/workshop/kiln_core_13",
+      "y": 0
+    },
+    "cell=13,facing=east,lit=false": {
+      "model": "pyrion:block/workshop/kiln_core_13",
+      "y": 90
+    },
+    "cell=13,facing=south,lit=false": {
+      "model": "pyrion:block/workshop/kiln_core_13",
+      "y": 180
+    },
+    "cell=13,facing=west,lit=false": {
+      "model": "pyrion:block/workshop/kiln_core_13",
+      "y": 270
+    },
+    "cell=14,facing=north,lit=false": {
+      "model": "pyrion:block/workshop/kiln_core_14",
+      "y": 0
+    },
+    "cell=14,facing=east,lit=false": {
+      "model": "pyrion:block/workshop/kiln_core_14",
+      "y": 90
+    },
+    "cell=14,facing=south,lit=false": {
+      "model": "pyrion:block/workshop/kiln_core_14",
+      "y": 180
+    },
+    "cell=14,facing=west,lit=false": {
+      "model": "pyrion:block/workshop/kiln_core_14",
+      "y": 270
+    },
+    "cell=15,facing=north,lit=false": {
+      "model": "pyrion:block/workshop/kiln_core_15",
+      "y": 0
+    },
+    "cell=15,facing=east,lit=false": {
+      "model": "pyrion:block/workshop/kiln_core_15",
+      "y": 90
+    },
+    "cell=15,facing=south,lit=false": {
+      "model": "pyrion:block/workshop/kiln_core_15",
+      "y": 180
+    },
+    "cell=15,facing=west,lit=false": {
+      "model": "pyrion:block/workshop/kiln_core_15",
+      "y": 270
+    },
+    "cell=16,facing=north,lit=false": {
+      "model": "pyrion:block/workshop/kiln_core_16",
+      "y": 0
+    },
+    "cell=16,facing=east,lit=false": {
+      "model": "pyrion:block/workshop/kiln_core_16",
+      "y": 90
+    },
+    "cell=16,facing=south,lit=false": {
+      "model": "pyrion:block/workshop/kiln_core_16",
+      "y": 180
+    },
+    "cell=16,facing=west,lit=false": {
+      "model": "pyrion:block/workshop/kiln_core_16",
+      "y": 270
+    },
+    "cell=17,facing=north,lit=false": {
+      "model": "pyrion:block/workshop/kiln_core_17",
+      "y": 0
+    },
+    "cell=17,facing=east,lit=false": {
+      "model": "pyrion:block/workshop/kiln_core_17",
+      "y": 90
+    },
+    "cell=17,facing=south,lit=false": {
+      "model": "pyrion:block/workshop/kiln_core_17",
+      "y": 180
+    },
+    "cell=17,facing=west,lit=false": {
+      "model": "pyrion:block/workshop/kiln_core_17",
+      "y": 270
+    },
+    "cell=0,facing=north,lit=true": {
+      "model": "pyrion:block/workshop/kiln_core_0_lit",
+      "y": 0
+    },
+    "cell=0,facing=east,lit=true": {
+      "model": "pyrion:block/workshop/kiln_core_0_lit",
+      "y": 90
+    },
+    "cell=0,facing=south,lit=true": {
+      "model": "pyrion:block/workshop/kiln_core_0_lit",
+      "y": 180
+    },
+    "cell=0,facing=west,lit=true": {
+      "model": "pyrion:block/workshop/kiln_core_0_lit",
+      "y": 270
+    },
+    "cell=1,facing=north,lit=true": {
+      "model": "pyrion:block/workshop/kiln_core_1_lit",
+      "y": 0
+    },
+    "cell=1,facing=east,lit=true": {
+      "model": "pyrion:block/workshop/kiln_core_1_lit",
+      "y": 90
+    },
+    "cell=1,facing=south,lit=true": {
+      "model": "pyrion:block/workshop/kiln_core_1_lit",
+      "y": 180
+    },
+    "cell=1,facing=west,lit=true": {
+      "model": "pyrion:block/workshop/kiln_core_1_lit",
+      "y": 270
+    },
+    "cell=2,facing=north,lit=true": {
+      "model": "pyrion:block/workshop/kiln_core_2_lit",
+      "y": 0
+    },
+    "cell=2,facing=east,lit=true": {
+      "model": "pyrion:block/workshop/kiln_core_2_lit",
+      "y": 90
+    },
+    "cell=2,facing=south,lit=true": {
+      "model": "pyrion:block/workshop/kiln_core_2_lit",
+      "y": 180
+    },
+    "cell=2,facing=west,lit=true": {
+      "model": "pyrion:block/workshop/kiln_core_2_lit",
+      "y": 270
+    },
+    "cell=3,facing=north,lit=true": {
+      "model": "pyrion:block/workshop/kiln_core_3_lit",
+      "y": 0
+    },
+    "cell=3,facing=east,lit=true": {
+      "model": "pyrion:block/workshop/kiln_core_3_lit",
+      "y": 90
+    },
+    "cell=3,facing=south,lit=true": {
+      "model": "pyrion:block/workshop/kiln_core_3_lit",
+      "y": 180
+    },
+    "cell=3,facing=west,lit=true": {
+      "model": "pyrion:block/workshop/kiln_core_3_lit",
+      "y": 270
+    },
+    "cell=4,facing=north,lit=true": {
+      "model": "pyrion:block/workshop/kiln_core_4_lit",
+      "y": 0
+    },
+    "cell=4,facing=east,lit=true": {
+      "model": "pyrion:block/workshop/kiln_core_4_lit",
+      "y": 90
+    },
+    "cell=4,facing=south,lit=true": {
+      "model": "pyrion:block/workshop/kiln_core_4_lit",
+      "y": 180
+    },
+    "cell=4,facing=west,lit=true": {
+      "model": "pyrion:block/workshop/kiln_core_4_lit",
+      "y": 270
+    },
+    "cell=5,facing=north,lit=true": {
+      "model": "pyrion:block/workshop/kiln_core_5_lit",
+      "y": 0
+    },
+    "cell=5,facing=east,lit=true": {
+      "model": "pyrion:block/workshop/kiln_core_5_lit",
+      "y": 90
+    },
+    "cell=5,facing=south,lit=true": {
+      "model": "pyrion:block/workshop/kiln_core_5_lit",
+      "y": 180
+    },
+    "cell=5,facing=west,lit=true": {
+      "model": "pyrion:block/workshop/kiln_core_5_lit",
+      "y": 270
+    },
+    "cell=6,facing=north,lit=true": {
+      "model": "pyrion:block/workshop/kiln_core_6_lit",
+      "y": 0
+    },
+    "cell=6,facing=east,lit=true": {
+      "model": "pyrion:block/workshop/kiln_core_6_lit",
+      "y": 90
+    },
+    "cell=6,facing=south,lit=true": {
+      "model": "pyrion:block/workshop/kiln_core_6_lit",
+      "y": 180
+    },
+    "cell=6,facing=west,lit=true": {
+      "model": "pyrion:block/workshop/kiln_core_6_lit",
+      "y": 270
+    },
+    "cell=7,facing=north,lit=true": {
+      "model": "pyrion:block/workshop/kiln_core_7_lit",
+      "y": 0
+    },
+    "cell=7,facing=east,lit=true": {
+      "model": "pyrion:block/workshop/kiln_core_7_lit",
+      "y": 90
+    },
+    "cell=7,facing=south,lit=true": {
+      "model": "pyrion:block/workshop/kiln_core_7_lit",
+      "y": 180
+    },
+    "cell=7,facing=west,lit=true": {
+      "model": "pyrion:block/workshop/kiln_core_7_lit",
+      "y": 270
+    },
+    "cell=8,facing=north,lit=true": {
+      "model": "pyrion:block/workshop/kiln_core_8_lit",
+      "y": 0
+    },
+    "cell=8,facing=east,lit=true": {
+      "model": "pyrion:block/workshop/kiln_core_8_lit",
+      "y": 90
+    },
+    "cell=8,facing=south,lit=true": {
+      "model": "pyrion:block/workshop/kiln_core_8_lit",
+      "y": 180
+    },
+    "cell=8,facing=west,lit=true": {
+      "model": "pyrion:block/workshop/kiln_core_8_lit",
+      "y": 270
+    },
+    "cell=9,facing=north,lit=true": {
+      "model": "pyrion:block/workshop/kiln_core_9_lit",
+      "y": 0
+    },
+    "cell=9,facing=east,lit=true": {
+      "model": "pyrion:block/workshop/kiln_core_9_lit",
+      "y": 90
+    },
+    "cell=9,facing=south,lit=true": {
+      "model": "pyrion:block/workshop/kiln_core_9_lit",
+      "y": 180
+    },
+    "cell=9,facing=west,lit=true": {
+      "model": "pyrion:block/workshop/kiln_core_9_lit",
+      "y": 270
+    },
+    "cell=10,facing=north,lit=true": {
+      "model": "pyrion:block/workshop/kiln_core_10_lit",
+      "y": 0
+    },
+    "cell=10,facing=east,lit=true": {
+      "model": "pyrion:block/workshop/kiln_core_10_lit",
+      "y": 90
+    },
+    "cell=10,facing=south,lit=true": {
+      "model": "pyrion:block/workshop/kiln_core_10_lit",
+      "y": 180
+    },
+    "cell=10,facing=west,lit=true": {
+      "model": "pyrion:block/workshop/kiln_core_10_lit",
+      "y": 270
+    },
+    "cell=11,facing=north,lit=true": {
+      "model": "pyrion:block/workshop/kiln_core_11_lit",
+      "y": 0
+    },
+    "cell=11,facing=east,lit=true": {
+      "model": "pyrion:block/workshop/kiln_core_11_lit",
+      "y": 90
+    },
+    "cell=11,facing=south,lit=true": {
+      "model": "pyrion:block/workshop/kiln_core_11_lit",
+      "y": 180
+    },
+    "cell=11,facing=west,lit=true": {
+      "model": "pyrion:block/workshop/kiln_core_11_lit",
+      "y": 270
+    },
+    "cell=12,facing=north,lit=true": {
+      "model": "pyrion:block/workshop/kiln_core_12_lit",
+      "y": 0
+    },
+    "cell=12,facing=east,lit=true": {
+      "model": "pyrion:block/workshop/kiln_core_12_lit",
+      "y": 90
+    },
+    "cell=12,facing=south,lit=true": {
+      "model": "pyrion:block/workshop/kiln_core_12_lit",
+      "y": 180
+    },
+    "cell=12,facing=west,lit=true": {
+      "model": "pyrion:block/workshop/kiln_core_12_lit",
+      "y": 270
+    },
+    "cell=13,facing=north,lit=true": {
+      "model": "pyrion:block/workshop/kiln_core_13_lit",
+      "y": 0
+    },
+    "cell=13,facing=east,lit=true": {
+      "model": "pyrion:block/workshop/kiln_core_13_lit",
+      "y": 90
+    },
+    "cell=13,facing=south,lit=true": {
+      "model": "pyrion:block/workshop/kiln_core_13_lit",
+      "y": 180
+    },
+    "cell=13,facing=west,lit=true": {
+      "model": "pyrion:block/workshop/kiln_core_13_lit",
+      "y": 270
+    },
+    "cell=14,facing=north,lit=true": {
+      "model": "pyrion:block/workshop/kiln_core_14_lit",
+      "y": 0
+    },
+    "cell=14,facing=east,lit=true": {
+      "model": "pyrion:block/workshop/kiln_core_14_lit",
+      "y": 90
+    },
+    "cell=14,facing=south,lit=true": {
+      "model": "pyrion:block/workshop/kiln_core_14_lit",
+      "y": 180
+    },
+    "cell=14,facing=west,lit=true": {
+      "model": "pyrion:block/workshop/kiln_core_14_lit",
+      "y": 270
+    },
+    "cell=15,facing=north,lit=true": {
+      "model": "pyrion:block/workshop/kiln_core_15_lit",
+      "y": 0
+    },
+    "cell=15,facing=east,lit=true": {
+      "model": "pyrion:block/workshop/kiln_core_15_lit",
+      "y": 90
+    },
+    "cell=15,facing=south,lit=true": {
+      "model": "pyrion:block/workshop/kiln_core_15_lit",
+      "y": 180
+    },
+    "cell=15,facing=west,lit=true": {
+      "model": "pyrion:block/workshop/kiln_core_15_lit",
+      "y": 270
+    },
+    "cell=16,facing=north,lit=true": {
+      "model": "pyrion:block/workshop/kiln_core_16_lit",
+      "y": 0
+    },
+    "cell=16,facing=east,lit=true": {
+      "model": "pyrion:block/workshop/kiln_core_16_lit",
+      "y": 90
+    },
+    "cell=16,facing=south,lit=true": {
+      "model": "pyrion:block/workshop/kiln_core_16_lit",
+      "y": 180
+    },
+    "cell=16,facing=west,lit=true": {
+      "model": "pyrion:block/workshop/kiln_core_16_lit",
+      "y": 270
+    },
+    "cell=17,facing=north,lit=true": {
+      "model": "pyrion:block/workshop/kiln_core_17_lit",
+      "y": 0
+    },
+    "cell=17,facing=east,lit=true": {
+      "model": "pyrion:block/workshop/kiln_core_17_lit",
+      "y": 90
+    },
+    "cell=17,facing=south,lit=true": {
+      "model": "pyrion:block/workshop/kiln_core_17_lit",
+      "y": 180
+    },
+    "cell=17,facing=west,lit=true": {
+      "model": "pyrion:block/workshop/kiln_core_17_lit",
+      "y": 270
+    }
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "pyrion:item/essence_growth",
+    "particle": "pyrion:block/alchemy/essence_growth"
+  }
+}

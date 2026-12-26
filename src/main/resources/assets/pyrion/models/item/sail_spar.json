@@ -1,0 +1,17 @@
+{
+  "parent": "pyrion:block/sail_spar",
+  "display": {
+    "gui": {
+      "rotation": [
+        24,
+        238,
+        0
+      ],
+      "scale": [
+        0.91,
+        0.91,
+        0.91
+      ]
+    }
+  }
+}

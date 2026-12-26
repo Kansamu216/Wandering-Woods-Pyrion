@@ -1,0 +1,54 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "pyrion:block/creekstone",
+        "y": 0
+      },
+      {
+        "model": "pyrion:block/creekstone",
+        "y": 90
+      },
+      {
+        "model": "pyrion:block/creekstone",
+        "y": 180
+      },
+      {
+        "model": "pyrion:block/creekstone",
+        "y": 270
+      },
+      {
+        "model": "pyrion:block/creekstone_1",
+        "y": 0
+      },
+      {
+        "model": "pyrion:block/creekstone_1",
+        "y": 90
+      },
+      {
+        "model": "pyrion:block/creekstone_1",
+        "y": 180
+      },
+      {
+        "model": "pyrion:block/creekstone_1",
+        "y": 270
+      },
+      {
+        "model": "pyrion:block/creekstone_2",
+        "y": 0
+      },
+      {
+        "model": "pyrion:block/creekstone_2",
+        "y": 90
+      },
+      {
+        "model": "pyrion:block/creekstone_2",
+        "y": 180
+      },
+      {
+        "model": "pyrion:block/creekstone_2",
+        "y": 270
+      }
+    ]
+  }
+}

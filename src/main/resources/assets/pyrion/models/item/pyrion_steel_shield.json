@@ -1,0 +1,6 @@
+{
+  "parent": "pyrion:item/shield_frame",
+  "textures": {
+    "cover": "pyrion:item/pyrion_steel_shield"
+  }
+}

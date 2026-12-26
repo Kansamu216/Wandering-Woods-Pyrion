@@ -1,0 +1,235 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "pyrion:block/forge/basalt",
+    "indigo": "pyrion:block/forge/indigo",
+    "steel_edge": "pyrion:block/forge/steel_edge"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        9
+      ],
+      "to": [
+        10,
+        2,
+        16
+      ],
+      "faces": {
+        "north": {
+          "texture": "#indigo",
+          "uv": [
+            0,
+            0,
+            10,
+            2
+          ]
+        },
+        "east": {
+          "texture": "#indigo",
+          "uv": [
+            0,
+            0,
+            7,
+            2
+          ]
+        },
+        "up": {
+          "texture": "#indigo",
+          "uv": [
+            0,
+            0,
+            10,
+            7
+          ]
+        },
+        "down": {
+          "texture": "#indigo",
+          "uv": [
+            0,
+            0,
+            10,
+            7
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        2,
+        9
+      ],
+      "to": [
+        11,
+        3,
+        16
+      ],
+      "faces": {
+        "north": {
+          "texture": "#steel_edge",
+          "uv": [
+            0,
+            0,
+            11,
+            1
+          ]
+        },
+        "east": {
+          "texture": "#steel_edge",
+          "uv": [
+            0,
+            0,
+            7,
+            1
+          ]
+        },
+        "up": {
+          "texture": "#steel_edge",
+          "uv": [
+            0,
+            0,
+            11,
+            7
+          ]
+        },
+        "down": {
+          "texture": "#steel_edge",
+          "uv": [
+            0,
+            0,
+            11,
+            7
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        11,
+        1,
+        11
+      ],
+      "to": [
+        14,
+        3,
+        16
+      ],
+      "faces": {
+        "north": {
+          "texture": "#steel_edge",
+          "uv": [
+            0,
+            0,
+            3,
+            2
+          ]
+        },
+        "east": {
+          "texture": "#steel_edge",
+          "uv": [
+            0,
+            0,
+            5,
+            2
+          ]
+        },
+        "west": {
+          "texture": "#steel_edge",
+          "uv": [
+            0,
+            0,
+            5,
+            2
+          ]
+        },
+        "up": {
+          "texture": "#steel_edge",
+          "uv": [
+            0,
+            0,
+            3,
+            5
+          ]
+        },
+        "down": {
+          "texture": "#steel_edge",
+          "uv": [
+            0,
+            0,
+            3,
+            5
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        14,
+        2,
+        13
+      ],
+      "to": [
+        16,
+        3,
+        16
+      ],
+      "faces": {
+        "north": {
+          "texture": "#steel_edge",
+          "uv": [
+            0,
+            0,
+            2,
+            1
+          ]
+        },
+        "east": {
+          "texture": "#steel_edge",
+          "uv": [
+            0,
+            0,
+            3,
+            1
+          ]
+        },
+        "west": {
+          "texture": "#steel_edge",
+          "uv": [
+            0,
+            0,
+            3,
+            1
+          ]
+        },
+        "up": {
+          "texture": "#steel_edge",
+          "uv": [
+            0,
+            0,
+            2,
+            3
+          ]
+        },
+        "down": {
+          "texture": "#steel_edge",
+          "uv": [
+            0,
+            0,
+            2,
+            3
+          ]
+        }
+      }
+    },
+    {"name":"pyrion_relief","from":[10.83,1.26,11.65],"to":[11,1.91,15.35],"faces":{"west":{"texture":"#steel_edge"},"down":{"texture":"#steel_edge"},"up":{"texture":"#steel_edge"},"north":{"texture":"#steel_edge"},"south":{"texture":"#steel_edge"}}},
+    {"name":"pyrion_relief","from":[14,1.26,11.65],"to":[14.17,1.91,15.35],"faces":{"east":{"texture":"#steel_edge"},"down":{"texture":"#steel_edge"},"up":{"texture":"#steel_edge"},"north":{"texture":"#steel_edge"},"south":{"texture":"#steel_edge"}}},
+    {"name":"pyrion_relief","from":[11.39,0.83,11.65],"to":[12.04,1,15.35],"faces":{"west":{"texture":"#steel_edge"},"east":{"texture":"#steel_edge"},"down":{"texture":"#steel_edge"},"north":{"texture":"#steel_edge"},"south":{"texture":"#steel_edge"}}},
+    {"name":"pyrion_relief","from":[0.65,3,9.91],"to":[10.35,3.17,10.56],"faces":{"west":{"texture":"#steel_edge"},"east":{"texture":"#steel_edge"},"up":{"texture":"#steel_edge"},"north":{"texture":"#steel_edge"},"south":{"texture":"#steel_edge"}}},
+    {"name":"pyrion_relief","from":[1.13,3,10.56],"to":[2.45,3.17,11.18],"faces":{"west":{"texture":"#steel_edge"},"east":{"texture":"#steel_edge"},"up":{"texture":"#steel_edge"},"north":{"texture":"#steel_edge"},"south":{"texture":"#steel_edge"}}},
+    {"name":"pyrion_relief","from":[0.65,0.26,8.83],"to":[9.35,0.91,9],"faces":{"west":{"texture":"#steel_edge"},"east":{"texture":"#steel_edge"},"down":{"texture":"#steel_edge"},"up":{"texture":"#steel_edge"},"north":{"texture":"#steel_edge"}}},
+    {"name":"pyrion_relief","from":[1.13,0.91,8.83],"to":[2.45,1.53,9],"faces":{"west":{"texture":"#steel_edge"},"east":{"texture":"#steel_edge"},"down":{"texture":"#steel_edge"},"up":{"texture":"#steel_edge"},"north":{"texture":"#steel_edge"}}}
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "S S",
+    " R ",
+    " C "
+  ],
+  "key": {
+    "S": {
+      "item": "pyrion:loom_silk"
+    },
+    "R": {
+      "item": "pyrion:ring_resin"
+    },
+    "C": {
+      "item": "pyrion:shed_crown"
+    }
+  },
+  "result": {
+    "id": "pyrion:antler_pendant",
+    "count": 1
+  }
+}

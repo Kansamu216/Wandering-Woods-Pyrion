@@ -1,0 +1,844 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "down": "false",
+        "east": "false",
+        "gauge_x": "true",
+        "gauge_z": "true",
+        "north": "false",
+        "south": "false",
+        "up": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "pyrion:block/vessel/1_0_0_00"
+      }
+    },
+    {
+      "when": {
+        "down": "false",
+        "east": "false",
+        "gauge_x": "true",
+        "gauge_z": "true",
+        "north": "false",
+        "south": "false",
+        "up": "true",
+        "west": "false"
+      },
+      "apply": {
+        "model": "pyrion:block/vessel/1_0_0_01"
+      }
+    },
+    {
+      "when": {
+        "down": "true",
+        "east": "false",
+        "gauge_x": "true",
+        "gauge_z": "true",
+        "north": "false",
+        "south": "false",
+        "up": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "pyrion:block/vessel/1_0_0_10"
+      }
+    },
+    {
+      "when": {
+        "down": "true",
+        "east": "false",
+        "gauge_x": "true",
+        "gauge_z": "true",
+        "north": "false",
+        "south": "false",
+        "up": "true",
+        "west": "false"
+      },
+      "apply": {
+        "model": "pyrion:block/vessel/1_0_0_11"
+      }
+    },
+    {
+      "when": {
+        "down": "false",
+        "east": "true",
+        "gauge_x": "true",
+        "gauge_z": "true",
+        "north": "false",
+        "south": "true",
+        "up": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "pyrion:block/vessel/2_0_0_00"
+      }
+    },
+    {
+      "when": {
+        "down": "false",
+        "east": "true",
+        "gauge_x": "true",
+        "gauge_z": "true",
+        "north": "true",
+        "south": "false",
+        "up": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "pyrion:block/vessel/2_0_1_00"
+      }
+    },
+    {
+      "when": {
+        "down": "false",
+        "east": "false",
+        "gauge_x": "true",
+        "gauge_z": "true",
+        "north": "false",
+        "south": "true",
+        "up": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "pyrion:block/vessel/2_1_0_00"
+      }
+    },
+    {
+      "when": {
+        "down": "false",
+        "east": "false",
+        "gauge_x": "true",
+        "gauge_z": "true",
+        "north": "true",
+        "south": "false",
+        "up": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "pyrion:block/vessel/2_1_1_00"
+      }
+    },
+    {
+      "when": {
+        "down": "false",
+        "east": "true",
+        "gauge_x": "true",
+        "gauge_z": "true",
+        "north": "false",
+        "south": "true",
+        "up": "true",
+        "west": "false"
+      },
+      "apply": {
+        "model": "pyrion:block/vessel/2_0_0_01"
+      }
+    },
+    {
+      "when": {
+        "down": "true",
+        "east": "true",
+        "gauge_x": "true",
+        "gauge_z": "true",
+        "north": "false",
+        "south": "true",
+        "up": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "pyrion:block/vessel/2_0_0_10"
+      }
+    },
+    {
+      "when": {
+        "down": "false",
+        "east": "true",
+        "gauge_x": "true",
+        "gauge_z": "true",
+        "north": "true",
+        "south": "false",
+        "up": "true",
+        "west": "false"
+      },
+      "apply": {
+        "model": "pyrion:block/vessel/2_0_1_01"
+      }
+    },
+    {
+      "when": {
+        "down": "true",
+        "east": "true",
+        "gauge_x": "true",
+        "gauge_z": "true",
+        "north": "true",
+        "south": "false",
+        "up": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "pyrion:block/vessel/2_0_1_10"
+      }
+    },
+    {
+      "when": {
+        "down": "false",
+        "east": "false",
+        "gauge_x": "true",
+        "gauge_z": "true",
+        "north": "false",
+        "south": "true",
+        "up": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "pyrion:block/vessel/2_1_0_01"
+      }
+    },
+    {
+      "when": {
+        "down": "true",
+        "east": "false",
+        "gauge_x": "true",
+        "gauge_z": "true",
+        "north": "false",
+        "south": "true",
+        "up": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "pyrion:block/vessel/2_1_0_10"
+      }
+    },
+    {
+      "when": {
+        "down": "false",
+        "east": "false",
+        "gauge_x": "true",
+        "gauge_z": "true",
+        "north": "true",
+        "south": "false",
+        "up": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "pyrion:block/vessel/2_1_1_01"
+      }
+    },
+    {
+      "when": {
+        "down": "true",
+        "east": "false",
+        "gauge_x": "true",
+        "gauge_z": "true",
+        "north": "true",
+        "south": "false",
+        "up": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "pyrion:block/vessel/2_1_1_10"
+      }
+    },
+    {
+      "when": {
+        "down": "true",
+        "east": "true",
+        "gauge_x": "true",
+        "gauge_z": "true",
+        "north": "false",
+        "south": "true",
+        "up": "true",
+        "west": "false"
+      },
+      "apply": {
+        "model": "pyrion:block/vessel/2_0_0_11"
+      }
+    },
+    {
+      "when": {
+        "down": "true",
+        "east": "true",
+        "gauge_x": "true",
+        "gauge_z": "true",
+        "north": "true",
+        "south": "false",
+        "up": "true",
+        "west": "false"
+      },
+      "apply": {
+        "model": "pyrion:block/vessel/2_0_1_11"
+      }
+    },
+    {
+      "when": {
+        "down": "true",
+        "east": "false",
+        "gauge_x": "true",
+        "gauge_z": "true",
+        "north": "false",
+        "south": "true",
+        "up": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "pyrion:block/vessel/2_1_0_11"
+      }
+    },
+    {
+      "when": {
+        "down": "true",
+        "east": "false",
+        "gauge_x": "true",
+        "gauge_z": "true",
+        "north": "true",
+        "south": "false",
+        "up": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "pyrion:block/vessel/2_1_1_11"
+      }
+    },
+    {
+      "when": {
+        "down": "false",
+        "east": "true",
+        "gauge_x": "false",
+        "gauge_z": "false",
+        "north": "false",
+        "south": "true",
+        "up": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "pyrion:block/vessel/3_0_0_00"
+      }
+    },
+    {
+      "when": {
+        "down": "false",
+        "east": "true",
+        "gauge_x": "false",
+        "gauge_z": "true",
+        "north": "true",
+        "south": "true",
+        "up": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "pyrion:block/vessel/3_0_1_00"
+      }
+    },
+    {
+      "when": {
+        "down": "false",
+        "east": "true",
+        "gauge_x": "false",
+        "gauge_z": "false",
+        "north": "true",
+        "south": "false",
+        "up": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "pyrion:block/vessel/3_0_2_00"
+      }
+    },
+    {
+      "when": {
+        "down": "false",
+        "east": "true",
+        "gauge_x": "true",
+        "gauge_z": "false",
+        "north": "false",
+        "south": "true",
+        "up": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "pyrion:block/vessel/3_1_0_00"
+      }
+    },
+    {
+      "when": {
+        "down": "false",
+        "east": "true",
+        "gauge_x": "true",
+        "gauge_z": "true",
+        "north": "true",
+        "south": "true",
+        "up": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "pyrion:block/vessel/3_1_1_00"
+      }
+    },
+    {
+      "when": {
+        "down": "false",
+        "east": "true",
+        "gauge_x": "true",
+        "gauge_z": "false",
+        "north": "true",
+        "south": "false",
+        "up": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "pyrion:block/vessel/3_1_2_00"
+      }
+    },
+    {
+      "when": {
+        "down": "false",
+        "east": "false",
+        "gauge_x": "false",
+        "gauge_z": "false",
+        "north": "false",
+        "south": "true",
+        "up": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "pyrion:block/vessel/3_2_0_00"
+      }
+    },
+    {
+      "when": {
+        "down": "false",
+        "east": "false",
+        "gauge_x": "false",
+        "gauge_z": "true",
+        "north": "true",
+        "south": "true",
+        "up": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "pyrion:block/vessel/3_2_1_00"
+      }
+    },
+    {
+      "when": {
+        "down": "false",
+        "east": "false",
+        "gauge_x": "false",
+        "gauge_z": "false",
+        "north": "true",
+        "south": "false",
+        "up": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "pyrion:block/vessel/3_2_2_00"
+      }
+    },
+    {
+      "when": {
+        "down": "false",
+        "east": "true",
+        "gauge_x": "false",
+        "gauge_z": "false",
+        "north": "false",
+        "south": "true",
+        "up": "true",
+        "west": "false"
+      },
+      "apply": {
+        "model": "pyrion:block/vessel/3_0_0_01"
+      }
+    },
+    {
+      "when": {
+        "down": "true",
+        "east": "true",
+        "gauge_x": "false",
+        "gauge_z": "false",
+        "north": "false",
+        "south": "true",
+        "up": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "pyrion:block/vessel/3_0_0_10"
+      }
+    },
+    {
+      "when": {
+        "down": "false",
+        "east": "true",
+        "gauge_x": "false",
+        "gauge_z": "true",
+        "north": "true",
+        "south": "true",
+        "up": "true",
+        "west": "false"
+      },
+      "apply": {
+        "model": "pyrion:block/vessel/3_0_1_01"
+      }
+    },
+    {
+      "when": {
+        "down": "true",
+        "east": "true",
+        "gauge_x": "false",
+        "gauge_z": "true",
+        "north": "true",
+        "south": "true",
+        "up": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "pyrion:block/vessel/3_0_1_10"
+      }
+    },
+    {
+      "when": {
+        "down": "false",
+        "east": "true",
+        "gauge_x": "false",
+        "gauge_z": "false",
+        "north": "true",
+        "south": "false",
+        "up": "true",
+        "west": "false"
+      },
+      "apply": {
+        "model": "pyrion:block/vessel/3_0_2_01"
+      }
+    },
+    {
+      "when": {
+        "down": "true",
+        "east": "true",
+        "gauge_x": "false",
+        "gauge_z": "false",
+        "north": "true",
+        "south": "false",
+        "up": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "pyrion:block/vessel/3_0_2_10"
+      }
+    },
+    {
+      "when": {
+        "down": "false",
+        "east": "true",
+        "gauge_x": "true",
+        "gauge_z": "false",
+        "north": "false",
+        "south": "true",
+        "up": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "pyrion:block/vessel/3_1_0_01"
+      }
+    },
+    {
+      "when": {
+        "down": "true",
+        "east": "true",
+        "gauge_x": "true",
+        "gauge_z": "false",
+        "north": "false",
+        "south": "true",
+        "up": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "pyrion:block/vessel/3_1_0_10"
+      }
+    },
+    {
+      "when": {
+        "down": "false",
+        "east": "true",
+        "gauge_x": "true",
+        "gauge_z": "true",
+        "north": "true",
+        "south": "true",
+        "up": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "pyrion:block/vessel/3_1_1_01"
+      }
+    },
+    {
+      "when": {
+        "down": "true",
+        "east": "true",
+        "gauge_x": "true",
+        "gauge_z": "true",
+        "north": "true",
+        "south": "true",
+        "up": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "pyrion:block/vessel/3_1_1_10"
+      }
+    },
+    {
+      "when": {
+        "down": "false",
+        "east": "true",
+        "gauge_x": "true",
+        "gauge_z": "false",
+        "north": "true",
+        "south": "false",
+        "up": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "pyrion:block/vessel/3_1_2_01"
+      }
+    },
+    {
+      "when": {
+        "down": "true",
+        "east": "true",
+        "gauge_x": "true",
+        "gauge_z": "false",
+        "north": "true",
+        "south": "false",
+        "up": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "pyrion:block/vessel/3_1_2_10"
+      }
+    },
+    {
+      "when": {
+        "down": "false",
+        "east": "false",
+        "gauge_x": "false",
+        "gauge_z": "false",
+        "north": "false",
+        "south": "true",
+        "up": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "pyrion:block/vessel/3_2_0_01"
+      }
+    },
+    {
+      "when": {
+        "down": "true",
+        "east": "false",
+        "gauge_x": "false",
+        "gauge_z": "false",
+        "north": "false",
+        "south": "true",
+        "up": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "pyrion:block/vessel/3_2_0_10"
+      }
+    },
+    {
+      "when": {
+        "down": "false",
+        "east": "false",
+        "gauge_x": "false",
+        "gauge_z": "true",
+        "north": "true",
+        "south": "true",
+        "up": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "pyrion:block/vessel/3_2_1_01"
+      }
+    },
+    {
+      "when": {
+        "down": "true",
+        "east": "false",
+        "gauge_x": "false",
+        "gauge_z": "true",
+        "north": "true",
+        "south": "true",
+        "up": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "pyrion:block/vessel/3_2_1_10"
+      }
+    },
+    {
+      "when": {
+        "down": "false",
+        "east": "false",
+        "gauge_x": "false",
+        "gauge_z": "false",
+        "north": "true",
+        "south": "false",
+        "up": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "pyrion:block/vessel/3_2_2_01"
+      }
+    },
+    {
+      "when": {
+        "down": "true",
+        "east": "false",
+        "gauge_x": "false",
+        "gauge_z": "false",
+        "north": "true",
+        "south": "false",
+        "up": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "pyrion:block/vessel/3_2_2_10"
+      }
+    },
+    {
+      "when": {
+        "down": "true",
+        "east": "true",
+        "gauge_x": "false",
+        "gauge_z": "false",
+        "north": "false",
+        "south": "true",
+        "up": "true",
+        "west": "false"
+      },
+      "apply": {
+        "model": "pyrion:block/vessel/3_0_0_11"
+      }
+    },
+    {
+      "when": {
+        "down": "true",
+        "east": "true",
+        "gauge_x": "false",
+        "gauge_z": "true",
+        "north": "true",
+        "south": "true",
+        "up": "true",
+        "west": "false"
+      },
+      "apply": {
+        "model": "pyrion:block/vessel/3_0_1_11"
+      }
+    },
+    {
+      "when": {
+        "down": "true",
+        "east": "true",
+        "gauge_x": "false",
+        "gauge_z": "false",
+        "north": "true",
+        "south": "false",
+        "up": "true",
+        "west": "false"
+      },
+      "apply": {
+        "model": "pyrion:block/vessel/3_0_2_11"
+      }
+    },
+    {
+      "when": {
+        "down": "true",
+        "east": "true",
+        "gauge_x": "true",
+        "gauge_z": "false",
+        "north": "false",
+        "south": "true",
+        "up": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "pyrion:block/vessel/3_1_0_11"
+      }
+    },
+    {
+      "when": {
+        "down": "true",
+        "east": "true",
+        "gauge_x": "true",
+        "gauge_z": "true",
+        "north": "true",
+        "south": "true",
+        "up": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "pyrion:block/vessel/3_1_1_11"
+      }
+    },
+    {
+      "when": {
+        "down": "true",
+        "east": "true",
+        "gauge_x": "true",
+        "gauge_z": "false",
+        "north": "true",
+        "south": "false",
+        "up": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "pyrion:block/vessel/3_1_2_11"
+      }
+    },
+    {
+      "when": {
+        "down": "true",
+        "east": "false",
+        "gauge_x": "false",
+        "gauge_z": "false",
+        "north": "false",
+        "south": "true",
+        "up": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "pyrion:block/vessel/3_2_0_11"
+      }
+    },
+    {
+      "when": {
+        "down": "true",
+        "east": "false",
+        "gauge_x": "false",
+        "gauge_z": "true",
+        "north": "true",
+        "south": "true",
+        "up": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "pyrion:block/vessel/3_2_1_11"
+      }
+    },
+    {
+      "when": {
+        "down": "true",
+        "east": "false",
+        "gauge_x": "false",
+        "gauge_z": "false",
+        "north": "true",
+        "south": "false",
+        "up": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "pyrion:block/vessel/3_2_2_11"
+      }
+    }
+  ]
+}

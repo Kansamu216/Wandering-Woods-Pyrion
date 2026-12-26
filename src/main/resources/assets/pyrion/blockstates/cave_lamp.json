@@ -1,0 +1,28 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "pyrion:block/cave_lamp_wall",
+      "y": 0
+    },
+    "facing=east": {
+      "model": "pyrion:block/cave_lamp_wall",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "pyrion:block/cave_lamp_wall",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "pyrion:block/cave_lamp_wall",
+      "y": 270
+    },
+    "facing=up": {
+      "model": "pyrion:block/cave_lamp_floor",
+      "y": 0
+    },
+    "facing=down": {
+      "model": "pyrion:block/cave_lamp_hook",
+      "y": 0
+    }
+  }
+}

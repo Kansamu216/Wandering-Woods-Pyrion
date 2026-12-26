@@ -1,0 +1,62 @@
+{
+  "parent": "pyrion:highwood/home",
+  "criteria": {
+    "core": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "pyrion:pyrion_drive_core"
+          }
+        ]
+      }
+    },
+    "assembled": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "pyrion:precision_sail_hub"
+          }
+        ]
+      }
+    },
+    "placed": {
+      "trigger": "minecraft:placed_block",
+      "conditions": {
+        "location": [
+          {
+            "condition": "minecraft:location_check",
+            "predicate": {
+              "block": {
+                "blocks": "pyrion:precision_sail_hub"
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "core",
+      "assembled",
+      "placed"
+    ]
+  ],
+  "display": {
+    "icon": {
+      "id": "pyrion:pyrion_drive_core",
+      "count": 1
+    },
+    "title": {
+      "translate": "advancement.pyrion.highwood.core.title"
+    },
+    "description": {
+      "translate": "advancement.pyrion.highwood.core.description"
+    },
+    "frame": "task",
+    "announce_to_chat": false,
+    "show_toast": true
+  }
+}

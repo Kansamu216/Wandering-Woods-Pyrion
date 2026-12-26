@@ -1,0 +1,131 @@
+<div id="pyrion-combos">
+  <h3>武器试招 · 体力推演</h3>
+  <div class="viz-row" data-weapons role="group" aria-label="武器"></div>
+  <div class="viz-row" data-branches role="group" aria-label="战技"></div>
+  <div data-effect></div>
+  <div class="viz-row text-muted text-small"><span>起手体力</span><strong class="tabular-nums" data-points></strong><span>首秒不恢复 · 之后每秒恢复 20 点</span></div>
+  <input class="form-range" aria-label="起手体力" type="range" min="0" max="100" step="1" value="45">
+  <div class="viz-row" data-steps role="group" aria-label="招式顺序与收招闪避"></div>
+  <div class="pyr-read" role="status" aria-live="polite">
+    <div class="viz-row"><strong data-hit></strong><span data-clock class="text-small text-muted tabular-nums"></span></div>
+    <div class="pyr-pool" role="meter" aria-label="当前体力" aria-valuemin="0" aria-valuemax="100">
+      <div data-left></div><div data-spent></div><div class="pyr-line"></div>
+    </div>
+    <div class="pyr-info text-small tabular-nums"><span data-result></span><span class="text-muted">刻度 30 · 闪避消耗</span></div>
+    <div data-next></div>
+  </div>
+</div>
+<style>
+#pyrion-combos {display:grid;gap:12px;min-width:0}
+#pyrion-combos [data-weapons] img {width:24px;height:24px;image-rendering:pixelated}
+#pyrion-combos [data-points] {color:var(--foreground)}
+#pyrion-combos .pyr-read {display:grid;gap:10px}
+#pyrion-combos .pyr-info {display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap}
+#pyrion-combos .pyr-pool {position:relative;display:flex;height:14px;background:var(--muted)}
+#pyrion-combos [data-left] {background:var(--green)}
+#pyrion-combos [data-spent] {background:var(--orange)}
+#pyrion-combos .pyr-line {position:absolute;left:30%;width:2px;top:-3px;bottom:-3px;background:var(--foreground)}
+#pyrion-combos [data-next] {font-weight:500}
+</style>
+<script>
+(()=>{
+const root=document.getElementById('pyrion-combos')
+const $=sel=>root.querySelector(sel)
+const routes=[{"key":"sword","name":"剑","moves":[{"title":"穿心刺","style":"横斩接反撩，收腕沿准星直刺。末段单体 1.25 倍。","steps":[[0,"左键","横斩",0],[12,"左键","反撩",0],[24,"G","穿心刺",22]],"hit":28,"out":33},{"title":"退锋","style":"横斩后反手划开，命中时向后撤 0.8 格。退步没有避伤。","steps":[[0,"左键","横斩",0],[12,"G","退锋",14]],"hit":15,"out":17}]},{"key":"axe","name":"斧","moves":[{"title":"开山劈","style":"借第一次劈砍回摆举斧，蓄力后竖劈。单体 1.55 倍，收招较慢。","steps":[[0,"左键","短劈",0],[20,"按住 G","举斧",0],[28,"蓄满","开山劈",36]],"hit":32,"out":42},{"title":"横抡","style":"贴腰回摆，沿前方扇面横扫。主目标正常伤害，至多一名副目标受 0.6 倍伤害。","steps":[[0,"左键","短劈",0],[20,"点按 G","横抡",20]],"hit":25,"out":31}]},{"key":"spear","name":"长矛","moves":[{"title":"追潮刺","style":"水下闪避后顺着视线向前送矛，可斜向下刺。突刺不延长避伤。","water":true,"steps":[[0,"V","水下闪避",30],[9,"G","追潮刺",20]],"hit":12,"out":15},{"title":"回马刺","style":"直刺命中后再刺，收矛时后撤 1 格，拉开近身距离。","steps":[[0,"左键","直刺",0],[17,"G","回马刺",16]],"hit":21,"out":24}]},{"key":"bow","name":"弓","moves":[{"title":"侧步引弓","style":"拉弓时横移 0.9 格，保留拉弓进度。侧步没有避伤。","steps":[[0,"按住右键","开弓",0],[8,"侧向 + G","侧步",14],[18,"松右键","满弓射击",0]],"hit":18,"out":18},{"title":"贯叶箭","style":"满弓时稳住弓臂，松弦后可穿过首个目标，再命中一个目标。","steps":[[0,"按住右键","开弓",0],[18,"G","稳弓",0],[19,"松右键","贯叶箭",20]],"hit":19,"out":19}]},{"key":"crossbow","name":"弩","moves":[{"title":"快装","style":"射击后立刻压弦，用体力缩短下一次装填。第二发仍需弹药和单独扣扳机。","steps":[[0,"右键","射击",0],[1,"装填 + G","快装",24],[21,"右键","再次射击",0]],"hit":21,"out":21},{"title":"弩托推击","style":"射击后翻转弩身，用弩托推开近敌。受击退抗性影响，不额外消耗弹药。","steps":[[0,"右键","射击",0],[4,"G","弩托推击",14]],"hit":7,"out":12}]}]
+const icons=["data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAgElEQVR4nGNgIAMYKBn9///21P8rR7f/p0jz4hmzSDMAWXNTRcd/EH84acYmQZJmdAUkORskCVL4fl04WCFZfgYp2pphDY5bigIM5Ir/d7rgriFaM7IrQLjRGeItog0BKQRpgoUBiE2y/9FjARQeBA2A+TtEVwdDMUnOJznAoAAAcqrK3M45fIEAAAAASUVORK5CYII=","data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAmUlEQVR4nGNgwAMMlIz+gzC6GD49KAr/vz31/8rR7XBDQHSjM6aheDUvnjHr/9YMa7AmEP1+XTh+A9A1wwwAaUR2DVEGNFV0/A/ziARrBjkdxCdoO0wjyGaYATBxgi5ANgBZM8gLIbo6xDkfZjMsCmGhTlT0wVwA0/D52lziNKIbQnR84zIAFu/01zxwzgalNKLiGZ8h5GoGALbdxK9t+nKdAAAAAElFTkSuQmCC","data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAaUlEQVR4nGNgIBMYKBn9///21H+yNMI0Xzm6nTQDkDUunjELbBB9NMMMAGluquggT/P/O13/368LJ0/zdnPv/69igsjTvDXD+n+Irg55mmFOJktzozMZGhmQnD0wmgfO2WQlEHRDyNULAN2vcxU2gEUXAAAAAElFTkSuQmCC","data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAjElEQVR4nGNgwAMMlIz+I2N0cYIa/7899f/K0e1g3FTRATfo/50u3AbANCJrAOH368L/b82wxm8zyOTP1+ZiOBkGru6bhd/ZIM2NzmRqBvmTLJthBsD8TJZmmO0ka4YZsHjGLAwDiNKMywCiNTMg+R8UxyRrRjYEFH1kaWYgJm0T0gxKpmRppth2agAA74aWYR+QNa8AAAAASUVORK5CYII=","data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAA50lEQVR4nGNgwAIMlIz+o2Ns6rACkOL/d7r+v18X/v/K0e3//7899X/xjFnEGYRsY4iuDooLmio6wAbiNARs89tTYJtBGJtCkBhIbmuGNao8zBaYs0G2NTpjdzLMi3A5mEaYBhANcy6IRjfk6r5Z/zFMBDkJ5GcYH2YAuiEYmmEaYKGMLAYzBCQHcx1OA7CFLswQkGasAYeuEFeAgQwABRrIAFwBCzcEQwIpjECaX8UEwdMHwXAA+RfmZ5hLPl+bCw9wrIbA/IktsGCpE4RB6rAmNliAYfMKA1qCQ0lM6ApwGUCqOqIAAHm/FWSF4jndAAAAAElFTkSuQmCC"]
+// Design calculator, not a network protocol. All actions run on an integer game tick.
+function rehearse(route, initial) {
+    let points = initial, resume = 20, ready = 0;
+    const actions = [];
+    const events = [...route.steps, [route.out, "V", route.water ? "水下闪避" : "翻滚", 30]];
+    for (const [tick, input, move, cost] of events) {
+        const now = Math.min(100, points + Math.max(0, tick - resume));
+        const movement = input === "V";
+        const need = Math.max(0, cost - now);
+        const retry = Math.max(tick, movement ? ready : tick, need ? Math.max(resume, tick) + need : tick);
+        const valid = retry === tick;
+        if (valid && cost) {
+            points = now - cost;
+            resume = tick + 20;
+            if (movement) ready = tick + (route.water ? 10 : 12);
+        }
+        actions.push({tick,input,move,cost,before:now,after:valid ? now-cost : now,valid,need,retry});
+        if (!valid) break;
+    }
+    return actions;
+}
+
+const range=$('input')
+let w=0, b=0, s=99
+const sec=t=>Number((t/20).toFixed(2))+' 秒'
+function remember(){
+  if(!window.openai?.setWidgetState) return
+  window.openai.setWidgetState({modelContent:{weapon:routes[w].name,branch:routes[w].moves[b].title,initial:range.valueAsNumber}, privateContent:{w,b,s}}).catch(()=>{})
+}
+function controls(host,items,pressed,callback,sprites){
+  const box=$(host)
+  while(box.childElementCount>items.length) box.lastElementChild.remove()
+  items.forEach((item,i)=>{
+    let button=box.children[i]
+    if(!button){
+      button=document.createElement('button')
+      button.type='button'
+      button.className='btn'
+      if(sprites){
+        const icon=document.createElement('img')
+        icon.src=icons[i]
+        icon.alt=''
+        button.append(icon)
+      }
+      button.append(document.createElement('span'))
+      box.append(button)
+    }
+    button.lastElementChild.textContent=item
+    button.setAttribute('aria-pressed',String(i===pressed))
+    button.onclick=()=>{callback(i);draw();remember()}
+  })
+}
+function draw(){
+  const start=range.valueAsNumber, weapon=routes[w], route=weapon.moves[b]
+  const steps=rehearse(route,start)
+  const index=Math.min(s,steps.length-1)
+  const a=steps[index]
+  controls('[data-weapons]',routes.map(x=>x.name),w,i=>{w=i;b=0;s=99},true)
+  controls('[data-branches]',weapon.moves.map(x=>x.title+' · '+x.steps.reduce((v,row)=>v+row[3],0)+' 点'),b,i=>{b=i;s=99})
+  $('[data-effect]').textContent=route.style
+  $('[data-points]').textContent=start+' / 100'
+  controls('[data-steps]',steps.map((x,k)=>(k+1)+'  '+x.input+' · '+x.move),index,i=>{s=i})
+  const exit=index===route.steps.length
+  $('[data-hit]').textContent=a.move+(a.valid?'':' · 体力不足')
+  $('[data-clock]').textContent='第 '+a.tick+' 刻 · '+sec(a.tick)
+  $('.pyr-pool').setAttribute('aria-valuenow',String(a.after))
+  $('[data-left]').style.width=a.after+'%'
+  $('[data-spent]').style.width=(a.before-a.after)+'%'
+  $('[data-result]').textContent='剩余 '+a.after+' / 100　'+(a.valid?'本次消耗 '+a.cost:'本次需要 '+a.cost)
+  const note=$('[data-next]')
+  note.className=a.valid?'':'text-destructive'
+  if(!a.valid){
+    note.textContent='还差 '+a.need+' 点 · '+(exit?'再等 '+sec(a.retry-a.tick)+' 可闪避':'这一步无法发动，推演停止')
+  } else if(exit){
+    note.textContent='收招后可立即'+a.move+' · '+(a.after>=30?'仍保留一次闪避所需体力':'余量不足以再闪避一次')
+  } else {
+    const next=steps[index+1]
+    note.textContent='下一步　'+next.input+' · '+next.move+'　'+(next.valid?'消耗 '+next.cost+' 点':'还差 '+next.need+' 点')
+  }
+}
+function restore(state){
+  const p=state?.privateContent, v=state?.modelContent?.initial
+  if(Number.isInteger(p?.w)&&routes[p.w]&&Number.isInteger(p.b)&&routes[p.w].moves[p.b]&&Number.isInteger(p.s)&&p.s>=0&&Number.isInteger(v)&&v>=0&&v<=100){
+    w=p.w;b=p.b;s=p.s
+    if(range.valueAsNumber!==v) range.value=String(v)
+  }
+  draw()
+}
+range.oninput=()=>{s=99;draw()}
+range.onchange=remember
+restore(window.openai?.widgetState)
+window.addEventListener('openai:set_globals',e=>{
+  if(e.detail?.globals&&'widgetState' in e.detail.globals) restore(e.detail.globals.widgetState)
+})
+})()
+</script>

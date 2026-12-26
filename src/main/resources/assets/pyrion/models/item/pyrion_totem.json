@@ -1,0 +1,14 @@
+{
+  "parent": "pyrion:item/totem_frame",
+  "textures": {
+    "inlay": "pyrion:item/pyrion_totem"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "pyrion:attuned": 1
+      },
+      "model": "pyrion:item/totem_awake"
+    }
+  ]
+}

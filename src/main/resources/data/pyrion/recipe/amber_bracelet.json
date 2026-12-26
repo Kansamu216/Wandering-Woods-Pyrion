@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "ASA",
+    "B B",
+    " A "
+  ],
+  "key": {
+    "A": {
+      "item": "pyrion:glow_amber"
+    },
+    "S": {
+      "item": "pyrion:loom_silk"
+    },
+    "B": {
+      "item": "pyrion:copper_band"
+    }
+  },
+  "result": {
+    "id": "pyrion:amber_bracelet",
+    "count": 1
+  }
+}

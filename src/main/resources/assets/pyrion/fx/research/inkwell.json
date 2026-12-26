@@ -1,0 +1,5 @@
+[
+  {"kind": "stamp", "sprite": "pyrion:block/fx/ripple", "color": "#ffcf75", "size": 0.7, "y": 0.018, "end_size": 1.77, "end": 0.18},
+  {"kind": "light", "sprite": "pyrion:block/fx/star", "color": "#ffeab0", "size": 1.62, "end_size": 0.46, "y": 0.13, "rise": 0.9, "end": 0.15, "turns": 0.25},
+  {"kind": "stamp", "sprite": "pyrion:block/fx/ripple", "color": "#ffc977", "size": 0.57, "end_size": 1.7, "start": 0.79}
+]

@@ -1,0 +1,35 @@
+{
+  "render_type": "minecraft:cutout",
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "pyrion:block/tank_shell",
+    "shell": "pyrion:block/tank_shell",
+    "wall": "pyrion:block/tank_gauge_u1d1",
+    "panel": "pyrion:block/tank_panel_u1d1"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        16
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ],
+      "faces": {
+        "south": {
+          "texture": "#wall",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    }
+  ]
+}

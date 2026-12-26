@@ -1,0 +1,17 @@
+{
+  "parent": "pyrion:block/gearbox",
+  "display": {
+    "gui": {
+      "rotation": [
+        27,
+        218,
+        0
+      ],
+      "scale": [
+        0.62,
+        0.62,
+        0.62
+      ]
+    }
+  }
+}

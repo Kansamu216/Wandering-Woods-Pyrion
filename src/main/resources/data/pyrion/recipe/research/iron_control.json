@@ -1,0 +1,15 @@
+{
+  "type": "pyrion:research",
+  "study": "resonance",
+  "finding": "control",
+  "cells": [
+    {"forward": 0, "ingredient": {"item": "pyrion:ring_spring"}},
+    {"forward": 1, "ingredient": {"item": "minecraft:iron_ingot"}},
+    {"forward": 2, "ingredient": {"item": "pyrion:ring_bloom"}}
+  ],
+  "beats": [
+    {"tick": 0, "cell": 0, "motion": "pluck", "duration": 15, "sound": "pyrion:research.reed"},
+    {"tick": 5, "cell": 1, "motion": "pulse", "duration": 6, "sound": "pyrion:research.damp", "volume": 0.32},
+    {"tick": 11, "cell": 1, "motion": "inscribe", "duration": 8}
+  ]
+}

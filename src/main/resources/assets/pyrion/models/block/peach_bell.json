@@ -1,0 +1,9 @@
+{
+  "parent": "pyrion:block/forest_spike",
+  "textures": {
+    "leaf": "pyrion:block/blade_moss",
+    "petal": "pyrion:block/petal_rose",
+    "stem": "pyrion:block/blade_moss",
+    "gill": "pyrion:block/fungus_gills"
+  }
+}

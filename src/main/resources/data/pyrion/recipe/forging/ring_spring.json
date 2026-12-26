@@ -1,0 +1,27 @@
+{
+  "type": "pyrion:forging",
+  "operation": "assembly",
+  "inputs": [
+    {
+      "ingredient": {
+        "item": "pyrion:fruit_husk"
+      }
+    },
+    {
+      "ingredient": {
+        "item": "pyrion:chime_sand"
+      }
+    },
+    {
+      "ingredient": {
+        "item": "pyrion:ring_iron_ingot"
+      }
+    }
+  ],
+  "pyrion": 250,
+  "ticks": 90,
+  "result": {
+    "id": "pyrion:ring_spring",
+    "count": 2
+  }
+}

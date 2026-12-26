@@ -1,0 +1,34 @@
+{
+  "parent": "pyrion:highwood/root",
+  "criteria": {
+    "has_raw_ring_iron": {
+      "conditions": {
+        "items": [
+          {
+            "items": "pyrion:raw_ring_iron"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "advancement.pyrion.highwood.iron.description"
+    },
+    "icon": {
+      "count": 1,
+      "id": "pyrion:raw_ring_iron"
+    },
+    "show_toast": true,
+    "title": {
+      "translate": "advancement.pyrion.highwood.iron.title"
+    }
+  },
+  "requirements": [
+    [
+      "has_raw_ring_iron"
+    ]
+  ]
+}

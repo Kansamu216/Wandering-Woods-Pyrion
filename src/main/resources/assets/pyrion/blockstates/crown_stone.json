@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "lit=false": {
+      "model": "pyrion:block/crown_stone"
+    },
+    "lit=true": {
+      "model": "pyrion:block/crown_stone_lit"
+    }
+  }
+}

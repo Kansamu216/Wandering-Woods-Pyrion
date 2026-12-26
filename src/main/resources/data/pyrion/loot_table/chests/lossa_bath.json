@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:chest",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        { "type": "minecraft:item", "name": "pyrion:tide_pearl" }
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        { "type": "minecraft:item", "name": "minecraft:glass_bottle" },
+        { "type": "minecraft:item", "name": "pyrion:sun_sponge" }
+      ],
+      "functions": [
+        { "function": "minecraft:set_count", "count": 2 }
+      ]
+    }
+  ]
+}

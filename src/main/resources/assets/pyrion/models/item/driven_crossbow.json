@@ -1,0 +1,270 @@
+{
+  "loader": "neoforge:separate_transforms",
+  "gui_light": "front",
+  "textures": {
+    "particle": "pyrion:item/driven_crossbow"
+  },
+  "base": {
+    "parent": "minecraft:item/generated",
+    "textures": {
+      "layer0": "pyrion:item/driven_crossbow",
+      "particle": "#layer0"
+    },
+    "display": {
+      "gui": {
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "translation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          0.94,
+          0.94,
+          0.94
+        ]
+      },
+      "ground": {
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "translation": [
+          0,
+          2,
+          0
+        ],
+        "scale": [
+          0.5,
+          0.5,
+          0.5
+        ]
+      },
+      "fixed": {
+        "rotation": [
+          0,
+          180,
+          0
+        ],
+        "translation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          0.95,
+          0.95,
+          0.95
+        ]
+      }
+    }
+  },
+  "perspectives": {
+    "firstperson_righthand": {
+      "parent": "pyrion:item/driven_crossbow_shape",
+      "textures": {
+        "layer0": "pyrion:item/driven_crossbow",
+        "particle": "#layer0"
+      }
+    },
+    "firstperson_lefthand": {
+      "parent": "pyrion:item/driven_crossbow_shape",
+      "textures": {
+        "layer0": "pyrion:item/driven_crossbow",
+        "particle": "#layer0"
+      }
+    },
+    "thirdperson_righthand": {
+      "parent": "pyrion:item/driven_crossbow_shape",
+      "textures": {
+        "layer0": "pyrion:item/driven_crossbow",
+        "particle": "#layer0"
+      }
+    },
+    "thirdperson_lefthand": {
+      "parent": "pyrion:item/driven_crossbow_shape",
+      "textures": {
+        "layer0": "pyrion:item/driven_crossbow",
+        "particle": "#layer0"
+      }
+    }
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "pulling": 1
+      },
+      "model": "pyrion:item/driven_crossbow_pulling_0"
+    },
+    {
+      "predicate": {
+        "pulling": 1,
+        "pull": 0.58
+      },
+      "model": "pyrion:item/driven_crossbow_pulling_1"
+    },
+    {
+      "predicate": {
+        "pulling": 1,
+        "pull": 1
+      },
+      "model": "pyrion:item/driven_crossbow_pulling_2"
+    },
+    {
+      "predicate": {
+        "charged": 1
+      },
+      "model": "pyrion:item/driven_crossbow_arrow"
+    },
+    {
+      "predicate": {
+        "charged": 1,
+        "firework": 1
+      },
+      "model": "pyrion:item/driven_crossbow_firework"
+    },
+    {
+      "predicate": {
+        "pyrion:depleted": 1
+      },
+      "model": "pyrion:item/driven_crossbow_cold"
+    },
+    {
+      "predicate": {
+        "pulling": 1,
+        "pyrion:depleted": 1
+      },
+      "model": "pyrion:item/driven_crossbow_pulling_0_cold"
+    },
+    {
+      "predicate": {
+        "pulling": 1,
+        "pull": 0.58,
+        "pyrion:depleted": 1
+      },
+      "model": "pyrion:item/driven_crossbow_pulling_1_cold"
+    },
+    {
+      "predicate": {
+        "pulling": 1,
+        "pull": 1,
+        "pyrion:depleted": 1
+      },
+      "model": "pyrion:item/driven_crossbow_pulling_2_cold"
+    },
+    {
+      "predicate": {
+        "charged": 1,
+        "pyrion:depleted": 1
+      },
+      "model": "pyrion:item/driven_crossbow_arrow_cold"
+    },
+    {
+      "predicate": {
+        "charged": 1,
+        "firework": 1,
+        "pyrion:depleted": 1
+      },
+      "model": "pyrion:item/driven_crossbow_firework_cold"
+    },
+    {
+      "predicate": {
+        "pyrion:reinforced": 1
+      },
+      "model": "pyrion:item/reinforced_crossbow"
+    },
+    {
+      "predicate": {
+        "pulling": 1,
+        "pyrion:reinforced": 1
+      },
+      "model": "pyrion:item/reinforced_crossbow_pulling_0"
+    },
+    {
+      "predicate": {
+        "pulling": 1,
+        "pull": 0.58,
+        "pyrion:reinforced": 1
+      },
+      "model": "pyrion:item/reinforced_crossbow_pulling_1"
+    },
+    {
+      "predicate": {
+        "pulling": 1,
+        "pull": 1,
+        "pyrion:reinforced": 1
+      },
+      "model": "pyrion:item/reinforced_crossbow_pulling_2"
+    },
+    {
+      "predicate": {
+        "charged": 1,
+        "pyrion:reinforced": 1
+      },
+      "model": "pyrion:item/reinforced_crossbow_arrow"
+    },
+    {
+      "predicate": {
+        "charged": 1,
+        "firework": 1,
+        "pyrion:reinforced": 1
+      },
+      "model": "pyrion:item/reinforced_crossbow_firework"
+    },
+    {
+      "predicate": {
+        "pyrion:reinforced": 1,
+        "pyrion:depleted": 1
+      },
+      "model": "pyrion:item/reinforced_crossbow_cold"
+    },
+    {
+      "predicate": {
+        "pulling": 1,
+        "pyrion:reinforced": 1,
+        "pyrion:depleted": 1
+      },
+      "model": "pyrion:item/reinforced_crossbow_pulling_0_cold"
+    },
+    {
+      "predicate": {
+        "pulling": 1,
+        "pull": 0.58,
+        "pyrion:reinforced": 1,
+        "pyrion:depleted": 1
+      },
+      "model": "pyrion:item/reinforced_crossbow_pulling_1_cold"
+    },
+    {
+      "predicate": {
+        "pulling": 1,
+        "pull": 1,
+        "pyrion:reinforced": 1,
+        "pyrion:depleted": 1
+      },
+      "model": "pyrion:item/reinforced_crossbow_pulling_2_cold"
+    },
+    {
+      "predicate": {
+        "charged": 1,
+        "pyrion:reinforced": 1,
+        "pyrion:depleted": 1
+      },
+      "model": "pyrion:item/reinforced_crossbow_arrow_cold"
+    },
+    {
+      "predicate": {
+        "charged": 1,
+        "firework": 1,
+        "pyrion:reinforced": 1,
+        "pyrion:depleted": 1
+      },
+      "model": "pyrion:item/reinforced_crossbow_firework_cold"
+    }
+  ]
+}

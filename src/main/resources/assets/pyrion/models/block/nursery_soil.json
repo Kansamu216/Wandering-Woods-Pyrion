@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "top": "pyrion:block/nursery_soil",
+    "side": "pyrion:block/nursery_soil_side",
+    "bottom": "pyrion:block/nursery_soil_side"
+  }
+}

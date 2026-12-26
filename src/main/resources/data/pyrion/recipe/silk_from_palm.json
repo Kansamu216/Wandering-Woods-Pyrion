@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "pyrion:woven_palm"
+    },
+    {
+      "item": "pyrion:woven_palm"
+    },
+    {
+      "item": "pyrion:woven_palm"
+    },
+    {
+      "item": "minecraft:string"
+    }
+  ],
+  "result": {
+    "id": "pyrion:loom_silk",
+    "count": 1
+  }
+}

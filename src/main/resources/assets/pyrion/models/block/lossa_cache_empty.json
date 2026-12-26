@@ -1,0 +1,12 @@
+{
+  "parent": "pyrion:block/rain_cache_empty",
+  "textures": {
+    "wood": "pyrion:block/brinewood_planks",
+    "frame": "pyrion:block/tide_stone",
+    "toe": "pyrion:block/tide_stone",
+    "ivory": "pyrion:block/shellstone",
+    "lining": "pyrion:block/lossa_tile",
+    "red": "pyrion:block/pearl_lamp",
+    "particle": "pyrion:block/brinewood_planks"
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "ingredients": [
+    {
+      "item": "pyrion:redheart_log"
+    }
+  ],
+  "result": {
+    "id": "pyrion:redheart_planks",
+    "count": 4
+  }
+}

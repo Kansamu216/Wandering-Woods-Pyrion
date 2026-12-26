@@ -1,0 +1,36 @@
+{
+  "type": "pyrion:forging",
+  "operation": "fitting",
+  "inputs": [
+    {
+      "ingredient": {
+        "item": "pyrion:pyrion_steel_leggings"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "pyrion:golem_core"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "pyrion:pyrion_steel_plate"
+      },
+      "count": 2
+    },
+    {
+      "ingredient": {
+        "item": "pyrion:pyrion_focus"
+      },
+      "count": 1
+    }
+  ],
+  "pyrion": 1000,
+  "ticks": 240,
+  "result": {
+    "id": "pyrion:driven_leggings",
+    "count": 1
+  }
+}

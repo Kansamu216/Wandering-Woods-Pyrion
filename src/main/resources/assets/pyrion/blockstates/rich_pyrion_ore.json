@@ -1,0 +1,27 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "pyrion:block/rich_pyrion_ore"
+      },
+      {
+        "model": "pyrion:block/rich_pyrion_ore",
+        "y": 90
+      },
+      {
+        "model": "pyrion:block/rich_pyrion_ore_1"
+      },
+      {
+        "model": "pyrion:block/rich_pyrion_ore_1",
+        "y": 90
+      },
+      {
+        "model": "pyrion:block/rich_pyrion_ore_2"
+      },
+      {
+        "model": "pyrion:block/rich_pyrion_ore_2",
+        "y": 90
+      }
+    ]
+  }
+}

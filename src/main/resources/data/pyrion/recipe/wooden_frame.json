@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "P P",
+    "S S",
+    "P P"
+  ],
+  "key": {
+    "P": {
+      "item": "pyrion:jadevein_planks"
+    },
+    "S": {
+      "item": "minecraft:stick"
+    }
+  },
+  "result": {
+    "id": "pyrion:wooden_frame",
+    "count": 2
+  }
+}

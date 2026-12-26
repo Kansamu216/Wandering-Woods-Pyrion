@@ -1,0 +1,8 @@
+{
+  "parent": "pyrion:block/forest_coral",
+  "textures": {
+    "leaf": "pyrion:block/blade_frost",
+    "petal": "pyrion:block/petal_chalk",
+    "gill": "pyrion:block/fungus_gills"
+  }
+}

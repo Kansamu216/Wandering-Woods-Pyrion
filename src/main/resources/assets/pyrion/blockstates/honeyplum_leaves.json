@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "flush=false": {
+      "model": "pyrion:block/honeyplum_leaves"
+    },
+    "flush=true": {
+      "model": "pyrion:block/honeyplum_leaves_flush"
+    }
+  }
+}

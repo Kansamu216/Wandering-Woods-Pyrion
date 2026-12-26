@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "pyrion:item/essence_wind",
+    "particle": "pyrion:block/alchemy/essence_wind"
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " S ",
+    "IRI",
+    " S "
+  ],
+  "key": {
+    "S": {
+      "item": "pyrion:silverwillow_planks"
+    },
+    "I": {
+      "item": "pyrion:inkplume_planks"
+    },
+    "R": {
+      "item": "pyrion:ring_resin"
+    }
+  },
+  "result": {
+    "id": "pyrion:sail_spar",
+    "count": 16
+  }
+}

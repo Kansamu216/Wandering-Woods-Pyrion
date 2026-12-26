@@ -1,0 +1,11 @@
+{
+  "placement": {
+    "type": "pyrion:quarry_passage"
+  },
+  "structures": [
+    {
+      "structure": "pyrion:root_pit",
+      "weight": 1
+    }
+  ]
+}

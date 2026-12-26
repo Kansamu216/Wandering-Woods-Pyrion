@@ -1,0 +1,17 @@
+{
+  "parent": "pyrion:block/precision_sail_hub",
+  "display": {
+    "gui": {
+      "rotation": [
+        24,
+        210,
+        0
+      ],
+      "scale": [
+        0.63,
+        0.63,
+        0.63
+      ]
+    }
+  }
+}

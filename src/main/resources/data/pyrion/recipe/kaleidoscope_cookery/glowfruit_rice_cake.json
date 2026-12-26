@@ -1,0 +1,30 @@
+{
+  "neoforge:conditions": [
+    { "type": "neoforge:mod_loaded", "modid": "kaleidoscope_cookery" },
+    { "type": "neoforge:item_exists", "item": "kaleidoscope_cookery:cooked_rice" },
+    { "type": "neoforge:item_exists", "item": "kaleidoscope_cookery:sticky_rice_cake" }
+  ],
+  "type": "kaleidoscope_cookery:pot",
+  "ingredients": [
+    { "item": "kaleidoscope_cookery:cooked_rice" },
+    { "item": "pyrion:glowfruit" }
+  ],
+  "result": {
+    "id": "kaleidoscope_cookery:sticky_rice_cake",
+    "count": 1,
+    "components": {
+      "minecraft:item_name": "{\"translate\":\"item.pyrion.glowfruit\",\"extra\":[\" · \",{\"translate\":\"item.kaleidoscope_cookery.sticky_rice_cake\"}]}",
+      "minecraft:lore": [
+        "{\"translate\":\"effect.minecraft.night_vision\",\"color\":\"blue\",\"italic\":false,\"extra\":[\" (2:00)\"]}"
+      ],
+      "minecraft:food": {
+        "nutrition": 8,
+        "saturation": 14.0,
+        "can_always_eat": true,
+        "effects": [
+          { "effect": { "id": "minecraft:night_vision", "duration": 2400 } }
+        ]
+      }
+    }
+  }
+}

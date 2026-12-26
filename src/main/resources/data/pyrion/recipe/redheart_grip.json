@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "P",
+    "T",
+    "P"
+  ],
+  "key": {
+    "P": {
+      "item": "pyrion:redheart_planks"
+    },
+    "T": {
+      "item": "pyrion:tough_thread"
+    }
+  },
+  "result": {
+    "id": "pyrion:redheart_grip",
+    "count": 2
+  }
+}

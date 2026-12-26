@@ -1,0 +1,18 @@
+{
+  "variants": {
+    "tip=false": [
+      {
+        "model": "pyrion:block/leafdrop_vine"
+      },
+      {
+        "model": "pyrion:block/leafdrop_vine_b"
+      }
+    ],
+    "bloom=false,tip=true": {
+      "model": "pyrion:block/leafdrop_vine_tip"
+    },
+    "bloom=true,tip=true": {
+      "model": "pyrion:block/leafdrop_vine_bloom"
+    }
+  }
+}

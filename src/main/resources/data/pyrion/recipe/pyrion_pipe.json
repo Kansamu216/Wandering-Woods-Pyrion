@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "CAC"
+  ],
+  "key": {
+    "C": {
+      "item": "minecraft:copper_ingot"
+    },
+    "A": {
+      "item": "pyrion:amber_glue"
+    }
+  },
+  "result": {
+    "id": "pyrion:pyrion_pipe",
+    "count": 6
+  }
+}

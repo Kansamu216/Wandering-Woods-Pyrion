@@ -1,0 +1,22 @@
+{
+  "parent": "pyrion:block/hand_crank",
+  "display": {
+    "gui": {
+      "rotation": [
+        19,
+        205,
+        0
+      ],
+      "scale": [
+        0.91,
+        0.91,
+        0.91
+      ],
+      "translation": [
+        0,
+        -1.4,
+        0
+      ]
+    }
+  }
+}

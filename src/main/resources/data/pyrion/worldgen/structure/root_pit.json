@@ -1,0 +1,9 @@
+{
+  "type": "pyrion:root_pit",
+  "biomes": [
+    "pyrion:highwood"
+  ],
+  "spawn_overrides": {},
+  "step": "surface_structures",
+  "terrain_adaptation": "none"
+}

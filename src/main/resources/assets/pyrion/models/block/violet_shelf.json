@@ -1,0 +1,9 @@
+{
+  "parent": "pyrion:block/forest_cap",
+  "textures": {
+    "leaf": "pyrion:block/cap_violet",
+    "petal": "pyrion:block/cap_violet",
+    "stem": "pyrion:block/fungus_stem",
+    "gill": "pyrion:block/fungus_gills"
+  }
+}

@@ -1,0 +1,69 @@
+{
+  "has_precipitation": false,
+  "temperature": 0.76,
+  "downfall": 0.78,
+  "effects": {
+    "additions_sound": { "sound": "pyrion:ambient.hanging_forest", "tick_chance": 0.0025 },
+    "water_color": 2254433,
+    "water_fog_color": 1323060,
+    "sky_color": 9947625,
+    "fog_color": 2705984,
+    "grass_color": 6532688,
+    "foliage_color": 5347142
+  },
+  "spawners": {
+    "creature": [
+      {
+        "type": "pyrion:pouch_glider",
+        "weight": 20,
+        "minCount": 1,
+        "maxCount": 2
+      }
+    ],
+    "monster": [
+      {
+        "type": "pyrion:split_shell",
+        "weight": 59,
+        "minCount": 1,
+        "maxCount": 2
+      },
+      {
+        "type": "pyrion:sporecap",
+        "weight": 41,
+        "minCount": 1,
+        "maxCount": 1
+      },
+      {
+        "type": "pyrion:bell_wraith",
+        "weight": 48,
+        "minCount": 1,
+        "maxCount": 1
+      }
+    ],
+    "ambient": [
+      {
+        "type": "minecraft:bat",
+        "weight": 10,
+        "minCount": 3,
+        "maxCount": 5
+      }
+    ]
+  },
+  "spawn_costs": {},
+  "carvers": {},
+  "features": [
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [
+      "pyrion:undergrove"
+    ],
+    [],
+    [],
+    []
+  ]
+}

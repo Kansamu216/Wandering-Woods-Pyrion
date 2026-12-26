@@ -1,0 +1,11 @@
+{
+  "placement": {
+    "type": "pyrion:creek_tree"
+  },
+  "structures": [
+    {
+      "structure": "pyrion:creek_tree",
+      "weight": 1
+    }
+  ]
+}

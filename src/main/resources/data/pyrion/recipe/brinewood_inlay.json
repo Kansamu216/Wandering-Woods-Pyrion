@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "ingredients": [
+    {
+      "item": "pyrion:tide_pearl"
+    },
+    {
+      "item": "pyrion:brinewood_planks"
+    },
+    {
+      "item": "pyrion:brinewood_planks"
+    },
+    {
+      "item": "pyrion:glow_amber"
+    }
+  ],
+  "result": {
+    "id": "pyrion:brinewood_inlay",
+    "count": 2
+  }
+}

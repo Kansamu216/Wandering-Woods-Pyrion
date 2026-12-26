@@ -1,0 +1,22 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "pyrion:block/cloudcrown_leaves",
+        "weight": 2
+      },
+      {
+        "model": "pyrion:block/cloudcrown_leaves_spray",
+        "weight": 4
+      },
+      {
+        "model": "pyrion:block/cloudcrown_leaves_bud",
+        "weight": 3
+      },
+      {
+        "model": "pyrion:block/cloudcrown_leaves_shade",
+        "weight": 3
+      }
+    ]
+  }
+}

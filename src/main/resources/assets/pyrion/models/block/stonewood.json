@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "pyrion:block/stonewood_top",
+    "side": "pyrion:block/stonewood"
+  }
+}

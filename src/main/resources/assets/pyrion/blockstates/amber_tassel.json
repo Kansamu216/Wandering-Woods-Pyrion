@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "stage=stem": {
+      "model": "pyrion:block/amber_tassel_stem"
+    },
+    "stage=green": {
+      "model": "pyrion:block/amber_tassel_green"
+    },
+    "stage=ripe": {
+      "model": "pyrion:block/amber_tassel"
+    },
+    "stage=hung": {
+      "model": "pyrion:block/amber_tassel"
+    }
+  }
+}

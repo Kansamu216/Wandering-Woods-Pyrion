@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "FBF",
+    "GAG",
+    " B "
+  ],
+  "key": {
+    "F": {
+      "item": "pyrion:wooden_frame"
+    },
+    "B": {
+      "item": "pyrion:copper_band"
+    },
+    "G": {
+      "item": "minecraft:glass"
+    },
+    "A": {
+      "item": "pyrion:amber_glue"
+    }
+  },
+  "result": {
+    "id": "pyrion:pyrion_tank",
+    "count": 1
+  }
+}

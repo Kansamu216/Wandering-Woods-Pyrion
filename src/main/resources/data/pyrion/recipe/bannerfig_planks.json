@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "ingredients": [
+    {
+      "item": "pyrion:bannerfig_log"
+    }
+  ],
+  "result": {
+    "id": "pyrion:bannerfig_planks",
+    "count": 4
+  }
+}
