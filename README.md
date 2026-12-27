@@ -71,6 +71,8 @@ is tracked in the port gap report. NeoForge is not part of this release line.
 
 Build the port from its directory with the commands in
 [`ports/1.20.1-forge/README.md`](ports/1.20.1-forge/README.md).
+The Forge port has its own clean-checkout CI and release workflow documented in
+[`ports/1.20.1-forge/docs/CI_AND_RELEASE.md`](ports/1.20.1-forge/docs/CI_AND_RELEASE.md).
 
 ## License
 

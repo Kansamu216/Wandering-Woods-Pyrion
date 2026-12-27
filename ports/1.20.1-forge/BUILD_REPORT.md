@@ -11,7 +11,8 @@ The current workspace is a runnable, test-validated alpha build of the Minecraft
 - Minecraft 1.20.1
 - Forge 47.4.20
 - Java class-file target 17
-- Current local ForgeGradle runtime JDK 25
+- ForgeGradle configuration JDK 25
+- Forge 1.20.1 `slimelauncher` toolchain JDK 17
 
 ## Validated milestone
 
@@ -34,7 +35,7 @@ Implemented slices include the Research recipe adapter, migrated vanilla recipes
 
 SHA-256 for the latest local artifact
 
-    4160C5926E818DC7F00539F60868FBFB45A06917A1AF5754BB3E4447F00AA96F
+    F5A4432DB0760B5832151046B2EDD742F6C0B5F028475624546CC111994EC7F6
 
 The player-facing JAR excludes development GameTest and verification classes, disabled worldgen data, legacy singular recipe and loot-table directories, NeoForge biome modifiers and inactive structure test data.
 
@@ -42,11 +43,17 @@ The player-facing JAR excludes development GameTest and verification classes, di
 
 Daily incremental verification
 
-    .\gradlew.bat fastPortingCheck --no-daemon --console=plain "-Dorg.gradle.java.installations.paths=C:\Program Files\Microsoft\jdk-25.0.3.9-hotspot"
+    .\gradlew.bat compileJava --no-daemon --console=plain
+    .\gradlew.bat verifyPortingAssets --no-daemon --console=plain
+    .\gradlew.bat verifyAudioCoverage --no-daemon --console=plain
+
+Optional dependency probe
+
+    .\gradlew.bat optionalApiProbe -PwithOptionalApis --no-daemon --console=plain
 
 Complete acceptance gate
 
-    .\gradlew.bat portingAcceptance --no-daemon --console=plain "-Dorg.gradle.java.installations.paths=C:\Program Files\Microsoft\jdk-25.0.3.9-hotspot"
+    .\gradlew.bat portingAcceptance --no-daemon --console=plain
 
 The acceptance task runs the static checks and Forge GameTest server. The explicit clean command remains useful when validating a fresh build directory.
 
@@ -59,6 +66,15 @@ The acceptance task runs the static checks and Forge GameTest server. The explic
 - Optional-dependency matrix coverage is not complete
 
 These boundaries are tracked in PORTING_GAP_REPORT.md.
+
+## GitHub Actions
+
+`.github/workflows/forge-1.20.1.yml` runs compile, resource integrity, audio
+integrity, optional API probes and the complete Forge GameTest acceptance gate
+on a clean checkout with JDK 25 for ForgeGradle and JDK 17 registered for the
+`slimelauncher` toolchain. Tags matching `forge-1.20.1-v*` are handled by
+`.github/workflows/forge-1.20.1-release.yml`, which reruns acceptance and
+publishes the player-facing JAR with `SHA256SUMS.txt`.
 
 ## Licensing files
 

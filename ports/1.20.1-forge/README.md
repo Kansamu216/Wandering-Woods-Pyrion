@@ -38,7 +38,8 @@ NeoForge is not part of this porting line. The supported compatibility target he
 - Minecraft 1.20.1
 - Minecraft Forge 47.4.20 or a compatible 47.x Forge build
 - Java 17 bytecode runtime
-- JDK 25 for the current local ForgeGradle toolchain
+- JDK 25 to configure ForgeGradle 7.0.42
+- JDK 17 available to the Gradle toolchain for the Forge `slimelauncher`
 
 Create, Curios, JEI and Flywheel are optional compile-time probes. The port starts without them.
 
@@ -53,15 +54,39 @@ Create and Curios are optional for this milestone. JEI and Flywheel are not requ
 
 ## Build and verification
 
-Fast incremental check
+Run these commands from this directory. A clean checkout needs JDK 25 as the
+Gradle JVM and JDK 17 available to the Gradle toolchain. The wrapper downloads
+Gradle 9.3.1.
 
-    .\gradlew.bat fastPortingCheck --no-daemon --console=plain "-Dorg.gradle.java.installations.paths=C:\Program Files\Microsoft\jdk-25.0.3.9-hotspot"
+Compile Java
+
+    .\gradlew.bat compileJava --no-daemon --console=plain
+
+Resource integrity
+
+    .\gradlew.bat verifyPortingAssets --no-daemon --console=plain
+
+Audio integrity
+
+    .\gradlew.bat verifyAudioCoverage --no-daemon --console=plain
+
+Optional dependency probes
+
+    .\gradlew.bat optionalApiProbe -PwithOptionalApis --no-daemon --console=plain
 
 Full acceptance gate
 
-    .\gradlew.bat clean check build runGameTestServer --no-daemon --console=plain "-Dorg.gradle.java.installations.paths=C:\Program Files\Microsoft\jdk-25.0.3.9-hotspot"
+    .\gradlew.bat portingAcceptance --no-daemon --console=plain
 
-The shorter acceptance task is `portingAcceptance`. It runs the verification tasks and the Forge GameTest server. The current run passes all 43 required GameTests.
+`portingAcceptance` runs the static checks and the Forge GameTest server. The
+GitHub Actions workflow runs the same acceptance task from a clean checkout.
+
+For a fresh local build directory, prepend `clean` to the command. Set
+`JAVA_HOME` to JDK 25 before running Gradle. On a machine where Gradle cannot
+discover JDK 17 automatically, add
+`-Dorg.gradle.java.installations.paths=<path-to-jdk-17>` to the command. The
+launcher selection in `build.gradle` remains fixed at Java 17 and does not use
+`JavaVersion.current()`.
 
 The player-facing artifact is written to
 

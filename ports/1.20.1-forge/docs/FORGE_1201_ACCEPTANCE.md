@@ -5,14 +5,17 @@
 - Windows 11
 - Minecraft 1.20.1
 - Forge 47.4.20
-- Java 21 runtime selected by the local ForgeGradle launcher
+- JDK 25 for ForgeGradle configuration
+- JDK 17 registered for the slimelauncher toolchain
+- JDK 25 process JVM for the current Forge GameTest task
 - Java 17 bytecode target
-- JDK 25 path supplied to Gradle for the local toolchain
+- Gradle 9.3.1 from the port wrapper
 
-## Command
+## Commands
 
 ```powershell
-.\gradlew.bat portingAcceptance --no-daemon --console=plain "-Dorg.gradle.java.installations.paths=C:\Program Files\Microsoft\jdk-25.0.3.9-hotspot"
+# Set JAVA_HOME to JDK 25 before running Gradle.
+.\gradlew.bat portingAcceptance --no-daemon --console=plain
 ```
 
 ## Result
@@ -21,8 +24,8 @@
 - `Pyrion 1.20.1 integrated ResearchRecipe verification passed`
 - `Pyrion audio coverage: 413/413 event keys`
 - `673/673 referenced OGG files in JAR`
-- `Pyrion asset integrity passed: 169 items, 171 blocks, 1280 resources`
-- `All 41 required tests passed :)`
+- `Pyrion asset integrity passed: 171 items, 172 blocks, 1286 resources`
+- `All 51 required tests passed :)`
 - `BUILD SUCCESSFUL`
 
 ## Artifact
@@ -41,4 +44,4 @@ This record proves the current migration milestone. It does not prove complete
 feature parity with the 1.21.1 mainline. The current boundary is maintained in
 `PORTING_GAP_REPORT.md`.
 
-SHA-256: A9CA5701F8BD9FB8C4B55CEC10C47177ED8330BC6A9F660577ED683BBFF94C71
+SHA-256: F5A4432DB0760B5832151046B2EDD742F6C0B5F028475624546CC111994EC7F6

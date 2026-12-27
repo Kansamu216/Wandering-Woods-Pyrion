@@ -5,7 +5,6 @@ plugins {
     id 'maven-publish'
     id 'net.minecraftforge.gradle' version '7.0.42'
 }
-
 version = mod_version
 group = mod_group_id
 
@@ -55,8 +54,10 @@ minecraft {
 
 fgtools {
     configure('slimelauncher') {
+        // Forge 1.20.1 runs on Java 17. Keep the game launcher independent
+        // from the JVM that happens to configure Gradle on the host or CI.
         javaLauncher = project.javaToolchains.launcherFor {
-            languageVersion = JavaLanguageVersion.of(JavaVersion.current().majorVersion)
+            languageVersion = JavaLanguageVersion.of(17)
         }
     }
 }
@@ -273,6 +274,37 @@ tasks.register('verifyAudioCoverage') {
                         "${jarProvided.size()}/${audioReferences.size()} referenced OGG files in JAR, " +
                         "${jarAudioBytes} bytes"
         )
+    }
+}
+
+def optionalApiProbeClasses = [
+        'dev/kansamu/pyrion/optionalapi/CreateApiProbe.class',
+        'dev/kansamu/pyrion/optionalapi/CuriosApiProbe.class',
+        'dev/kansamu/pyrion/optionalapi/JeiApiProbe.class',
+        'dev/kansamu/pyrion/optionalapi/FlywheelApiProbe.class'
+]
+
+tasks.register('optionalApiProbe') {
+    group = 'verification'
+    description = 'Compiles and packages the opt-in Create, Curios, JEI and Flywheel API probes.'
+    dependsOn(tasks.named('jar'))
+    doLast {
+        if (!providers.gradleProperty('withOptionalApis').isPresent()) {
+            throw new GradleException("optionalApiProbe requires -PwithOptionalApis")
+        }
+        def jarFile = tasks.named('jar').get().archiveFile.get().asFile
+        def entries = [] as Set
+        def zip = new java.util.zip.ZipFile(jarFile)
+        try {
+            zip.entries().each { entry -> entries.add(entry.name) }
+        } finally {
+            zip.close()
+        }
+        def missing = optionalApiProbeClasses.findAll { !entries.contains(it) }
+        if (!missing.isEmpty()) {
+            throw new GradleException("Optional API probe classes are missing from ${jarFile.name}: ${missing}")
+        }
+        logger.lifecycle("Pyrion optional API probes packaged: ${optionalApiProbeClasses.size()}/${optionalApiProbeClasses.size()}")
     }
 }
 
