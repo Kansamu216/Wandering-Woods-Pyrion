@@ -1,6 +1,8 @@
 package dev.kansamu.pyrion.forge.entity;
 
+import dev.kansamu.pyrion.forge.combat.BossCombatController;
 import net.minecraft.network.chat.Component;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.BossEvent;
@@ -12,15 +14,12 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 
 /**
- * Minimal boss shell shared by the five first Forge encounter types.
- *
- * The shell supplies a boss bar, arena-safe target handling, a readable attack
- * cadence and a single deterministic special pulse. Individual bosses override
- * the pulse shape and timing.
+ * Shared Forge boss shell. The combat controller is the server-side owner of
+ * encounter timing, phase changes, mechanism windows, and attack geometry.
  */
 public abstract class PyrionBossEntity extends PyrionCombatEntity {
     private final ServerBossEvent bossBar;
-    private int specialCooldown;
+    private BossCombatController combatController;
 
     protected PyrionBossEntity(EntityType<? extends PyrionBossEntity> type, Level level, String title) {
         super(type, level);
@@ -42,42 +41,14 @@ public abstract class PyrionBossEntity extends PyrionCombatEntity {
                 .add(Attributes.MOVEMENT_SPEED, speed);
     }
 
-    protected int specialInterval() {
-        return 45;
-    }
+    /** Each existing registered entity supplies its own real encounter profile. */
+    protected abstract BossCombatController.Kind combatKind();
 
-    protected float specialRange() {
-        return 4.5F;
-    }
-
-    protected float specialDamage() {
-        return 6.0F;
-    }
-
-    protected float specialKnockback() {
-        return 0.35F;
-    }
-
-    protected boolean specialHits(Player player) {
-        return distanceToSqr(player) <= specialRange() * specialRange()
-                && hasLineOfSight(player)
-                && validCombatTarget(player);
-    }
-
-    protected void specialAttack() {
-        for (Player player : level().players()) {
-            if (specialHits(player)) {
-                player.hurt(damageSources().mobAttack(this), specialDamage());
-                player.knockback(
-                        specialKnockback(),
-                        getX() - player.getX(),
-                        getZ() - player.getZ());
-            }
+    public final BossCombatController combatController() {
+        if (combatController == null) {
+            combatController = new BossCombatController(this, combatKind());
         }
-    }
-
-    protected void onSpecialAttack() {
-        specialAttack();
+        return combatController;
     }
 
     @Override
@@ -86,22 +57,34 @@ public abstract class PyrionBossEntity extends PyrionCombatEntity {
         if (level().isClientSide) {
             return;
         }
+        combatController().tick();
         bossBar.setProgress(Math.max(0.0F, Math.min(1.0F, getHealth() / getMaxHealth())));
-        if (specialCooldown > 0) {
-            specialCooldown--;
-        } else if (getTarget() instanceof Player player && validCombatTarget(player)) {
-            onSpecialAttack();
-            specialCooldown = Math.max(1, specialInterval());
-        }
     }
 
     @Override
     public boolean hurt(DamageSource source, float amount) {
-        boolean hurt = super.hurt(source, amount);
-        if (hurt && level().isClientSide == false) {
+        float accepted = combatController().incomingDamage(source, amount);
+        if (accepted <= 0) {
+            return false;
+        }
+        boolean hurt = super.hurt(source, accepted);
+        combatController().afterDamage(source, accepted, hurt);
+        if (hurt && !level().isClientSide) {
             bossBar.setProgress(Math.max(0.0F, Math.min(1.0F, getHealth() / getMaxHealth())));
         }
         return hurt;
+    }
+
+    @Override
+    public void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        combatController().save(tag);
+    }
+
+    @Override
+    public void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        combatController().load(tag);
     }
 
     @Override

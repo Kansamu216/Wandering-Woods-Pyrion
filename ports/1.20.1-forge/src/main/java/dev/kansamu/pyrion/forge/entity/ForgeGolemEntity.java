@@ -1,44 +1,26 @@
 package dev.kansamu.pyrion.forge.entity;
 
+import dev.kansamu.pyrion.forge.combat.BossCombatController;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
-import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.Level;
 
 public final class ForgeGolemEntity extends PyrionBossEntity {
     public ForgeGolemEntity(EntityType<? extends ForgeGolemEntity> type, Level level) {
         super(type, level, "Forge Golem");
-        xpReward = 60;
+        xpReward = 90;
     }
 
     public static AttributeSupplier attributes() {
-        return baseAttributes(240.0D, 12.0D, 0.25D)
-                .add(net.minecraft.world.entity.ai.attributes.Attributes.ARMOR, 8.0D)
+        return baseAttributes(555.0D, 18.0D, 0.32D)
+                .add(Attributes.ARMOR, 7.0D)
+                .add(Attributes.FOLLOW_RANGE, 46.0D)
                 .build();
     }
 
     @Override
-    protected int specialInterval() {
-        return 56;
-    }
-
-    @Override
-    protected float specialRange() {
-        return 4.0F;
-    }
-
-    @Override
-    protected float specialDamage() {
-        return 11.0F;
-    }
-
-    @Override
-    protected void onSpecialAttack() {
-        for (Player player : level().players()) {
-            if (specialHits(player)) {
-                player.hurt(damageSources().mobAttack(this), specialDamage());
-                player.knockback(0.8D, getX() - player.getX(), getZ() - player.getZ());
-            }
-        }
+    protected BossCombatController.Kind combatKind() {
+        return BossCombatController.Kind.GOLEM;
     }
 }

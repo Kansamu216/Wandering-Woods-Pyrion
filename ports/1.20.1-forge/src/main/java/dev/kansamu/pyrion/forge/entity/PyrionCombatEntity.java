@@ -8,7 +8,6 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
-import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
@@ -43,7 +42,6 @@ public abstract class PyrionCombatEntity extends PathfinderMob {
     @Override
     protected void registerGoals() {
         goalSelector.addGoal(0, new FloatGoal(this));
-        goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.15D, true));
         goalSelector.addGoal(7, new WaterAvoidingRandomStrollGoal(this, 0.8D));
         goalSelector.addGoal(8, new LookAtPlayerGoal(this, Player.class, 12.0F));
         goalSelector.addGoal(9, new RandomLookAroundGoal(this));
@@ -100,7 +98,10 @@ public abstract class PyrionCombatEntity extends PathfinderMob {
 
     @Override
     public boolean hurt(DamageSource source, float amount) {
-        if (source.getEntity() instanceof Player player && !isInsideArena(player)) {
+        Player player = source.getEntity() instanceof Player attacking
+                ? attacking
+                : source.getDirectEntity() instanceof Player attacking ? attacking : null;
+        if (player != null && !isInsideArena(player)) {
             return false;
         }
         return super.hurt(source, amount);

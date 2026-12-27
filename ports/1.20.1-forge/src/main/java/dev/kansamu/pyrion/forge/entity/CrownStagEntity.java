@@ -1,8 +1,9 @@
 package dev.kansamu.pyrion.forge.entity;
 
+import dev.kansamu.pyrion.forge.combat.BossCombatController;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
-import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.Level;
 
 public final class CrownStagEntity extends PyrionBossEntity {
@@ -12,31 +13,14 @@ public final class CrownStagEntity extends PyrionBossEntity {
     }
 
     public static AttributeSupplier attributes() {
-        return baseAttributes(160.0D, 9.0D, 0.30D).build();
+        return baseAttributes(320.0D, 11.0D, 0.31D)
+                .add(Attributes.ARMOR, 5.0D)
+                .add(Attributes.FOLLOW_RANGE, 44.0D)
+                .build();
     }
 
     @Override
-    protected int specialInterval() {
-        return 48;
-    }
-
-    @Override
-    protected float specialRange() {
-        return 5.0F;
-    }
-
-    @Override
-    protected float specialDamage() {
-        return 8.0F;
-    }
-
-    @Override
-    protected void onSpecialAttack() {
-        for (Player player : level().players()) {
-            if (specialHits(player)) {
-                player.hurt(damageSources().mobAttack(this), specialDamage());
-                player.knockback(0.55D, getX() - player.getX(), getZ() - player.getZ());
-            }
-        }
+    protected BossCombatController.Kind combatKind() {
+        return BossCombatController.Kind.STAG;
     }
 }

@@ -1,42 +1,26 @@
 package dev.kansamu.pyrion.forge.entity;
 
+import dev.kansamu.pyrion.forge.combat.BossCombatController;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
-import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.Level;
 
 public final class LossaEelEntity extends PyrionBossEntity {
     public LossaEelEntity(EntityType<? extends LossaEelEntity> type, Level level) {
         super(type, level, "Deep Trench Eel");
-        xpReward = 55;
+        xpReward = 75;
+        setNoGravity(true);
     }
 
     public static AttributeSupplier attributes() {
-        return baseAttributes(190.0D, 8.0D, 0.34D).build();
+        return baseAttributes(800.0D, 17.0D, 0.28D)
+                .add(Attributes.ARMOR, 9.0D)
+                .build();
     }
 
     @Override
-    protected int specialInterval() {
-        return 38;
-    }
-
-    @Override
-    protected float specialRange() {
-        return 5.5F;
-    }
-
-    @Override
-    protected float specialDamage() {
-        return 7.0F;
-    }
-
-    @Override
-    protected void onSpecialAttack() {
-        for (Player player : level().players()) {
-            if (specialHits(player)) {
-                player.hurt(damageSources().mobAttack(this), specialDamage());
-                player.setDeltaMovement(player.getDeltaMovement().add(0.0D, 0.35D, 0.0D));
-            }
-        }
+    protected BossCombatController.Kind combatKind() {
+        return BossCombatController.Kind.EEL;
     }
 }
