@@ -41,6 +41,10 @@ public abstract class WorkshopFrame extends BaseEntityBlock {
 
     protected abstract BlockEntityType<? extends WorkshopMachine> machineType();
 
+    protected BlockEntityType<? extends WorkshopMachine> machineType(BlockState state) {
+        return machineType();
+    }
+
     protected abstract WorkshopMachine createMachine(BlockPos pos, BlockState state);
 
     @Override
@@ -72,7 +76,7 @@ public abstract class WorkshopFrame extends BaseEntityBlock {
         if (level.isClientSide) {
             return null;
         }
-        return createTickerHelper(type, machineType(), WorkshopMachine::serverTick);
+        return createTickerHelper(type, machineType(state), WorkshopMachine::serverTick);
     }
 
     @Override

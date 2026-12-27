@@ -6,6 +6,11 @@ import net.minecraft.world.level.block.state.BlockState;
 
 public final class SteelFurnaceBlockEntity extends WorkshopMachine {
     public SteelFurnaceBlockEntity(BlockPos pos, BlockState state) {
-        super(PyrionForgeMachineRegistries.STEEL_FURNACE_BLOCK_ENTITY, pos, state, Kind.STEEL_FURNACE);
+        super(state.is(PyrionForgeMachineRegistries.PYRION_BLAST_FURNACE)
+                        ? PyrionForgeMachineRegistries.PYRION_BLAST_FURNACE_BLOCK_ENTITY
+                        : PyrionForgeMachineRegistries.STEEL_FURNACE_BLOCK_ENTITY,
+                pos,
+                state,
+                Kind.STEEL_FURNACE);
     }
 }

@@ -1,5 +1,7 @@
 package dev.kansamu.pyrion.forge;
 
+import dev.kansamu.pyrion.forge.guide.WorkshopGuideItem;
+import dev.kansamu.pyrion.forge.guide.WorkshopWrenchItem;
 import dev.kansamu.pyrion.shared.PyrionIds;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTab;
@@ -30,9 +32,9 @@ public final class PyrionForgeExtendedRegistries {
 
     public static final RegistryObject<Item> GROVE_PAGE = simpleItem("grove_page");
     public static final RegistryObject<Item> MOTH_PAGE = simpleItem("moth_page");
-    public static final RegistryObject<Item> WRENCH = simpleItem("wrench");
+    public static final RegistryObject<Item> WRENCH = ITEMS.register("wrench", WorkshopWrenchItem::new);
     public static final RegistryObject<Item> PYRION_TOTEM = simpleItem("pyrion_totem");
-    public static final RegistryObject<Item> WORKSHOP_GUIDE = simpleItem("workshop_guide");
+    public static final RegistryObject<Item> WORKSHOP_GUIDE = ITEMS.register("workshop_guide", WorkshopGuideItem::new);
     public static final RegistryObject<Item> RESEARCH_NOTE = simpleItem("research_note");
     public static final RegistryObject<Item> PYRION_COMPASS = simpleItem("pyrion_compass");
     public static final RegistryObject<Item> WIND_PENDANT = simpleItem("wind_pendant");

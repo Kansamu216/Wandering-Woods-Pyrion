@@ -3,7 +3,7 @@
 ## Scope
 
 This report covers only
-`C:\Users\26703\Documents\Codex\2026-12-20\new-chat-3\ports\1.20.1-forge-porting`.
+`D:\Minecraft-1.21.1-Mod\ports\1.20.1-forge`.
 The reference assets were read from `D:\Minecraft-1.21.1-Mod`. The main mod
 was not modified, no new audio was generated, and nothing was pushed.
 

@@ -1,6 +1,6 @@
 # NEXT_CONTENT_SLICE_AUDIT
 
-> 本文保留为 2026-12-26 的历史缺口审计。机器迁移的最新结果请查看 `MACHINE_MIGRATION_1201_FORGE_AUDIT.md` 文末记录。
+> 本文保留为 2026-12-26 的历史缺口审计。自 2026-12-27 起，本文中的端口现状、缺口文件和迁移顺序不再是当前状态。当前状态请查看 `PORTING_GAP_REPORT.md`、`README.md` 和 `MACHINE_MIGRATION_1201_FORGE_AUDIT.md`。
 
 审计日期为 2026-12-26。本文是对 Minecraft 1.20.1 Forge 端口的只读内容缺口审计，审计期间没有修改源码、资源或构建文件。唯一新增文件应为本报告。
 
@@ -29,9 +29,19 @@
 
 交接文档记录的 `D:/Minecraft-1.21.1-Mod` 在当前环境中不可用，因此本次使用上述本地 Git 工程快照核对主线注册和资源。这个路径选择是本报告的审计前提。
 
-## 端口现状结论
 
-端口已经有普通物品、普通方块、Tank 基础切片、Research 配方、音频注册和资源完整性验证。当前 `PyrionForgeRegistries.java` 没有 Kiln、钢炉、锻造台或装配台的方块、BlockItem、方块实体或菜单注册。端口也没有这些机器的运行时 Java 类。
+## 当前源码核对摘要（2026-12-27）
+
+- 端口已有 Kiln、钢炉、锻造台、装配台和 Brew Pot 的方块、BlockItem、方块实体和共享菜单注册。
+- `WorkshopMachine` 已提供当前机器切片的三槽库存、基础处理、NBT 保存和 Forge `ITEM_HANDLER`。
+- Brew Pot 已提供服务端水处理、玩家交互、NBT 保存以及 Forge `ITEM_HANDLER` 和 `FLUID_HANDLER`。
+- `ForgeForgingRecipe`、serializer 和对应 GameTest 已存在。完整主线配方家族仍未迁移。
+- 当前工作树包含 59 个 `@GameTest` 声明，分布在 20 个文件中。最新干净验收记录为 59 / 59 通过。
+
+下面的原审计内容只用于说明当时的决策依据。
+## 端口现状结论（历史快照）
+
+历史审计结论如下。端口已经有普通物品、普通方块、Tank 基础切片、Research 配方、音频注册和资源完整性验证。2026-12-26 当时的 `PyrionForgeRegistries.java` 没有 Kiln、钢炉、锻造台或装配台的方块、BlockItem、方块实体或菜单注册，端口也没有这些机器的运行时 Java 类。
 
 端口已经存在 `PyrionForgeCapabilities.java`，但它目前是 Tank 辅助实现，使用 `minecraft:water` 作为临时可接受流体。它不能直接作为主线 Pyrion 流体和机器端口的实现证据。
 
@@ -323,7 +333,7 @@
 - `src/main/resources/assets/pyrion/lang/en_us.json` 和 `zh_cn.json` 没有四类机器的完整 block、item、menu 和 screen 语言键。
 - `src/gametest/java/dev/kansamu/pyrion/forge/` 没有 Kiln、钢炉、锻造台或装配台的 GameTest。
 
-## 推荐迁移顺序
+## 推荐迁移顺序（历史快照）
 
 1. `smithing_hammer` 普通物品、模型、纹理、语言和原版 crafting 配方。
 2. Kiln `kiln_core` 的普通注册、BlockItem、静态资源和原版 crafting 配方。此步只承诺方块可注册和 recipe 可加载，不承诺多方块加工。
@@ -336,17 +346,17 @@
 9. 装配台菜单、`EquipmentAssembly` 适配、预览和 ContainerData。
 10. Create、Flywheel、JEI 和 Ponder 集成单独处理。
 
-## 明确暂缓
+## 明确暂缓（仍有效的边界）
 
 - `CreateSteelLine.java`、`CreateDrive.java`、`CreateFurnaceArms.java` 和所有 Create 机械臂、皮带、动力替换。
 - `MachineVisual.java`、`WorkshopRenderer.java` 和所有 Flywheel 动态视觉。
 - `data/pyrion/recipe/forging/*.json`，直到自定义 serializer 和 Forge 端 recipe manager 验证完成。
 - 所有 `pyrion_steel_*` 装备配方，直到装备物品、tags、模块数据和 `EquipmentAssembly` 存档边界完成。
-- 完整 workshop 音效和粒子资源。端口的音频 manifest 已注册键，但没有把主线 OGG 文件放入 Forge JAR，不能把音频键覆盖当成音频资源已迁移。
+- 完整 workshop 音效语义、触发逻辑和主线粒子表现仍未完成。当前 413 个音频键和 673 个 OGG 文件已经注册、打包并通过覆盖检查。
 
 ## 审计限制与未做事项
 
 - 本轮没有修改源码、资源、Gradle 文件、现有报告或测试。
-- 本轮没有执行机器运行时测试，因为四类机器尚未进入 Forge 注册和客户端链路。
+- 本轮没有执行机器运行时测试，因为四类机器尚未进入 Forge 注册和客户端链路。该句只描述 2026-12-26 的历史审计状态，当前已有机器 GameTest。
 - 本轮没有把主线资源复制到端口，因此资源文件的可加载性结论来自路径、JSON 依赖和当前端口注册状态的静态审阅。
 - 本报告将主线参考路径固定为本地 Git 快照 `C:/Users/26703/Documents/ChatGPT/Wandering-Woods-Pyrion`，因为交接文档中的 `D:/Minecraft-1.21.1-Mod` 在当前环境不可访问。

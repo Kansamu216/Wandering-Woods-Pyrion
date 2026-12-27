@@ -2,8 +2,7 @@
 
 This directory contains the Forge 1.20.1 playtest line for **Wandering Woods: Pyrion**.
 
-The port is a validated alpha build for local playtesting and integration work.
-Remaining mainline parity items are tracked in `PORTING_GAP_REPORT.md`.
+As of 2026-12-27, the port is a validated alpha build for local playtesting and integration work. The latest clean acceptance record reports 59 / 59 required GameTests passing across 20 source files. This result establishes the validated alpha slice and does not establish complete 1.21.1 feature parity. Remaining gaps are tracked in `PORTING_GAP_REPORT.md`.
 
 ## Validated milestone
 
@@ -14,22 +13,23 @@ Remaining mainline parity items are tracked in `PORTING_GAP_REPORT.md`.
 - 1,286 verified port resources in the built JAR
 - 413 registered sound-event keys
 - 673 referenced OGG files packaged and checked
-- Research recipe adapter and migrated vanilla recipes
-- Tank capability and menu slice
-- Kiln, steel furnace, forging table, assembly table and Brew Pot processing slices
-- Brew Pot player interaction, water handling, Forge item/fluid capabilities and NBT persistence
+- Research and current forging recipe adapters with migrated vanilla recipes
+- Tank capability, persistence, menu and screen slice
+- Kiln, steel furnace, forging table, assembly table and Brew Pot registration and processing slices
+- Brew Pot player interaction, water handling, Forge item and fluid capabilities and NBT persistence
 - Equipment, alchemy and basic entity or boss vertical slices
-- 54 required Forge GameTests passing in the isolated 1.20.1 validation worktree
-- Registered `pyrion:wandering_woods` dimension with woodland biome transitions
-- Active custom biome, feature, structure, noise and structure-set registries
-- Boss combat controller with arena boundaries, telegraphs and mechanism windows
-- Forge client entity, machine and particle renderer registrations
+- 59 required Forge GameTests passing in the latest clean acceptance record across 20 GameTest source files
+- Active `pyrion:wandering_woods` dimension with woodland biome transitions
+- Active biome, feature, noise, structure and structure-set registry slice
+- Forge client entity, machine, particle, screen and block-entity renderer registrations for the current slice
 
 ## Known scope limits
 
-The `pyrion:wandering_woods` dimension is active with the registered woodland biome source, playable surface generation, regional biome transitions, native ore placement and migrated worldgen registry data.
+The active `pyrion:wandering_woods` dimension uses the registered woodland biome source, playable surface generation, regional biome transitions, native ore placement and the migrated worldgen registry slice. The full mainline terrain, vegetation and region content remain incomplete.
 
-The port uses Forge-side entity, machine and particle renderer registrations. Full mainline model animation, Ponder scenes and optional Create, Curios, JEI and Flywheel runtime adapters remain separate follow-up work.
+The port uses Forge-side entity, machine, particle, screen and block-entity renderer registrations. Full mainline model animation, boss presentation, Ponder scenes, complete machine visuals and optional Create, Curios, JEI and Flywheel runtime adapters remain follow-up work.
+
+The current machine and recipe code provides tested vertical slices. It does not represent complete mainline behavior or a complete progression loop.
 
 NeoForge is not part of this porting line. The supported compatibility target here is Forge 1.20.1.
 
@@ -41,7 +41,7 @@ NeoForge is not part of this porting line. The supported compatibility target he
 - JDK 25 to configure ForgeGradle 7.0.42
 - JDK 17 available to the Gradle toolchain for the Forge `slimelauncher`
 
-Create, Curios, JEI and Flywheel are optional compile-time probes. The port starts without them.
+Create, Curios, JEI and Flywheel are optional compile-time probes. The port starts without them and their runtime adapters are not complete.
 
 ## Install
 
@@ -50,43 +50,31 @@ Create, Curios, JEI and Flywheel are optional compile-time probes. The port star
 3. Put the JAR in `.minecraft/mods`.
 4. Start the Forge 1.20.1 profile and create a fresh test world.
 
-Create and Curios are optional for this milestone. JEI and Flywheel are not required.
-
 ## Build and verification
 
 Run these commands from this directory. A clean checkout needs JDK 25 as the
-Gradle JVM and JDK 17 available to the Gradle toolchain. The wrapper downloads
-Gradle 9.3.1.
+Gradle JVM and JDK 17 available to the Gradle toolchain.
 
-Compile Java
+Light static verification
 
-    .\gradlew.bat compileJava --no-daemon --console=plain
-
-Resource integrity
-
-    .\gradlew.bat verifyPortingAssets --no-daemon --console=plain
-
-Audio integrity
-
-    .\gradlew.bat verifyAudioCoverage --no-daemon --console=plain
-
-Optional dependency probes
-
-    .\gradlew.bat optionalApiProbe -PwithOptionalApis --no-daemon --console=plain
+    .\gradlew.bat fastPortingCheck --no-daemon --console=plain
 
 Full acceptance gate
 
     .\gradlew.bat portingAcceptance --no-daemon --console=plain
 
-`portingAcceptance` runs the static checks and the Forge GameTest server. The
-GitHub Actions workflow runs the same acceptance task from a clean checkout.
+Next-stage clean acceptance
 
-For a fresh local build directory, prepend `clean` to the command. Set
-`JAVA_HOME` to JDK 25 before running Gradle. On a machine where Gradle cannot
-discover JDK 17 automatically, add
+    .\gradlew.bat clean portingAcceptance --no-daemon --console=plain
+
+`portingAcceptance` runs the static checks and the Forge GameTest server. The
+latest clean record reports 59 of 59 required tests passing across 20 GameTest source files. This is a milestone
+check for the current slice and cannot establish complete mainline parity.
+
+For a fresh local build directory, set `JAVA_HOME` to JDK 25 before running
+Gradle. On a machine where Gradle cannot discover JDK 17 automatically, add
 `-Dorg.gradle.java.installations.paths=<path-to-jdk-17>` to the command. The
-launcher selection in `build.gradle` remains fixed at Java 17 and does not use
-`JavaVersion.current()`.
+launcher selection in `build.gradle` remains fixed at Java 17.
 
 The player-facing artifact is written to
 
@@ -94,11 +82,11 @@ The player-facing artifact is written to
 
 ## Project layout
 
-- src/common/java contains loader-neutral logic
-- src/forge1201/java contains the Forge adapter layer
-- src/main/resources contains Forge metadata and migrated resources
-- src/gametest/java contains development acceptance tests
-- docs/ contains migration notes and compatibility audits
+- `src/common/java` contains loader-neutral logic
+- `src/forge1201/java` contains the Forge adapter layer
+- `src/main/resources` contains Forge metadata and migrated resources
+- `src/gametest/java` contains development acceptance tests
+- `docs/` contains migration notes and compatibility audits
 
 ## Licensing
 

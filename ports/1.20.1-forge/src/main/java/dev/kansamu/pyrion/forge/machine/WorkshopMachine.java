@@ -273,6 +273,7 @@ public abstract class WorkshopMachine extends BlockEntity {
     private void tickServer() {
         boolean readyBefore = canProcess();
         if (!readyBefore) {
+            updateLitState(false);
             if (progress != 0) {
                 progress = 0;
                 markChangedAndSync();
@@ -280,6 +281,7 @@ public abstract class WorkshopMachine extends BlockEntity {
             return;
         }
 
+        updateLitState(true);
         progress++;
         if (progress < kind.duration()) {
             if (progress == 1 || progress % 10 == 0) {
@@ -301,7 +303,19 @@ public abstract class WorkshopMachine extends BlockEntity {
         inventory.setStackInSlot(OUTPUT, output);
         progress = 0;
         completedBatches++;
+        updateLitState(canProcess());
         markChangedAndSync();
+    }
+
+    private void updateLitState(boolean lit) {
+        if (level == null || level.isClientSide) {
+            return;
+        }
+        BlockState state = getBlockState();
+        if (!state.hasProperty(WorkshopFrame.LIT) || state.getValue(WorkshopFrame.LIT) == lit) {
+            return;
+        }
+        level.setBlock(worldPosition, state.setValue(WorkshopFrame.LIT, lit), Block.UPDATE_CLIENTS);
     }
 
     private boolean canProcess() {

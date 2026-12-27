@@ -7,6 +7,11 @@ import net.minecraft.world.level.block.state.BlockState;
 
 public final class KilnBlockEntity extends WorkshopMachine {
     public KilnBlockEntity(BlockPos pos, BlockState state) {
-        super(PyrionForgeMachineRegistries.KILN_BLOCK_ENTITY, pos, state, Kind.KILN);
+        super(state.is(PyrionForgeMachineRegistries.KILN_CORE)
+                        ? PyrionForgeMachineRegistries.KILN_CORE_BLOCK_ENTITY
+                        : PyrionForgeMachineRegistries.KILN_BLOCK_ENTITY,
+                pos,
+                state,
+                Kind.KILN);
     }
 }

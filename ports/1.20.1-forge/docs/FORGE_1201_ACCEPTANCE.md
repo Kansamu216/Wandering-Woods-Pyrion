@@ -1,5 +1,7 @@
 # Forge 1.20.1 acceptance record
 
+This record describes the current alpha migration slice as of 2026-12-27. It does not establish complete feature parity with the 1.21.1 mainline.
+
 ## Environment
 
 - Windows 11
@@ -15,7 +17,7 @@
 
 ```powershell
 # Set JAVA_HOME to JDK 25 before running Gradle.
-.\gradlew.bat portingAcceptance --no-daemon --console=plain
+.\gradlew.bat clean build portingAcceptance --no-daemon --console=plain
 ```
 
 ## Result
@@ -25,8 +27,10 @@
 - `Pyrion audio coverage: 413/413 event keys`
 - `673/673 referenced OGG files in JAR`
 - `Pyrion asset integrity passed: 171 items, 172 blocks, 1286 resources`
-- `All 54 required tests passed :)`
+- `All 59 required tests passed :)`
 - `BUILD SUCCESSFUL`
+
+The clean acceptance run covered all 59 `@GameTest` declarations across 20 GameTest source files. The runtime server reported all 59 required tests passing.
 
 ## Artifact
 
@@ -35,8 +39,8 @@ The player-facing JAR is generated at
 `build/libs/pyrion-forge-1.20.1-0.1.0-alpha.5-1.20.1.jar`
 
 The JAR excludes development GameTest and verification classes, and excludes
-the isolated `porting_disabled` worldgen data. The active fallback definition
-for `pyrion:wandering_woods` is included and was loaded by the GameTest server.
+the isolated `porting_disabled` worldgen data. The active definition for
+`pyrion:wandering_woods` is included and was loaded by the GameTest server.
 
 ## Boundary
 
@@ -44,4 +48,12 @@ This record proves the current migration milestone. It does not prove complete
 feature parity with the 1.21.1 mainline. The current boundary is maintained in
 `PORTING_GAP_REPORT.md`.
 
-SHA-256: 7493777FC824BCD7B163406F4F3CB01881381CABA7DC37B558D141D9CCF50BFE
+## Next-stage command
+
+Run the clean acceptance gate after the next implementation slice.
+
+```powershell
+.\gradlew.bat clean portingAcceptance --no-daemon --console=plain
+```
+
+SHA-256: `817E3D66CD8DAA7B32116882D229702451908DBDF6321F383159E7B3A6B6A252`

@@ -1,0 +1,60 @@
+{
+  "type": "pyrion:research",
+  "study": "alchemy",
+  "finding": "control",
+  "cells": [
+    {
+      "forward": 0,
+      "ingredient": {
+        "item": "pyrion:alchemy_prism"
+      }
+    },
+    {
+      "forward": 1,
+      "ingredient": [
+        {
+          "item": "minecraft:glow_berries"
+        },
+        {
+          "item": "minecraft:amethyst_shard"
+        },
+        {
+          "item": "minecraft:copper_ingot"
+        },
+        {
+          "item": "pyrion:glow_amber"
+        },
+        {
+          "item": "pyrion:moon_coral"
+        },
+        {
+          "item": "minecraft:glow_ink_sac"
+        }
+      ]
+    }
+  ],
+  "beats": [
+    {
+      "tick": 0,
+      "cell": 0,
+      "motion": "trace",
+      "duration": 48,
+      "sound": "pyrion:research.bloom",
+      "pitch": 1.09
+    },
+    {
+      "tick": 0,
+      "cell": 1,
+      "motion": "pulse",
+      "duration": 23
+    },
+    {
+      "tick": 24,
+      "cell": 1,
+      "motion": "inscribe",
+      "duration": 24,
+      "sound": "pyrion:research.quill",
+      "pitch": 1.16
+    }
+  ]
+}

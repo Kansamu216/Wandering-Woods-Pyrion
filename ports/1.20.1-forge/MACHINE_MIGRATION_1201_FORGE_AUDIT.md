@@ -11,13 +11,13 @@
 
 审计日期为 2026-12-26。报告只新增本文件，没有修改主线源码、端口主代码或资源，也没有复制资源和推送 GitHub。
 
-端口当时是可构建的 Forge 1.20.1 基础兼容骨架。它已经覆盖基础注册、简单物品和方块、Research 配方、音频注册以及若干离线和 Forge GameTest 检查。主线机器系统当时还没有进入端口的运行时链路。
+截至 2026-12-26，端口当时仍接近基础兼容骨架。本段只描述 2026-12-26 的历史状态，不能作为当前端口结论。
 
-建议下一步先迁移一个不依赖外部模组的 Tank 垂直切片。它能一次验证机器基础设施的关键接口，风险和文件面都低于多方块加工机器。完成 Tank 后再复用同一套注册、同步、能力和菜单适配层迁移 Kiln、Steel Furnace、Forging Table 和 Assembly Table。
+历史建议是先迁移 Tank 垂直切片。该切片后来已经落地，当前下一阶段应转向完整主线机器语义、自动化闭包、客户端验收和外部模组边界。
 
-## 后续实现记录（2026-12-27）
+## 后续实现记录（截至 2026-12-27）
 
-在不修改根项目、世界生成或实体战斗的前提下，Forge 1.20.1 端口新增并注册了 Brew Pot 垂直切片。
+Forge 1.20.1 端口现在包含 Tank 与五类工作台垂直切片。Brew Pot 记录如下，其他机器的当前边界见本报告新增的当前状态节。
 
 - `BrewPotBlock` 提供放置、朝向、服务端处理、玩家交互和拆除掉落
 - `BrewPotBlockEntity` 保存三格物品、原版水、处理进度和完成批次数
@@ -25,9 +25,27 @@
 - 暴露 Forge `ITEM_HANDLER` 与 `FLUID_HANDLER`，可被自动化设备访问
 - `PyrionWorkshopMachineGameTests` 覆盖注册、处理、玩家交互、自动化能力和 NBT 往返
 
-独立验证结果为 41 个 Forge GameTest 全部通过，`compileJava` 和 `portingAcceptance` 均成功。当前静态内容覆盖统计为 169 个物品标识、171 个方块标识和 1,280 个资源。Brew Pot 的运行时注册由 `PyrionForgeMachineRegistries` 维护，不再通过占位内容注册重复声明。这里的数字以 `docs/FORGE_1201_ACCEPTANCE.md` 的最新验收记录为准。
+当前最新干净验收记录为 59 个 Forge GameTest 全部通过，静态内容覆盖为 171 个物品标识、172 个方块标识和 1,286 个资源。当前工作树有 59 个 `@GameTest` 声明，分布在 20 个测试文件中。Brew Pot 的运行时注册由 `PyrionForgeMachineRegistries` 维护。数字以 `docs/FORGE_1201_ACCEPTANCE.md` 和当前构建报告为准。
 
-## 现状快照
+## 当前状态（2026-12-27）
+
+源码核对结果如下。
+
+- `PyrionForgeMachineRegistries` 已注册 Kiln、Kiln Core、Steel Furnace、Pyrion Blast Furnace、Forging Table、Assembly Table 和 Brew Pot 的方块、BlockItem 与方块实体类型，并注册共享 `workshop_machine` 菜单。
+- `WorkshopFrame`、`WorkshopMachine` 和 `WorkshopMachineMenu` 已提供当前 Forge 垂直切片的朝向、基础交互、三槽库存、处理进度、NBT 保存、菜单协议和客户端屏幕接线。
+- Tank 已有独立方块实体、流体能力、NBT、菜单和屏幕。Brew Pot 已有服务端水处理、玩家交互、掉落、NBT、`ITEM_HANDLER` 和 `FLUID_HANDLER`。
+- 当前工作台 GameTest 覆盖注册、放置、NBT 往返、基础处理、输出累积、物品自动化、菜单协议和 Brew Pot 流体数据。当前工作树共有 59 个 `@GameTest` 声明，最新干净验收记录为 59 / 59 全部通过。
+- `ForgeForgingRecipe` 和 serializer 已存在并有对应 GameTest。完整主线 `ForgingPlan`、装配预览、所有机器配方家族和主线自动化图仍未完成。
+
+| 当前领域 | 已完成 | 仍缺失 |
+| --- | --- | --- |
+| 注册与基础机器链路 | 五类工作台和 Tank 的 Forge 注册、方块实体、共享菜单和当前垂直切片行为 | 完整主线机器目录、全部多方块语义、机器专用自动化图 |
+| 流体与能力 | Pyrion 流体注册、Tank 流体能力、Brew Pot 流体能力、工作台物品能力 | 全部机器端口、管道图搜索、复杂流体网络和主线容器闭包 |
+| 客户端 | 当前实体、机器、粒子、屏幕和方块实体渲染注册 | 主线动画、动态机器视觉、Ponder、完整客户端烟雾验收 |
+| 外部模组 | Create、Flywheel、Curios、JEI 编译期探针 | 运行时适配、依赖存在与缺失矩阵、Create 动力和 JEI 分类 |
+
+以下“现状快照”和后续实现计划保留为 2026-12-26 的历史审计证据。它们不能覆盖上面的当前状态。
+## 现状快照（2026-12-26 历史快照）
 
 | 项目 | 主线工程 | 当前端口 | 结论 |
 | --- | ---: | ---: | --- |
@@ -168,7 +186,7 @@ Tank 还维护一组相邻 Tank 方块成员。它会在放置、拆除和布局
 - Tank、Pipe、Kiln、Steel Furnace、Forging Table、Assembly Table 和 still 的流体处理器
 - 客户端静态和流动纹理扩展
 
-Forge 1.20.1 需要把 FluidType 注册到 `ForgeRegistries.FLUID_TYPES`，把 Fluid 注册到 `ForgeRegistries.FLUIDS`，把液体方块注册到普通方块表，并使用 Forge 的 `RegisterClientExtensionsEvent` 提供 still 和 flowing 纹理。端口已有 Forge 版本的可选依赖探针，但没有这些流体注册对象。
+Forge 1.20.1 需要把 FluidType 注册到 `ForgeRegistries.FLUID_TYPES`，把 Fluid 注册到 `ForgeRegistries.FLUIDS`，把液体方块注册到普通方块表，并使用 Forge 的 `RegisterClientExtensionsEvent` 提供 still 和 flowing 纹理。当前端口已经有 Pyrion 流体类型、源流体、液体方块和桶注册，但完整机器流体端口、复杂路由和所有主线容器仍未完成。
 
 流体容量和状态不能只看菜单读数。必须同时验证
 
@@ -278,7 +296,7 @@ Create、Flywheel、Curios 和 JEI 都必须保持可选。没有这些模组时
 - 基础资源完整性和原版配方 GameTest 框架
 - 可选 Create、Flywheel、Curios、JEI 坐标解析探针
 
-### 推荐的下一步切片
+### 历史建议的下一步切片（已完成或被当前状态取代）
 
 推荐切片名称为 `Tank standalone fluid container`
 
@@ -294,11 +312,11 @@ Create、Flywheel、Curios 和 JEI 都必须保持可选。没有这些模组时
 - 原生方块实体渲染
 - Forge GameTest 的能力、同步和掉落验收
 
-### 推荐切片文件范围
+### 历史建议切片文件范围
 
 以下是下一步允许修改的建议范围。它是实现范围，不是本次审计已经修改的范围。
 
-#### 端口主代码
+#### 历史端口主代码范围
 
 - `src/main/java/dev/kansamu/pyrion/forge/PyrionForge.java`
 - `src/main/java/dev/kansamu/pyrion/forge/PyrionForgeRegistries.java`
@@ -315,7 +333,7 @@ Create、Flywheel、Curios 和 JEI 都必须保持可选。没有这些模组时
 - 新增或迁移 `FieldFlask.java` 中 Tank 交互所需的最小流体容器逻辑
 - 新增 Forge 端口 GameTest 类，建议命名为 `PyrionTankGameTests.java`
 
-#### 资源范围
+#### 历史资源范围
 
 - Tank blockstate
 - Tank 方块和物品模型
@@ -327,7 +345,7 @@ Create、Flywheel、Curios 和 JEI 都必须保持可选。没有这些模组时
 
 本次审计没有复制这些资源。实现切片时应按注册对象逐项迁移，并用资源完整性任务验证，不要把主线全部资源一次性复制到端口。
 
-#### 明确排除
+#### 历史明确排除
 
 - `PyrionPipe.java` 和管道图搜索
 - `Kiln.java`、`SteelFurnace.java`、`ForgingTable.java`、`AssemblyTable.java`
@@ -456,7 +474,7 @@ Curios 不是机器核心依赖，应在机器基础设施完成后单独迁移�
 
 JEI 15.75.0.244 的两个 Forge API 坐标已经通过探针验证，但主线 JEI 插件没有迁移到端口。JEI 适合在机器配方 serializer 和菜单完成后补充。
 
-## 暂缓部分
+## 暂缓部分（仍有效的边界）
 
 以下内容应暂缓，直到机器基础设施和 Forge API 适配稳定
 
@@ -474,28 +492,21 @@ JEI 15.75.0.244 的两个 Forge API 坐标已经通过探针验证，但主线 J
 
 暂缓的理由是这些部分会同时拉入多个未迁移边界。提前复制数据会造成资源看似存在但注册表、serializer、能力、客户端渲染或外部模组运行时缺失。
 
-## 建议的后续顺序
+## 当前建议的后续顺序
 
-1. Tank standalone fluid container
-2. Forge capability adapter 和通用方块实体同步基类
-3. Kiln 原生加工切片
-4. Steel Furnace 原生加工切片
-5. Forging Table 原生菜单和自定义 `ForgingPlan` serializer
-6. Assembly Table 原生菜单、ContainerData 和动态预览
-7. Apothecary 和 Field Flask
-8. Pipe 和多机器流体路由
-9. 原生 Drive、Sail Rotor 和 Collector
-10. Create 兼容层
-11. Flywheel 视觉层
-12. Curios 和 JEI
-
-这个顺序把无外部模组的机器玩法放在前面，也让每一层可以通过 Forge GameTest 和独立客户端烟雾检查验收。
+1. 完成当前五类工作台的主线配方、自动化端口和多方块语义差异审查。
+2. 补齐机器专用的 Forge capability、流体路由和掉落数据。
+3. 完成 Forging Table 的主线 `ForgingPlan` 适配与 GameTest。
+4. 完成 Assembly Table 的装备数据、预览、输出锁定和菜单边界。
+5. 完成完整客户端机器视觉、动画和屏幕烟雾验收。
+6. 扩展世界生成、植物、标签、Advancement 和剩余配方家族。
+7. 单独接入 Create、Flywheel、Curios 和 JEI 运行时适配。
 
 ## 验证边界和未完成事项
 
-本次是源码和工程配置审计，没有把未迁移机器临时接入端口，也没有启动新的机器运行时验证。端口已有的构建报告和缺口报告记录了基础构建、配方、音频和简单资源检查结果。它们不能替代机器切片的实际 Forge GameTest、客户端屏幕测试和 Create/Flywheel 运行时测试。
+本段是 2026-12-26 审计时的验证边界。后续实现已经加入机器、菜单、指南和资源迁移 GameTest，当前最新干净验收记录为 59 / 59。端口已有的构建报告和缺口报告记录了基础构建、配方、音频和简单资源检查结果。它们不能替代完整主线机器语义、客户端屏幕测试和 Create/Flywheel 运行时测试。
 
-本报告选择 Tank 作为下一步切片是基于依赖最小、覆盖面足够和无外部模组可验证性做出的工程判断。主线没有明确指定首个机器，因此该选择应在开始实现前作为本轮迁移顺序的确认点。
+Tank 选择已经完成，不再是待确认的下一步。当前下一阶段应以完整主线语义和边界验收为目标。
 
 终检说明
 
