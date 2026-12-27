@@ -8,20 +8,21 @@ The port is a runnable migration milestone for local playtest and integration wo
 
 - Minecraft 1.20.1
 - Forge 47.4.20
-- 164 registered item identifiers
-- 167 registered block identifiers
-- 1,263 verified port resources in the built JAR
+- 169 registered item identifiers
+- 171 verified block identifiers in the built JAR
+- 1,280 verified port resources in the built JAR
 - 413 registered sound-event keys
 - 673 referenced OGG files packaged and checked
 - Research recipe adapter and migrated vanilla recipes
 - Tank capability and menu slice
-- Kiln, steel furnace, forging table and assembly table processing slices
+- Kiln, steel furnace, forging table, assembly table and Brew Pot processing slices
+- Brew Pot player interaction, water handling, Forge item/fluid capabilities and NBT persistence
 - Equipment, alchemy and basic entity or boss vertical slices
-- 29 required Forge GameTests passing
+- 33 required Forge GameTests passing in the isolated 1.20.1 validation worktree
 
 ## Known scope limits
 
-The pyrion:wandering_woods dimension now has an active vanilla-overworld fallback with a fixed plains biome. Custom biomes, terrain generation and structures remain isolated under src/main/resources/data/pyrion/porting_disabled/ until their Forge codecs and registries are migrated.
+The pyrion:wandering_woods dimension now has an active vanilla-overworld fallback with the registered woodland biome source and a simplified Highwood biome with native ore placement. Custom terrain noise, vegetation, structures and remaining region data remain isolated under src/main/resources/data/pyrion/porting_disabled/ until their Forge codecs and registries are migrated.
 
 Boss entities currently use the Forge port's basic renderer path. Full mainline model animation, particles, custom rendering, Ponder scenes and optional Create, Curios, JEI and Flywheel runtime adapters still need separate migration work.
 

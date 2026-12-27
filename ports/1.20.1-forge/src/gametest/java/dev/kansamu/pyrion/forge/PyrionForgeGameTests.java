@@ -21,6 +21,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.ShapedRecipe;
+import net.minecraft.world.level.Level;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 import net.minecraftforge.registries.RegistryObject;
@@ -115,9 +116,49 @@ public final class PyrionForgeGameTests {
         ResourceKey<LevelStem> key = ResourceKey.create(
                 Registries.LEVEL_STEM,
                 new ResourceLocation(PyrionIds.MOD_ID, "wandering_woods"));
+        var stems = test.getLevel().getServer().registryAccess().registryOrThrow(Registries.LEVEL_STEM);
+        test.assertTrue(stems.containsKey(key.location()), "pyrion:wandering_woods level stem was not loaded");
+        var stem = stems.get(key.location());
+        test.assertTrue(stem != null, "pyrion:wandering_woods level stem resolved to null");
+        ResourceLocation highwood = new ResourceLocation(PyrionIds.MOD_ID, "highwood");
         test.assertTrue(
-                test.getLevel().getServer().registryAccess().registryOrThrow(Registries.LEVEL_STEM).containsKey(key.location()),
-                "pyrion:wandering_woods level stem was not loaded");
+                stem.generator().getBiomeSource().possibleBiomes().stream()
+                        .anyMatch(holder -> holder.unwrapKey()
+                                .map(biomeKey -> biomeKey.location().equals(highwood))
+                                .orElse(false)),
+                "pyrion:wandering_woods does not expose pyrion:highwood through its biome source");
+        ResourceKey<Level> dimensionKey = ResourceKey.create(
+                Registries.DIMENSION,
+                new ResourceLocation(PyrionIds.MOD_ID, "wandering_woods"));
+        ServerLevel wanderingWoods = test.getLevel().getServer().getLevel(dimensionKey);
+        test.assertTrue(wanderingWoods != null, "pyrion:wandering_woods server level was not created");
+        ResourceKey<net.minecraft.world.level.biome.Biome> highwoodKey = ResourceKey.create(
+                Registries.BIOME, highwood);
+        test.assertTrue(
+                wanderingWoods.getBiome(new BlockPos(0, 64, 0)).is(highwoodKey),
+                "pyrion:wandering_woods did not generate the highwood biome at its forest origin");
+        test.succeed();
+    }
+
+    @GameTest(template = "empty", batch = "pyrion")
+    public static void restoredHighwoodWorldgenRegistriesAreLoaded(GameTestHelper test) {
+        var registryAccess = test.getLevel().getServer().registryAccess();
+        var biomes = registryAccess.registryOrThrow(Registries.BIOME);
+        var configuredFeatures = registryAccess.registryOrThrow(Registries.CONFIGURED_FEATURE);
+        var placedFeatures = registryAccess.registryOrThrow(Registries.PLACED_FEATURE);
+        ResourceLocation highwood = new ResourceLocation(PyrionIds.MOD_ID, "highwood");
+        test.assertTrue(biomes.containsKey(highwood), "pyrion:highwood biome was not loaded");
+        test.assertTrue(
+                configuredFeatures.containsKey(new ResourceLocation(PyrionIds.MOD_ID, "pyrion_ore")),
+                "pyrion:pyrion_ore configured feature was not loaded");
+        test.assertTrue(
+                configuredFeatures.containsKey(new ResourceLocation(PyrionIds.MOD_ID, "rich_pyrion_ore")),
+                "pyrion:rich_pyrion_ore configured feature was not loaded");
+        for (String id : List.of("veyran_coal", "veyran_iron", "veyran_copper", "veyran_pyrion", "veyran_rich_pyrion")) {
+            test.assertTrue(
+                    placedFeatures.containsKey(new ResourceLocation(PyrionIds.MOD_ID, id)),
+                    "pyrion:" + id + " placed feature was not loaded");
+        }
         test.succeed();
     }
 

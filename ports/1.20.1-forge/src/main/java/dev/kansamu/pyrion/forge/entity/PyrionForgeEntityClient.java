@@ -33,6 +33,7 @@ public final class PyrionForgeEntityClient {
         event.registerEntityRenderer(PyrionForgeEntityRegistries.LOSSA_EEL, BossRenderer::new);
         event.registerEntityRenderer(PyrionForgeEntityRegistries.LOSSA_MARLIN, BossRenderer::new);
         event.registerEntityRenderer(PyrionForgeEntityRegistries.LOSSA_GUARDIAN, BossRenderer::new);
+        event.registerEntityRenderer(PyrionForgeEntityRegistries.TRENCHJAW, TrenchjawRenderer::new);
     }
 
     private static final class BossRenderer
@@ -61,6 +62,21 @@ public final class PyrionForgeEntityClient {
 
         @Override
         public ResourceLocation getTextureLocation(WoodlandFaunaEntity entity) {
+            return TEXTURE;
+        }
+    }
+
+    private static final class TrenchjawRenderer
+            extends HumanoidMobRenderer<TrenchjawEntity, HumanoidModel<TrenchjawEntity>> {
+        private static final ResourceLocation TEXTURE =
+                new ResourceLocation("minecraft", "textures/entity/fish/pufferfish.png");
+
+        private TrenchjawRenderer(EntityRendererProvider.Context context) {
+            super(context, new HumanoidModel<>(context.bakeLayer(ModelLayers.ZOMBIE)), 0.25F);
+        }
+
+        @Override
+        public ResourceLocation getTextureLocation(TrenchjawEntity entity) {
             return TEXTURE;
         }
     }

@@ -6,6 +6,7 @@ import dev.kansamu.pyrion.forge.entity.LossaEelEntity;
 import dev.kansamu.pyrion.forge.entity.LossaGuardianEntity;
 import dev.kansamu.pyrion.forge.entity.LossaMarlinEntity;
 import dev.kansamu.pyrion.forge.entity.PyrionBossEntity;
+import dev.kansamu.pyrion.forge.entity.TrenchjawEntity;
 import dev.kansamu.pyrion.forge.entity.WoodlandFaunaEntity;
 import dev.kansamu.pyrion.shared.PyrionIds;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -16,7 +17,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.level.GameType;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
@@ -37,7 +37,8 @@ public final class PyrionForgeEntityGameTests {
                 PyrionForgeEntityRegistries.FORGE_GOLEM,
                 PyrionForgeEntityRegistries.LOSSA_EEL,
                 PyrionForgeEntityRegistries.LOSSA_MARLIN,
-                PyrionForgeEntityRegistries.LOSSA_GUARDIAN);
+                PyrionForgeEntityRegistries.LOSSA_GUARDIAN,
+                PyrionForgeEntityRegistries.TRENCHJAW);
         for (EntityType<?> type : types) {
             test.assertTrue(type != null, "entity type was not assigned during Forge registration");
             test.assertTrue(BuiltInRegistries.ENTITY_TYPE.getKey(type) != null,
@@ -106,6 +107,50 @@ public final class PyrionForgeEntityGameTests {
         });
     }
 
+    @GameTest(template = "empty", batch = "pyrion_entities", timeoutTicks = 120)
+    public static void trenchjawVerticalSliceIsRegisteredAndAttacksInWater(GameTestHelper test) {
+        ServerLevel level = test.getLevel();
+        var origin = test.absolutePos(new net.minecraft.core.BlockPos(1, 1, 1));
+        for (int x = -2; x <= 8; x++) {
+            for (int y = 0; y <= 4; y++) {
+                for (int z = -2; z <= 8; z++) {
+                    level.setBlock(origin.offset(x, y, z),
+                            net.minecraft.world.level.block.Blocks.WATER.defaultBlockState(), 3);
+                }
+            }
+        }
+        TrenchjawEntity trenchjaw = PyrionForgeEntityRegistries.TRENCHJAW.create(level);
+        test.assertTrue(trenchjaw != null, "trenchjaw could not be constructed");
+        trenchjaw.setPos(origin.getX() + 3.5D, origin.getY() + 2.0D, origin.getZ() + 3.5D);
+        trenchjaw.setHome(origin.offset(3, 2, 3));
+        level.addFreshEntity(trenchjaw);
+
+        var target = net.minecraft.world.entity.EntityType.ZOMBIE.create(level);
+        test.assertTrue(target != null, "trenchjaw test target could not be constructed");
+        target.setPos(origin.getX() + 5.0D, origin.getY() + 2.0D, origin.getZ() + 3.5D);
+        level.addFreshEntity(target);
+        trenchjaw.setEncounterTarget(target);
+        float before = target.getHealth();
+        AtomicInteger ticks = new AtomicInteger();
+        test.onEachTick(() -> {
+            int tick = ticks.getAndIncrement();
+            if (tick == 4) {
+                test.assertTrue(trenchjaw.home().equals(origin.offset(3, 2, 3)),
+                        "trenchjaw did not retain its patrol home");
+                CompoundTagCheck.checkTrenchjaw(test, trenchjaw);
+            }
+            if (tick >= 90) {
+                test.assertTrue(trenchjaw.isAlive(), "trenchjaw died during its water encounter");
+                test.assertTrue(target.getHealth() < before,
+                        "trenchjaw did not complete its telegraphed water bite, distance="
+                                + trenchjaw.distanceToSqr(target)
+                                + ", water=" + trenchjaw.isInWater()
+                                + ", target=" + (trenchjaw.getTarget() == target));
+                test.succeed();
+            }
+        });
+    }
+
     private static final class CompoundTagCheck {
         private static void check(GameTestHelper test, PyrionBossEntity boss) {
             net.minecraft.nbt.CompoundTag tag = new net.minecraft.nbt.CompoundTag();
@@ -114,6 +159,13 @@ public final class PyrionForgeEntityGameTests {
                     "arena state was not written to entity NBT");
             test.assertTrue(tag.contains("PyrionArenaCenter"),
                     "arena center was not written to entity NBT");
+        }
+
+        private static void checkTrenchjaw(GameTestHelper test, TrenchjawEntity trenchjaw) {
+            net.minecraft.nbt.CompoundTag tag = new net.minecraft.nbt.CompoundTag();
+            trenchjaw.addAdditionalSaveData(tag);
+            test.assertTrue(tag.contains("PyrionTrenchjawHome"),
+                    "trenchjaw patrol home was not written to entity NBT");
         }
     }
 }

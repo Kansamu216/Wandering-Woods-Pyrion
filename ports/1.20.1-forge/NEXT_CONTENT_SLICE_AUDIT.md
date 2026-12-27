@@ -1,12 +1,14 @@
 # NEXT_CONTENT_SLICE_AUDIT
 
+> 本文保留为 2026-12-26 的历史缺口审计。机器迁移的最新结果请查看 `MACHINE_MIGRATION_1201_FORGE_AUDIT.md` 文末记录。
+
 审计日期为 2026-12-26。本文是对 Minecraft 1.20.1 Forge 端口的只读内容缺口审计，审计期间没有修改源码、资源或构建文件。唯一新增文件应为本报告。
 
 ## 审计范围与参考工程
 
 目标端口
 
-- `ports/1.20.1-forge-porting`
+- `ports/1.20.1-forge`
 
 端口当前实际入口和注册文件
 

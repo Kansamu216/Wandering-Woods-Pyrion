@@ -22,7 +22,6 @@ public final class PyrionForgeContentCoverageRegistries {
     public static final RegistryObject<Block> BANNERFIG_PLANKS = registerBlock("bannerfig_planks");
     public static final RegistryObject<Block> BANNERFIG_SAPLING = registerBlock("bannerfig_sapling");
     public static final RegistryObject<Block> BLUE_QUILL = registerBlock("blue_quill");
-    public static final RegistryObject<Block> BREW_POT = registerBlock("brew_pot");
     public static final RegistryObject<Block> BRINEWOOD_INLAY = registerBlock("brinewood_inlay");
     public static final RegistryObject<Block> BRINEWOOD_LEAVES = registerBlock("brinewood_leaves");
     public static final RegistryObject<Block> BRINEWOOD_LOG = registerBlock("brinewood_log");

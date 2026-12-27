@@ -3,6 +3,8 @@ package dev.kansamu.pyrion.forge;
 import dev.kansamu.pyrion.shared.PyrionIds;
 import dev.kansamu.pyrion.forge.machine.AssemblyTableBlock;
 import dev.kansamu.pyrion.forge.machine.AssemblyTableBlockEntity;
+import dev.kansamu.pyrion.forge.machine.BrewPotBlock;
+import dev.kansamu.pyrion.forge.machine.BrewPotBlockEntity;
 import dev.kansamu.pyrion.forge.machine.ForgingTableBlock;
 import dev.kansamu.pyrion.forge.machine.ForgingTableBlockEntity;
 import dev.kansamu.pyrion.forge.machine.KilnBlock;
@@ -34,16 +36,19 @@ public final class PyrionForgeMachineRegistries {
     public static Block STEEL_FURNACE;
     public static Block FORGING_TABLE;
     public static Block ASSEMBLY_TABLE;
+    public static Block BREW_POT;
 
     public static Item KILN_ITEM;
     public static Item STEEL_FURNACE_ITEM;
     public static Item FORGING_TABLE_ITEM;
     public static Item ASSEMBLY_TABLE_ITEM;
+    public static Item BREW_POT_ITEM;
 
     public static BlockEntityType<KilnBlockEntity> KILN_BLOCK_ENTITY;
     public static BlockEntityType<SteelFurnaceBlockEntity> STEEL_FURNACE_BLOCK_ENTITY;
     public static BlockEntityType<ForgingTableBlockEntity> FORGING_TABLE_BLOCK_ENTITY;
     public static BlockEntityType<AssemblyTableBlockEntity> ASSEMBLY_TABLE_BLOCK_ENTITY;
+    public static BlockEntityType<BrewPotBlockEntity> BREW_POT_BLOCK_ENTITY;
 
     private PyrionForgeMachineRegistries() {
     }
@@ -57,6 +62,7 @@ public final class PyrionForgeMachineRegistries {
                 helper.register(id("steel_furnace"), STEEL_FURNACE);
                 helper.register(id("forging_table"), FORGING_TABLE);
                 helper.register(id("assembly_table"), ASSEMBLY_TABLE);
+                helper.register(id("brew_pot"), BREW_POT);
             });
         }
         if (event.getRegistryKey().equals(ForgeRegistries.Keys.ITEMS)) {
@@ -67,6 +73,7 @@ public final class PyrionForgeMachineRegistries {
                 helper.register(id("steel_furnace"), STEEL_FURNACE_ITEM);
                 helper.register(id("forging_table"), FORGING_TABLE_ITEM);
                 helper.register(id("assembly_table"), ASSEMBLY_TABLE_ITEM);
+                helper.register(id("brew_pot"), BREW_POT_ITEM);
             });
         }
         if (event.getRegistryKey().equals(ForgeRegistries.Keys.BLOCK_ENTITY_TYPES)) {
@@ -77,6 +84,7 @@ public final class PyrionForgeMachineRegistries {
                 helper.register(id("steel_furnace"), STEEL_FURNACE_BLOCK_ENTITY);
                 helper.register(id("forging_table"), FORGING_TABLE_BLOCK_ENTITY);
                 helper.register(id("assembly_table"), ASSEMBLY_TABLE_BLOCK_ENTITY);
+                helper.register(id("brew_pot"), BREW_POT_BLOCK_ENTITY);
             });
         }
     }
@@ -89,6 +97,7 @@ public final class PyrionForgeMachineRegistries {
         STEEL_FURNACE = new SteelFurnaceBlock(machineProperties(MapColor.COLOR_GRAY, 4.0F));
         FORGING_TABLE = new ForgingTableBlock(machineProperties(MapColor.COLOR_BROWN, 3.0F));
         ASSEMBLY_TABLE = new AssemblyTableBlock(machineProperties(MapColor.COLOR_BROWN, 2.5F));
+        BREW_POT = new BrewPotBlock(machineProperties(MapColor.COLOR_BROWN, 1.5F));
     }
 
     private static void ensureItems() {
@@ -99,6 +108,7 @@ public final class PyrionForgeMachineRegistries {
         STEEL_FURNACE_ITEM = new BlockItem(STEEL_FURNACE, new Item.Properties());
         FORGING_TABLE_ITEM = new BlockItem(FORGING_TABLE, new Item.Properties());
         ASSEMBLY_TABLE_ITEM = new BlockItem(ASSEMBLY_TABLE, new Item.Properties());
+        BREW_POT_ITEM = new BlockItem(BREW_POT, new Item.Properties());
     }
 
     private static void ensureBlockEntities() {
@@ -112,6 +122,8 @@ public final class PyrionForgeMachineRegistries {
                 BlockEntityType.Builder.of(ForgingTableBlockEntity::new, FORGING_TABLE).build(null);
         ASSEMBLY_TABLE_BLOCK_ENTITY =
                 BlockEntityType.Builder.of(AssemblyTableBlockEntity::new, ASSEMBLY_TABLE).build(null);
+        BREW_POT_BLOCK_ENTITY =
+                BlockEntityType.Builder.of(BrewPotBlockEntity::new, BREW_POT).build(null);
     }
 
     private static BlockBehaviour.Properties machineProperties(MapColor color, float strength) {

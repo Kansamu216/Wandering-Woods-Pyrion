@@ -2,16 +2,30 @@
 
 ## 审计结论
 
+> 本节是 2026-12-26 的历史审计记录。后续实现结果见文末的“后续实现记录”。
+
 本报告对照以下两个工程完成源码级只读审计
 
 - 主线工程 `D:\Minecraft-1.21.1-Mod`
-- 端口工程 `C:\Users\26703\Documents\Codex\2026-12-20\new-chat-3\ports\1.20.1-forge-porting`
+- 端口工程 `D:\Minecraft-1.21.1-Mod\ports\1.20.1-forge`
 
 审计日期为 2026-12-26。报告只新增本文件，没有修改主线源码、端口主代码或资源，也没有复制资源和推送 GitHub。
 
-端口当前是可构建的 Forge 1.20.1 基础兼容骨架。它已经覆盖基础注册、简单物品和方块、Research 配方、音频注册以及若干离线和 Forge GameTest 检查。主线机器系统还没有进入端口的运行时链路。当前端口没有机器方块实体类型、菜单类型、流体注册、Forge 能力注册、机器客户端屏幕、方块实体渲染器或 Create/Flywheel 实际集成。
+端口当时是可构建的 Forge 1.20.1 基础兼容骨架。它已经覆盖基础注册、简单物品和方块、Research 配方、音频注册以及若干离线和 Forge GameTest 检查。主线机器系统当时还没有进入端口的运行时链路。
 
 建议下一步先迁移一个不依赖外部模组的 Tank 垂直切片。它能一次验证机器基础设施的关键接口，风险和文件面都低于多方块加工机器。完成 Tank 后再复用同一套注册、同步、能力和菜单适配层迁移 Kiln、Steel Furnace、Forging Table 和 Assembly Table。
+
+## 后续实现记录（2026-12-27）
+
+在不修改根项目、世界生成或实体战斗的前提下，Forge 1.20.1 端口新增并注册了 Brew Pot 垂直切片。
+
+- `BrewPotBlock` 提供放置、朝向、服务端处理、玩家交互和拆除掉落
+- `BrewPotBlockEntity` 保存三格物品、原版水、处理进度和完成批次数
+- 水桶填充、Pyrion Crystal 与 Glowstone Dust 插入、Pyrion Ink 取出均由服务端处理
+- 暴露 Forge `ITEM_HANDLER` 与 `FLUID_HANDLER`，可被自动化设备访问
+- `PyrionWorkshopMachineGameTests` 覆盖注册、处理、玩家交互、自动化能力和 NBT 往返
+
+独立验证结果为 33 个 Forge GameTest 全部通过，`compileJava` 和 `portingAcceptance` 均成功。当前静态内容覆盖统计为 169 个物品标识、171 个方块标识和 1,280 个资源。Brew Pot 的运行时注册由 `PyrionForgeMachineRegistries` 维护，不再通过占位内容注册重复声明。这里的数字以 `docs/FORGE_1201_ACCEPTANCE.md` 的最新验收记录为准。
 
 ## 现状快照
 

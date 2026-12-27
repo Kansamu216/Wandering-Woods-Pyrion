@@ -12,7 +12,7 @@
 ## Command
 
 ```powershell
-.\gradlew.bat clean check build runGameTestServer --no-daemon --console=plain "-Dorg.gradle.java.installations.paths=C:\Program Files\Microsoft\jdk-25.0.3.9-hotspot"
+.\gradlew.bat portingAcceptance --no-daemon --console=plain "-Dorg.gradle.java.installations.paths=C:\Program Files\Microsoft\jdk-25.0.3.9-hotspot"
 ```
 
 ## Result
@@ -21,8 +21,8 @@
 - `Pyrion 1.20.1 integrated ResearchRecipe verification passed`
 - `Pyrion audio coverage: 413/413 event keys`
 - `673/673 referenced OGG files in JAR`
-- `Pyrion asset integrity passed: 164 items, 167 blocks, 1263 resources`
-- `All 29 required tests passed :)`
+- `Pyrion asset integrity passed: 169 items, 171 blocks, 1280 resources`
+- `All 33 required tests passed :)`
 - `BUILD SUCCESSFUL`
 
 ## Artifact
@@ -41,4 +41,4 @@ This record proves the current migration milestone. It does not prove complete
 feature parity with the 1.21.1 mainline. The current boundary is maintained in
 `PORTING_GAP_REPORT.md`.
 
-SHA-256: 76EC8C6AC3DE26E1E208D845D2095EA9950BEBFDEEE4371C9D74E87D30249869
+SHA-256: EED6573143E6D9E8E96D213AD0E49A4D1A4052AF2F3EC264565A6CD862845EC6

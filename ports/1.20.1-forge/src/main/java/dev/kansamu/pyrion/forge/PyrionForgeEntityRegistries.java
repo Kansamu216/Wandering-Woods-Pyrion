@@ -5,6 +5,7 @@ import dev.kansamu.pyrion.forge.entity.ForgeGolemEntity;
 import dev.kansamu.pyrion.forge.entity.LossaEelEntity;
 import dev.kansamu.pyrion.forge.entity.LossaGuardianEntity;
 import dev.kansamu.pyrion.forge.entity.LossaMarlinEntity;
+import dev.kansamu.pyrion.forge.entity.TrenchjawEntity;
 import dev.kansamu.pyrion.forge.entity.WoodlandFaunaEntity;
 import dev.kansamu.pyrion.shared.PyrionIds;
 import net.minecraft.core.registries.Registries;
@@ -32,6 +33,7 @@ public final class PyrionForgeEntityRegistries {
     public static EntityType<LossaEelEntity> LOSSA_EEL;
     public static EntityType<LossaMarlinEntity> LOSSA_MARLIN;
     public static EntityType<LossaGuardianEntity> LOSSA_GUARDIAN;
+    public static EntityType<TrenchjawEntity> TRENCHJAW;
 
     private PyrionForgeEntityRegistries() {
     }
@@ -84,6 +86,13 @@ public final class PyrionForgeEntityRegistries {
                     .updateInterval(1)
                     .build(PyrionIds.MOD_ID + ":lossa_guardian");
             helper.register(id("lossa_guardian"), LOSSA_GUARDIAN);
+            TRENCHJAW = EntityType.Builder
+                    .of(TrenchjawEntity::new, MobCategory.MONSTER)
+                    .sized(0.72F, 0.56F)
+                    .clientTrackingRange(8)
+                    .updateInterval(1)
+                    .build(PyrionIds.MOD_ID + ":trenchjaw");
+            helper.register(id("trenchjaw"), TRENCHJAW);
         });
     }
 
@@ -95,6 +104,7 @@ public final class PyrionForgeEntityRegistries {
         event.put(LOSSA_EEL, LossaEelEntity.attributes());
         event.put(LOSSA_MARLIN, LossaMarlinEntity.attributes());
         event.put(LOSSA_GUARDIAN, LossaGuardianEntity.attributes());
+        event.put(TRENCHJAW, TrenchjawEntity.attributes());
     }
 
     private static ResourceLocation id(String path) {

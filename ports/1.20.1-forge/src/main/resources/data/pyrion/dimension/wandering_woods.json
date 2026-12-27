@@ -4,8 +4,12 @@
     "type": "minecraft:noise",
     "settings": "minecraft:overworld",
     "biome_source": {
-      "type": "minecraft:fixed",
-      "biome": "minecraft:plains"
+        "type": "pyrion:woodland",
+        "forest": "pyrion:highwood",
+        "bank": "minecraft:river",
+        "valley": "minecraft:swamp",
+        "ridge": "minecraft:old_growth_birch_forest",
+        "outer": "minecraft:ocean"
     }
   }
 }

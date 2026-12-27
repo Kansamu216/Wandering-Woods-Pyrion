@@ -17,16 +17,16 @@ The current workspace is a runnable alpha milestone of the Minecraft 1.20.1 Forg
 
 | Area | Current result |
 | --- | --- |
-| Registered item identifiers | 164 |
-| Registered block identifiers | 167 |
-| Verified port resources | 1,263 |
+| Registered item identifiers | 169 |
+| Verified block identifiers | 171 |
+| Verified port resources | 1,280 |
 | Sound-event keys | 413 of 413 |
 | Packaged OGG files | 673 of 673 |
 | Packaged audio bytes | 13,684,384 |
-| Forge GameTests | 29 of 29 |
+| Forge GameTests | 33 of 33 |
 | Build gate | BUILD SUCCESSFUL |
 
-Implemented slices include the Research recipe adapter, migrated vanilla recipes, tank capability and menu, kiln, steel furnace, forging table, assembly table, equipment, alchemy and basic entity or boss behavior.
+Implemented slices include the Research recipe adapter, migrated vanilla recipes, tank capability and menu, kiln, steel furnace, forging table, assembly table, Brew Pot, equipment, alchemy and basic entity or boss behavior. Brew Pot includes server-authoritative water-backed processing, player insertion and output extraction, Forge item/fluid capabilities, block removal drops and NBT persistence.
 
 ## Build output
 
@@ -34,7 +34,7 @@ Implemented slices include the Research recipe adapter, migrated vanilla recipes
 
 SHA-256 for the latest local artifact
 
-    76EC8C6AC3DE26E1E208D845D2095EA9950BEBFDEEE4371C9D74E87D30249869
+    EED6573143E6D9E8E96D213AD0E49A4D1A4052AF2F3EC264565A6CD862845EC6
 
 The player-facing JAR excludes development GameTest and verification classes, disabled worldgen data, legacy singular recipe and loot-table directories, NeoForge biome modifiers and inactive structure test data.
 

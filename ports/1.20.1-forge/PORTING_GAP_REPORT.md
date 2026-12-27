@@ -11,12 +11,12 @@ The current milestone is a runnable, test-validated migration slice. It is suita
 
 | Area | Evidence |
 | --- | ---: |
-| Registered item identifiers | 164 |
-| Registered block identifiers | 167 |
-| Verified port resources | 1,263 |
+| Registered item identifiers | 169 |
+| Verified block identifiers | 171 |
+| Verified port resources | 1,280 |
 | Sound-event keys | 413 / 413 |
 | Referenced OGG files in JAR | 673 / 673 |
-| Required Forge GameTests | 29 / 29 |
+| Required Forge GameTests | 33 / 33 in the isolated 1.20.1 validation worktree |
 | Build gate | BUILD SUCCESSFUL |
 
 The resource and audio counts come from verifyPortingAssets and verifyAudioCoverage. The runtime count comes from the Forge GameTest server.
@@ -40,8 +40,10 @@ The resource and audio counts come from verifyPortingAssets and verifyAudioCover
 
 - Tank block entity, NBT persistence and Forge fluid capability
 - Tank menu protocol and minimal client screen
-- Kiln, steel furnace, forging table and assembly table block entities
+- Kiln, steel furnace, forging table, assembly table and Brew Pot block entities
 - Basic inventory, processing, NBT and output behavior
+- Brew Pot player interaction for water bucket filling, input insertion and output extraction
+- Brew Pot Forge item/fluid capability exposure for automation
 
 ### Equipment, alchemy and entities
 
@@ -62,9 +64,9 @@ The resource and audio counts come from verifyPortingAssets and verifyAudioCover
 
 ### World and progression data
 
-The mainline custom biomes, terrain noise, density functions, configured and placed features, structures and structure sets are not active in the Forge port. The port now includes a minimal `pyrion:wandering_woods` fallback dimension using vanilla overworld noise and a fixed plains biome. The custom worldgen files are retained under src/main/resources/data/pyrion/porting_disabled/worldgen_1201/ so they do not block startup. Other inactive recipe, loot-table, NeoForge and structure data is archived under docs/porting-pending/forge-inactive-data/.
+The mainline custom terrain noise, density functions, vegetation features, structures and structure sets are not active in the Forge port. The port now includes a data-driven `pyrion:wandering_woods` fallback dimension using vanilla overworld noise and the registered `pyrion:woodland` biome source. Its forest region uses an active simplified `pyrion:highwood` biome with native 1.20.1 ore placement for coal, iron, copper, Pyrion ore and rich Pyrion ore. The remaining custom worldgen files are retained under src/main/resources/data/pyrion/porting_disabled/worldgen_1201/ so they do not block startup. Other inactive recipe, loot-table, NeoForge and structure data is archived under docs/porting-pending/forge-inactive-data/.
 
-The active runtime still starts in the vanilla overworld. A complete region migration requires Forge 1.20.1 codec and registry implementations, then isolated startup and world-generation tests for each group. The fallback dimension has a registry-load GameTest, while custom region generation remains pending.
+The active runtime still starts in the vanilla overworld. A complete region migration requires Forge 1.20.1 codec and registry implementations for the remaining custom features, terrain noise and structures, followed by isolated startup and fresh-world generation tests for each group. The fallback dimension now has registry and biome-source coverage, while complete region generation remains pending.
 
 ### Mainline behavior parity
 

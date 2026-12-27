@@ -44,6 +44,8 @@ public final class PortingAssetIntegrityVerification {
             Pattern.compile(
                     "(?:simpleItem|simpleBlock|lightBlock|registerBlock|ITEMS\\.register|BLOCKS\\.register)"
                             + "\\(\\s*\"([^\"]+)\"");
+    private static final Pattern DYNAMIC_REGISTRATION = Pattern.compile(
+            "helper\\.register\\(\\s*id\\(\\s*\"([^\"]+)\"\\s*\\),\\s*(\\w+)\\s*\\)");
 
     public static void main(String[] args) {
         if (args.length != 5) {
@@ -247,6 +249,22 @@ public final class PortingAssetIntegrityVerification {
 
                 unsupported.add(source.getFileName() + ":" + field
                         + " has an unsupported item declaration");
+            }
+
+            if (source.getFileName().toString().equals("PyrionForgeMachineRegistries.java")) {
+                Matcher dynamicMatcher = DYNAMIC_REGISTRATION.matcher(registryText);
+                while (dynamicMatcher.find()) {
+                    String id = dynamicMatcher.group(1);
+                    String field = dynamicMatcher.group(2);
+                    if (field.endsWith("_BLOCK_ENTITY")) {
+                        continue;
+                    }
+                    if (field.endsWith("_ITEM")) {
+                        addRegistryId(items, id, "item", field, failures);
+                    } else {
+                        addRegistryId(blocks, id, "block", field, failures);
+                    }
+                }
             }
         }
 
