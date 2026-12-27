@@ -2,7 +2,7 @@
 
 This directory contains the Forge 1.20.1 playtest line for **Wandering Woods: Pyrion**.
 
-As of 2026-12-27, the port is a validated alpha build for local playtesting and integration work. The latest clean acceptance record reports 64 / 64 required GameTests passing across 20 source files. This result establishes the validated alpha slice and does not establish complete 1.21.1 feature parity. Remaining gaps are tracked in `PORTING_GAP_REPORT.md`.
+As of 2026-12-27, the port is a validated alpha build for local playtesting and integration work. The latest clean acceptance record reports 75 / 75 required GameTests passing across 24 source files. This result establishes the validated alpha slice and does not establish complete 1.21.1 feature parity. Remaining gaps are tracked in `PORTING_GAP_REPORT.md`.
 
 ## Validated milestone
 
@@ -18,7 +18,7 @@ As of 2026-12-27, the port is a validated alpha build for local playtesting and 
 - Kiln, steel furnace, forging table, assembly table and Brew Pot registration and processing slices
 - Brew Pot player interaction, water handling, Forge item and fluid capabilities and NBT persistence
 - Equipment, alchemy and basic entity or boss vertical slices
-- 64 required Forge GameTests passing in the latest clean acceptance record across 20 GameTest source files
+- 75 required Forge GameTests passing in the latest clean acceptance record across 24 GameTest source files
 - six registered boss loot tables resolving in runtime GameTest
 - boss mechanism flags persisted through entity NBT
 - boss telegraphs routed through the Forge custom particle registry
@@ -71,7 +71,7 @@ Next-stage clean acceptance
     .\gradlew.bat clean portingAcceptance --no-daemon --console=plain
 
 `portingAcceptance` runs the static checks and the Forge GameTest server. The
-latest clean record reports 64 of 64 required tests passing across 20 GameTest source files. This is a milestone
+latest clean record reports 75 of 75 required tests passing across 24 GameTest source files. This is a milestone
 check for the current slice and cannot establish complete mainline parity.
 
 For a fresh local build directory, set `JAVA_HOME` to JDK 25 before running
@@ -81,7 +81,7 @@ launcher selection in `build.gradle` remains fixed at Java 17.
 
 The player-facing artifact is written to
 
-    build/libs/pyrion-forge-1.20.1-0.1.0-alpha.5-1.20.1.jar
+    build/libs/pyrion-forge-1.20.1-0.1.0-alpha.6-1.20.1.jar
 
 ## Project layout
 

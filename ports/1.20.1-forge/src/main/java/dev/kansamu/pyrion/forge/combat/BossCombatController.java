@@ -171,6 +171,14 @@ public final class BossCombatController {
         return enraged;
     }
 
+    public void enterDuoEnrage() {
+        enraged = true;
+    }
+
+    public void clearDuoEnrage() {
+        enraged = phase >= 2;
+    }
+
     public boolean isExposed() {
         return move == Move.EXPOSED || move == Move.GOLEM_VALVE_BREAK || move == Move.EEL_BROKEN;
     }
@@ -488,7 +496,9 @@ public final class BossCombatController {
             return;
         }
         if (kind == Kind.MARLIN) {
-            if (phase >= 1 && cycle % 4 == 0) {
+            if (enraged && cycle % 2 == 0) {
+                start(Move.MARLIN_WATER_BLADES);
+            } else if (phase >= 1 && cycle % 4 == 0) {
                 start(Move.MARLIN_WATER_BLADES);
             } else if (phase >= 1 && cycle % 3 == 0) {
                 start(Move.MARLIN_WAVE);
@@ -503,7 +513,9 @@ public final class BossCombatController {
             }
             return;
         }
-        if (!tideUsed && (phase >= 1 || cycle % 4 == 0)) {
+        if (enraged && cycle % 2 == 0) {
+            start(Move.GUARD_RUPTURE);
+        } else if (!tideUsed && (phase >= 1 || cycle % 4 == 0)) {
             tideUsed = true;
             start(Move.GUARD_TIDE);
         } else if (phase >= 1 && cycle % 4 == 1) {

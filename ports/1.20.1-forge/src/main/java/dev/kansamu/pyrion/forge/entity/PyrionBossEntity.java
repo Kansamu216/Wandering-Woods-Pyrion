@@ -12,14 +12,25 @@ import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import dev.kansamu.pyrion.forge.combat.LossaDuoEncounter;
+
+import java.util.UUID;
 
 /**
  * Shared Forge boss shell. The combat controller is the server-side owner of
  * encounter timing, phase changes, mechanism windows, and attack geometry.
  */
 public abstract class PyrionBossEntity extends PyrionCombatEntity {
+    private static final String DUO_PARTNER = "PyrionDuoPartner";
+    private static final String DUO_DOWN = "PyrionDuoDown";
+    private static final String DUO_DEADLINE = "PyrionDuoDeadline";
+    private static final String DUO_COMPLETE = "PyrionDuoComplete";
     private final ServerBossEvent bossBar;
     private BossCombatController combatController;
+    private UUID duoPartner;
+    private boolean duoDown;
+    private long duoDeadline;
+    private boolean duoComplete;
 
     protected PyrionBossEntity(EntityType<? extends PyrionBossEntity> type, Level level, String title) {
         super(type, level);
@@ -51,10 +62,47 @@ public abstract class PyrionBossEntity extends PyrionCombatEntity {
         return combatController;
     }
 
+    public final UUID duoPartner() {
+        return duoPartner;
+    }
+
+    public final void setDuoPartner(UUID partner) {
+        duoPartner = partner;
+    }
+
+    public final boolean duoDown() {
+        return duoDown;
+    }
+
+    public final void setDuoDown(boolean down) {
+        duoDown = down;
+    }
+
+    public final long duoDeadline() {
+        return duoDeadline;
+    }
+
+    public final void setDuoDeadline(long deadline) {
+        duoDeadline = Math.max(0L, deadline);
+    }
+
+    public final boolean duoComplete() {
+        return duoComplete;
+    }
+
+    public final void setDuoComplete(boolean complete) {
+        duoComplete = complete;
+    }
+
     @Override
     public void tick() {
         super.tick();
         if (level().isClientSide) {
+            return;
+        }
+        LossaDuoEncounter.tick(this);
+        if (duoDown) {
+            bossBar.setProgress(1.0F / Math.max(1.0F, getMaxHealth()));
             return;
         }
         combatController().tick();
@@ -63,12 +111,17 @@ public abstract class PyrionBossEntity extends PyrionCombatEntity {
 
     @Override
     public boolean hurt(DamageSource source, float amount) {
+        if (duoDown) {
+            return false;
+        }
         float accepted = combatController().incomingDamage(source, amount);
+        accepted = LossaDuoEncounter.clampIncomingDamage(this, source, accepted);
         if (accepted <= 0) {
             return false;
         }
         boolean hurt = super.hurt(source, accepted);
         combatController().afterDamage(source, accepted, hurt);
+        LossaDuoEncounter.afterDamage(this, source, hurt);
         if (hurt && !level().isClientSide) {
             bossBar.setProgress(Math.max(0.0F, Math.min(1.0F, getHealth() / getMaxHealth())));
         }
@@ -79,16 +132,27 @@ public abstract class PyrionBossEntity extends PyrionCombatEntity {
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         combatController().save(tag);
+        if (duoPartner != null) {
+            tag.putUUID(DUO_PARTNER, duoPartner);
+        }
+        tag.putBoolean(DUO_DOWN, duoDown);
+        tag.putLong(DUO_DEADLINE, duoDeadline);
+        tag.putBoolean(DUO_COMPLETE, duoComplete);
     }
 
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         combatController().load(tag);
+        duoPartner = tag.hasUUID(DUO_PARTNER) ? tag.getUUID(DUO_PARTNER) : null;
+        duoDown = tag.getBoolean(DUO_DOWN);
+        duoDeadline = Math.max(0L, tag.getLong(DUO_DEADLINE));
+        duoComplete = tag.getBoolean(DUO_COMPLETE);
     }
 
     @Override
     public void die(DamageSource source) {
+        LossaDuoEncounter.onDeath(this);
         bossBar.removeAllPlayers();
         super.die(source);
     }

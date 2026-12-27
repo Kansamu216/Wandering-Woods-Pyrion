@@ -129,7 +129,8 @@ public abstract class WorkshopMachine extends BlockEntity {
     }
 
     public final int duration() {
-        return kind.duration();
+        ProcessingPlan plan = resolveProcessingPlan();
+        return plan == null ? kind.duration() : plan.duration();
     }
 
     public final int completedBatches() {
@@ -271,8 +272,8 @@ public abstract class WorkshopMachine extends BlockEntity {
     }
 
     private void tickServer() {
-        boolean readyBefore = canProcess();
-        if (!readyBefore) {
+        ProcessingPlan plan = resolveProcessingPlan();
+        if (!canProcess(plan)) {
             updateLitState(false);
             if (progress != 0) {
                 progress = 0;
@@ -283,7 +284,7 @@ public abstract class WorkshopMachine extends BlockEntity {
 
         updateLitState(true);
         progress++;
-        if (progress < kind.duration()) {
+        if (progress < plan.duration()) {
             if (progress == 1 || progress % 10 == 0) {
                 markChangedAndSync();
             } else {
@@ -292,13 +293,13 @@ public abstract class WorkshopMachine extends BlockEntity {
             return;
         }
 
-        inventory.extractItem(INPUT, 1, false);
-        inventory.extractItem(AUXILIARY, 1, false);
+        inventory.extractItem(INPUT, plan.inputCount(), false);
+        inventory.extractItem(AUXILIARY, plan.auxiliaryCount(), false);
         ItemStack output = inventory.getStackInSlot(OUTPUT).copy();
         if (output.isEmpty()) {
-            output = new ItemStack(kind.output());
+            output = plan.result().copy();
         } else {
-            output.grow(1);
+            output.grow(plan.result().getCount());
         }
         inventory.setStackInSlot(OUTPUT, output);
         progress = 0;
@@ -318,18 +319,44 @@ public abstract class WorkshopMachine extends BlockEntity {
         level.setBlock(worldPosition, state.setValue(WorkshopFrame.LIT, lit), Block.UPDATE_CLIENTS);
     }
 
+    protected ProcessingPlan resolveProcessingPlan() {
+        if (!legacyRecipeMatches()) {
+            return null;
+        }
+        return ProcessingPlan.legacy(kind.output(), kind.duration());
+    }
+
     private boolean canProcess() {
+        return canProcess(resolveProcessingPlan());
+    }
+
+    private boolean canProcess(ProcessingPlan plan) {
+        if (plan == null) {
+            return false;
+        }
         ItemStack input = inventory.getStackInSlot(INPUT);
         ItemStack auxiliary = inventory.getStackInSlot(AUXILIARY);
         ItemStack output = inventory.getStackInSlot(OUTPUT);
-        return input.is(kind.input())
-                && auxiliary.is(kind.auxiliary())
+        return input.getCount() >= plan.inputCount()
+                && auxiliary.getCount() >= plan.auxiliaryCount()
                 && (output.isEmpty()
-                || (output.is(kind.output()) && output.getCount() < output.getMaxStackSize()));
+                ? plan.result().getCount() <= plan.result().getMaxStackSize()
+                : ItemStack.isSameItemSameTags(output, plan.result())
+                && output.getCount() + plan.result().getCount() <= output.getMaxStackSize());
+    }
+
+    protected boolean acceptsInput(ItemStack stack) {
+        return stack.is(kind.input());
+    }
+
+    private boolean legacyRecipeMatches() {
+        ItemStack input = inventory.getStackInSlot(INPUT);
+        ItemStack auxiliary = inventory.getStackInSlot(AUXILIARY);
+        return input.is(kind.input()) && auxiliary.is(kind.auxiliary());
     }
 
     private int preferredInputSlot(ItemStack stack) {
-        if (stack.is(kind.input())) {
+        if (acceptsInput(stack)) {
             return INPUT;
         }
         if (stack.is(kind.auxiliary())) {
@@ -349,11 +376,51 @@ public abstract class WorkshopMachine extends BlockEntity {
 
     private boolean isItemValid(int slot, ItemStack stack) {
         return switch (slot) {
-            case INPUT -> stack.is(kind.input());
+            case INPUT -> acceptsInput(stack);
             case AUXILIARY -> stack.is(kind.auxiliary());
             case OUTPUT -> false;
             default -> false;
         };
+    }
+
+    public static final class ProcessingPlan {
+        private final ItemStack result;
+        private final int duration;
+        private final int inputCount;
+        private final int auxiliaryCount;
+
+        public ProcessingPlan(ItemStack result, int duration, int inputCount, int auxiliaryCount) {
+            if (result == null || result.isEmpty()) {
+                throw new IllegalArgumentException("machine processing result must not be empty");
+            }
+            if (duration < 1 || inputCount < 1 || auxiliaryCount < 0) {
+                throw new IllegalArgumentException("machine processing plan has invalid costs");
+            }
+            this.result = result.copy();
+            this.duration = duration;
+            this.inputCount = inputCount;
+            this.auxiliaryCount = auxiliaryCount;
+        }
+
+        public static ProcessingPlan legacy(Item output, int duration) {
+            return new ProcessingPlan(new ItemStack(output), duration, 1, 1);
+        }
+
+        public ItemStack result() {
+            return result.copy();
+        }
+
+        public int duration() {
+            return duration;
+        }
+
+        public int inputCount() {
+            return inputCount;
+        }
+
+        public int auxiliaryCount() {
+            return auxiliaryCount;
+        }
     }
 
     private void markChangedAndSync() {

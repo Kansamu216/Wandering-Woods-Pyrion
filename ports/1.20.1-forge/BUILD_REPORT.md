@@ -26,18 +26,18 @@ The current workspace is a runnable, test-validated alpha build of the Minecraft
 | Sound-event keys | 413 of 413 |
 | Packaged OGG files | 673 of 673 |
 | Packaged audio bytes | 13,684,384 |
-| Forge GameTests | 64 of 64 required tests in the latest clean acceptance run, across 20 source files |
+| Forge GameTests | 75 of 75 required tests in the latest clean acceptance run, across 24 source files |
 | Build gate | BUILD SUCCESSFUL |
 
 Implemented slices include the Research and current forging recipe adapters, migrated vanilla recipes, Tank capability and menu, the five workshop machine registrations, shared workshop processing and menu code, Brew Pot interaction and capabilities, equipment, alchemy and basic entity or boss behavior. Brew Pot includes server-authoritative water-backed processing, player insertion and output extraction, Forge item and fluid capabilities, block removal drops and NBT persistence.
 
 ## Build output
 
-    build\libs\pyrion-forge-1.20.1-0.1.0-alpha.5-1.20.1.jar
+    build\libs\pyrion-forge-1.20.1-0.1.0-alpha.6-1.20.1.jar
 
 SHA-256 for the latest local artifact
 
-    729DEBDF7ACE5AC0A098A0F55C438A407FD5485046CFBD7A0669DA0BB0013B9A
+    8738EBEB713513AB31D3E4E25B010BD62B0059CACE01FBCB5E0023F636EF9277
 
 The player-facing JAR excludes development GameTest and verification classes, disabled worldgen data, legacy singular recipe and loot-table directories, NeoForge biome modifiers and inactive structure test data.
 
@@ -69,7 +69,7 @@ The full acceptance task runs the static checks and Forge GameTest server. The e
 - Full client model animation, boss presentation, shaders, Ponder scenes and animated machine rendering are not migrated
 - Create, Flywheel, Curios and JEI runtime adapters are not complete
 - Optional-dependency matrix coverage is not complete
-- The latest 64 of 64 required GameTest result validates the recorded milestone. No GameTest result can be used to claim complete port parity
+- The latest 75 of 75 required GameTest result validates the recorded milestone. No GameTest result can be used to claim complete port parity
 - The milestone also includes six resolved boss loot tables, persistent boss mechanism flags, custom boss particle dispatch, and four additional kiln contract tests
 
 These boundaries are tracked in `PORTING_GAP_REPORT.md`.
