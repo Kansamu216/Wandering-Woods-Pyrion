@@ -24,7 +24,7 @@ The current workspace is a runnable, test-validated alpha build of the Minecraft
 | Sound-event keys | 413 of 413 |
 | Packaged OGG files | 673 of 673 |
 | Packaged audio bytes | 13,684,384 |
-| Forge GameTests | 51 of 51 |
+| Forge GameTests | 54 of 54 |
 | Build gate | BUILD SUCCESSFUL |
 
 Implemented slices include the Research recipe adapter, migrated vanilla recipes, tank capability and menu, kiln, steel furnace, forging table, assembly table, Brew Pot, equipment, alchemy and basic entity or boss behavior. Brew Pot includes server-authoritative water-backed processing, player insertion and output extraction, Forge item/fluid capabilities, block removal drops and NBT persistence.
@@ -35,7 +35,7 @@ Implemented slices include the Research recipe adapter, migrated vanilla recipes
 
 SHA-256 for the latest local artifact
 
-    F5A4432DB0760B5832151046B2EDD742F6C0B5F028475624546CC111994EC7F6
+    7493777FC824BCD7B163406F4F3CB01881381CABA7DC37B558D141D9CCF50BFE
 
 The player-facing JAR excludes development GameTest and verification classes, disabled worldgen data, legacy singular recipe and loot-table directories, NeoForge biome modifiers and inactive structure test data.
 

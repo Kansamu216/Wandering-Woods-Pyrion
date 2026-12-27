@@ -19,7 +19,7 @@ Remaining mainline parity items are tracked in `PORTING_GAP_REPORT.md`.
 - Kiln, steel furnace, forging table, assembly table and Brew Pot processing slices
 - Brew Pot player interaction, water handling, Forge item/fluid capabilities and NBT persistence
 - Equipment, alchemy and basic entity or boss vertical slices
-- 51 required Forge GameTests passing in the isolated 1.20.1 validation worktree
+- 54 required Forge GameTests passing in the isolated 1.20.1 validation worktree
 - Registered `pyrion:wandering_woods` dimension with woodland biome transitions
 - Active custom biome, feature, structure, noise and structure-set registries
 - Boss combat controller with arena boundaries, telegraphs and mechanism windows

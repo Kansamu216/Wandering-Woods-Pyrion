@@ -224,6 +224,68 @@ public final class PyrionWorkshopMachineGameTests {
     }
 
     @GameTest(template = "empty", batch = "pyrion_workshop_machines")
+    public static void workshopMachineAccumulatesExistingOutput(GameTestHelper test) {
+        BlockPos position = BlockPos.ZERO;
+        test.setBlock(position, PyrionForgeMachineRegistries.KILN);
+        WorkshopMachine machine = (WorkshopMachine) test.getBlockEntity(position);
+        machine.inventory().setStackInSlot(
+                WorkshopMachine.INPUT,
+                new ItemStack(PyrionForgeRegistries.UNFIRED_BRICK.get(), 2));
+        machine.inventory().setStackInSlot(
+                WorkshopMachine.AUXILIARY,
+                new ItemStack(Items.COAL, 2));
+        machine.inventory().setStackInSlot(
+                WorkshopMachine.OUTPUT,
+                new ItemStack(PyrionForgeRegistries.FIREBRICK.get(), 3));
+
+        for (int tick = 0; tick < machine.duration() * 2; tick++) {
+            WorkshopMachine.serverTick(
+                    test.getLevel(), position, test.getLevel().getBlockState(position), machine);
+        }
+
+        test.assertTrue(
+                machine.getItem(WorkshopMachine.OUTPUT).is(PyrionForgeRegistries.FIREBRICK.get()),
+                "machine changed the existing output item during a second batch");
+        test.assertTrue(
+                machine.getItem(WorkshopMachine.OUTPUT).getCount() == 5,
+                "machine did not accumulate two batches onto the existing output stack");
+        test.assertTrue(
+                machine.completedBatches() == 2,
+                "machine did not record both batches when output was prefilled");
+        test.succeed();
+    }
+
+    @GameTest(template = "empty", batch = "pyrion_workshop_machines")
+    public static void workshopMachineProducesAndAccumulatesFromEmptyOutput(GameTestHelper test) {
+        BlockPos position = BlockPos.ZERO;
+        test.setBlock(position, PyrionForgeMachineRegistries.KILN);
+        WorkshopMachine machine = (WorkshopMachine) test.getBlockEntity(position);
+        machine.inventory().setStackInSlot(
+                WorkshopMachine.INPUT,
+                new ItemStack(PyrionForgeRegistries.UNFIRED_BRICK.get(), 2));
+        machine.inventory().setStackInSlot(
+                WorkshopMachine.AUXILIARY,
+                new ItemStack(Items.COAL, 2));
+
+        for (int tick = 0; tick < machine.duration() * 2; tick++) {
+            WorkshopMachine.serverTick(
+                    test.getLevel(), position, test.getLevel().getBlockState(position), machine);
+        }
+
+        ItemStack output = machine.getItem(WorkshopMachine.OUTPUT);
+        test.assertTrue(
+                output.is(PyrionForgeRegistries.FIREBRICK.get()),
+                "machine did not create output when the output slot was empty");
+        test.assertTrue(
+                output.getCount() == 2,
+                "machine did not accumulate consecutive batches from an empty output slot");
+        test.assertTrue(
+                machine.completedBatches() == 2,
+                "machine did not record both consecutive batches from an empty output slot");
+        test.succeed();
+    }
+
+    @GameTest(template = "empty", batch = "pyrion_workshop_machines")
     public static void workshopMachinesExposeForgeItemAutomation(GameTestHelper test) {
         BlockPos position = BlockPos.ZERO;
         test.setBlock(position, PyrionForgeMachineRegistries.ASSEMBLY_TABLE);

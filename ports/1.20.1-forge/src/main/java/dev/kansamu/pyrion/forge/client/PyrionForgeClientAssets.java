@@ -11,6 +11,8 @@ public final class PyrionForgeClientAssets {
             new ResourceLocation("minecraft", "textures/entity/sheep/sheep.png");
     public static final ResourceLocation VANILLA_COD =
             new ResourceLocation("minecraft", "textures/entity/fish/cod.png");
+    public static final ResourceLocation VANILLA_IRON_GOLEM =
+            new ResourceLocation("minecraft", "textures/entity/iron_golem/iron_golem.png");
 
     private PyrionForgeClientAssets() {
     }

@@ -20,6 +20,7 @@ import dev.kansamu.pyrion.forge.entity.ForgeGolemEntity;
 import dev.kansamu.pyrion.forge.entity.LossaEelEntity;
 import dev.kansamu.pyrion.forge.entity.LossaGuardianEntity;
 import dev.kansamu.pyrion.forge.entity.LossaMarlinEntity;
+import dev.kansamu.pyrion.forge.entity.PyrionForgeEntityClientContracts;
 import dev.kansamu.pyrion.forge.entity.TrenchjawEntity;
 import dev.kansamu.pyrion.shared.PyrionIds;
 import net.minecraft.client.gui.screens.MenuScreens;
@@ -31,6 +32,8 @@ import net.minecraftforge.client.event.RegisterParticleProvidersEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
+
+import java.util.List;
 
 @Mod.EventBusSubscriber(
         modid = PyrionIds.MOD_ID,
@@ -61,6 +64,14 @@ public final class PyrionForgeClient {
 
     /** Called by the legacy entity subscriber so there is one source of truth. */
     public static void registerEntityRenderers(EntityRenderersEvent.RegisterRenderers event) {
+        PyrionForgeEntityClientContracts.validate(List.of(
+                PyrionForgeEntityRegistries.WOODLAND_FAUNA,
+                PyrionForgeEntityRegistries.CROWN_STAG,
+                PyrionForgeEntityRegistries.FORGE_GOLEM,
+                PyrionForgeEntityRegistries.LOSSA_EEL,
+                PyrionForgeEntityRegistries.LOSSA_MARLIN,
+                PyrionForgeEntityRegistries.LOSSA_GUARDIAN,
+                PyrionForgeEntityRegistries.TRENCHJAW));
         event.registerEntityRenderer(PyrionForgeEntityRegistries.WOODLAND_FAUNA, PyrionForgeClient::faunaRenderer);
         event.registerEntityRenderer(PyrionForgeEntityRegistries.CROWN_STAG,
                 context -> new PyrionBossRenderer<CrownStagEntity>(context, "bark_boar", .72F));

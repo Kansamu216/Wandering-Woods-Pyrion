@@ -1,6 +1,7 @@
 package dev.kansamu.pyrion.forge.client.renderer;
 
 import dev.kansamu.pyrion.forge.client.PyrionForgeClientModelLayers;
+import dev.kansamu.pyrion.forge.client.PyrionForgeClientAssets;
 import dev.kansamu.pyrion.forge.client.model.PyrionBossModel;
 import dev.kansamu.pyrion.forge.entity.CrownStagEntity;
 import dev.kansamu.pyrion.forge.entity.ForgeGolemEntity;
@@ -11,25 +12,21 @@ import net.minecraft.resources.ResourceLocation;
 
 public final class PyrionBossRenderer<T extends PyrionBossEntity>
         extends MobRenderer<T, PyrionBossModel<T>> {
-    private static final ResourceLocation BARK_BOAR =
-            new ResourceLocation("pyrion", "textures/entity/bark_boar.png");
-    private static final ResourceLocation LOSSA_GUARD =
-            new ResourceLocation("pyrion", "textures/entity/lossa_guard.png");
-    private final ResourceLocation texture;
+    private final String textureName;
 
     public PyrionBossRenderer(EntityRendererProvider.Context context, String textureName, float shadow) {
         super(context, new PyrionBossModel<>(context.bakeLayer(PyrionForgeClientModelLayers.BOSS)), shadow);
-        texture = new ResourceLocation("pyrion", "textures/entity/" + textureName + ".png");
+        this.textureName = textureName;
     }
 
     @Override
     public ResourceLocation getTextureLocation(T entity) {
         if (entity instanceof CrownStagEntity) {
-            return BARK_BOAR;
+            return PyrionForgeClientAssets.entityTexture("bark_boar", PyrionForgeClientAssets.VANILLA_ZOMBIE);
         }
         if (entity instanceof ForgeGolemEntity) {
-            return LOSSA_GUARD;
+            return PyrionForgeClientAssets.entityTexture("lossa_guard", PyrionForgeClientAssets.VANILLA_IRON_GOLEM);
         }
-        return texture;
+        return PyrionForgeClientAssets.entityTexture(textureName, PyrionForgeClientAssets.VANILLA_ZOMBIE);
     }
 }

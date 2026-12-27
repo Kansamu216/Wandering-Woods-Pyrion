@@ -11,12 +11,12 @@ The current milestone is a runnable, test-validated migration slice. It is suita
 
 | Area | Evidence |
 | --- | ---: |
-| Registered item identifiers | 169 |
-| Verified block identifiers | 171 |
+| Registered item identifiers | 171 |
+| Verified block identifiers | 172 |
 | Verified port resources | 1,286 |
 | Sound-event keys | 413 / 413 |
 | Referenced OGG files in JAR | 673 / 673 |
-| Required Forge GameTests | 51 / 51 in the isolated 1.20.1 validation worktree |
+| Required Forge GameTests | 54 / 54 in the isolated 1.20.1 validation worktree |
 | Build gate | BUILD SUCCESSFUL |
 
 The resource and audio counts come from verifyPortingAssets and verifyAudioCoverage. The runtime count comes from the Forge GameTest server.

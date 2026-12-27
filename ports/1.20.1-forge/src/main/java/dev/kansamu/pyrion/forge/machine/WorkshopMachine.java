@@ -292,7 +292,13 @@ public abstract class WorkshopMachine extends BlockEntity {
 
         inventory.extractItem(INPUT, 1, false);
         inventory.extractItem(AUXILIARY, 1, false);
-        inventory.setStackInSlot(OUTPUT, new ItemStack(kind.output()));
+        ItemStack output = inventory.getStackInSlot(OUTPUT).copy();
+        if (output.isEmpty()) {
+            output = new ItemStack(kind.output());
+        } else {
+            output.grow(1);
+        }
+        inventory.setStackInSlot(OUTPUT, output);
         progress = 0;
         completedBatches++;
         markChangedAndSync();
