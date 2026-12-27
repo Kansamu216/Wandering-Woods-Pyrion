@@ -38,3 +38,17 @@ mandatory=false
 versionRange="[6.0,7)"
 ordering="AFTER"
 side="BOTH"
+
+[[dependencies.${mod_id}]]
+modId="flywheel"
+mandatory=false
+versionRange="${flywheel_version_range}"
+ordering="AFTER"
+side="CLIENT"
+
+[[dependencies.${mod_id}]]
+modId="jei"
+mandatory=false
+versionRange="${jei_version_range}"
+ordering="AFTER"
+side="CLIENT"

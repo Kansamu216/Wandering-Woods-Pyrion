@@ -284,10 +284,63 @@ def optionalApiProbeClasses = [
         'dev/kansamu/pyrion/optionalapi/FlywheelApiProbe.class'
 ]
 
+def optionalCompatibilityClasses = [
+        'dev/kansamu/pyrion/forge/integration/OptionalApiRuntimeProbe.class',
+        'dev/kansamu/pyrion/forge/integration/OptionalCompatibilityEntry.class',
+        'dev/kansamu/pyrion/forge/integration/OptionalCompatibilityRegistry.class',
+        'dev/kansamu/pyrion/forge/integration/CreateCompatibility.class',
+        'dev/kansamu/pyrion/forge/integration/FlywheelCompatibility.class',
+        'dev/kansamu/pyrion/forge/integration/CuriosCompatibility.class',
+        'dev/kansamu/pyrion/forge/integration/JeiCompatibility.class',
+        'dev/kansamu/pyrion/forge/integration/PyrionOptionalIntegration.class'
+]
+
+tasks.register('verifyOptionalCompatibilityLayer') {
+    group = 'verification'
+    description = 'Statically verifies the optional runtime compatibility layer and declarations.'
+    inputs.files(
+            fileTree('src/main/java/dev/kansamu/pyrion/forge/integration') { include '**/*.java' },
+            file('src/main/resources/META-INF/mods.toml'),
+            file('gradle.properties'),
+            file('build.gradle')
+    )
+    doLast {
+        def integrationRoot = file('src/main/java/dev/kansamu/pyrion/forge/integration')
+        def integrationFiles = fileTree(integrationRoot).matching { include '**/*.java' }.files
+        if (integrationFiles.size() != 8) {
+            throw new GradleException("Expected 8 optional integration source files, found ${integrationFiles.size()}")
+        }
+        def integrationText = integrationFiles.collect { it.getText('UTF-8') }.join('\n')
+        def forbiddenImports = [
+                'import com.simibubi.create.',
+                'import dev.engine_room.flywheel.',
+                'import top.theillusivec4.curios.',
+                'import mezz.jei.'
+        ].findAll { integrationText.contains(it) }
+        if (!forbiddenImports.isEmpty()) {
+            throw new GradleException("Optional integration must not link optional APIs directly: ${forbiddenImports}")
+        }
+        ['Class.forName', 'ModList.get()', '@Mod.EventBusSubscriber', 'pyrion_create_compatibility',
+         'pyrion_flywheel_compatibility', 'pyrion_curios_compatibility', 'pyrion_jei_compatibility'].each { marker ->
+            if (!integrationText.contains(marker)) {
+                throw new GradleException("Optional integration marker is missing: ${marker}")
+            }
+        }
+        def modsTomlText = file('src/main/resources/META-INF/mods.toml').getText('UTF-8')
+        ['modId="curios"', 'modId="create"', 'modId="flywheel"', 'modId="jei"'].each { declaration ->
+            if (!modsTomlText.contains(declaration)) {
+                throw new GradleException("Missing optional dependency declaration: ${declaration}")
+            }
+        }
+        logger.lifecycle("Optional compatibility layer statically verified: ${integrationFiles.size()} source files")
+    }
+}
+
 tasks.register('optionalApiProbe') {
     group = 'verification'
-    description = 'Compiles and packages the opt-in Create, Curios, JEI and Flywheel API probes.'
+    description = 'Compiles and packages the opt-in API probes and verifies the runtime compatibility layer.'
     dependsOn(tasks.named('jar'))
+    dependsOn(tasks.named('verifyOptionalCompatibilityLayer'))
     doLast {
         if (!providers.gradleProperty('withOptionalApis').isPresent()) {
             throw new GradleException("optionalApiProbe requires -PwithOptionalApis")
@@ -300,11 +353,12 @@ tasks.register('optionalApiProbe') {
         } finally {
             zip.close()
         }
-        def missing = optionalApiProbeClasses.findAll { !entries.contains(it) }
+        def missing = (optionalApiProbeClasses + optionalCompatibilityClasses).findAll { !entries.contains(it) }
         if (!missing.isEmpty()) {
             throw new GradleException("Optional API probe classes are missing from ${jarFile.name}: ${missing}")
         }
         logger.lifecycle("Pyrion optional API probes packaged: ${optionalApiProbeClasses.size()}/${optionalApiProbeClasses.size()}")
+        logger.lifecycle("Pyrion optional compatibility classes packaged: ${optionalCompatibilityClasses.size()}/${optionalCompatibilityClasses.size()}")
     }
 }
 
@@ -313,6 +367,7 @@ tasks.named('check') {
     dependsOn(tasks.named('researchRecipeVerification'))
     dependsOn(tasks.named('verifyPortingAssets'))
     dependsOn(tasks.named('verifyAudioCoverage'))
+    dependsOn(tasks.named('verifyOptionalCompatibilityLayer'))
 }
 
 tasks.register('fastPortingCheck') {
@@ -339,6 +394,8 @@ tasks.named('processResources', ProcessResources).configure {
             forge_version          : forge_version,
             forge_version_range    : forge_version_range,
             loader_version_range   : loader_version_range,
+            jei_version_range      : jei_version_range,
+            flywheel_version_range : flywheel_version_range,
             mod_id                 : mod_id,
             mod_name               : mod_name,
             mod_license            : mod_license,

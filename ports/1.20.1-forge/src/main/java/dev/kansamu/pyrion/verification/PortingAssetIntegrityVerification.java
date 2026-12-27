@@ -42,7 +42,7 @@ public final class PortingAssetIntegrityVerification {
             Pattern.compile("registerBlockItem\\(\\s*(\\w+)\\s*\\)");
     private static final Pattern DIRECT_ID_REFERENCE =
             Pattern.compile(
-                    "(?:simpleItem|simpleBlock|lightBlock|registerBlock|ITEMS\\.register|BLOCKS\\.register)"
+                    "(?:simpleItem|simpleBlock|lightBlock|registerBlock|kineticBlock|ITEMS\\.register|BLOCKS\\.register)"
                             + "\\(\\s*\"([^\"]+)\"");
     private static final Pattern DYNAMIC_REGISTRATION = Pattern.compile(
             "helper\\.register\\(\\s*id\\(\\s*\"([^\"]+)\"\\s*\\),\\s*(\\w+)\\s*\\)");
@@ -210,7 +210,8 @@ public final class PortingAssetIntegrityVerification {
                     if (id == null || (!initializer.contains("BLOCKS.register")
                             && !initializer.contains("registerBlock(")
                             && !initializer.contains("simpleBlock(")
-                            && !initializer.contains("lightBlock("))) {
+                            && !initializer.contains("lightBlock(")
+                            && !initializer.contains("kineticBlock("))) {
                         unsupported.add(source.getFileName() + ":" + field
                                 + " has an unsupported block declaration");
                         continue;

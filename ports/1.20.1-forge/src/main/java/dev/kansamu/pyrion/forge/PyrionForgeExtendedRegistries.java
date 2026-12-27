@@ -70,16 +70,11 @@ public final class PyrionForgeExtendedRegistries {
     public static final RegistryObject<Block> TRAIL_POST = simpleBlock("trail_post", MapColor.COLOR_BROWN);
     public static final RegistryObject<Block> SPUR_POST = simpleBlock("spur_post", MapColor.COLOR_BROWN);
     public static final RegistryObject<Block> GROVE_SILL = simpleBlock("grove_sill", MapColor.COLOR_BROWN);
-    public static final RegistryObject<Block> WATER_WHEEL = simpleBlock("water_wheel", MapColor.COLOR_CYAN);
-    public static final RegistryObject<Block> DRIVE_SHAFT = simpleBlock("drive_shaft", MapColor.COLOR_GRAY);
-    public static final RegistryObject<Block> GEARBOX = simpleBlock("gearbox", MapColor.COLOR_GRAY);
-    public static final RegistryObject<Block> SAIL_HUB = simpleBlock("sail_hub", MapColor.COLOR_CYAN);
     public static final RegistryObject<Block> PRECISION_SAIL_HUB = simpleBlock("precision_sail_hub", MapColor.COLOR_CYAN);
     public static final RegistryObject<Block> MIST_DUCT = simpleBlock("mist_duct", MapColor.COLOR_CYAN);
     public static final RegistryObject<Block> MIST_STILL = simpleBlock("mist_still", MapColor.COLOR_CYAN);
     public static final RegistryObject<Block> SAIL_SPAR = simpleBlock("sail_spar", MapColor.COLOR_BROWN);
     public static final RegistryObject<Block> SAIL_CANVAS = simpleBlock("sail_canvas", MapColor.SNOW);
-    public static final RegistryObject<Block> HAND_CRANK = simpleBlock("hand_crank", MapColor.COLOR_GRAY);
     public static final RegistryObject<Block> PYRION_PIPE = BLOCKS.register(
             "pyrion_pipe",
             () -> new PyrionPipeBlock(BlockBehaviour.Properties.of()

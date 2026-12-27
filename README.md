@@ -60,12 +60,13 @@ The playable JAR is written to `build/libs`.
 
 The Forge migration is maintained under [`ports/1.20.1-forge`](ports/1.20.1-forge).
 It is a runnable Forge 1.20.1 playtest build for Minecraft 1.20.1 and Forge
-47.4.20. The current gate covers 172 item identifiers, 172 verified block
-identifiers, 1,287 resources, 413 sound events, 673 OGG files, and 85 Forge
+47.4.20. The current gate covers 177 item identifiers, 172 verified block
+identifiers, 1,292 resources, 413 sound events, 673 OGG files, and 92 Forge
 GameTests. The migrated woodland dimension, worldgen registries, boss combat
 controller, client renderer registrations, migrated vanilla recipes, data-driven
-forging, Research runtime, fluid pipe capability and equipment growth state are
-included in this build.
+forging, Research runtime, fluid pipe capability, equipment growth state and
+the first Forge kinetic workshop slice, client boss state routing and the
+research journal screen are included in this build.
 
 The port is an alpha compatibility line and its remaining mainline parity work
 is tracked in the port gap report. NeoForge is not part of this release line.

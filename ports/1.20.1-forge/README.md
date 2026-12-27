@@ -2,15 +2,15 @@
 
 This directory contains the Forge 1.20.1 playtest line for **Wandering Woods: Pyrion**.
 
-As of 2026-12-27, the port is a validated alpha build for local playtesting and integration work. The latest clean acceptance record reports 85 / 85 required GameTests passing across 26 source files. This result establishes the validated alpha slice and does not establish complete 1.21.1 feature parity. Remaining gaps are tracked in `PORTING_GAP_REPORT.md`.
+As of 2026-12-27, the port is a validated alpha build for local playtesting and integration work. The latest clean acceptance record reports 92 / 92 required GameTests passing across 30 source files. This result establishes the validated alpha slice and does not establish complete 1.21.1 feature parity. Remaining gaps are tracked in `PORTING_GAP_REPORT.md`.
 
 ## Validated milestone
 
 - Minecraft 1.20.1
 - Forge 47.4.20
-- 172 registered item identifiers
+- 177 registered item identifiers
 - 172 verified block identifiers in the built JAR
-- 1,287 verified port resources in the built JAR
+- 1,292 verified port resources in the built JAR
 - 413 registered sound-event keys
 - 673 referenced OGG files packaged and checked
 - Research runtime and current forging recipe adapters with migrated vanilla recipes
@@ -19,8 +19,12 @@ As of 2026-12-27, the port is a validated alpha build for local playtesting and 
 - Brew Pot player interaction, water handling, Forge item and fluid capabilities and NBT persistence
 - Pyrion pipe block entity with accepted-fluid transfer and NBT persistence
 - Equipment, alchemy and basic entity or boss vertical slices
-- 85 required Forge GameTests passing in the latest clean acceptance record across 26 GameTest source files
+- 92 required Forge GameTests passing in the latest clean acceptance record across 30 GameTest source files
 - six registered boss loot tables resolving in runtime GameTest
+- Forge kinetic workshop slice with hand crank, water wheel, drive shaft, gearbox and sail hub state propagation
+- Research table menu and journal screen bindings
+- Boss client state synchronization, model routing and renderer contracts
+- Runtime-safe optional compatibility probes for Create, Flywheel, Curios and JEI
 - boss mechanism flags persisted through entity NBT
 - boss telegraphs routed through the Forge custom particle registry
 - Active `pyrion:wandering_woods` dimension with woodland biome transitions
@@ -72,7 +76,7 @@ Next-stage clean acceptance
     .\gradlew.bat clean portingAcceptance --no-daemon --console=plain
 
 `portingAcceptance` runs the static checks and the Forge GameTest server. The
-latest clean record reports 85 of 85 required tests passing across 26 GameTest source files. This is a milestone
+latest clean record reports 92 of 92 required tests passing across 30 GameTest source files. This is a milestone
 check for the current slice and cannot establish complete mainline parity.
 
 For a fresh local build directory, set `JAVA_HOME` to JDK 25 before running

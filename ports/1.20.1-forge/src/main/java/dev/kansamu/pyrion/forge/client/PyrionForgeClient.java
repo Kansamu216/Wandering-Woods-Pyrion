@@ -22,6 +22,7 @@ import dev.kansamu.pyrion.forge.entity.LossaGuardianEntity;
 import dev.kansamu.pyrion.forge.entity.LossaMarlinEntity;
 import dev.kansamu.pyrion.forge.entity.PyrionForgeEntityClientContracts;
 import dev.kansamu.pyrion.forge.entity.TrenchjawEntity;
+import dev.kansamu.pyrion.forge.research.ResearchTableMenuRegistry;
 import dev.kansamu.pyrion.shared.PyrionIds;
 import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.client.renderer.entity.EntityRenderer;
@@ -50,6 +51,9 @@ public final class PyrionForgeClient {
             MenuScreens.register(
                     PyrionForgeMachineRegistries.WORKSHOP_MACHINE_MENU,
                     PyrionWorkshopMachineScreen::new);
+            MenuScreens.register(
+                    ResearchTableMenuRegistry.RESEARCH_TABLE_MENU,
+                    PyrionResearchTableScreen::new);
             PyrionForgeClientParityChecks.logStartupReport();
         });
     }

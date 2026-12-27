@@ -1,6 +1,8 @@
 package dev.kansamu.pyrion.forge;
 
 import dev.kansamu.pyrion.forge.research.ResearchTableRuntime;
+import dev.kansamu.pyrion.forge.research.ResearchTableMenu;
+import dev.kansamu.pyrion.forge.research.ResearchTableMenuRegistry;
 import dev.kansamu.pyrion.recipes.forge1201.PyrionForgeRecipeRegistries;
 import dev.kansamu.pyrion.shared.PyrionIds;
 import net.minecraft.core.BlockPos;
@@ -19,6 +21,8 @@ import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import io.netty.buffer.Unpooled;
+import net.minecraft.network.FriendlyByteBuf;
 
 @GameTestHolder(PyrionIds.MOD_ID)
 @PrefixGameTestTemplate(false)
@@ -115,6 +119,27 @@ public final class PyrionForgeResearchRuntimeGameTests {
         test.assertTrue(canceled, "research table right-click was not handled on the Forge event bus");
         test.assertTrue(ResearchTableRuntime.hasActiveResearch(player),
                 "right-click event did not create a persisted research session");
+        test.succeed();
+    }
+
+    @GameTest(template = "empty", batch = "pyrion_research_runtime")
+    public static void researchTableMenuCarriesPositionAndValidity(GameTestHelper test) {
+        ServerLevel level = test.getLevel();
+        BlockPos table = test.absolutePos(new BlockPos(1, 1, 1));
+        level.setBlockAndUpdate(table, PyrionForgeContentCoverageRegistries.RESEARCH_TABLE.get().defaultBlockState());
+
+        Player player = test.makeMockPlayer();
+        player.setPos(table.getX() + .5D, table.getY() + 1.0D, table.getZ() + .5D);
+        FriendlyByteBuf buffer = new FriendlyByteBuf(Unpooled.buffer());
+        buffer.writeBlockPos(table);
+        ResearchTableMenu menu = new ResearchTableMenu(0, player.getInventory(), buffer);
+
+        test.assertTrue(ResearchTableMenuRegistry.RESEARCH_TABLE_MENU != null,
+                "research table menu type was not registered");
+        test.assertTrue(menu.getTablePos().equals(table), "research table menu lost its block position");
+        test.assertTrue(menu.stillValid(player), "research table menu rejected a nearby player");
+        level.removeBlock(table, false);
+        test.assertTrue(!menu.stillValid(player), "research table menu remained valid after block removal");
         test.succeed();
     }
 }

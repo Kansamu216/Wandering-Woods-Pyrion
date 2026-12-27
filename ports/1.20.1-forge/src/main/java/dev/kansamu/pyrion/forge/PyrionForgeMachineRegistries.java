@@ -13,6 +13,8 @@ import dev.kansamu.pyrion.forge.machine.SteelFurnaceBlock;
 import dev.kansamu.pyrion.forge.machine.SteelFurnaceBlockEntity;
 import dev.kansamu.pyrion.forge.machine.WorkshopMachineMenu;
 import dev.kansamu.pyrion.forge.machine.PyrionPipeBlockEntity;
+import dev.kansamu.pyrion.forge.machine.kinetics.KineticBlockEntity;
+import dev.kansamu.pyrion.forge.machine.kinetics.KineticBlock;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
@@ -42,6 +44,11 @@ public final class PyrionForgeMachineRegistries {
     public static Block FORGING_TABLE;
     public static Block ASSEMBLY_TABLE;
     public static Block BREW_POT;
+    public static Block WATER_WHEEL;
+    public static Block DRIVE_SHAFT;
+    public static Block GEARBOX;
+    public static Block SAIL_HUB;
+    public static Block HAND_CRANK;
 
     public static Item KILN_ITEM;
     public static Item KILN_CORE_ITEM;
@@ -50,6 +57,11 @@ public final class PyrionForgeMachineRegistries {
     public static Item FORGING_TABLE_ITEM;
     public static Item ASSEMBLY_TABLE_ITEM;
     public static Item BREW_POT_ITEM;
+    public static Item WATER_WHEEL_ITEM;
+    public static Item DRIVE_SHAFT_ITEM;
+    public static Item GEARBOX_ITEM;
+    public static Item SAIL_HUB_ITEM;
+    public static Item HAND_CRANK_ITEM;
 
     public static BlockEntityType<KilnBlockEntity> KILN_BLOCK_ENTITY;
     public static BlockEntityType<KilnBlockEntity> KILN_CORE_BLOCK_ENTITY;
@@ -59,6 +71,7 @@ public final class PyrionForgeMachineRegistries {
     public static BlockEntityType<AssemblyTableBlockEntity> ASSEMBLY_TABLE_BLOCK_ENTITY;
     public static BlockEntityType<BrewPotBlockEntity> BREW_POT_BLOCK_ENTITY;
     public static BlockEntityType<PyrionPipeBlockEntity> PYRION_PIPE_BLOCK_ENTITY;
+    public static BlockEntityType<KineticBlockEntity> KINETIC_BLOCK_ENTITY;
     public static net.minecraft.world.inventory.MenuType<WorkshopMachineMenu> WORKSHOP_MACHINE_MENU;
 
     private PyrionForgeMachineRegistries() {
@@ -76,6 +89,11 @@ public final class PyrionForgeMachineRegistries {
                 helper.register(id("forging_table"), FORGING_TABLE);
                 helper.register(id("assembly_table"), ASSEMBLY_TABLE);
                 helper.register(id("brew_pot"), BREW_POT);
+                helper.register(id("water_wheel"), WATER_WHEEL);
+                helper.register(id("drive_shaft"), DRIVE_SHAFT);
+                helper.register(id("gearbox"), GEARBOX);
+                helper.register(id("sail_hub"), SAIL_HUB);
+                helper.register(id("hand_crank"), HAND_CRANK);
             });
         }
         if (event.getRegistryKey().equals(ForgeRegistries.Keys.ITEMS)) {
@@ -89,6 +107,11 @@ public final class PyrionForgeMachineRegistries {
                 helper.register(id("forging_table"), FORGING_TABLE_ITEM);
                 helper.register(id("assembly_table"), ASSEMBLY_TABLE_ITEM);
                 helper.register(id("brew_pot"), BREW_POT_ITEM);
+                helper.register(id("water_wheel"), WATER_WHEEL_ITEM);
+                helper.register(id("drive_shaft"), DRIVE_SHAFT_ITEM);
+                helper.register(id("gearbox"), GEARBOX_ITEM);
+                helper.register(id("sail_hub"), SAIL_HUB_ITEM);
+                helper.register(id("hand_crank"), HAND_CRANK_ITEM);
             });
         }
         if (event.getRegistryKey().equals(ForgeRegistries.Keys.BLOCK_ENTITY_TYPES)) {
@@ -103,6 +126,7 @@ public final class PyrionForgeMachineRegistries {
                 helper.register(id("assembly_table"), ASSEMBLY_TABLE_BLOCK_ENTITY);
                 helper.register(id("brew_pot"), BREW_POT_BLOCK_ENTITY);
                 helper.register(id("pyrion_pipe"), PYRION_PIPE_BLOCK_ENTITY);
+                helper.register(id("kinetic"), KINETIC_BLOCK_ENTITY);
             });
         }
         if (event.getRegistryKey().equals(ForgeRegistries.Keys.MENU_TYPES)) {
@@ -123,6 +147,11 @@ public final class PyrionForgeMachineRegistries {
         FORGING_TABLE = new ForgingTableBlock(machineProperties(MapColor.COLOR_BROWN, 3.0F));
         ASSEMBLY_TABLE = new AssemblyTableBlock(machineProperties(MapColor.COLOR_BROWN, 2.5F));
         BREW_POT = new BrewPotBlock(machineProperties(MapColor.COLOR_BROWN, 1.5F));
+        WATER_WHEEL = new KineticBlock(KineticBlock.Kind.WATER_WHEEL, machineProperties(MapColor.COLOR_CYAN, 1.5F));
+        DRIVE_SHAFT = new KineticBlock(KineticBlock.Kind.DRIVE_SHAFT, machineProperties(MapColor.COLOR_GRAY, 1.5F));
+        GEARBOX = new KineticBlock(KineticBlock.Kind.GEARBOX, machineProperties(MapColor.COLOR_GRAY, 1.5F));
+        SAIL_HUB = new KineticBlock(KineticBlock.Kind.SAIL_HUB, machineProperties(MapColor.COLOR_CYAN, 1.5F));
+        HAND_CRANK = new KineticBlock(KineticBlock.Kind.HAND_CRANK, machineProperties(MapColor.COLOR_GRAY, 1.5F));
     }
 
     private static void ensureItems() {
@@ -136,6 +165,11 @@ public final class PyrionForgeMachineRegistries {
         FORGING_TABLE_ITEM = new BlockItem(FORGING_TABLE, new Item.Properties());
         ASSEMBLY_TABLE_ITEM = new BlockItem(ASSEMBLY_TABLE, new Item.Properties());
         BREW_POT_ITEM = new BlockItem(BREW_POT, new Item.Properties());
+        WATER_WHEEL_ITEM = new BlockItem(WATER_WHEEL, new Item.Properties());
+        DRIVE_SHAFT_ITEM = new BlockItem(DRIVE_SHAFT, new Item.Properties());
+        GEARBOX_ITEM = new BlockItem(GEARBOX, new Item.Properties());
+        SAIL_HUB_ITEM = new BlockItem(SAIL_HUB, new Item.Properties());
+        HAND_CRANK_ITEM = new BlockItem(HAND_CRANK, new Item.Properties());
     }
 
     private static void ensureBlockEntities() {
@@ -157,6 +191,9 @@ public final class PyrionForgeMachineRegistries {
         PYRION_PIPE_BLOCK_ENTITY = BlockEntityType.Builder.of(
                 PyrionPipeBlockEntity::new,
                 PyrionForgeExtendedRegistries.PYRION_PIPE.get()).build(null);
+        KINETIC_BLOCK_ENTITY = BlockEntityType.Builder.of(
+                KineticBlockEntity::new,
+                WATER_WHEEL, DRIVE_SHAFT, GEARBOX, SAIL_HUB, HAND_CRANK).build(null);
     }
 
     private static BlockBehaviour.Properties machineProperties(MapColor color, float strength) {

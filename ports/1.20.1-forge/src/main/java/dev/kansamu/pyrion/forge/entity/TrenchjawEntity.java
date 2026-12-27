@@ -2,6 +2,9 @@ package dev.kansamu.pyrion.forge.entity;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -27,6 +30,12 @@ import net.minecraft.world.phys.Vec3;
  * later without changing the registered entity id.
  */
 public final class TrenchjawEntity extends WaterAnimal implements Enemy {
+    public static final int ATTACK_IDLE = 0;
+    public static final int ATTACK_WINDUP = 1;
+    public static final int ATTACK_LUNGE = 2;
+
+    private static final EntityDataAccessor<Integer> CLIENT_ATTACK_STATE =
+            SynchedEntityData.defineId(TrenchjawEntity.class, EntityDataSerializers.INT);
     private static final String HOME = "PyrionTrenchjawHome";
     private static final String READY_AT = "PyrionTrenchjawReadyAt";
     private static final String STRIKE_AT = "PyrionTrenchjawStrikeAt";
@@ -41,6 +50,16 @@ public final class TrenchjawEntity extends WaterAnimal implements Enemy {
         super(type, level);
         setNoGravity(true);
         setPersistenceRequired();
+    }
+
+    @Override
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        entityData.define(CLIENT_ATTACK_STATE, ATTACK_IDLE);
+    }
+
+    public int clientAttackState() {
+        return entityData.get(CLIENT_ATTACK_STATE);
     }
 
     public static AttributeSupplier attributes() {
@@ -75,6 +94,9 @@ public final class TrenchjawEntity extends WaterAnimal implements Enemy {
         setTarget(target);
         setAggressive(true);
         strikeAt = tickCount + 13;
+        if (!level().isClientSide) {
+            entityData.set(CLIENT_ATTACK_STATE, ATTACK_WINDUP);
+        }
     }
 
     @Override
@@ -112,6 +134,9 @@ public final class TrenchjawEntity extends WaterAnimal implements Enemy {
             }
             if (tickCount == strikeAt) {
                 lunge = targetPoint.subtract(position()).normalize().scale(0.39D);
+                if (!level().isClientSide) {
+                    entityData.set(CLIENT_ATTACK_STATE, ATTACK_LUNGE);
+                }
             }
             if (distanceToSqr(target) < 4.0D) {
                 if (!level().isClientSide) {
@@ -175,6 +200,9 @@ public final class TrenchjawEntity extends WaterAnimal implements Enemy {
         readyAt = tickCount + 65;
         strikeAt = 0;
         lunge = Vec3.ZERO;
+        if (!level().isClientSide) {
+            entityData.set(CLIENT_ATTACK_STATE, ATTACK_IDLE);
+        }
     }
 
     private void moveWater(Vec3 goal, double speed) {

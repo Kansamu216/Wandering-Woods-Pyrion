@@ -3,6 +3,9 @@ package dev.kansamu.pyrion.forge.entity;
 import dev.kansamu.pyrion.forge.combat.BossCombatController;
 import net.minecraft.network.chat.Component;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.BossEvent;
@@ -21,6 +24,21 @@ import java.util.UUID;
  * encounter timing, phase changes, mechanism windows, and attack geometry.
  */
 public abstract class PyrionBossEntity extends PyrionCombatEntity {
+    private static final EntityDataAccessor<Integer> CLIENT_MOVE =
+            SynchedEntityData.defineId(PyrionBossEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> CLIENT_MOVE_AGE =
+            SynchedEntityData.defineId(PyrionBossEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> CLIENT_PHASE =
+            SynchedEntityData.defineId(PyrionBossEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> CLIENT_MECHANISM =
+            SynchedEntityData.defineId(PyrionBossEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Float> CLIENT_SHIELD =
+            SynchedEntityData.defineId(PyrionBossEntity.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Boolean> CLIENT_ENRAGED =
+            SynchedEntityData.defineId(PyrionBossEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Boolean> CLIENT_DUO_DOWN =
+            SynchedEntityData.defineId(PyrionBossEntity.class, EntityDataSerializers.BOOLEAN);
+
     private static final String DUO_PARTNER = "PyrionDuoPartner";
     private static final String DUO_DOWN = "PyrionDuoDown";
     private static final String DUO_DEADLINE = "PyrionDuoDeadline";
@@ -42,6 +60,18 @@ public abstract class PyrionBossEntity extends PyrionCombatEntity {
         xpReward = 35;
     }
 
+    @Override
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        entityData.define(CLIENT_MOVE, BossCombatController.Move.IDLE.ordinal());
+        entityData.define(CLIENT_MOVE_AGE, 0);
+        entityData.define(CLIENT_PHASE, 0);
+        entityData.define(CLIENT_MECHANISM, 0);
+        entityData.define(CLIENT_SHIELD, 0.0F);
+        entityData.define(CLIENT_ENRAGED, false);
+        entityData.define(CLIENT_DUO_DOWN, false);
+    }
+
     public static AttributeSupplier.Builder baseAttributes(double health, double attack, double speed) {
         return createMobAttributes()
                 .add(Attributes.MAX_HEALTH, health)
@@ -60,6 +90,48 @@ public abstract class PyrionBossEntity extends PyrionCombatEntity {
             combatController = new BossCombatController(this, combatKind());
         }
         return combatController;
+    }
+
+    /** State consumed by the client model and renderer. The server remains the owner. */
+    public final BossCombatController.Move clientMove() {
+        int ordinal = Math.max(0, Math.min(BossCombatController.Move.values().length - 1,
+                entityData.get(CLIENT_MOVE)));
+        return BossCombatController.Move.values()[ordinal];
+    }
+
+    public final int clientMoveAge() {
+        return entityData.get(CLIENT_MOVE_AGE);
+    }
+
+    public final int clientPhase() {
+        return entityData.get(CLIENT_PHASE);
+    }
+
+    public final int clientMechanismProgress() {
+        return entityData.get(CLIENT_MECHANISM);
+    }
+
+    public final float clientShield() {
+        return entityData.get(CLIENT_SHIELD);
+    }
+
+    public final boolean clientEnraged() {
+        return entityData.get(CLIENT_ENRAGED);
+    }
+
+    public final boolean clientDuoDown() {
+        return entityData.get(CLIENT_DUO_DOWN);
+    }
+
+    private void publishClientCombatState() {
+        BossCombatController controller = combatController();
+        entityData.set(CLIENT_MOVE, controller.move().ordinal());
+        entityData.set(CLIENT_MOVE_AGE, controller.moveAge());
+        entityData.set(CLIENT_PHASE, controller.phase());
+        entityData.set(CLIENT_MECHANISM, controller.mechanismProgress());
+        entityData.set(CLIENT_SHIELD, controller.shield());
+        entityData.set(CLIENT_ENRAGED, controller.enraged());
+        entityData.set(CLIENT_DUO_DOWN, duoDown);
     }
 
     public final UUID duoPartner() {
@@ -103,9 +175,11 @@ public abstract class PyrionBossEntity extends PyrionCombatEntity {
         LossaDuoEncounter.tick(this);
         if (duoDown) {
             bossBar.setProgress(1.0F / Math.max(1.0F, getMaxHealth()));
+            publishClientCombatState();
             return;
         }
         combatController().tick();
+        publishClientCombatState();
         bossBar.setProgress(Math.max(0.0F, Math.min(1.0F, getHealth() / getMaxHealth())));
     }
 

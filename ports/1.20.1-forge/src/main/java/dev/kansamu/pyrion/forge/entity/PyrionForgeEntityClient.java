@@ -1,6 +1,6 @@
 package dev.kansamu.pyrion.forge.entity;
 
-import dev.kansamu.pyrion.forge.client.PyrionForgeClient;
+import dev.kansamu.pyrion.forge.client.entity.PyrionForgeEntityClientRegistration;
 import dev.kansamu.pyrion.shared.PyrionIds;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.EntityRenderersEvent;
@@ -22,6 +22,6 @@ public final class PyrionForgeEntityClient {
 
     @SubscribeEvent
     public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
-        PyrionForgeClient.registerEntityRenderers(event);
+        PyrionForgeEntityClientRegistration.registerRenderers(event);
     }
 }

@@ -30,13 +30,18 @@ public final class PyrionForgeEntityClientContractsGameTests {
         test.assertTrue(PyrionForgeEntityClientContracts.bindings().size() == registered.size(),
                 "entity client contract count drifted from Forge entity registration");
         PyrionForgeEntityClientContracts.validate(registered);
+        PyrionForgeEntityClientContracts.validateBossBindings(registered);
         for (PyrionForgeEntityClientContracts.Binding binding : PyrionForgeEntityClientContracts.bindings()) {
             test.assertTrue(binding.renderer() != null && !binding.renderer().isBlank(),
                     "entity client contract has no renderer key for " + binding.entityId());
+            test.assertTrue(binding.modelRoute() != null && !binding.modelRoute().isBlank(),
+                    "entity client contract has no model route for " + binding.entityId());
             test.assertTrue(binding.texture().startsWith("textures/entity/"),
                     "entity client contract has an invalid texture path for " + binding.entityId());
             test.assertTrue(binding.fallback().startsWith("minecraft:textures/entity/"),
                     "entity client contract has no vanilla fallback for " + binding.entityId());
+            test.assertTrue(binding.animationState() != null && !binding.animationState().isBlank(),
+                    "entity client contract has no animation state route for " + binding.entityId());
         }
         test.succeed();
     }

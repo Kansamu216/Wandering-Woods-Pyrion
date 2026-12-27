@@ -55,13 +55,10 @@ public final class ResearchTableRuntime {
             return;
         }
 
-        if (beginResearch(event.getEntity(), event.getPos())) {
-            event.setCanceled(true);
-            event.setCancellationResult(net.minecraft.world.InteractionResult.SUCCESS);
-        } else if (hasActiveResearch(event.getEntity())) {
-            event.setCanceled(true);
-            event.setCancellationResult(net.minecraft.world.InteractionResult.SUCCESS);
-        }
+        beginResearch(event.getEntity(), event.getPos());
+        ResearchTableMenu.open(event.getEntity(), event.getPos());
+        event.setCanceled(true);
+        event.setCancellationResult(net.minecraft.world.InteractionResult.SUCCESS);
     }
 
     @SubscribeEvent
@@ -149,6 +146,15 @@ public final class ResearchTableRuntime {
 
     public static int progress(Player player) {
         return state(player).getInt(PROGRESS_TAG);
+    }
+
+    public static int activeDuration(Player player) {
+        if (!(player.level() instanceof ServerLevel level)) {
+            return 1;
+        }
+        return findRecipe(level, state(player).getString(RECIPE_TAG))
+                .map(ResearchTableRuntime::duration)
+                .orElse(1);
     }
 
     public static int duration(ForgeResearchRecipe recipe) {
