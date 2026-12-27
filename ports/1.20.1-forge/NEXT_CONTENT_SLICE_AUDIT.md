@@ -24,7 +24,7 @@
 
 - `C:/Users/26703/Documents/ChatGPT/Wandering-Woods-Pyrion`
 - Git HEAD `6e7dc0a545c719120714d36cc7c4929479cf966d`
-- HEAD 时间为 `2026-12-26 16:59:11 +0800`
+- HEAD 时间为 `2026-12-26 16:64:11 +0800`
 - 提交说明为 `Refresh Alpha5 source commit`
 
 交接文档记录的 `D:/Minecraft-1.21.1-Mod` 在当前环境中不可用，因此本次使用上述本地 Git 工程快照核对主线注册和资源。这个路径选择是本报告的审计前提。
@@ -36,7 +36,7 @@
 - `WorkshopMachine` 已提供当前机器切片的三槽库存、基础处理、NBT 保存和 Forge `ITEM_HANDLER`。
 - Brew Pot 已提供服务端水处理、玩家交互、NBT 保存以及 Forge `ITEM_HANDLER` 和 `FLUID_HANDLER`。
 - `ForgeForgingRecipe`、serializer 和对应 GameTest 已存在。完整主线配方家族仍未迁移。
-- 当前工作树包含 59 个 `@GameTest` 声明，分布在 20 个文件中。最新干净验收记录为 59 / 59 通过。
+- 当前工作树包含 64 个 `@GameTest` 声明，分布在 20 个文件中。最新干净验收记录为 64 / 64 通过。
 
 下面的原审计内容只用于说明当时的决策依据。
 ## 端口现状结论（历史快照）

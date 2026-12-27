@@ -27,10 +27,12 @@ This record describes the current alpha migration slice as of 2026-12-27. It doe
 - `Pyrion audio coverage: 413/413 event keys`
 - `673/673 referenced OGG files in JAR`
 - `Pyrion asset integrity passed: 171 items, 172 blocks, 1286 resources`
-- `All 59 required tests passed :)`
+- `all 64 required tests passed :)`
 - `BUILD SUCCESSFUL`
 
-The clean acceptance run covered all 59 `@GameTest` declarations across 20 GameTest source files. The runtime server reported all 59 required tests passing.
+The clean acceptance run covered all 64 `@GameTest` declarations across 20 GameTest source files. The runtime server reported all 64 required tests passing.
+
+The acceptance slice includes boss loot-table resolution, persisted one-shot boss mechanism flags, deterministic boss movement without a generic stroll goal, custom particle dispatch for boss telegraphs and rings, and four additional workshop-machine GameTests.
 
 ## Artifact
 
@@ -56,4 +58,4 @@ Run the clean acceptance gate after the next implementation slice.
 .\gradlew.bat clean portingAcceptance --no-daemon --console=plain
 ```
 
-SHA-256: `817E3D66CD8DAA7B32116882D229702451908DBDF6321F383159E7B3A6B6A252`
+SHA-256: `729DEBDF7ACE5AC0A098A0F55C438A407FD5485046CFBD7A0669DA0BB0013B9A`

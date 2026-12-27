@@ -105,6 +105,160 @@ public final class PyrionWorkshopMachineGameTests {
     }
 
     @GameTest(template = "empty", batch = "pyrion_workshop_machines")
+    public static void kilnProcessesItsValidRecipe(GameTestHelper test) {
+        BlockPos position = BlockPos.ZERO;
+        test.setBlock(position, PyrionForgeMachineRegistries.KILN);
+        WorkshopMachine kiln = (WorkshopMachine) test.getBlockEntity(position);
+        kiln.inventory().setStackInSlot(
+                WorkshopMachine.INPUT,
+                new ItemStack(PyrionForgeRegistries.UNFIRED_BRICK.get()));
+        kiln.inventory().setStackInSlot(
+                WorkshopMachine.AUXILIARY,
+                new ItemStack(Items.COAL));
+
+        for (int tick = 0; tick < kiln.duration(); tick++) {
+            WorkshopMachine.serverTick(
+                    test.getLevel(), position, test.getLevel().getBlockState(position), kiln);
+        }
+
+        test.assertTrue(
+                kiln.getItem(WorkshopMachine.OUTPUT).is(PyrionForgeRegistries.FIREBRICK.get()),
+                "Kiln did not produce firebrick from its valid recipe");
+        test.assertTrue(
+                kiln.getItem(WorkshopMachine.OUTPUT).getCount() == 1,
+                "Kiln produced the wrong firebrick count");
+        test.assertTrue(kiln.getItem(WorkshopMachine.INPUT).isEmpty(),
+                "Kiln did not consume its unfired brick");
+        test.assertTrue(kiln.getItem(WorkshopMachine.AUXILIARY).isEmpty(),
+                "Kiln did not consume its coal");
+        test.assertTrue(kiln.progress() == 0,
+                "Kiln did not reset progress after completing a batch");
+        test.assertTrue(kiln.completedBatches() == 1,
+                "Kiln did not record the completed batch");
+        test.succeed();
+    }
+
+    @GameTest(template = "empty", batch = "pyrion_workshop_machines")
+    public static void kilnRejectsAnInvalidInputRecipe(GameTestHelper test) {
+        BlockPos position = BlockPos.ZERO;
+        test.setBlock(position, PyrionForgeMachineRegistries.KILN);
+        WorkshopMachine kiln = (WorkshopMachine) test.getBlockEntity(position);
+        kiln.inventory().setStackInSlot(
+                WorkshopMachine.INPUT,
+                new ItemStack(Items.DIRT));
+        kiln.inventory().setStackInSlot(
+                WorkshopMachine.AUXILIARY,
+                new ItemStack(Items.COAL));
+
+        for (int tick = 0; tick < kiln.duration() + 5; tick++) {
+            WorkshopMachine.serverTick(
+                    test.getLevel(), position, test.getLevel().getBlockState(position), kiln);
+        }
+
+        test.assertTrue(kiln.getItem(WorkshopMachine.INPUT).is(Items.DIRT),
+                "Kiln consumed an invalid input");
+        test.assertTrue(kiln.getItem(WorkshopMachine.INPUT).getCount() == 1,
+                "Kiln changed the invalid input count");
+        test.assertTrue(kiln.getItem(WorkshopMachine.AUXILIARY).is(Items.COAL),
+                "Kiln consumed auxiliary fuel for an invalid recipe");
+        test.assertTrue(kiln.getItem(WorkshopMachine.OUTPUT).isEmpty(),
+                "Kiln produced output for an invalid recipe");
+        test.assertTrue(kiln.progress() == 0,
+                "Kiln accumulated progress for an invalid recipe");
+        test.assertTrue(kiln.completedBatches() == 0,
+                "Kiln recorded an invalid recipe as completed");
+        test.succeed();
+    }
+
+    @GameTest(template = "empty", batch = "pyrion_workshop_machines")
+    public static void kilnStopsWhenItsOutputSlotIsFull(GameTestHelper test) {
+        BlockPos position = BlockPos.ZERO;
+        test.setBlock(position, PyrionForgeMachineRegistries.KILN);
+        WorkshopMachine kiln = (WorkshopMachine) test.getBlockEntity(position);
+        kiln.inventory().setStackInSlot(
+                WorkshopMachine.INPUT,
+                new ItemStack(PyrionForgeRegistries.UNFIRED_BRICK.get()));
+        kiln.inventory().setStackInSlot(
+                WorkshopMachine.AUXILIARY,
+                new ItemStack(Items.COAL));
+        kiln.inventory().setStackInSlot(
+                WorkshopMachine.OUTPUT,
+                new ItemStack(PyrionForgeRegistries.FIREBRICK.get(), 64));
+
+        for (int tick = 0; tick < kiln.duration() + 5; tick++) {
+            WorkshopMachine.serverTick(
+                    test.getLevel(), position, test.getLevel().getBlockState(position), kiln);
+        }
+
+        test.assertTrue(kiln.getItem(WorkshopMachine.OUTPUT).is(PyrionForgeRegistries.FIREBRICK.get()),
+                "Kiln changed the full output stack item");
+        test.assertTrue(kiln.getItem(WorkshopMachine.OUTPUT).getCount() == 64,
+                "Kiln changed a full output stack");
+        test.assertTrue(kiln.getItem(WorkshopMachine.INPUT).getCount() == 1,
+                "Kiln consumed input while its output slot was full");
+        test.assertTrue(kiln.getItem(WorkshopMachine.AUXILIARY).getCount() == 1,
+                "Kiln consumed fuel while its output slot was full");
+        test.assertTrue(kiln.progress() == 0,
+                "Kiln accumulated progress while its output slot was full");
+        test.assertTrue(kiln.completedBatches() == 0,
+                "Kiln completed a batch while its output slot was full");
+        test.succeed();
+    }
+
+    @GameTest(template = "empty", batch = "pyrion_workshop_machines")
+    public static void kilnPersistsProcessingStateAndInventoryThroughNbt(GameTestHelper test) {
+        BlockPos position = BlockPos.ZERO;
+        test.setBlock(position, PyrionForgeMachineRegistries.KILN);
+        WorkshopMachine kiln = (WorkshopMachine) test.getBlockEntity(position);
+        kiln.inventory().setStackInSlot(
+                WorkshopMachine.INPUT,
+                new ItemStack(PyrionForgeRegistries.UNFIRED_BRICK.get(), 2));
+        kiln.inventory().setStackInSlot(
+                WorkshopMachine.AUXILIARY,
+                new ItemStack(Items.COAL, 2));
+
+        for (int tick = 0; tick < kiln.duration(); tick++) {
+            WorkshopMachine.serverTick(
+                    test.getLevel(), position, test.getLevel().getBlockState(position), kiln);
+        }
+        for (int tick = 0; tick < 7; tick++) {
+            WorkshopMachine.serverTick(
+                    test.getLevel(), position, test.getLevel().getBlockState(position), kiln);
+        }
+
+        CompoundTag saved = kiln.saveWithoutMetadata();
+        test.assertTrue(saved.contains("Inventory"),
+                "Kiln NBT did not contain its inventory");
+        test.assertTrue(saved.getInt("Progress") == 7,
+                "Kiln NBT did not contain its in-progress tick count");
+        test.assertTrue(saved.getInt("CompletedBatches") == 1,
+                "Kiln NBT did not contain its completed batch count");
+
+        KilnBlockEntity loaded = new KilnBlockEntity(
+                position, PyrionForgeMachineRegistries.KILN.defaultBlockState());
+        loaded.load(saved);
+        test.assertTrue(loaded.progress() == 7,
+                "Kiln NBT load lost its in-progress tick count");
+        test.assertTrue(loaded.completedBatches() == 1,
+                "Kiln NBT load lost its completed batch count");
+        test.assertTrue(
+                loaded.getItem(WorkshopMachine.INPUT).is(PyrionForgeRegistries.UNFIRED_BRICK.get()),
+                "Kiln NBT load lost its remaining input");
+        test.assertTrue(loaded.getItem(WorkshopMachine.INPUT).getCount() == 1,
+                "Kiln NBT load changed its remaining input count");
+        test.assertTrue(loaded.getItem(WorkshopMachine.AUXILIARY).is(Items.COAL),
+                "Kiln NBT load lost its remaining fuel");
+        test.assertTrue(loaded.getItem(WorkshopMachine.AUXILIARY).getCount() == 1,
+                "Kiln NBT load changed its remaining fuel count");
+        test.assertTrue(
+                loaded.getItem(WorkshopMachine.OUTPUT).is(PyrionForgeRegistries.FIREBRICK.get()),
+                "Kiln NBT load lost its output");
+        test.assertTrue(loaded.getItem(WorkshopMachine.OUTPUT).getCount() == 1,
+                "Kiln NBT load changed its output count");
+        test.succeed();
+    }
+
+    @GameTest(template = "empty", batch = "pyrion_workshop_machines")
     public static void brewPotProcessesAndPersistsItsState(GameTestHelper test) {
         BlockPos position = BlockPos.ZERO;
         test.setBlock(position, PyrionForgeMachineRegistries.BREW_POT);

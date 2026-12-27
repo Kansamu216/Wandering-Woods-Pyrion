@@ -38,6 +38,9 @@ public final class PyrionForgeResourceClosureGameTests {
     };
     private static final String[] CURIOS_TAGS = {"belt", "bracelet", "necklace"};
     private static final String[] DAMAGE_TYPE_TAGS = {"bypasses_cooldown", "bypasses_shield"};
+    private static final String[] ENTITY_LOOT_TABLES = {
+            "crown_stag", "forge_golem", "lossa_guard", "rift_eel", "sunfin_marlin", "trenchjaw"
+    };
 
     private PyrionForgeResourceClosureGameTests() {
     }
@@ -97,6 +100,17 @@ public final class PyrionForgeResourceClosureGameTests {
         }
 
         test.assertTrue(checked > 0, "no registered Pyrion block exposed a loot table");
+        test.succeed();
+    }
+
+    @GameTest(template = "empty", batch = "pyrion_resource_closure")
+    public static void registeredBossLootTablesResolve(GameTestHelper test) {
+        for (String entityPath : ENTITY_LOOT_TABLES) {
+            ResourceLocation lootId = id(PyrionIds.MOD_ID, "entities/" + entityPath);
+            LootTable table = test.getLevel().getServer().getLootData().getLootTable(lootId);
+            test.assertTrue(table != LootTable.EMPTY,
+                    "missing boss loot table at " + lootId);
+        }
         test.succeed();
     }
 

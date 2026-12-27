@@ -1,8 +1,6 @@
 package dev.kansamu.pyrion.forge.combat;
 
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.tags.DamageTypeTags;
@@ -107,6 +105,9 @@ public final class BossCombatController {
     private static final String MECHANISM = "PyrionCombatMechanism";
     private static final String SHIELD = "PyrionCombatShield";
     private static final String ENRAGED = "PyrionCombatEnraged";
+    private static final String RENEWAL_USED = "PyrionCombatRenewalUsed";
+    private static final String INFUSION_USED = "PyrionCombatInfusionUsed";
+    private static final String TIDE_USED = "PyrionCombatTideUsed";
 
     private final PyrionBossEntity boss;
     private final Kind kind;
@@ -316,6 +317,9 @@ public final class BossCombatController {
         tag.putBoolean("PyrionCombatStagEvolved", stagEvolved);
         tag.putBoolean("PyrionCombatGolemAwakened", golemAwakened);
         tag.putBoolean("PyrionCombatGolemOverdrive", golemOverdriveUsed);
+        tag.putBoolean(RENEWAL_USED, renewalUsed);
+        tag.putBoolean(INFUSION_USED, infusionUsed);
+        tag.putBoolean(TIDE_USED, tideUsed);
     }
 
     public void load(CompoundTag tag) {
@@ -327,6 +331,9 @@ public final class BossCombatController {
         stagEvolved = tag.getBoolean("PyrionCombatStagEvolved");
         golemAwakened = tag.getBoolean("PyrionCombatGolemAwakened");
         golemOverdriveUsed = tag.getBoolean("PyrionCombatGolemOverdrive");
+        renewalUsed = tag.getBoolean(RENEWAL_USED);
+        infusionUsed = tag.getBoolean(INFUSION_USED);
+        tideUsed = tag.getBoolean(TIDE_USED);
         try {
             move = Move.valueOf(tag.getString(MOVE));
         } catch (IllegalArgumentException ignored) {
@@ -1278,26 +1285,11 @@ public final class BossCombatController {
     }
 
     private void emitTelegraph(Player target, int color, boolean pulse) {
-        if (!pulse || !(boss.level() instanceof ServerLevel level)) {
-            return;
-        }
-        Vec3 center = boss.getBoundingBox().getCenter();
-        level.sendParticles(ParticleTypes.END_ROD, center.x, center.y, center.z, 2, .18, .18, .18, .02);
-        level.sendParticles(ParticleTypes.CRIT, center.x, center.y, center.z, 1, 0, 0, 0, 0);
+        BossFxDispatcher.emitTelegraph(boss, kind, target, color, pulse);
     }
 
     private void ringParticles(double radius, int color) {
-        if (!(boss.level() instanceof ServerLevel level)) {
-            return;
-        }
-        Vec3 center = boss.position();
-        int count = Math.max(12, (int) (radius * 8));
-        for (int i = 0; i < count; i++) {
-            double angle = i * Math.PI * 2 / count;
-            double x = center.x + radius * Math.cos(angle);
-            double z = center.z + radius * Math.sin(angle);
-            level.sendParticles(ParticleTypes.SPLASH, x, center.y + .05, z, 1, 0, .02, 0, .01);
-        }
+        BossFxDispatcher.ring(boss, kind, radius, color);
     }
 
     private int telegraphColor(Move next) {
