@@ -16,7 +16,7 @@ The current milestone is a runnable, test-validated migration slice. It is suita
 | Verified port resources | 1,280 |
 | Sound-event keys | 413 / 413 |
 | Referenced OGG files in JAR | 673 / 673 |
-| Required Forge GameTests | 33 / 33 in the isolated 1.20.1 validation worktree |
+| Required Forge GameTests | 41 / 41 in the isolated 1.20.1 validation worktree |
 | Build gate | BUILD SUCCESSFUL |
 
 The resource and audio counts come from verifyPortingAssets and verifyAudioCoverage. The runtime count comes from the Forge GameTest server.
@@ -64,13 +64,11 @@ The resource and audio counts come from verifyPortingAssets and verifyAudioCover
 
 ### World and progression data
 
-The mainline custom terrain noise, density functions, vegetation features, structures and structure sets are not active in the Forge port. The port now includes a data-driven `pyrion:wandering_woods` fallback dimension using vanilla overworld noise and the registered `pyrion:woodland` biome source. Its forest region uses an active simplified `pyrion:highwood` biome with native 1.20.1 ore placement for coal, iron, copper, Pyrion ore and rich Pyrion ore. The remaining custom worldgen files are retained under src/main/resources/data/pyrion/porting_disabled/worldgen_1201/ so they do not block startup. Other inactive recipe, loot-table, NeoForge and structure data is archived under docs/porting-pending/forge-inactive-data/.
-
-The active runtime still starts in the vanilla overworld. A complete region migration requires Forge 1.20.1 codec and registry implementations for the remaining custom features, terrain noise and structures, followed by isolated startup and fresh-world generation tests for each group. The fallback dimension now has registry and biome-source coverage, while complete region generation remains pending.
+The Forge port now loads the `pyrion:wandering_woods` dimension with its woodland biome source, playable surface generation, regional biome transitions, native ore placement and migrated worldgen registry data. The current acceptance tests cover the dimension, biome registries, features, structures, structure sets and a fresh generated origin surface. More detailed mainline terrain tuning and region-specific content remain follow-up work.
 
 ### Mainline behavior parity
 
-The port has verified vertical slices. It does not yet contain the full mainline machine catalog, all plants and blocks with their interaction logic, the complete boss roster, the mainline combat controller, custom effects, progression loop, advancements, tags and all recipe families.
+The port has verified vertical slices and a loader-local boss combat controller. It does not yet contain the full mainline machine catalog, all plants and blocks with their interaction logic, every mainline effect, the complete progression loop, advancements, tags and all recipe families.
 
 ### Client presentation
 
@@ -83,7 +81,7 @@ The current port has basic Forge render registration. Mainline model animation, 
 - Complete tags and material integration
 - Complete language coverage for every migrated identifier
 - Full client model and rendering load checks
-- Worldgen and dimension acceptance worlds
+- Additional worldgen and dimension acceptance worlds
 - Release metadata, checksums and CI workflow
 
 ## Verification policy

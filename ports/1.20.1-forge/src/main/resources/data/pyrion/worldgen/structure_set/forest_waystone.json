@@ -1,0 +1,11 @@
+{
+  "placement": {
+    "type": "minecraft:random_spread",
+    "salt": 73194621,
+    "separation": 12,
+    "spacing": 40
+  },
+  "structures": [
+    { "structure": "pyrion:forest_waystone", "weight": 1 }
+  ]
+}

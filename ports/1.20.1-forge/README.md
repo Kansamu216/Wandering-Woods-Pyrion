@@ -1,8 +1,9 @@
 # Wandering Woods Pyrion · Forge 1.20.1
 
-This directory contains the Forge 1.20.1 migration line for **Wandering Woods: Pyrion**.
+This directory contains the Forge 1.20.1 playtest line for **Wandering Woods: Pyrion**.
 
-The port is a runnable migration milestone for local playtest and integration work. It does not yet provide full parity with the 1.21.1 mainline.
+The port is a validated alpha build for local playtesting and integration work.
+Remaining mainline parity items are tracked in `PORTING_GAP_REPORT.md`.
 
 ## Validated milestone
 
@@ -18,13 +19,17 @@ The port is a runnable migration milestone for local playtest and integration wo
 - Kiln, steel furnace, forging table, assembly table and Brew Pot processing slices
 - Brew Pot player interaction, water handling, Forge item/fluid capabilities and NBT persistence
 - Equipment, alchemy and basic entity or boss vertical slices
-- 33 required Forge GameTests passing in the isolated 1.20.1 validation worktree
+- 41 required Forge GameTests passing in the isolated 1.20.1 validation worktree
+- Registered `pyrion:wandering_woods` dimension with woodland biome transitions
+- Active custom biome, feature, structure, noise and structure-set registries
+- Boss combat controller with arena boundaries, telegraphs and mechanism windows
+- Forge client entity, machine and particle renderer registrations
 
 ## Known scope limits
 
-The pyrion:wandering_woods dimension now has an active vanilla-overworld fallback with the registered woodland biome source and a simplified Highwood biome with native ore placement. Custom terrain noise, vegetation, structures and remaining region data remain isolated under src/main/resources/data/pyrion/porting_disabled/ until their Forge codecs and registries are migrated.
+The `pyrion:wandering_woods` dimension is active with the registered woodland biome source, playable surface generation, regional biome transitions, native ore placement and migrated worldgen registry data.
 
-Boss entities currently use the Forge port's basic renderer path. Full mainline model animation, particles, custom rendering, Ponder scenes and optional Create, Curios, JEI and Flywheel runtime adapters still need separate migration work.
+The port uses Forge-side entity, machine and particle renderer registrations. Full mainline model animation, Ponder scenes and optional Create, Curios, JEI and Flywheel runtime adapters remain separate follow-up work.
 
 NeoForge is not part of this porting line. The supported compatibility target here is Forge 1.20.1.
 
@@ -52,11 +57,11 @@ Fast incremental check
 
     .\gradlew.bat fastPortingCheck --no-daemon --console=plain "-Dorg.gradle.java.installations.paths=C:\Program Files\Microsoft\jdk-25.0.3.9-hotspot"
 
-Milestone acceptance gate
+Full acceptance gate
 
     .\gradlew.bat clean check build runGameTestServer --no-daemon --console=plain "-Dorg.gradle.java.installations.paths=C:\Program Files\Microsoft\jdk-25.0.3.9-hotspot"
 
-The shorter acceptance task is `portingAcceptance`. It runs the verification tasks and the Forge GameTest server.
+The shorter acceptance task is `portingAcceptance`. It runs the verification tasks and the Forge GameTest server. The current run passes all 41 required GameTests.
 
 The player-facing artifact is written to
 

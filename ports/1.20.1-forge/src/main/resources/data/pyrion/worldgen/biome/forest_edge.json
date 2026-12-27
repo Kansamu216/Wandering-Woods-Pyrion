@@ -1,0 +1,39 @@
+{
+  "has_precipitation": true,
+  "temperature": 0.76,
+  "downfall": 0.88,
+  "effects": {
+    "water_color": 4360188,
+    "water_fog_color": 1715985,
+    "sky_color": 9947625,
+    "fog_color": 13231051,
+    "grass_color": 7442932,
+    "foliage_color": 4564012
+  },
+  "spawners": {
+    "creature": [
+      { "type": "minecraft:rabbit", "weight": 8, "minCount": 2, "maxCount": 3 },
+      { "type": "minecraft:sheep", "weight": 6, "minCount": 2, "maxCount": 4 },
+      { "type": "minecraft:pig", "weight": 4, "minCount": 1, "maxCount": 2 }
+    ],
+    "monster": [],
+    "ambient": [
+      { "type": "minecraft:bat", "weight": 10, "minCount": 3, "maxCount": 5 }
+    ],
+    "underground_water_creature": [],
+    "water_creature": [],
+    "water_ambient": [],
+    "axolotls": [],
+    "misc": []
+  },
+  "spawn_costs": {},
+  "carvers": { "air": ["minecraft:cave", "minecraft:cave_extra_underground", "minecraft:canyon"] },
+  "features": [
+    [], [], [], [], [], [],
+    ["pyrion:veyran_coal", "pyrion:veyran_iron", "pyrion:veyran_copper", "pyrion:veyran_pyrion", "pyrion:veyran_rich_pyrion"],
+    [],
+    ["minecraft:spring_water"],
+    ["pyrion:highwood_bannerfig", "pyrion:highwood_honeyplum", "minecraft:patch_grass_forest", "minecraft:patch_tall_grass"],
+    []
+  ]
+}

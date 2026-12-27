@@ -59,11 +59,14 @@ The playable JAR is written to `build/libs`.
 ## Forge 1.20.1 port
 
 The Forge migration is maintained under [`ports/1.20.1-forge`](ports/1.20.1-forge).
-It is a runnable alpha migration milestone for Minecraft 1.20.1 and Forge 47.4.20.
-The current gate covers 164 item identifiers, 167 block identifiers, 413 sound
-events, 673 OGG files, and 28 Forge GameTests. Custom worldgen, the custom
-dimension, full mainline behavior, and optional runtime integrations remain
-listed in the port gap report.
+It is a runnable Forge 1.20.1 playtest build for Minecraft 1.20.1 and Forge
+47.4.20. The current gate covers 169 item identifiers, 171 verified block
+identifiers, 1,280 resources, 413 sound events, 673 OGG files, and 41 Forge
+GameTests. The migrated woodland dimension, worldgen registries, boss combat
+controller, and client renderer registrations are included in this build.
+
+The port is an alpha compatibility line and its remaining mainline parity work
+is tracked in the port gap report. NeoForge is not part of this release line.
 
 Build the port from its directory with the commands in
 [`ports/1.20.1-forge/README.md`](ports/1.20.1-forge/README.md).

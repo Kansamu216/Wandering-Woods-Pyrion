@@ -300,7 +300,7 @@ public final class BossCombatController {
             return;
         }
         markedTarget = player.getUUID();
-        if (move == Move.EXPOSED) {
+        if (isExposed()) {
             boss.setTarget(player);
         }
     }
@@ -1063,7 +1063,7 @@ public final class BossCombatController {
             start(Move.EEL_BROKEN);
             return;
         }
-        if (move == Move.EXPOSED) {
+        if (isExposed()) {
             switch (kind) {
                 case STAG -> move = Move.STAG_RECOVER;
                 case GOLEM -> move = Move.GOLEM_RECOVER;

@@ -2,7 +2,7 @@
 
 ## Release position
 
-The current workspace is a runnable alpha milestone of the Minecraft 1.20.1 Forge port. It is suitable for a controlled playtest. It is not a complete migration of the 1.21.1 mainline.
+The current workspace is a runnable, test-validated alpha build of the Minecraft 1.20.1 Forge port. It is suitable for a controlled playtest. It is not a complete migration of the 1.21.1 mainline.
 
 ## Workspace
 
@@ -23,7 +23,7 @@ The current workspace is a runnable alpha milestone of the Minecraft 1.20.1 Forg
 | Sound-event keys | 413 of 413 |
 | Packaged OGG files | 673 of 673 |
 | Packaged audio bytes | 13,684,384 |
-| Forge GameTests | 33 of 33 |
+| Forge GameTests | 41 of 41 |
 | Build gate | BUILD SUCCESSFUL |
 
 Implemented slices include the Research recipe adapter, migrated vanilla recipes, tank capability and menu, kiln, steel furnace, forging table, assembly table, Brew Pot, equipment, alchemy and basic entity or boss behavior. Brew Pot includes server-authoritative water-backed processing, player insertion and output extraction, Forge item/fluid capabilities, block removal drops and NBT persistence.
@@ -34,7 +34,7 @@ Implemented slices include the Research recipe adapter, migrated vanilla recipes
 
 SHA-256 for the latest local artifact
 
-    EED6573143E6D9E8E96D213AD0E49A4D1A4052AF2F3EC264565A6CD862845EC6
+    A9CA5701F8BD9FB8C4B55CEC10C47177ED8330BC6A9F660577ED683BBFF94C71
 
 The player-facing JAR excludes development GameTest and verification classes, disabled worldgen data, legacy singular recipe and loot-table directories, NeoForge biome modifiers and inactive structure test data.
 
@@ -52,7 +52,7 @@ The acceptance task runs the static checks and Forge GameTest server. The explic
 
 ## Known limitations
 
-- Custom world generation, structures and biomes are not active. The custom dimension currently uses a vanilla-overworld fallback generator
+- The custom dimension and current woodland worldgen registries are active. Further terrain tuning and region-specific content remain
 - Mainline behavior parity is incomplete for machines, plants, bosses, effects and progression
 - Full client model animation, particles, shaders, Ponder scenes and animated machine rendering are not migrated
 - Create, Flywheel, Curios and JEI runtime adapters are not complete

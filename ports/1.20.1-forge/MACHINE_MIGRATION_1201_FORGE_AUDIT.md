@@ -25,7 +25,7 @@
 - 暴露 Forge `ITEM_HANDLER` 与 `FLUID_HANDLER`，可被自动化设备访问
 - `PyrionWorkshopMachineGameTests` 覆盖注册、处理、玩家交互、自动化能力和 NBT 往返
 
-独立验证结果为 33 个 Forge GameTest 全部通过，`compileJava` 和 `portingAcceptance` 均成功。当前静态内容覆盖统计为 169 个物品标识、171 个方块标识和 1,280 个资源。Brew Pot 的运行时注册由 `PyrionForgeMachineRegistries` 维护，不再通过占位内容注册重复声明。这里的数字以 `docs/FORGE_1201_ACCEPTANCE.md` 的最新验收记录为准。
+独立验证结果为 41 个 Forge GameTest 全部通过，`compileJava` 和 `portingAcceptance` 均成功。当前静态内容覆盖统计为 169 个物品标识、171 个方块标识和 1,280 个资源。Brew Pot 的运行时注册由 `PyrionForgeMachineRegistries` 维护，不再通过占位内容注册重复声明。这里的数字以 `docs/FORGE_1201_ACCEPTANCE.md` 的最新验收记录为准。
 
 ## 现状快照
 

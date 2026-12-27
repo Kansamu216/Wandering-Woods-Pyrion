@@ -2,14 +2,15 @@
   "type": "pyrion:wandering_woods",
   "generator": {
     "type": "minecraft:noise",
-    "settings": "minecraft:overworld",
+    "settings": "pyrion:woodland",
     "biome_source": {
-        "type": "pyrion:woodland",
-        "forest": "pyrion:highwood",
-        "bank": "minecraft:river",
-        "valley": "minecraft:swamp",
-        "ridge": "minecraft:old_growth_birch_forest",
-        "outer": "minecraft:ocean"
+      "type": "pyrion:woodland",
+      "forest": "pyrion:highwood",
+      "edge": "pyrion:forest_edge",
+      "bank": "pyrion:forest_bank",
+      "valley": "pyrion:flooded_valley",
+      "ridge": "pyrion:ridgewood",
+      "outer": "pyrion:outer_sea"
     }
   }
 }

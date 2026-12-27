@@ -22,7 +22,7 @@
 - `Pyrion audio coverage: 413/413 event keys`
 - `673/673 referenced OGG files in JAR`
 - `Pyrion asset integrity passed: 169 items, 171 blocks, 1280 resources`
-- `All 33 required tests passed :)`
+- `All 41 required tests passed :)`
 - `BUILD SUCCESSFUL`
 
 ## Artifact
@@ -41,4 +41,4 @@ This record proves the current migration milestone. It does not prove complete
 feature parity with the 1.21.1 mainline. The current boundary is maintained in
 `PORTING_GAP_REPORT.md`.
 
-SHA-256: EED6573143E6D9E8E96D213AD0E49A4D1A4052AF2F3EC264565A6CD862845EC6
+SHA-256: A9CA5701F8BD9FB8C4B55CEC10C47177ED8330BC6A9F660577ED683BBFF94C71
