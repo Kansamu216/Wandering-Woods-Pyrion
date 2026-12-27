@@ -11,6 +11,7 @@ import dev.kansamu.pyrion.forge.machine.KilnBlock;
 import dev.kansamu.pyrion.forge.machine.KilnBlockEntity;
 import dev.kansamu.pyrion.forge.machine.SteelFurnaceBlock;
 import dev.kansamu.pyrion.forge.machine.SteelFurnaceBlockEntity;
+import dev.kansamu.pyrion.forge.machine.WorkshopMachineMenu;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
@@ -24,6 +25,7 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegisterEvent;
+import net.minecraftforge.common.extensions.IForgeMenuType;
 
 /**
  * Forge 1.20.1 machine registration kept separate from the existing material
@@ -55,6 +57,7 @@ public final class PyrionForgeMachineRegistries {
     public static BlockEntityType<ForgingTableBlockEntity> FORGING_TABLE_BLOCK_ENTITY;
     public static BlockEntityType<AssemblyTableBlockEntity> ASSEMBLY_TABLE_BLOCK_ENTITY;
     public static BlockEntityType<BrewPotBlockEntity> BREW_POT_BLOCK_ENTITY;
+    public static net.minecraft.world.inventory.MenuType<WorkshopMachineMenu> WORKSHOP_MACHINE_MENU;
 
     private PyrionForgeMachineRegistries() {
     }
@@ -98,6 +101,11 @@ public final class PyrionForgeMachineRegistries {
                 helper.register(id("assembly_table"), ASSEMBLY_TABLE_BLOCK_ENTITY);
                 helper.register(id("brew_pot"), BREW_POT_BLOCK_ENTITY);
             });
+        }
+        if (event.getRegistryKey().equals(ForgeRegistries.Keys.MENU_TYPES)) {
+            WORKSHOP_MACHINE_MENU = IForgeMenuType.create(WorkshopMachineMenu::new);
+            event.register(ForgeRegistries.Keys.MENU_TYPES, helper ->
+                    helper.register(id("workshop_machine"), WORKSHOP_MACHINE_MENU));
         }
     }
 

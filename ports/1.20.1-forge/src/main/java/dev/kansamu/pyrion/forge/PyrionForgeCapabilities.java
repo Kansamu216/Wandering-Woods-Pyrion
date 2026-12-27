@@ -14,6 +14,10 @@ public final class PyrionForgeCapabilities {
     public static final int TANK_CAPACITY = 4_000;
     public static final Fluid TANK_FLUID = Fluids.WATER;
 
+    public static boolean isAcceptedFluid(Fluid fluid) {
+        return fluid == TANK_FLUID || fluid == PyrionForgeFluidRegistries.PYRION.get();
+    }
+
     public static TankFluidHandler createTankHandler(Runnable contentsChanged) {
         return new TankFluidHandler(contentsChanged);
     }
@@ -22,7 +26,7 @@ public final class PyrionForgeCapabilities {
         private final Runnable contentsChanged;
 
         private TankFluidHandler(Runnable contentsChanged) {
-            super(TANK_CAPACITY, stack -> stack.getFluid() == TANK_FLUID);
+            super(TANK_CAPACITY, stack -> isAcceptedFluid(stack.getFluid()));
             this.contentsChanged = Objects.requireNonNull(contentsChanged);
         }
 

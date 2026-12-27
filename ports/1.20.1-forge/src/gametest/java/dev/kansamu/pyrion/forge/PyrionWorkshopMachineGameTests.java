@@ -7,6 +7,7 @@ import dev.kansamu.pyrion.forge.machine.ForgingTableBlockEntity;
 import dev.kansamu.pyrion.forge.machine.KilnBlockEntity;
 import dev.kansamu.pyrion.forge.machine.SteelFurnaceBlockEntity;
 import dev.kansamu.pyrion.forge.machine.WorkshopMachine;
+import dev.kansamu.pyrion.forge.machine.WorkshopMachineMenu;
 import dev.kansamu.pyrion.shared.PyrionIds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -165,20 +166,19 @@ public final class PyrionWorkshopMachineGameTests {
         test.assertTrue(player.getMainHandItem().is(Items.BUCKET),
                 "water bucket interaction did not return an empty bucket");
 
-        player.setItemInHand(
-                InteractionHand.MAIN_HAND,
-                new ItemStack(PyrionForgeRegistries.PYRION_CRYSTAL.get()));
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         PyrionForgeMachineRegistries.BREW_POT.use(
                 test.getLevel().getBlockState(absolute),
                 test.getLevel(), absolute, player, InteractionHand.MAIN_HAND, hit);
-        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.GLOWSTONE_DUST));
-        PyrionForgeMachineRegistries.BREW_POT.use(
-                test.getLevel().getBlockState(absolute),
-                test.getLevel(), absolute, player, InteractionHand.MAIN_HAND, hit);
+        WorkshopMachineMenu menu = new WorkshopMachineMenu(0, player.getInventory(), pot);
+        player.getInventory().setItem(9, new ItemStack(PyrionForgeRegistries.PYRION_CRYSTAL.get()));
+        player.getInventory().setItem(10, new ItemStack(Items.GLOWSTONE_DUST));
+        menu.quickMoveStack(player, 3);
+        menu.quickMoveStack(player, 4);
         test.assertTrue(!pot.getItem(BrewPotBlockEntity.SOURCE).isEmpty(),
-                "player interaction did not insert the source item");
+                "Brew Pot menu did not insert the source item");
         test.assertTrue(!pot.getItem(BrewPotBlockEntity.CATALYST).isEmpty(),
-                "player interaction did not insert the catalyst");
+                "Brew Pot menu did not insert the catalyst");
 
         test.assertTrue(
                 pot.getCapability(ForgeCapabilities.FLUID_HANDLER, Direction.UP).isPresent(),

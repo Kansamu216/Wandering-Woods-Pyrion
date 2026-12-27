@@ -52,11 +52,11 @@ public final class PyrionTrenchjawModel extends HierarchicalModel<TrenchjawEntit
                           float ageInTicks, float netHeadYaw, float headPitch) {
         root().getAllParts().forEach(ModelPart::resetPose);
         float swim = ageInTicks * 0.38F + entity.getId() * .09F;
-        body.yRot = netHeadYaw * Mth.DEG_TO_RAD * .5F;
-        body.xRot = headPitch * Mth.DEG_TO_RAD * .35F;
-        tail.yRot = Mth.sin(swim) * .45F;
-        tail.xRot = Mth.cos(swim * .8F) * .12F;
-        jaw.xRot = entity.getTarget() != null ? .18F + Mth.sin(ageInTicks * .3F) * .08F : .04F;
-        fin.zRot = .2F + Mth.sin(swim + 1F) * .18F;
+        body.yRot = 0F;
+        body.xRot = Mth.clamp(headPitch * Mth.DEG_TO_RAD * .2F, -.35F, .35F);
+        tail.yRot = Mth.sin(swim) * .34F;
+        tail.xRot = Mth.cos(swim * .8F) * .08F;
+        jaw.xRot = entity.getTarget() != null ? .16F + Mth.sin(ageInTicks * .3F) * .04F : .04F;
+        fin.zRot = .16F + Mth.sin(swim + 1F) * .12F;
     }
 }

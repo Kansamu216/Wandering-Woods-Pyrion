@@ -1,7 +1,8 @@
 package dev.kansamu.pyrion.forge.client.model;
 
-import dev.kansamu.pyrion.forge.entity.PyrionBossEntity;
 import dev.kansamu.pyrion.forge.client.PyrionForgeClientModelLayers;
+import dev.kansamu.pyrion.forge.entity.CrownStagEntity;
+import dev.kansamu.pyrion.forge.entity.PyrionBossEntity;
 import net.minecraft.client.model.HierarchicalModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
@@ -11,7 +12,7 @@ import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
 import net.minecraft.util.Mth;
 
-/** Procedural boss silhouette with readable weight shifts and attack recoil. */
+/** Stable readable boss silhouette shared by the Forge 1.20.1 boss renderers. */
 public final class PyrionBossModel<T extends PyrionBossEntity> extends HierarchicalModel<T> {
     private final ModelPart root;
     private final ModelPart body;
@@ -50,7 +51,9 @@ public final class PyrionBossModel<T extends PyrionBossEntity> extends Hierarchi
                 PartPose.offset(0F, -8F, 0F));
         head.addOrReplaceChild("crest",
                 CubeListBuilder.create().texOffs(48, 0).addBox(-1.5F, -6F, -1.5F, 3F, 7F, 3F)
-                        .texOffs(48, 10).addBox(-3F, -5F, -1F, 6F, 2F, 2F),
+                        .texOffs(48, 10).addBox(-3F, -5F, -1F, 6F, 2F, 2F)
+                        .texOffs(48, 14).addBox(-5F, -4F, -1F, 2F, 6F, 2F)
+                        .texOffs(56, 14).addBox(3F, -4F, -1F, 2F, 6F, 2F),
                 PartPose.offset(0F, -4F, 0F));
         chest.addOrReplaceChild("arm_left",
                 CubeListBuilder.create().texOffs(40, 20).addBox(-2F, -1F, -2F, 4F, 12F, 4F),
@@ -76,21 +79,32 @@ public final class PyrionBossModel<T extends PyrionBossEntity> extends Hierarchi
     public void setupAnim(T entity, float limbSwing, float limbSwingAmount, float ageInTicks,
                           float netHeadYaw, float headPitch) {
         root().getAllParts().forEach(ModelPart::resetPose);
+        boolean stag = entity instanceof CrownStagEntity;
         float walk = Mth.clamp(limbSwingAmount, 0F, 1F);
-        float stride = limbSwing * 0.72F;
-        float breathing = Mth.sin(ageInTicks * 0.09F) * 0.08F;
-        float recoil = entity.hurtTime > 0 ? Mth.sin(entity.hurtTime * 0.7F) * 0.18F : 0F;
+        float stride = limbSwing * (stag ? 0.56F : 0.72F);
+        float breathing = Mth.sin(ageInTicks * 0.09F) * 0.04F;
+        float recoil = Mth.clamp(entity.hurtTime / 10F, 0F, 1F) * 0.14F;
         body.y = 12F + breathing;
-        chest.xRot = recoil - walk * 0.05F;
-        chest.zRot = Mth.sin(stride) * 0.07F * walk;
-        head.yRot = netHeadYaw * Mth.DEG_TO_RAD * 0.55F;
-        head.xRot = headPitch * Mth.DEG_TO_RAD * 0.45F;
-        armLeft.xRot = -0.18F + Mth.cos(stride) * 0.75F * walk + recoil;
-        armRight.xRot = 0.18F - Mth.cos(stride) * 0.75F * walk - recoil;
-        armLeft.zRot = -0.08F * walk;
-        armRight.zRot = 0.08F * walk;
-        legLeft.xRot = Mth.cos(stride) * 0.85F * walk;
-        legRight.xRot = Mth.cos(stride + Mth.PI) * 0.85F * walk;
-        crest.xRot = Mth.sin(ageInTicks * 0.13F) * 0.08F + recoil * 0.5F;
+        chest.xRot = recoil - (stag ? 0.12F : 0.05F) * walk;
+        chest.zRot = 0F;
+        head.yRot = Mth.clamp(netHeadYaw * Mth.DEG_TO_RAD * 0.55F, -0.7F, 0.7F);
+        head.xRot = Mth.clamp(headPitch * Mth.DEG_TO_RAD * 0.45F, -0.5F, 0.5F);
+        head.z = stag ? -1.4F : 0F;
+        if (stag) {
+            armLeft.xRot = -0.34F + Mth.cos(stride) * 0.42F * walk + recoil;
+            armRight.xRot = -0.34F + Mth.cos(stride + Mth.PI) * 0.42F * walk - recoil;
+            armLeft.zRot = -0.12F;
+            armRight.zRot = 0.12F;
+            legLeft.xRot = 0.18F + Mth.cos(stride + Mth.PI) * 0.58F * walk;
+            legRight.xRot = 0.18F + Mth.cos(stride) * 0.58F * walk;
+        } else {
+            armLeft.xRot = -0.18F + Mth.cos(stride) * 0.75F * walk + recoil;
+            armRight.xRot = 0.18F - Mth.cos(stride) * 0.75F * walk - recoil;
+            armLeft.zRot = -0.08F * walk;
+            armRight.zRot = 0.08F * walk;
+            legLeft.xRot = Mth.cos(stride) * 0.85F * walk;
+            legRight.xRot = Mth.cos(stride + Mth.PI) * 0.85F * walk;
+        }
+        crest.xRot = Mth.sin(ageInTicks * 0.13F) * 0.035F + recoil * 0.5F;
     }
 }

@@ -27,6 +27,8 @@ public final class PyrionForge {
         PyrionForgeExtendedRegistries.TABS.register(modEventBus);
         PyrionForgeContentCoverageRegistries.ITEMS.register(modEventBus);
         PyrionForgeContentCoverageRegistries.BLOCKS.register(modEventBus);
+        PyrionForgeFluidRegistries.FLUID_TYPES.register(modEventBus);
+        PyrionForgeFluidRegistries.FLUIDS.register(modEventBus);
         PyrionForgeWorldgenRegistries.BIOME_SOURCES.register(modEventBus);
         PyrionForgeRecipeRegistries.RECIPE_TYPES.register(modEventBus);
         PyrionForgeRecipeRegistries.RECIPE_SERIALIZERS.register(modEventBus);

@@ -44,6 +44,9 @@ public final class PyrionForgeClient {
     public static void registerMenuScreens(FMLClientSetupEvent event) {
         event.enqueueWork(() -> {
             MenuScreens.register(PyrionForgeRegistries.TANK_MENU.get(), PyrionTankScreen::new);
+            MenuScreens.register(
+                    PyrionForgeMachineRegistries.WORKSHOP_MACHINE_MENU,
+                    PyrionWorkshopMachineScreen::new);
             PyrionForgeClientParityChecks.logStartupReport();
         });
     }

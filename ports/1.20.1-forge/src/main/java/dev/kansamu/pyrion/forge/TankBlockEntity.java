@@ -13,6 +13,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.Fluid;
 import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.common.capabilities.ForgeCapabilities;
 import net.minecraftforge.common.util.LazyOptional;
@@ -25,7 +26,6 @@ public final class TankBlockEntity extends BlockEntity {
     private static final String FLUID_AMOUNT_TAG = "FluidAmount";
     private static final String FLUID_STACK_TAG = "FluidStack";
     private static final String STORED_ITEM_TAG = "StoredItem";
-    private static final String WATER_ID = "minecraft:water";
 
     private final PyrionForgeCapabilities.TankFluidHandler fluidTank =
             PyrionForgeCapabilities.createTankHandler(this::onFluidContentsChanged);
@@ -58,12 +58,17 @@ public final class TankBlockEntity extends BlockEntity {
     }
 
     public void setFluid(String fluidId, int amount) {
-        if (fluidId == null || !WATER_ID.equals(fluidId) || amount <= 0) {
+        if (fluidId == null || amount <= 0) {
             fluidTank.setStoredFluid(FluidStack.EMPTY);
         } else {
-            fluidTank.setStoredFluid(new FluidStack(
-                    PyrionForgeCapabilities.TANK_FLUID,
-                    Math.min(fluidTank.getCapacity(), amount)));
+            Fluid fluid = ForgeRegistries.FLUIDS.getValue(ResourceLocation.tryParse(fluidId));
+            if (!PyrionForgeCapabilities.isAcceptedFluid(fluid)) {
+                fluidTank.setStoredFluid(FluidStack.EMPTY);
+            } else {
+                fluidTank.setStoredFluid(new FluidStack(
+                        fluid,
+                        Math.min(fluidTank.getCapacity(), amount)));
+            }
         }
         markChangedAndSync();
     }

@@ -13,10 +13,10 @@ The current milestone is a runnable, test-validated migration slice. It is suita
 | --- | ---: |
 | Registered item identifiers | 169 |
 | Verified block identifiers | 171 |
-| Verified port resources | 1,282 |
+| Verified port resources | 1,286 |
 | Sound-event keys | 413 / 413 |
 | Referenced OGG files in JAR | 673 / 673 |
-| Required Forge GameTests | 43 / 43 in the isolated 1.20.1 validation worktree |
+| Required Forge GameTests | 51 / 51 in the isolated 1.20.1 validation worktree |
 | Build gate | BUILD SUCCESSFUL |
 
 The resource and audio counts come from verifyPortingAssets and verifyAudioCoverage. The runtime count comes from the Forge GameTest server.
@@ -26,7 +26,7 @@ The resource and audio counts come from verifyPortingAssets and verifyAudioCover
 ### Bootstrap and registration
 
 - Forge 1.20.1 bootstrap with DeferredRegister registries
-- Static content coverage for the migrated blockstate and item-model identifiers
+- Static content coverage for the migrated blockstate, item-model and Forge 1.20.1 tag identifiers
 - BlockItems, creative-tab entries, language files, models, blockstates and Forge-compatible block loot tables
 - Duplicate registration detection through registry freeze and the asset verifier
 
@@ -52,6 +52,8 @@ The resource and audio counts come from verifyPortingAssets and verifyAudioCover
 - Field flask, glow vial and tide vial registrations with recipe coverage
 - Six entity types with basic combat and boss behavior
 - Forge client renderer registration for the current entity slice
+- Forge menu registrations for workshop machines with client screen wiring
+- Pyrion fluid type, source fluid, liquid block, bucket and tank capability closure
 
 ### Audio and verification
 

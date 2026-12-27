@@ -94,13 +94,10 @@ public abstract class WorkshopFrame extends BaseEntityBlock {
             return InteractionResult.SUCCESS;
         }
 
-        boolean changed = machine.insertFromPlayer(player);
-        if (!changed && player.getMainHandItem().isEmpty()) {
-            changed = machine.takeOutput(player);
+        if (!player.getMainHandItem().isEmpty() && machine.insertFromPlayer(player)) {
+            return InteractionResult.CONSUME;
         }
-        if (!changed) {
-            player.displayClientMessage(machine.status(), true);
-        }
+        WorkshopMachineMenu.open(player, machine, state.getBlock().getName());
         return InteractionResult.CONSUME;
     }
 

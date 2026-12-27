@@ -60,8 +60,8 @@ The playable JAR is written to `build/libs`.
 
 The Forge migration is maintained under [`ports/1.20.1-forge`](ports/1.20.1-forge).
 It is a runnable Forge 1.20.1 playtest build for Minecraft 1.20.1 and Forge
-47.4.20. The current gate covers 169 item identifiers, 171 verified block
-identifiers, 1,282 resources, 413 sound events, 673 OGG files, and 43 Forge
+47.4.20. The current gate covers 171 item identifiers, 172 verified block
+identifiers, 1,286 resources, 413 sound events, 673 OGG files, and 51 Forge
 GameTests. The migrated woodland dimension, worldgen registries, boss combat
 controller, client renderer registrations, migrated vanilla recipes, forging
 recipe data, and one-time workshop guide handout are included in this build.

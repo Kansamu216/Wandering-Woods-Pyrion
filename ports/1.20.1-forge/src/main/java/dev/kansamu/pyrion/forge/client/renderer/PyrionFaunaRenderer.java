@@ -1,6 +1,5 @@
 package dev.kansamu.pyrion.forge.client.renderer;
 
-import dev.kansamu.pyrion.forge.client.PyrionForgeClientAssets;
 import dev.kansamu.pyrion.forge.client.PyrionForgeClientModelLayers;
 import dev.kansamu.pyrion.forge.client.model.PyrionFaunaModel;
 import dev.kansamu.pyrion.forge.entity.WoodlandFaunaEntity;
@@ -18,6 +17,6 @@ public final class PyrionFaunaRenderer extends MobRenderer<WoodlandFaunaEntity, 
 
     @Override
     public ResourceLocation getTextureLocation(WoodlandFaunaEntity entity) {
-        return PyrionForgeClientAssets.safeTexture(TEXTURE, PyrionForgeClientAssets.VANILLA_SHEEP);
+        return TEXTURE;
     }
 }

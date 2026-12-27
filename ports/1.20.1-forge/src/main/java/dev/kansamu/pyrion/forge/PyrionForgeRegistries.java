@@ -211,6 +211,7 @@ public final class PyrionForgeRegistries {
                         output.accept(RING_RESIN.get());
                         output.accept(SULFUR_CRYSTAL.get());
                         output.accept(SMITHING_HAMMER.get());
+                        output.accept(PyrionForgeFluidRegistries.PYRION_BUCKET.get());
                         output.accept(PYRION_ORE_ITEM.get());
                         output.accept(PYRION_BLOCK_ITEM.get());
                         output.accept(RING_IRON_ORE_ITEM.get());

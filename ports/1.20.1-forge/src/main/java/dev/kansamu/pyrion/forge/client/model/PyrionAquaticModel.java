@@ -1,5 +1,7 @@
 package dev.kansamu.pyrion.forge.client.model;
 
+import dev.kansamu.pyrion.forge.entity.LossaEelEntity;
+import dev.kansamu.pyrion.forge.entity.LossaMarlinEntity;
 import net.minecraft.client.model.HierarchicalModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
@@ -10,7 +12,7 @@ import net.minecraft.client.model.geom.builders.PartDefinition;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 
-/** Shared water silhouette with a segmented tail and fin-driven motion. */
+/** Shared water silhouette with bounded fin and tail motion. */
 public final class PyrionAquaticModel<T extends LivingEntity> extends HierarchicalModel<T> {
     private final ModelPart root;
     private final ModelPart body;
@@ -64,19 +66,22 @@ public final class PyrionAquaticModel<T extends LivingEntity> extends Hierarchic
     public void setupAnim(T entity, float limbSwing, float limbSwingAmount, float ageInTicks,
                           float netHeadYaw, float headPitch) {
         root().getAllParts().forEach(ModelPart::resetPose);
-        float swim = ageInTicks * 0.32F + entity.getId() * 0.11F;
-        float motion = 0.18F + Mth.clamp(limbSwingAmount, 0F, 1F) * 0.45F;
-        body.xRot = headPitch * Mth.DEG_TO_RAD * 0.3F;
-        body.yRot = netHeadYaw * Mth.DEG_TO_RAD * 0.25F;
-        body.zRot = Mth.sin(swim * 0.7F) * motion * 0.35F;
-        head.yRot = netHeadYaw * Mth.DEG_TO_RAD * 0.55F;
+        float swim = ageInTicks * 0.24F + entity.getId() * 0.11F;
+        float motion = entity instanceof LossaEelEntity ? 0.62F
+                : entity instanceof LossaMarlinEntity ? 0.48F : 0.34F;
+        float pitch = Mth.clamp(headPitch * Mth.DEG_TO_RAD * 0.22F, -0.4F, 0.4F);
+        body.xRot = pitch;
+        body.yRot = 0F;
+        body.zRot = Mth.sin(swim * 0.7F) * motion * 0.08F;
+        head.yRot = Mth.clamp(netHeadYaw * Mth.DEG_TO_RAD * 0.35F, -0.45F, 0.45F);
+        head.xRot = pitch * 0.35F;
         tail.yRot = Mth.sin(swim) * motion;
-        tail.xRot = Mth.cos(swim * 0.8F) * motion * 0.24F;
-        tailTip.yRot = Mth.sin(swim + 0.5F) * motion * 1.2F;
-        tailTip.xRot = Mth.cos(swim + 0.6F) * motion * 0.35F;
-        finLeft.zRot = 0.28F + Mth.sin(swim + 0.4F) * 0.25F;
-        finRight.zRot = -0.28F - Mth.sin(swim + 0.4F) * 0.25F;
-        finLeft.yRot = 0.18F + Mth.cos(swim) * 0.12F;
-        finRight.yRot = -0.18F - Mth.cos(swim) * 0.12F;
+        tail.xRot = Mth.cos(swim * 0.8F) * motion * 0.16F;
+        tailTip.yRot = Mth.sin(swim + 0.5F) * motion * 0.78F;
+        tailTip.xRot = Mth.cos(swim + 0.6F) * motion * 0.22F;
+        finLeft.zRot = 0.24F + Mth.sin(swim + 0.4F) * motion * 0.42F;
+        finRight.zRot = -0.24F - Mth.sin(swim + 0.4F) * motion * 0.42F;
+        finLeft.yRot = 0.16F + Mth.cos(swim) * motion * 0.18F;
+        finRight.yRot = -0.16F - Mth.cos(swim) * motion * 0.18F;
     }
 }

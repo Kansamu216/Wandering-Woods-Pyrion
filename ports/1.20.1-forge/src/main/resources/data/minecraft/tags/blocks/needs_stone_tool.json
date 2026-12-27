@@ -1,0 +1,8 @@
+{
+  "replace": false,
+  "values": [
+    "pyrion:pyrion_ore",
+    "pyrion:rich_pyrion_ore",
+    "pyrion:ring_iron_ore"
+  ]
+}

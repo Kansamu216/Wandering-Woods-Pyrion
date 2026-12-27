@@ -10,6 +10,7 @@ import net.minecraft.world.level.material.MapColor;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
+import net.minecraftforge.common.ForgeSpawnEggItem;
 
 /** Fallback registrations for static mainline assets without a specialized Forge implementation yet. */
 public final class PyrionForgeContentCoverageRegistries {
@@ -178,7 +179,6 @@ public final class PyrionForgeContentCoverageRegistries {
     public static final RegistryObject<Item> JADE_PENDANT = ITEMS.register("jade_pendant", () -> new Item(new Item.Properties()));
     public static final RegistryObject<Item> MOSS_BADGER_SPAWN_EGG = ITEMS.register("moss_badger_spawn_egg", () -> new Item(new Item.Properties()));
     public static final RegistryObject<Item> POUCH_GLIDER_SPAWN_EGG = ITEMS.register("pouch_glider_spawn_egg", () -> new Item(new Item.Properties()));
-    public static final RegistryObject<Item> PYRION_BUCKET = ITEMS.register("pyrion_bucket", () -> new Item(new Item.Properties()));
     public static final RegistryObject<Item> REDHEART_GRIP = ITEMS.register("redheart_grip", () -> new Item(new Item.Properties()));
     public static final RegistryObject<Item> REEF_RAY_SPAWN_EGG = ITEMS.register("reef_ray_spawn_egg", () -> new Item(new Item.Properties()));
     public static final RegistryObject<Item> REINFORCED_AXE = ITEMS.register("reinforced_axe", () -> new Item(new Item.Properties()));
@@ -218,7 +218,13 @@ public final class PyrionForgeContentCoverageRegistries {
     public static final RegistryObject<Item> TOTEM_AWAKE = ITEMS.register("totem_awake", () -> new Item(new Item.Properties()));
     public static final RegistryObject<Item> TOTEM_FRAME = ITEMS.register("totem_frame", () -> new Item(new Item.Properties()));
     public static final RegistryObject<Item> TOUGH_THREAD = ITEMS.register("tough_thread", () -> new Item(new Item.Properties()));
-    public static final RegistryObject<Item> TRENCHJAW_SPAWN_EGG = ITEMS.register("trenchjaw_spawn_egg", () -> new Item(new Item.Properties()));
+    public static final RegistryObject<Item> TRENCHJAW_SPAWN_EGG = ITEMS.register(
+            "trenchjaw_spawn_egg",
+            () -> new ForgeSpawnEggItem(
+                    () -> PyrionForgeEntityRegistries.TRENCHJAW,
+                    0x263A4A,
+                    0x5CE1E6,
+                    new Item.Properties()));
     public static final RegistryObject<Item> TROPHY = ITEMS.register("trophy", () -> new Item(new Item.Properties()));
     public static final RegistryObject<Item> VEIL_CUTTLE_SPAWN_EGG = ITEMS.register("veil_cuttle_spawn_egg", () -> new Item(new Item.Properties()));
     public static final RegistryObject<Item> WARMTH_CORE = ITEMS.register("warmth_core", () -> new Item(new Item.Properties()));

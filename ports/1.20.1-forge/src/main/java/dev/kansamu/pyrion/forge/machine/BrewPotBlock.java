@@ -81,19 +81,15 @@ public final class BrewPotBlock extends BaseEntityBlock {
             return InteractionResult.SUCCESS;
         }
 
-        boolean changed = false;
         if (player.getMainHandItem().is(Items.WATER_BUCKET)) {
-            changed = pot.fillWaterBucket(player);
+            if (pot.fillWaterBucket(player)) {
+                return InteractionResult.CONSUME;
+            }
         }
-        if (!changed) {
-            changed = pot.insertFromPlayer(player);
+        if (!player.getMainHandItem().isEmpty() && pot.insertFromPlayer(player)) {
+            return InteractionResult.CONSUME;
         }
-        if (!changed && player.getMainHandItem().isEmpty()) {
-            changed = pot.takeOutput(player);
-        }
-        if (!changed) {
-            player.displayClientMessage(pot.status(), true);
-        }
+        WorkshopMachineMenu.open(player, pot, state.getBlock().getName());
         return InteractionResult.CONSUME;
     }
 

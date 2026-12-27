@@ -9,9 +9,9 @@ Remaining mainline parity items are tracked in `PORTING_GAP_REPORT.md`.
 
 - Minecraft 1.20.1
 - Forge 47.4.20
-- 169 registered item identifiers
-- 171 verified block identifiers in the built JAR
-- 1,282 verified port resources in the built JAR
+- 171 registered item identifiers
+- 172 verified block identifiers in the built JAR
+- 1,286 verified port resources in the built JAR
 - 413 registered sound-event keys
 - 673 referenced OGG files packaged and checked
 - Research recipe adapter and migrated vanilla recipes
@@ -19,7 +19,7 @@ Remaining mainline parity items are tracked in `PORTING_GAP_REPORT.md`.
 - Kiln, steel furnace, forging table, assembly table and Brew Pot processing slices
 - Brew Pot player interaction, water handling, Forge item/fluid capabilities and NBT persistence
 - Equipment, alchemy and basic entity or boss vertical slices
-- 43 required Forge GameTests passing in the isolated 1.20.1 validation worktree
+- 51 required Forge GameTests passing in the isolated 1.20.1 validation worktree
 - Registered `pyrion:wandering_woods` dimension with woodland biome transitions
 - Active custom biome, feature, structure, noise and structure-set registries
 - Boss combat controller with arena boundaries, telegraphs and mechanism windows

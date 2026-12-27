@@ -256,7 +256,7 @@ public final class PortingAssetIntegrityVerification {
                 while (dynamicMatcher.find()) {
                     String id = dynamicMatcher.group(1);
                     String field = dynamicMatcher.group(2);
-                    if (field.endsWith("_BLOCK_ENTITY")) {
+                    if (field.endsWith("_BLOCK_ENTITY") || field.endsWith("_MENU")) {
                         continue;
                     }
                     if (field.endsWith("_ITEM")) {
