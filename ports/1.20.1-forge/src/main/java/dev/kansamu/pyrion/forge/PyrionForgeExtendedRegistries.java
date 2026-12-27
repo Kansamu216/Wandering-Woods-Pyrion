@@ -2,6 +2,7 @@ package dev.kansamu.pyrion.forge;
 
 import dev.kansamu.pyrion.forge.guide.WorkshopGuideItem;
 import dev.kansamu.pyrion.forge.guide.WorkshopWrenchItem;
+import dev.kansamu.pyrion.forge.machine.PyrionPipeBlock;
 import dev.kansamu.pyrion.shared.PyrionIds;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTab;
@@ -79,7 +80,15 @@ public final class PyrionForgeExtendedRegistries {
     public static final RegistryObject<Block> SAIL_SPAR = simpleBlock("sail_spar", MapColor.COLOR_BROWN);
     public static final RegistryObject<Block> SAIL_CANVAS = simpleBlock("sail_canvas", MapColor.SNOW);
     public static final RegistryObject<Block> HAND_CRANK = simpleBlock("hand_crank", MapColor.COLOR_GRAY);
-    public static final RegistryObject<Block> PYRION_PIPE = simpleBlock("pyrion_pipe", MapColor.COLOR_CYAN);
+    public static final RegistryObject<Block> PYRION_PIPE = BLOCKS.register(
+            "pyrion_pipe",
+            () -> new PyrionPipeBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_CYAN)
+                    .strength(1.2F, 3.0F)
+                    .sound(SoundType.METAL)));
+    public static final RegistryObject<Item> PYRION_PIPE_ITEM = ITEMS.register(
+            "pyrion_pipe",
+            () -> new BlockItem(PYRION_PIPE.get(), new Item.Properties()));
 
     public static final RegistryObject<CreativeModeTab> EXTENDED_TAB = TABS.register(
             "pyrion_extended",

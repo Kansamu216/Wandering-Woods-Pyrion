@@ -36,7 +36,7 @@
 - `WorkshopMachine` 已提供当前机器切片的三槽库存、基础处理、NBT 保存和 Forge `ITEM_HANDLER`。
 - Brew Pot 已提供服务端水处理、玩家交互、NBT 保存以及 Forge `ITEM_HANDLER` 和 `FLUID_HANDLER`。
 - `ForgeForgingRecipe`、serializer 和对应 GameTest 已存在。完整主线配方家族仍未迁移。
-- 当前工作树包含 64 个 `@GameTest` 声明，分布在 20 个文件中。最新干净验收记录为 64 / 64 通过。
+- 当前工作树包含 85 个 `@GameTest` 声明，分布在 20 个文件中。最新干净验收记录为 85 / 85 通过。
 
 下面的原审计内容只用于说明当时的决策依据。
 ## 端口现状结论（历史快照）

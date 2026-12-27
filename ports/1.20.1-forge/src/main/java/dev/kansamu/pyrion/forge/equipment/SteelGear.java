@@ -4,7 +4,11 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ArmorMaterial;
+import net.minecraft.world.item.BowItem;
+import net.minecraft.world.item.CrossbowItem;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TieredItem;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraftforge.common.ForgeTier;
 
@@ -27,6 +31,34 @@ public final class SteelGear {
             "driven", 8, 3, 2.0F, 18, 28);
 
     private SteelGear() {
+    }
+
+    /** Returns true for the driven equipment that owns the persisted state. */
+    public static boolean supportsEquipmentState(ItemStack stack) {
+        if (stack.isEmpty()) {
+            return false;
+        }
+        if (stack.getItem() instanceof PyrionArmor armor) {
+            return armor.getMaterial() == DRIVEN_ARMOR;
+        }
+        if (stack.getItem() instanceof TieredItem tiered) {
+            return tiered.getTier() == DRIVEN_TIER;
+        }
+        if (stack.getItem() instanceof PyrionShield) {
+            return stack.getMaxDamage() >= 896;
+        }
+        if (stack.getItem() instanceof BowItem || stack.getItem() instanceof CrossbowItem) {
+            return stack.getMaxDamage() >= 896;
+        }
+        return false;
+    }
+
+    public static int defaultModuleSlots(ItemStack stack) {
+        return supportsEquipmentState(stack) ? 1 : 0;
+    }
+
+    public static boolean isAttackEquipment(ItemStack stack) {
+        return supportsEquipmentState(stack) && stack.getItem() instanceof TieredItem;
     }
 
     private static ArmorMaterial material(

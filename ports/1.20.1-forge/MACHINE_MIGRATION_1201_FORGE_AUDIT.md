@@ -25,7 +25,7 @@ Forge 1.20.1 端口现在包含 Tank 与五类工作台垂直切片。Brew Pot �
 - 暴露 Forge `ITEM_HANDLER` 与 `FLUID_HANDLER`，可被自动化设备访问
 - `PyrionWorkshopMachineGameTests` 覆盖注册、处理、玩家交互、自动化能力和 NBT 往返
 
-当前最新干净验收记录为 64 个 Forge GameTest 全部通过，静态内容覆盖为 171 个物品标识、172 个方块标识和 1,286 个资源。当前工作树有 64 个 `@GameTest` 声明，分布在 20 个测试文件中。Brew Pot 的运行时注册由 `PyrionForgeMachineRegistries` 维护。数字以 `docs/FORGE_1201_ACCEPTANCE.md` 和当前构建报告为准。
+当前最新干净验收记录为 85 个 Forge GameTest 全部通过，静态内容覆盖为 172 个物品标识、172 个方块标识和 1,287 个资源。当前工作树有 85 个 `@GameTest` 声明，分布在 26 个测试文件中。Brew Pot 的运行时注册由 `PyrionForgeMachineRegistries` 维护。数字以 `docs/FORGE_1201_ACCEPTANCE.md` 和当前构建报告为准。
 
 ## 当前状态（2026-12-27）
 
@@ -34,7 +34,7 @@ Forge 1.20.1 端口现在包含 Tank 与五类工作台垂直切片。Brew Pot �
 - `PyrionForgeMachineRegistries` 已注册 Kiln、Kiln Core、Steel Furnace、Pyrion Blast Furnace、Forging Table、Assembly Table 和 Brew Pot 的方块、BlockItem 与方块实体类型，并注册共享 `workshop_machine` 菜单。
 - `WorkshopFrame`、`WorkshopMachine` 和 `WorkshopMachineMenu` 已提供当前 Forge 垂直切片的朝向、基础交互、三槽库存、处理进度、NBT 保存、菜单协议和客户端屏幕接线。
 - Tank 已有独立方块实体、流体能力、NBT、菜单和屏幕。Brew Pot 已有服务端水处理、玩家交互、掉落、NBT、`ITEM_HANDLER` 和 `FLUID_HANDLER`。
-- 当前工作台 GameTest 覆盖注册、放置、NBT 往返、基础处理、输出累积、物品自动化、菜单协议和 Brew Pot 流体数据。当前工作树共有 64 个 `@GameTest` 声明，最新干净验收记录为 64 / 64 全部通过。
+- 当前工作台 GameTest 覆盖注册、放置、NBT 往返、基础处理、输出累积、物品自动化、菜单协议和 Brew Pot 流体数据。当前工作树共有 85 个 `@GameTest` 声明，最新干净验收记录为 85 / 85 全部通过。
 - `ForgeForgingRecipe` 和 serializer 已存在并有对应 GameTest。完整主线 `ForgingPlan`、装配预览、所有机器配方家族和主线自动化图仍未完成。
 
 | 当前领域 | 已完成 | 仍缺失 |
@@ -504,7 +504,7 @@ JEI 15.75.0.244 的两个 Forge API 坐标已经通过探针验证，但主线 J
 
 ## 验证边界和未完成事项
 
-本段是 2026-12-26 审计时的验证边界。后续实现已经加入机器、菜单、指南和资源迁移 GameTest，当前最新干净验收记录为 64 / 64。端口已有的构建报告和缺口报告记录了基础构建、配方、音频和简单资源检查结果。它们不能替代完整主线机器语义、客户端屏幕测试和 Create/Flywheel 运行时测试。
+本段是 2026-12-26 审计时的验证边界。后续实现已经加入机器、菜单、指南和资源迁移 GameTest，当前最新干净验收记录为 85 / 85。端口已有的构建报告和缺口报告记录了基础构建、配方、音频和简单资源检查结果。它们不能替代完整主线机器语义、客户端屏幕测试和 Create/Flywheel 运行时测试。
 
 Tank 选择已经完成，不再是待确认的下一步。当前下一阶段应以完整主线语义和边界验收为目标。
 

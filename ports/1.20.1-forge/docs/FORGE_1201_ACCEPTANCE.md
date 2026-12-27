@@ -26,11 +26,11 @@ This record describes the current alpha migration slice as of 2026-12-27. It doe
 - `Pyrion 1.20.1 integrated ResearchRecipe verification passed`
 - `Pyrion audio coverage: 413/413 event keys`
 - `673/673 referenced OGG files in JAR`
-- `Pyrion asset integrity passed: 171 items, 172 blocks, 1286 resources`
-- `all 75 required tests passed :)`
+- `Pyrion asset integrity passed: 172 items, 172 blocks, 1287 resources`
+- `all 85 required tests passed :)`
 - `BUILD SUCCESSFUL`
 
-The clean acceptance run covered all 75 `@GameTest` declarations across 24 GameTest source files. The runtime server reported all 75 required tests passing.
+The clean acceptance run covered all 85 `@GameTest` declarations across 26 GameTest source files. The runtime server reported all 85 required tests passing.
 
 The acceptance slice includes boss loot-table resolution, persisted one-shot boss mechanism flags, deterministic boss movement without a generic stroll goal, custom particle dispatch for boss telegraphs and rings, and four additional workshop-machine GameTests.
 
@@ -38,7 +38,7 @@ The acceptance slice includes boss loot-table resolution, persisted one-shot bos
 
 The player-facing JAR is generated at
 
-`build/libs/pyrion-forge-1.20.1-0.1.0-alpha.6-1.20.1.jar`
+`build/libs/pyrion-forge-1.20.1-0.1.0-alpha.7-1.20.1.jar`
 
 The JAR excludes development GameTest and verification classes, and excludes
 the isolated `porting_disabled` worldgen data. The active definition for
@@ -58,4 +58,4 @@ Run the clean acceptance gate after the next implementation slice.
 .\gradlew.bat clean portingAcceptance --no-daemon --console=plain
 ```
 
-SHA-256: `8738EBEB713513AB31D3E4E25B010BD62B0059CACE01FBCB5E0023F636EF9277`
+SHA-256: `CD28CD1E8B67E6E418C52894C0FD1B507A8DB7114637258980BD5F896A181748`

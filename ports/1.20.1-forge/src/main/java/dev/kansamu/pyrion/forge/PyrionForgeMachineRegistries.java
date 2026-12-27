@@ -12,6 +12,7 @@ import dev.kansamu.pyrion.forge.machine.KilnBlockEntity;
 import dev.kansamu.pyrion.forge.machine.SteelFurnaceBlock;
 import dev.kansamu.pyrion.forge.machine.SteelFurnaceBlockEntity;
 import dev.kansamu.pyrion.forge.machine.WorkshopMachineMenu;
+import dev.kansamu.pyrion.forge.machine.PyrionPipeBlockEntity;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
@@ -57,6 +58,7 @@ public final class PyrionForgeMachineRegistries {
     public static BlockEntityType<ForgingTableBlockEntity> FORGING_TABLE_BLOCK_ENTITY;
     public static BlockEntityType<AssemblyTableBlockEntity> ASSEMBLY_TABLE_BLOCK_ENTITY;
     public static BlockEntityType<BrewPotBlockEntity> BREW_POT_BLOCK_ENTITY;
+    public static BlockEntityType<PyrionPipeBlockEntity> PYRION_PIPE_BLOCK_ENTITY;
     public static net.minecraft.world.inventory.MenuType<WorkshopMachineMenu> WORKSHOP_MACHINE_MENU;
 
     private PyrionForgeMachineRegistries() {
@@ -100,6 +102,7 @@ public final class PyrionForgeMachineRegistries {
                 helper.register(id("forging_table"), FORGING_TABLE_BLOCK_ENTITY);
                 helper.register(id("assembly_table"), ASSEMBLY_TABLE_BLOCK_ENTITY);
                 helper.register(id("brew_pot"), BREW_POT_BLOCK_ENTITY);
+                helper.register(id("pyrion_pipe"), PYRION_PIPE_BLOCK_ENTITY);
             });
         }
         if (event.getRegistryKey().equals(ForgeRegistries.Keys.MENU_TYPES)) {
@@ -151,6 +154,9 @@ public final class PyrionForgeMachineRegistries {
                 BlockEntityType.Builder.of(AssemblyTableBlockEntity::new, ASSEMBLY_TABLE).build(null);
         BREW_POT_BLOCK_ENTITY =
                 BlockEntityType.Builder.of(BrewPotBlockEntity::new, BREW_POT).build(null);
+        PYRION_PIPE_BLOCK_ENTITY = BlockEntityType.Builder.of(
+                PyrionPipeBlockEntity::new,
+                PyrionForgeExtendedRegistries.PYRION_PIPE.get()).build(null);
     }
 
     private static BlockBehaviour.Properties machineProperties(MapColor color, float strength) {
