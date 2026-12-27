@@ -67,14 +67,11 @@ The acceptance task runs the static checks and Forge GameTest server. The explic
 
 These boundaries are tracked in PORTING_GAP_REPORT.md.
 
-## GitHub Actions
+## Release checklist
 
-`.github/workflows/forge-1.20.1.yml` runs compile, resource integrity, audio
-integrity, optional API probes and the complete Forge GameTest acceptance gate
-on a clean checkout with JDK 25 for ForgeGradle and JDK 17 registered for the
-`slimelauncher` toolchain. Tags matching `forge-1.20.1-v*` are handled by
-`.github/workflows/forge-1.20.1-release.yml`, which reruns acceptance and
-publishes the player-facing JAR with `SHA256SUMS.txt`.
+Run the complete acceptance gate from a clean checkout, recalculate the JAR
+SHA-256 value, and publish the player-facing JAR together with the acceptance
+record. The exact commands are maintained in `docs/CI_AND_RELEASE.md`.
 
 ## Licensing files
 
