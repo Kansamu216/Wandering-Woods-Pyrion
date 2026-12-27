@@ -2,7 +2,7 @@
 
 ## Scope and release position
 
-This report covers the isolated Forge 1.20.1 port at `D:\Minecraft-1.21.1-Mod\ports\1.20.1-forge`. The reference project is the 1.21.1 mainline at `D:\Minecraft-1.21.1-Mod`.
+This report covers the isolated Forge 1.20.1 port at `ports/1.20.1-forge`. The reference project is the 1.21.1 mainline at `repository root`.
 
 As of 2026-12-27, the port is a runnable, test-validated alpha migration slice for controlled playtesting and integration work. It is not full feature parity with the mainline and must not be described as a complete port.
 
@@ -15,10 +15,10 @@ As of 2026-12-27, the port is a runnable, test-validated alpha migration slice f
 | Verified port resources | 1,292 |
 | Sound-event keys | 413 / 413 |
 | Referenced OGG files in JAR | 673 / 673 |
-| Forge GameTests | 92 source-declared across 30 files, 92 / 92 required tests in the latest clean acceptance run |
+| Forge GameTests | 134 source-declared across 32 files, 134 / 134 required tests in the latest clean acceptance run |
 | Build gate | `BUILD SUCCESSFUL` in the latest acceptance record |
 
-The resource and audio counts come from `verifyPortingAssets` and `verifyAudioCoverage`. The current worktree contains 92 `@GameTest` declarations across 30 files under `src/gametest/java`. The latest clean acceptance run covered all 92 required tests and reported them passing.
+The resource and audio counts come from `verifyPortingAssets` and `verifyAudioCoverage`. The current worktree contains 134 `@GameTest` declarations across 32 files under `src/gametest/java`. The latest clean acceptance run covered all 134 required tests and reported them passing.
 
 The current slice also closes the registered boss loot-table resources for six Forge boss entities, adds NBT persistence for one-shot combat mechanism flags, removes generic random strolling from the boss entity base, routes boss telegraph and ring emissions through the existing custom particle registry, adds arena isolation, closes the Lossa duo lock/enrage/timeout state, adds idempotent boss reward storage, and lets Kiln resolve vanilla smelting and blasting recipes through RecipeManager with a legacy fallback.
 
@@ -29,7 +29,7 @@ The current slice also closes the registered boss loot-table resources for six F
 - Forge 1.20.1 bootstrap with `DeferredRegister` and `RegistryObject`
 - Current block, item, blockstate, model, language and loot-table resource closure
 - Duplicate registration detection through registry loading and the asset verifier
-- Forge client registration for the current entity, machine, particle, screen and block-entity renderer slice
+- Forge client registration for the current entity, machine, particle, screen and block-entity renderer slice with a single entity-renderer subscriber
 
 ### Recipes and research
 
@@ -70,7 +70,7 @@ The current slice also closes the registered boss loot-table resources for six F
 
 The active worldgen slice covers the dimension, biome registries, configured and placed features, structures, structure sets and a fresh generated origin surface. The isolated mainline worldgen data, full terrain generator, complete vegetation set and region-specific content remain follow-up work.
 
-The port does not yet contain the complete progression loop, advancements, full tags, all recipe families or the complete mainline block and plant interaction set.
+The port does not yet contain the complete progression loop, all advancement triggers, full tags, all recipe families or the complete mainline block and plant interaction set.
 
 ### Mainline machine parity
 
@@ -84,7 +84,7 @@ Create, Flywheel, Curios and JEI have compile-time API probes only. Their runtim
 
 ## Cannot claim complete
 
-- The latest `92 / 92` runtime result proves the recorded acceptance slice. It does not prove full mainline parity.
+- The latest `134 / 134` runtime result proves the recorded acceptance slice. It does not prove full mainline parity.
 - Registered machines and basic processing prove a Forge-local vertical slice. They do not prove complete mainline machine behavior, visuals or progression.
 - Optional API probes prove compile-time coordinates only. They do not prove Create, Flywheel, Curios or JEI runtime integration.
 - Active worldgen registry tests prove the migrated slice only. They do not prove the complete 1.21.1 terrain and region content.

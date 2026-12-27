@@ -1,5 +1,5 @@
 {
-  "loader": "neoforge:separate_transforms",
+  "loader": "forge:separate_transforms",
   "gui_light": "front",
   "textures": {
     "particle": "pyrion:item/pyrion_steel_bow_pulling_1"

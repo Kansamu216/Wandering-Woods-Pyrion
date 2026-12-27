@@ -1,0 +1,27 @@
+{
+  "parent": "pyrion:highwood/stag",
+  "criteria": {
+    "produced": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "produced"
+    ]
+  ],
+  "display": {
+    "icon": {
+      "item": "pyrion:mist_still"
+    },
+    "title": {
+      "translate": "advancement.pyrion.highwood.flow.title"
+    },
+    "description": {
+      "translate": "advancement.pyrion.highwood.flow.description"
+    },
+    "frame": "goal",
+    "announce_to_chat": false,
+    "show_toast": true
+  }
+}

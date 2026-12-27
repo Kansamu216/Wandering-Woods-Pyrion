@@ -1,0 +1,39 @@
+{
+  "parent": "pyrion:highwood/golem",
+  "criteria": {
+    "has_driven_armor": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "pyrion:driven_helmet",
+              "pyrion:driven_chestplate",
+              "pyrion:driven_leggings",
+              "pyrion:driven_boots"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_driven_armor"
+    ]
+  ],
+  "display": {
+    "icon": {
+      "item": "pyrion:driven_chestplate"
+    },
+    "title": {
+      "translate": "advancement.pyrion.highwood.armor.title"
+    },
+    "description": {
+      "translate": "advancement.pyrion.highwood.armor.description"
+    },
+    "frame": "goal",
+    "announce_to_chat": false,
+    "show_toast": true
+  }
+}

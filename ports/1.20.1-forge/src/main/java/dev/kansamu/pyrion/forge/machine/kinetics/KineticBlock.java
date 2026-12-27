@@ -26,7 +26,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * in its block entity so it can be upgraded to a renderer-backed implementation
  * without changing the survival behavior.
  */
-public final class KineticBlock extends BaseEntityBlock {
+public class KineticBlock extends BaseEntityBlock {
     public enum Kind {
         DRIVE_SHAFT,
         GEARBOX,

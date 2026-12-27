@@ -4,10 +4,43 @@
     {
       "rolls": 1,
       "conditions": [
-        { "condition": "minecraft:survives_explosion" }
+        {
+          "condition": "minecraft:survives_explosion"
+        },
+        {
+          "condition": "minecraft:block_state_property",
+          "block": "pyrion:amber_tassel",
+          "properties": {
+            "stage": "ripe"
+          }
+        }
       ],
       "entries": [
-        { "type": "minecraft:item", "name": "pyrion:amber_tassel" }
+        {
+          "type": "minecraft:item",
+          "name": "pyrion:amber_tassel"
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "conditions": [
+        {
+          "condition": "minecraft:survives_explosion"
+        },
+        {
+          "condition": "minecraft:block_state_property",
+          "block": "pyrion:amber_tassel",
+          "properties": {
+            "stage": "hung"
+          }
+        }
+      ],
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "pyrion:amber_tassel"
+        }
       ]
     }
   ]

@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:block/block",
-  "loader": "neoforge:obj",
+  "loader": "forge:obj",
   "model": "pyrion:models/block/workshop/mechanical_brew_pot.obj",
   "automatic_culling": false,
   "emissive_ambient": false,

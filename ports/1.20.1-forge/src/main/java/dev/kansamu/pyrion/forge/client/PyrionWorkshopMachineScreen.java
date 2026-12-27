@@ -6,7 +6,7 @@ import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 
-/** Minimal procedural screen for the shared three-slot workshop menu. */
+/** The server menu determines the slot layout, including multi-input forging. */
 public final class PyrionWorkshopMachineScreen extends AbstractContainerScreen<WorkshopMachineMenu> {
     private static final int BACKGROUND = 0xE013181B;
     private static final int BORDER = 0xFF76968F;
@@ -33,16 +33,8 @@ public final class PyrionWorkshopMachineScreen extends AbstractContainerScreen<W
         graphics.fill(left, top, left + 2, top + imageHeight, BORDER);
         graphics.fill(left + imageWidth - 2, top, left + imageWidth, top + imageHeight, BORDER);
 
-        for (int slotX : new int[]{44, 80, 116}) {
-            drawSlot(graphics, left + slotX, top + 20);
-        }
-        for (int row = 0; row < 3; row++) {
-            for (int column = 0; column < 9; column++) {
-                drawSlot(graphics, left + 8 + column * 18, top + 72 + row * 18);
-            }
-        }
-        for (int column = 0; column < 9; column++) {
-            drawSlot(graphics, left + 8 + column * 18, top + 130);
+        for (var slot : menu.slots) {
+            if (slot.isActive()) drawSlot(graphics, left + slot.x, top + slot.y);
         }
 
         int progressWidth = 70;

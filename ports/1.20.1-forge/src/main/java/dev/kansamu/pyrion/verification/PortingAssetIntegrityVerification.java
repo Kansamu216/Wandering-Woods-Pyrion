@@ -44,6 +44,8 @@ public final class PortingAssetIntegrityVerification {
             Pattern.compile(
                     "(?:simpleItem|simpleBlock|lightBlock|registerBlock|kineticBlock|ITEMS\\.register|BLOCKS\\.register)"
                             + "\\(\\s*\"([^\"]+)\"");
+    private static final Pattern STATE_BLOCK_FACTORY = Pattern.compile(
+            "(?:PlantBlocks|WorkshopStateBlocks)\\.register\\(\\s*BLOCKS,\\s*ITEMS,\\s*\"([^\"]+)\"");
     private static final Pattern DYNAMIC_REGISTRATION = Pattern.compile(
             "helper\\.register\\(\\s*id\\(\\s*\"([^\"]+)\"\\s*\\),\\s*(\\w+)\\s*\\)");
 
@@ -207,7 +209,12 @@ public final class PortingAssetIntegrityVerification {
                             id = direct.group(1);
                         }
                     }
-                    if (id == null || (!initializer.contains("BLOCKS.register")
+                    Matcher factory = STATE_BLOCK_FACTORY.matcher(initializer);
+                    boolean factoryBlock = factory.find();
+                    if (factoryBlock) id = factory.group(1);
+                    boolean researchTable = initializer.endsWith("ResearchTableBlock.register(BLOCKS, ITEMS)");
+                    if (researchTable) id = "research_table";
+                    if (id == null || (!factoryBlock && !researchTable && !initializer.contains("BLOCKS.register")
                             && !initializer.contains("registerBlock(")
                             && !initializer.contains("simpleBlock(")
                             && !initializer.contains("lightBlock(")

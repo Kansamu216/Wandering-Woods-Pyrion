@@ -36,7 +36,7 @@
     ["pyrion:veyran_coal", "pyrion:veyran_iron", "pyrion:veyran_copper", "pyrion:veyran_pyrion", "pyrion:veyran_rich_pyrion"],
     [],
     ["minecraft:spring_water"],
-    ["pyrion:highwood_honeyplum", "minecraft:patch_grass_forest", "minecraft:patch_tall_grass"],
+    ["pyrion:highwood_honeyplum", "minecraft:patch_tall_grass"],
     []
   ]
 }

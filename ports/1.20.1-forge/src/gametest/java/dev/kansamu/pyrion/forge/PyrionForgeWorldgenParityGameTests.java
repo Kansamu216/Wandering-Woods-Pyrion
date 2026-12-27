@@ -27,6 +27,19 @@ public final class PyrionForgeWorldgenParityGameTests {
             new ResourceLocation(PyrionIds.MOD_ID, "woodland");
     private static final ResourceLocation FOREST_WAYSTONE =
             new ResourceLocation(PyrionIds.MOD_ID, "forest_waystone");
+    private static final String[] ACTIVE_BIOMES = {
+            "highwood", "forest_edge", "forest_bank", "fig_bank", "plum_glade",
+            "flooded_valley", "ridgewood", "elan", "sova", "lossa", "outer_sea",
+            "elan_heights", "sova_glacier", "lossa_rift", "geothermal_canyon"
+    };
+    private static final String[] ACTIVE_PLACED_FEATURES = {
+            "highwood_bannerfig", "highwood_honeyplum", "veyran_coal", "veyran_copper",
+            "veyran_iron", "veyran_pyrion", "veyran_rich_pyrion", "fig_bank_honeyplum",
+            "plum_glade_honeyplum", "elan_native_horizon", "elan_heights_native_horizon",
+            "sova_native_horizon", "sova_glacier_native_horizon",
+            "lossa_native_horizon", "lossa_rift_native_horizon",
+            "geothermal_canyon_native_horizon"
+    };
 
     private PyrionForgeWorldgenParityGameTests() {
     }
@@ -45,7 +58,7 @@ public final class PyrionForgeWorldgenParityGameTests {
         test.assertTrue(woods != null, "pyrion:wandering_woods server level was not created");
         test.assertTrue(settings.containsKey(WOODLAND_SETTINGS),
                 "pyrion:woodland noise settings were not loaded");
-        for (String biomeId : new String[]{"highwood", "forest_edge", "forest_bank", "flooded_valley", "ridgewood", "outer_sea"}) {
+        for (String biomeId : ACTIVE_BIOMES) {
             test.assertTrue(biomes.containsKey(new ResourceLocation(PyrionIds.MOD_ID, biomeId)),
                     "pyrion:" + biomeId + " biome was not loaded");
         }
@@ -53,9 +66,7 @@ public final class PyrionForgeWorldgenParityGameTests {
             test.assertTrue(configured.containsKey(new ResourceLocation(PyrionIds.MOD_ID, featureId)),
                     "pyrion:" + featureId + " configured feature was not loaded");
         }
-        for (String featureId : new String[]{
-                "highwood_bannerfig", "highwood_honeyplum", "veyran_coal", "veyran_copper",
-                "veyran_iron", "veyran_pyrion", "veyran_rich_pyrion"}) {
+        for (String featureId : ACTIVE_PLACED_FEATURES) {
             test.assertTrue(placed.containsKey(new ResourceLocation(PyrionIds.MOD_ID, featureId)),
                     "pyrion:" + featureId + " placed feature was not loaded");
         }
@@ -74,16 +85,34 @@ public final class PyrionForgeWorldgenParityGameTests {
     public static void regionalBiomeTransitionsAreReachable(GameTestHelper test) {
         ServerLevel woods = wanderingWoods(test);
         Set<ResourceLocation> sampled = new HashSet<>();
-        for (int x = -3_200; x <= 3_200 && sampled.size() < 6; x += 64) {
-            for (int z = -3_200; z <= 3_200 && sampled.size() < 6; z += 64) {
+        for (int x = -3_200; x <= 3_200 && sampled.size() < ACTIVE_BIOMES.length; x += 64) {
+            for (int z = -3_200; z <= 3_200 && sampled.size() < ACTIVE_BIOMES.length; z += 64) {
                 woods.getBiome(new BlockPos(x, 64, z)).unwrapKey()
                         .map(ResourceKey::location)
                         .ifPresent(sampled::add);
             }
         }
-        for (String biomeId : new String[]{"highwood", "forest_edge", "forest_bank", "flooded_valley", "ridgewood", "outer_sea"}) {
+        for (String biomeId : ACTIVE_BIOMES) {
             test.assertTrue(sampled.contains(new ResourceLocation(PyrionIds.MOD_ID, biomeId)),
                     "regional sample did not reach pyrion:" + biomeId + ", sampled=" + sampled);
+        }
+        test.succeed();
+    }
+
+    @GameTest(template = "empty", batch = "pyrion_worldgen")
+    public static void outerRegionsGeneratePlayableSurface(GameTestHelper test) {
+        ServerLevel woods = wanderingWoods(test);
+        int[][] probes = {{-2_000, 0}, {0, -2_000}, {2_000, 0}, {0, 2_000}};
+        for (int[] probe : probes) {
+            int x = probe[0];
+            int z = probe[1];
+            woods.getChunkAt(new BlockPos(x, 64, z));
+            int surfaceY = woods.getHeight(Heightmap.Types.WORLD_SURFACE, x, z);
+            BlockPos surface = new BlockPos(x, surfaceY - 1, z);
+            test.assertTrue(surfaceY > woods.getMinBuildHeight() && surfaceY <= woods.getMaxBuildHeight(),
+                    "outer region surface height is outside build bounds at " + x + "," + z + ": " + surfaceY);
+            test.assertTrue(woods.getBlockState(surface).getBlock() != Blocks.AIR,
+                    "outer region surface resolved to air at " + x + "," + z);
         }
         test.succeed();
     }

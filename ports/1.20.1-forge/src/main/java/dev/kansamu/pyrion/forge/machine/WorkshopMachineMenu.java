@@ -1,7 +1,6 @@
 package dev.kansamu.pyrion.forge.machine;
 
 import dev.kansamu.pyrion.forge.PyrionForgeMachineRegistries;
-import dev.kansamu.pyrion.forge.PyrionForgeMachineRegistries;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
@@ -17,11 +16,8 @@ import net.minecraftforge.items.ItemStackHandler;
 import net.minecraftforge.items.SlotItemHandler;
 import net.minecraftforge.network.NetworkHooks;
 
-/** Server-authoritative three-slot menu shared by the workshop machines. */
+/** Server-authoritative menu shared by the workshop machines. */
 public final class WorkshopMachineMenu extends AbstractContainerMenu {
-    private static final int MACHINE_SLOT_COUNT = 3;
-    private static final int PLAYER_INVENTORY_START = MACHINE_SLOT_COUNT;
-    private static final int PLAYER_INVENTORY_END = PLAYER_INVENTORY_START + 36;
 
     private final BlockPos machinePos;
     private final ItemStackHandler machineInventory;
@@ -160,13 +156,16 @@ public final class WorkshopMachineMenu extends AbstractContainerMenu {
         }
         ItemStack moved = sourceStack.copy();
 
-        if (slotIndex < MACHINE_SLOT_COUNT) {
-            if (!moveItemStackTo(sourceStack, PLAYER_INVENTORY_START, PLAYER_INVENTORY_END, true)) {
+        int playerStart = machineInventory.getSlots();
+        if (slotIndex < playerStart) {
+            if (!moveItemStackTo(sourceStack, playerStart, slots.size(), true)) {
                 return ItemStack.EMPTY;
             }
         } else {
-            if (sourceStack.isEmpty()
-                    || !moveItemStackTo(sourceStack, 0, MACHINE_SLOT_COUNT, false)) {
+            // Vanilla's stack merge pass can bypass mayPlace. Never include the output.
+            if (!moveItemStackTo(sourceStack, 0, WorkshopMachine.OUTPUT, false)
+                    && (playerStart <= WorkshopMachine.OUTPUT + 1
+                    || !moveItemStackTo(sourceStack, WorkshopMachine.OUTPUT + 1, playerStart, false))) {
                 return ItemStack.EMPTY;
             }
         }
@@ -180,9 +179,14 @@ public final class WorkshopMachineMenu extends AbstractContainerMenu {
     }
 
     private void addMachineSlots() {
+        boolean forging = machineEntity instanceof ForgingTableBlockEntity;
         addSlot(new SlotItemHandler(machineInventory, WorkshopMachine.INPUT, 44, 20));
-        addSlot(new SlotItemHandler(machineInventory, WorkshopMachine.AUXILIARY, 80, 20));
+        addSlot(new SlotItemHandler(machineInventory, WorkshopMachine.AUXILIARY, forging ? 62 : 80, 20));
         addSlot(new SlotItemHandler(machineInventory, WorkshopMachine.OUTPUT, 116, 20));
+        if (forging) {
+            addSlot(new SlotItemHandler(machineInventory, ForgingTableBlockEntity.THIRD, 80, 20));
+            addSlot(new SlotItemHandler(machineInventory, ForgingTableBlockEntity.FOURTH, 98, 20));
+        }
     }
 
     private void addPlayerInventory(Inventory inventory) {

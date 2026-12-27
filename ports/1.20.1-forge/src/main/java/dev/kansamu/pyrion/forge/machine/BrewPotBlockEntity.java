@@ -4,6 +4,7 @@ import dev.kansamu.pyrion.forge.PyrionForgeEquipmentRegistries;
 import dev.kansamu.pyrion.forge.PyrionForgeMachineRegistries;
 import dev.kansamu.pyrion.forge.PyrionForgeRegistries;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.Packet;
@@ -27,6 +28,8 @@ import net.minecraftforge.fluids.capability.IFluidHandler;
 import net.minecraftforge.fluids.capability.templates.FluidTank;
 import net.minecraftforge.items.IItemHandler;
 import net.minecraftforge.items.ItemStackHandler;
+
+import java.util.EnumMap;
 
 /** Persisted water and item inventory for the Forge 1.20.1 brew pot. */
 public final class BrewPotBlockEntity extends BlockEntity {
@@ -63,11 +66,21 @@ public final class BrewPotBlockEntity extends BlockEntity {
     };
     private LazyOptional<IItemHandler> itemHandler = LazyOptional.of(() -> inventory);
     private LazyOptional<IFluidHandler> fluidHandler = LazyOptional.of(() -> waterTank);
+    private final EnumMap<Direction, LazyOptional<IItemHandler>> itemPorts =
+            new EnumMap<>(Direction.class);
+    private final EnumMap<Direction, LazyOptional<IFluidHandler>> fluidPorts =
+            new EnumMap<>(Direction.class);
     private int progress;
     private int completedBatches;
 
     public BrewPotBlockEntity(BlockPos pos, BlockState state) {
         super(PyrionForgeMachineRegistries.BREW_POT_BLOCK_ENTITY, pos, state);
+        for (Direction direction : Direction.values()) {
+            itemPorts.put(direction, LazyOptional.of(
+                    () -> MachinePorts.itemPort(inventory, direction, OUTPUT)));
+            fluidPorts.put(direction, LazyOptional.of(
+                    () -> MachinePorts.fluidPort(waterTank, direction)));
+        }
     }
 
     public ItemStack getItem(int slot) {
@@ -91,7 +104,7 @@ public final class BrewPotBlockEntity extends BlockEntity {
     }
 
     public Component status() {
-        if (canBrew()) {
+        if (canBrew(resolveProcessingPlan())) {
             return Component.literal("Brewing " + progress + "/" + BREW_TIME
                     + " | water " + waterAmount() + "/" + WATER_CAPACITY);
         }
@@ -182,10 +195,10 @@ public final class BrewPotBlockEntity extends BlockEntity {
     @Override
     public <T> LazyOptional<T> getCapability(Capability<T> capability, net.minecraft.core.Direction side) {
         if (capability == ForgeCapabilities.ITEM_HANDLER) {
-            return itemHandler.cast();
+            return side == null ? itemHandler.cast() : itemPorts.get(side).cast();
         }
         if (capability == ForgeCapabilities.FLUID_HANDLER) {
-            return fluidHandler.cast();
+            return side == null ? fluidHandler.cast() : fluidPorts.get(side).cast();
         }
         return super.getCapability(capability, side);
     }
@@ -227,6 +240,8 @@ public final class BrewPotBlockEntity extends BlockEntity {
         super.invalidateCaps();
         itemHandler.invalidate();
         fluidHandler.invalidate();
+        itemPorts.values().forEach(LazyOptional::invalidate);
+        fluidPorts.values().forEach(LazyOptional::invalidate);
     }
 
     @Override
@@ -234,10 +249,17 @@ public final class BrewPotBlockEntity extends BlockEntity {
         super.reviveCaps();
         itemHandler = LazyOptional.of(() -> inventory);
         fluidHandler = LazyOptional.of(() -> waterTank);
+        for (Direction direction : Direction.values()) {
+            itemPorts.put(direction, LazyOptional.of(
+                    () -> MachinePorts.itemPort(inventory, direction, OUTPUT)));
+            fluidPorts.put(direction, LazyOptional.of(
+                    () -> MachinePorts.fluidPort(waterTank, direction)));
+        }
     }
 
     private void tickServer() {
-        if (!canBrew()) {
+        WorkshopMachine.ProcessingPlan plan = resolveProcessingPlan();
+        if (!canBrew(plan)) {
             if (progress != 0) {
                 progress = 0;
                 markChangedAndSync();
@@ -245,7 +267,7 @@ public final class BrewPotBlockEntity extends BlockEntity {
             return;
         }
         progress++;
-        if (progress < BREW_TIME) {
+        if (progress < plan.duration()) {
             if (progress == 1 || progress % 10 == 0) {
                 markChangedAndSync();
             } else {
@@ -256,9 +278,9 @@ public final class BrewPotBlockEntity extends BlockEntity {
 
         inventory.extractItem(SOURCE, 1, false);
         inventory.extractItem(CATALYST, 1, false);
-        waterTank.drain(WATER_PER_BATCH, IFluidHandler.FluidAction.EXECUTE);
+        waterTank.drain(plan.fluidCost(), IFluidHandler.FluidAction.EXECUTE);
         ItemStack output = inventory.getStackInSlot(OUTPUT);
-        ItemStack product = new ItemStack(PyrionForgeEquipmentRegistries.PYRION_INK);
+        ItemStack product = plan.result();
         if (output.isEmpty()) {
             inventory.setStackInSlot(OUTPUT, product);
         } else {
@@ -270,14 +292,24 @@ public final class BrewPotBlockEntity extends BlockEntity {
         markChangedAndSync();
     }
 
-    private boolean canBrew() {
+    private WorkshopMachine.ProcessingPlan resolveProcessingPlan() {
+        return new WorkshopMachine.ProcessingPlan(
+                new ItemStack(PyrionForgeEquipmentRegistries.PYRION_INK),
+                BREW_TIME,
+                1,
+                1,
+                new FluidStack(net.minecraft.world.level.material.Fluids.WATER, WATER_PER_BATCH));
+    }
+
+    private boolean canBrew(WorkshopMachine.ProcessingPlan plan) {
         ItemStack output = getItem(OUTPUT);
         return getItem(SOURCE).is(PyrionForgeRegistries.PYRION_CRYSTAL.get())
                 && getItem(CATALYST).is(Items.GLOWSTONE_DUST)
-                && waterAmount() >= WATER_PER_BATCH
+                && waterTank.getFluidAmount() >= plan.fluidCost().getAmount()
+                && waterTank.getFluid().isFluidEqual(plan.fluidCost())
                 && (output.isEmpty()
-                || (output.is(PyrionForgeEquipmentRegistries.PYRION_INK)
-                && output.getCount() < output.getMaxStackSize()));
+                || (ItemStack.isSameItemSameTags(output, plan.result())
+                && output.getCount() + plan.result().getCount() <= output.getMaxStackSize()));
     }
 
     private boolean isItemValid(int slot, ItemStack stack) {

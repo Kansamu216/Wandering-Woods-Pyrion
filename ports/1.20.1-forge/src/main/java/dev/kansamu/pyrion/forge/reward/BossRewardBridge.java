@@ -1,8 +1,19 @@
 package dev.kansamu.pyrion.forge.reward;
 
+import dev.kansamu.pyrion.forge.PyrionForgeExtendedRegistries;
+import dev.kansamu.pyrion.forge.PyrionForgeRegistries;
+import dev.kansamu.pyrion.forge.combat.BossCombatController;
+import dev.kansamu.pyrion.forge.entity.PyrionBossEntity;
+import dev.kansamu.pyrion.forge.starter.SurvivalProgressionRuntime;
+import dev.kansamu.pyrion.shared.PyrionIds;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraftforge.event.entity.living.LivingDropsEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
 
 /**
  * Server-side, idempotent reward entry point for Forge boss encounters.
@@ -12,6 +23,7 @@ import net.minecraft.world.item.ItemStack;
  * stored in the vanilla persisted-player compound so it survives world saves
  * and does not require changes to a boss entity or combat controller.</p>
  */
+@Mod.EventBusSubscriber(modid = PyrionIds.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class BossRewardBridge {
     /** Compound under {@link Player#PERSISTED_NBT_TAG} containing completion flags. */
     public static final String COMPLETION_FLAGS_TAG = "pyrion_boss_completion_flags";
@@ -65,7 +77,26 @@ public final class BossRewardBridge {
         completionFlags.putBoolean(normalizedFlag, true);
         persistent.put(COMPLETION_FLAGS_TAG, completionFlags);
         playerData.put(Player.PERSISTED_NBT_TAG, persistent);
+        SurvivalProgressionRuntime.markBossCompletion(player, normalizedFlag);
         return GrantResult.success(!reward.isEmpty());
+    }
+
+    /** Converts a player-killed Forge boss death into the same idempotent reward path. */
+    @SubscribeEvent
+    public static void onBossDrops(LivingDropsEvent event) {
+        if (!(event.getEntity() instanceof PyrionBossEntity boss) || boss.level().isClientSide) {
+            return;
+        }
+        Player player = playerFrom(event.getSource().getDirectEntity(), event.getSource().getEntity());
+        if (player == null) {
+            return;
+        }
+
+        BossReward reward = rewardFor(boss);
+        if (reward == null) {
+            return;
+        }
+        grantOnce(player, reward.flag(), reward.stack());
     }
 
     /** Returns whether the named boss completion is already recorded. */
@@ -89,6 +120,38 @@ public final class BossRewardBridge {
             throw new IllegalArgumentException("Boss completion flag cannot be blank");
         }
         return normalized;
+    }
+
+    private static Player playerFrom(Entity direct, Entity owner) {
+        if (direct instanceof Player player) {
+            return player;
+        }
+        if (direct instanceof Projectile projectile && projectile.getOwner() instanceof Player player) {
+            return player;
+        }
+        return owner instanceof Player player ? player : null;
+    }
+
+    private static BossReward rewardFor(PyrionBossEntity boss) {
+        BossCombatController.Kind kind = boss.combatController().kind();
+        return switch (kind) {
+            case STAG -> new BossReward("crown_stag_clear",
+                    new ItemStack(PyrionForgeExtendedRegistries.STAG_TROPHY.get()));
+            case GOLEM -> new BossReward("forge_golem_clear",
+                    new ItemStack(PyrionForgeRegistries.GOLEM_CORE.get()));
+            case EEL -> new BossReward("deep_trench_eel_clear",
+                    new ItemStack(PyrionForgeRegistries.STORM_BARB.get()));
+            case MARLIN, GUARDIAN -> {
+                if (!boss.duoComplete()) {
+                    yield null;
+                }
+                yield new BossReward("lossa_duo_clear",
+                        new ItemStack(PyrionForgeRegistries.TWIN_CREST.get()));
+            }
+        };
+    }
+
+    private record BossReward(String flag, ItemStack stack) {
     }
 
     /** Result object that lets callers distinguish a grant from an idempotent no-op. */

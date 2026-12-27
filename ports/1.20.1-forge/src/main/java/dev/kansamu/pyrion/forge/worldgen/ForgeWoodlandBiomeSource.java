@@ -22,9 +22,18 @@ public final class ForgeWoodlandBiomeSource extends BiomeSource {
             Biome.CODEC.fieldOf("forest").forGetter(source -> source.forest),
             Biome.CODEC.fieldOf("edge").forGetter(source -> source.edge),
             Biome.CODEC.fieldOf("bank").forGetter(source -> source.bank),
+            Biome.CODEC.fieldOf("fig_bank").forGetter(source -> source.figBank),
+            Biome.CODEC.fieldOf("plum_glade").forGetter(source -> source.plumGlade),
             Biome.CODEC.fieldOf("valley").forGetter(source -> source.valley),
             Biome.CODEC.fieldOf("ridge").forGetter(source -> source.ridge),
-            Biome.CODEC.fieldOf("outer").forGetter(source -> source.outer)
+            Biome.CODEC.fieldOf("elan").forGetter(source -> source.elan),
+            Biome.CODEC.fieldOf("sova").forGetter(source -> source.sova),
+            Biome.CODEC.fieldOf("lossa").forGetter(source -> source.lossa),
+            Biome.CODEC.fieldOf("outer").forGetter(source -> source.outer),
+            Biome.CODEC.fieldOf("elan_heights").forGetter(source -> source.elanHeights),
+            Biome.CODEC.fieldOf("sova_glacier").forGetter(source -> source.sovaGlacier),
+            Biome.CODEC.fieldOf("lossa_rift").forGetter(source -> source.lossaRift),
+            Biome.CODEC.fieldOf("geothermal_canyon").forGetter(source -> source.geothermalCanyon)
     ).apply(instance, ForgeWoodlandBiomeSource::new));
 
     private static final int ORIGIN_RADIUS = 128;
@@ -35,19 +44,42 @@ public final class ForgeWoodlandBiomeSource extends BiomeSource {
     private final Holder<Biome> forest;
     private final Holder<Biome> edge;
     private final Holder<Biome> bank;
+    private final Holder<Biome> figBank;
+    private final Holder<Biome> plumGlade;
     private final Holder<Biome> valley;
     private final Holder<Biome> ridge;
+    private final Holder<Biome> elan;
+    private final Holder<Biome> sova;
+    private final Holder<Biome> lossa;
     private final Holder<Biome> outer;
+    private final Holder<Biome> elanHeights;
+    private final Holder<Biome> sovaGlacier;
+    private final Holder<Biome> lossaRift;
+    private final Holder<Biome> geothermalCanyon;
 
     private ForgeWoodlandBiomeSource(Holder<Biome> forest, Holder<Biome> edge,
-                                     Holder<Biome> bank, Holder<Biome> valley,
-                                     Holder<Biome> ridge, Holder<Biome> outer) {
+                                     Holder<Biome> bank, Holder<Biome> figBank,
+                                     Holder<Biome> plumGlade, Holder<Biome> valley,
+                                     Holder<Biome> ridge, Holder<Biome> elan,
+                                     Holder<Biome> sova, Holder<Biome> lossa,
+                                     Holder<Biome> outer, Holder<Biome> elanHeights,
+                                     Holder<Biome> sovaGlacier, Holder<Biome> lossaRift,
+                                     Holder<Biome> geothermalCanyon) {
         this.forest = forest;
         this.edge = edge;
         this.bank = bank;
+        this.figBank = figBank;
+        this.plumGlade = plumGlade;
         this.valley = valley;
         this.ridge = ridge;
+        this.elan = elan;
+        this.sova = sova;
+        this.lossa = lossa;
         this.outer = outer;
+        this.elanHeights = elanHeights;
+        this.sovaGlacier = sovaGlacier;
+        this.lossaRift = lossaRift;
+        this.geothermalCanyon = geothermalCanyon;
     }
 
     @Override
@@ -57,7 +89,8 @@ public final class ForgeWoodlandBiomeSource extends BiomeSource {
 
     @Override
     protected Stream<Holder<Biome>> collectPossibleBiomes() {
-        return Stream.of(forest, edge, bank, valley, ridge, outer);
+        return Stream.of(forest, edge, bank, figBank, plumGlade, valley, ridge,
+                elan, sova, lossa, outer, elanHeights, sovaGlacier, lossaRift, geothermalCanyon);
     }
 
     @Override
@@ -77,9 +110,17 @@ public final class ForgeWoodlandBiomeSource extends BiomeSource {
             return forest;
         }
 
+        double distance = Math.sqrt(distanceSquared);
+        if (distance >= 1_600.0D) {
+            return outerRegion(x, z);
+        }
+
         double regional = regionalSignal(x, z);
         double channel = Math.abs(Math.sin((x + z) / 460.0
                 + Math.sin((x - z) / 900.0) * 0.75));
+        if (channel < 0.052) {
+            return figBank;
+        }
         if (channel < 0.105) {
             return bank;
         }
@@ -92,7 +133,22 @@ public final class ForgeWoodlandBiomeSource extends BiomeSource {
         if (Math.abs(regional) > 0.18) {
             return edge;
         }
+        if (valueNoise(x / 384.0 + 47.0, z / 384.0 - 83.0) > 0.22) {
+            return plumGlade;
+        }
         return forest;
+    }
+
+    private Holder<Biome> outerRegion(int x, int z) {
+        double angle = Math.atan2(z, x);
+        int sector = Math.floorMod((int) Math.floor((angle + Math.PI) / (Math.PI / 2.0D)), 4);
+        double variant = valueNoise(x / 512.0 + 101.0, z / 512.0 - 203.0);
+        return switch (sector) {
+            case 0 -> variant > 0.22 ? elanHeights : elan;
+            case 1 -> variant > 0.22 ? sovaGlacier : sova;
+            case 2 -> geothermalCanyon;
+            default -> variant > 0.22 ? lossaRift : lossa;
+        };
     }
 
     private static double regionalSignal(int x, int z) {

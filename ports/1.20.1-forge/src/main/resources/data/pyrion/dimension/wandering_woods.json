@@ -8,9 +8,18 @@
       "forest": "pyrion:highwood",
       "edge": "pyrion:forest_edge",
       "bank": "pyrion:forest_bank",
+      "fig_bank": "pyrion:fig_bank",
+      "plum_glade": "pyrion:plum_glade",
       "valley": "pyrion:flooded_valley",
       "ridge": "pyrion:ridgewood",
-      "outer": "pyrion:outer_sea"
+      "elan": "pyrion:elan",
+      "sova": "pyrion:sova",
+      "lossa": "pyrion:lossa",
+      "outer": "pyrion:outer_sea",
+      "elan_heights": "pyrion:elan_heights",
+      "sova_glacier": "pyrion:sova_glacier",
+      "lossa_rift": "pyrion:lossa_rift",
+      "geothermal_canyon": "pyrion:geothermal_canyon"
     }
   }
 }

@@ -2,6 +2,11 @@
   "replace": false,
   "values": [
     "pyrion:pyrion_ore",
+    "pyrion:pyrion_block",
+    "pyrion:pyrion_tank",
+    "pyrion:kiln",
+    "pyrion:kiln_core",
+    "pyrion:steel_furnace",
     "pyrion:brew_pot",
     "pyrion:mechanical_brew_pot",
     "pyrion:rich_pyrion_ore",

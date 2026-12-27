@@ -36,7 +36,7 @@ public final class PyrionForgeRegistries {
     public static final RegistryObject<Item> CRUSHED_RAW_PYRION = registerSimpleItem(PyrionIds.CRUSHED_RAW_PYRION);
     public static final RegistryObject<Item> PYRION_STEEL_PLATE = registerSimpleItem(PyrionIds.PYRION_STEEL_PLATE);
     public static final RegistryObject<Item> PYRION_FOCUS = ITEMS.register(
-            PyrionIds.PYRION_FOCUS, () -> new Item(new Item.Properties().stacksTo(1)));
+            PyrionIds.PYRION_FOCUS, () -> new Item(new Item.Properties()));
     public static final RegistryObject<Item> CRUCIBLE = registerSimpleItem(PyrionIds.CRUCIBLE);
     public static final RegistryObject<Item> SEALED_VIAL = registerSimpleItem(PyrionIds.SEALED_VIAL);
     public static final RegistryObject<Item> GOLEM_CORE = registerSimpleItem(PyrionIds.GOLEM_CORE);

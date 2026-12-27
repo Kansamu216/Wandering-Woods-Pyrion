@@ -1,0 +1,61 @@
+name: Forge 1.20.1 Release
+
+on:
+  push:
+    tags:
+      - 'forge-1.20.1-v*'
+
+permissions:
+  contents: write
+
+env:
+  BUILD_JAVA_VERSION: '25'
+  GAME_JAVA_VERSION: '17'
+
+jobs:
+  release:
+    name: Validate and publish Forge 1.20.1 artifact
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: ports/1.20.1-forge
+    steps:
+      - name: Check out tagged revision
+        uses: actions/checkout@v4
+      - name: Install JDK 17 for the Gradle slimelauncher toolchain
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ env.GAME_JAVA_VERSION }}
+          cache: gradle
+          cache-dependency-path: ports/1.20.1-forge/gradle/wrapper/gradle-wrapper.properties
+      - name: Set up JDK 25 for ForgeGradle
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ env.BUILD_JAVA_VERSION }}
+      - name: Pin Gradle game toolchain to JDK 17
+        shell: bash
+        run: |
+          mkdir -p "$HOME/.gradle"
+          printf 'org.gradle.java.installations.paths=%s\n' "$JAVA_HOME_17_X64" >> "$HOME/.gradle/gradle.properties"
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+      - name: Make wrapper executable
+        run: chmod +x gradlew
+      - name: Run complete acceptance gate
+        run: ./gradlew portingAcceptance --no-daemon --console=plain
+      - name: Generate artifact checksum
+        shell: bash
+        run: sha256sum build/libs/*.jar > build/libs/SHA256SUMS.txt
+      - name: Create GitHub release
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" \
+            ports/1.20.1-forge/build/libs/*.jar \
+            ports/1.20.1-forge/build/libs/SHA256SUMS.txt \
+            --title "Wandering Woods: Pyrion Forge 1.20.1 ${GITHUB_REF_NAME}" \
+            --generate-notes

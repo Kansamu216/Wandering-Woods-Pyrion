@@ -57,3 +57,8 @@ run-gametest/
 
 ### Release notices ###
 !/THIRD_PARTY_NOTICES.txt
+
+# Local Forge test runs and diagnostics
+/gametest-worldgen*.log
+/ports/1.20.1-forge/*.log
+/ports/1.20.1-forge/run-clean*/

@@ -4,9 +4,14 @@ import dev.kansamu.pyrion.forge.PyrionForgeMachineRegistries;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 
 public final class ForgingTableBlockEntity extends WorkshopMachine {
+    // Keep the old output at index 2 for saved inventories and sided automation.
+    public static final int THIRD = 3;
+    public static final int FOURTH = 4;
+
     private static final String RECIPE_ID_TAG = "ForgingRecipeId";
     private static final String OPERATION_TAG = "ForgingOperation";
     private static final String PYRION_COST_TAG = "ForgingPyrionCost";
@@ -21,22 +26,40 @@ public final class ForgingTableBlockEntity extends WorkshopMachine {
         super(PyrionForgeMachineRegistries.FORGING_TABLE_BLOCK_ENTITY, pos, state, Kind.FORGING_TABLE);
     }
 
+    ItemStack material(int index) {
+        return getItem(index < OUTPUT ? index : index + 1);
+    }
+
+    @Override
+    protected boolean isItemValid(int slot, ItemStack stack) {
+        if (slot < INPUT || slot == OUTPUT || slot > FOURTH || stack.isEmpty()) return false;
+        if (super.isItemValid(slot, stack) && getItem(THIRD).isEmpty() && getItem(FOURTH).isEmpty()) {
+            int other = slot == INPUT ? AUXILIARY : INPUT;
+            if (getItem(other).isEmpty() || super.isItemValid(other, getItem(other))) return true;
+        }
+        return ForgingRecipeAccess.canFeed(this, slot < OUTPUT ? slot : slot - 1, stack);
+    }
+
     @Override
     protected ProcessingPlan resolveProcessingPlan() {
         ForgingRecipeAccess.Resolved resolved = ForgingRecipeAccess.find(
                 level,
                 getItem(INPUT),
-                getItem(AUXILIARY));
+                getItem(AUXILIARY),
+                getItem(THIRD),
+                getItem(FOURTH));
         if (resolved == null) {
+            if (activeRecipeId != null) resetProgress();
             clearActiveRecipe();
-            return super.resolveProcessingPlan();
+            return getItem(THIRD).isEmpty() && getItem(FOURTH).isEmpty() ? super.resolveProcessingPlan() : null;
         }
 
+        if (!resolved.recipe().getId().equals(activeRecipeId)) resetProgress();
         activeRecipeId = resolved.recipe().getId();
         activeOperation = resolved.recipe().operation();
         activePyrionCost = resolved.recipe().pyrionCost();
         activeUpgrade = resolved.recipe().upgrade();
-        return resolved.plan();
+        return activeUpgrade && !getItem(OUTPUT).isEmpty() ? null : resolved.plan();
     }
 
     public ResourceLocation activeRecipeId() {

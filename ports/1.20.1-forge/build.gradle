@@ -4,6 +4,7 @@ plugins {
     id 'idea'
     id 'maven-publish'
     id 'net.minecraftforge.gradle' version '7.0.42'
+    id 'net.minecraftforge.renamer' version '1.1.2'
 }
 version = mod_version
 group = mod_group_id
@@ -19,10 +20,14 @@ java {
 
 minecraft {
     mappings channel: 'official', version: minecraft_version
+    def gameRunDirectory = providers.gradleProperty('gameDir')
+            .map { project.file(it) }
+            .orElse(project.file('run'))
+            .get()
 
     runs {
         configureEach {
-            workingDir = project.file('run')
+            workingDir = gameRunDirectory
             systemProperty 'forge.logging.markers', 'REGISTRIES'
             systemProperty 'forge.logging.console.level', 'debug'
             mods {
@@ -33,6 +38,11 @@ minecraft {
         }
 
         client {
+            if (project.hasProperty('smokeClient')) {
+                workingDir = project.layout.buildDirectory.dir('smoke-client').get().asFile
+                systemProperty 'pyrion.smokeClient', 'true'
+                args '--width', '860', '--height', '480'
+            }
             systemProperty 'forge.enabledGameTestNamespaces', mod_id
         }
 
@@ -42,6 +52,7 @@ minecraft {
         }
 
         gameTestServer {
+            workingDir = project.layout.buildDirectory.dir('pyrion-game-run').get().asFile
             systemProperty 'forge.enabledGameTestNamespaces', mod_id
         }
 
@@ -111,6 +122,7 @@ tasks.withType(JavaCompile).configureEach {
 tasks.register('portingVerification', JavaExec) {
     group = 'verification'
     description = 'Runs deterministic checks for the shared porting slice.'
+    dependsOn(tasks.named('processResources'))
     // The verification entry point only exercises loader-neutral classes.
     // Keeping Forge's runtime dependencies out of this task makes it usable
     // when the local offline cache does not contain every Forge tool artifact.
@@ -126,6 +138,22 @@ tasks.register('researchRecipeVerification', JavaExec) {
     mainClass = 'dev.kansamu.pyrion.verification.ResearchRecipeVerification'
 }
 
+// Keep Mojmap bytecode outside the distribution directory. Forge 47 expects SRG.
+tasks.named('jar', Jar) {
+    destinationDirectory = layout.buildDirectory.dir('dev-libs')
+    archiveClassifier = 'dev'
+    exclude 'gameteststructures/**'
+    exclude 'dev/kansamu/pyrion/optionalapi/**'
+    exclude 'dev/kansamu/pyrion/forge/ClientSmoke*.class'
+}
+renamer.mappings(minecraft.dependency.toSrg)
+def playerJar = renamer.classes(tasks.named('jar', Jar)) {
+    javaLauncher = project.javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(17) }
+    archiveClassifier = ''
+    output = layout.buildDirectory.file("libs/${mod_id}-forge-1.20.1-${mod_version}.jar")
+}
+tasks.named('assemble') { dependsOn playerJar }
+
 def portingRegistrySource = file('src/main/java/dev/kansamu/pyrion/forge/PyrionForgeRegistries.java')
 def portingIdsSource = file('src/main/java/dev/kansamu/pyrion/shared/PyrionIds.java')
 def portingResourcesRoot = file('src/main/resources')
@@ -135,20 +163,20 @@ tasks.register('verifyPortingAssets', JavaExec) {
     group = 'verification'
     description = 'Verifies registered item and block assets in source resources and the built JAR.'
     dependsOn(tasks.named('classes'))
-    dependsOn(tasks.named('jar'))
+    dependsOn playerJar
     classpath = sourceSets.main.output + sourceSets.main.compileClasspath
     mainClass = 'dev.kansamu.pyrion.verification.PortingAssetIntegrityVerification'
     inputs.file(portingRegistrySource)
     inputs.file(portingIdsSource)
     inputs.dir(portingResourcesRoot)
-    inputs.file(tasks.named('jar').flatMap { it.archiveFile })
+    inputs.file(playerJar.flatMap { it.output })
     outputs.file(portingAssetIntegrityReport)
     doFirst {
         args(
                 portingRegistrySource.absolutePath,
                 portingIdsSource.absolutePath,
                 portingResourcesRoot.absolutePath,
-                tasks.named('jar').get().archiveFile.get().asFile.absolutePath,
+                playerJar.get().output.get().asFile.absolutePath,
                 portingAssetIntegrityReport.get().asFile.absolutePath
         )
     }
@@ -161,7 +189,7 @@ def audioCoverageReport = layout.buildDirectory.file('reports/pyrion-audio-cover
 tasks.register('verifyAudioCoverage') {
     group = 'verification'
     description = 'Verifies complete sound-event registration and referenced OGG coverage.'
-    dependsOn(tasks.named('jar'))
+    dependsOn playerJar
     inputs.file(audioManifestFile)
     inputs.file(audioEventsSourceFile)
     outputs.file(audioCoverageReport)
@@ -208,7 +236,7 @@ tasks.register('verifyAudioCoverage') {
         } as Set
         def sourceAudioBytes = sourceAudioFiles.sum { it.length() }
 
-        def jarFile = tasks.named('jar').get().archiveFile.get().asFile
+        def jarFile = playerJar.get().output.get().asFile
         def jarEntries = [] as Set
         def jarAudioEntrySizes = [:]
         def zip = new java.util.zip.ZipFile(jarFile)
@@ -339,13 +367,13 @@ tasks.register('verifyOptionalCompatibilityLayer') {
 tasks.register('optionalApiProbe') {
     group = 'verification'
     description = 'Compiles and packages the opt-in API probes and verifies the runtime compatibility layer.'
-    dependsOn(tasks.named('jar'))
+    dependsOn playerJar
     dependsOn(tasks.named('verifyOptionalCompatibilityLayer'))
     doLast {
         if (!providers.gradleProperty('withOptionalApis').isPresent()) {
             throw new GradleException("optionalApiProbe requires -PwithOptionalApis")
         }
-        def jarFile = tasks.named('jar').get().archiveFile.get().asFile
+        def jarFile = playerJar.get().output.get().asFile
         def entries = [] as Set
         def zip = new java.util.zip.ZipFile(jarFile)
         try {
@@ -353,16 +381,35 @@ tasks.register('optionalApiProbe') {
         } finally {
             zip.close()
         }
-        def missing = (optionalApiProbeClasses + optionalCompatibilityClasses).findAll { !entries.contains(it) }
+        def missing = optionalCompatibilityClasses.findAll { !entries.contains(it) } +
+                optionalApiProbeClasses.findAll { path ->
+                    entries.contains(path) || !sourceSets.main.output.classesDirs.files.any { new File(it, path).isFile() }
+                }
         if (!missing.isEmpty()) {
-            throw new GradleException("Optional API probe classes are missing from ${jarFile.name}: ${missing}")
+            throw new GradleException("Optional API compile or packaging check failed for ${jarFile.name}: ${missing}")
         }
-        logger.lifecycle("Pyrion optional API probes packaged: ${optionalApiProbeClasses.size()}/${optionalApiProbeClasses.size()}")
+        logger.lifecycle("Pyrion optional API probes compiled and excluded: ${optionalApiProbeClasses.size()}/${optionalApiProbeClasses.size()}")
         logger.lifecycle("Pyrion optional compatibility classes packaged: ${optionalCompatibilityClasses.size()}/${optionalCompatibilityClasses.size()}")
     }
 }
 
+tasks.register('verifyPlayerJar') {
+    dependsOn playerJar
+    doLast {
+        new java.util.zip.ZipFile(playerJar.get().output.get().asFile).withCloseable { zip ->
+            def leaked = zip.entries().findAll { it.name ==~ /.*(GameTests|ClientSmoke|\/verification\/|\/optionalapi\/|gameteststructures\/).*/ }
+            if (leaked) throw new GradleException("Test-only entries in player artifact: ${leaked}")
+            def boss = zip.getEntry('dev/kansamu/pyrion/forge/entity/PyrionBossEntity.class')
+            def bytes = zip.getInputStream(boss).bytes
+            if (bytes[7] != 61 || !(new String(bytes, 'ISO-8859-1') =~ /m_[0-9]+_/)) {
+                throw new GradleException('Expected Java 17 SRG bytecode for Forge 47')
+            }
+        }
+    }
+}
+
 tasks.named('check') {
+    dependsOn 'verifyPlayerJar'
     dependsOn(tasks.named('portingVerification'))
     dependsOn(tasks.named('researchRecipeVerification'))
     dependsOn(tasks.named('verifyPortingAssets'))
@@ -385,6 +432,47 @@ tasks.register('portingAcceptance') {
     description = 'Runs the complete Forge 1.20.1 migration acceptance gate.'
     dependsOn(tasks.named('check'))
     dependsOn(tasks.named('runGameTestServer'))
+}
+
+// Keep the acceptance server isolated from any interactive run directory. A
+// stale level.dat can otherwise hide worldgen schema changes and make the
+// GameTest task report a misleading result.
+def portingAcceptanceGameDir = layout.buildDirectory.dir('pyrion-game-run').get().asFile
+def cleanPortingAcceptanceGameRun = tasks.register('cleanPortingAcceptanceGameRun', Delete) {
+    delete portingAcceptanceGameDir
+}
+tasks.named('portingAcceptance').configure {
+    dependsOn(cleanPortingAcceptanceGameRun)
+}
+tasks.configureEach { task ->
+    if (task.name == 'runGameTestServer') {
+        task.workingDir(portingAcceptanceGameDir)
+        task.mustRunAfter(cleanPortingAcceptanceGameRun)
+    }
+}
+afterEvaluate {
+    if (project.hasProperty('smokeClient')) {
+        tasks.named('runClient').configure {
+            def smokeDir = layout.buildDirectory.dir('smoke-client').get().asFile
+            workingDir(smokeDir)
+            doFirst {
+                smokeDir.mkdirs()
+                def options = new File(smokeDir, 'options.txt')
+                if (!options.exists()) options.text = 'onboardAccessibility:false\n'
+            }
+            doLast {
+                def lines = new File(smokeDir, 'logs/latest.log').readLines('UTF-8')
+                def errors = lines.findAll { it =~ /\/(WARN|ERROR|FATAL)\].*pyrion:/ }
+                if (errors || !lines.any { it.contains('Pyrion client smoke passed') }) {
+                    throw new GradleException("Client smoke did not pass. See logs/latest.log. ${errors.take(5)}")
+                }
+            }
+        }
+    }
+    tasks.named('runGameTestServer').configure {
+        workingDir(portingAcceptanceGameDir)
+        mustRunAfter(cleanPortingAcceptanceGameRun)
+    }
 }
 
 tasks.named('processResources', ProcessResources).configure {
@@ -410,7 +498,7 @@ tasks.named('processResources', ProcessResources).configure {
 publishing {
     publications {
         register('mavenJava', MavenPublication) {
-            from components.java
+            artifact playerJar
         }
     }
     repositories {

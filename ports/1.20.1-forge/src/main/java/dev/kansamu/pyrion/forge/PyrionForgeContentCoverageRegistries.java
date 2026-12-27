@@ -1,5 +1,6 @@
 package dev.kansamu.pyrion.forge;
 
+import dev.kansamu.pyrion.forge.tree.TreeBlocks;
 import dev.kansamu.pyrion.shared.PyrionIds;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
@@ -40,7 +41,7 @@ public final class PyrionForgeContentCoverageRegistries {
     public static final RegistryObject<Block> COPPERPINE_PLANKS = registerBlock("copperpine_planks");
     public static final RegistryObject<Block> COPPERPINE_SAPLING = registerBlock("copperpine_sapling");
     public static final RegistryObject<Block> CREAM_STAR = registerBlock("cream_star");
-    public static final RegistryObject<Block> CRYSTAL_ORCHID = registerBlock("crystal_orchid");
+    public static final RegistryObject<Block> CRYSTAL_ORCHID = dev.kansamu.pyrion.forge.plant.PlantBlocks.register(BLOCKS, ITEMS, "crystal_orchid");
     public static final RegistryObject<Block> DUNE_REED = registerBlock("dune_reed");
     public static final RegistryObject<Block> EMBER_TIP = registerBlock("ember_tip");
     public static final RegistryObject<Block> EMBERTHORN_INLAY = registerBlock("emberthorn_inlay");
@@ -53,7 +54,7 @@ public final class PyrionForgeContentCoverageRegistries {
     public static final RegistryObject<Block> FROZEN_WOOD = registerBlock("frozen_wood");
     public static final RegistryObject<Block> GIANT_STIPE = registerBlock("giant_stipe");
     public static final RegistryObject<Block> GLOW_GLASS = registerBlock("glow_glass");
-    public static final RegistryObject<Block> GLOW_THREAD = registerBlock("glow_thread");
+    public static final RegistryObject<Block> GLOW_THREAD = dev.kansamu.pyrion.forge.plant.PlantBlocks.register(BLOCKS, ITEMS, "glow_thread");
     public static final RegistryObject<Block> GOLD_POPPY = registerBlock("gold_poppy");
     public static final RegistryObject<Block> HONEY_CAP = registerBlock("honey_cap");
     public static final RegistryObject<Block> HONEY_CAP_BLOCK = registerBlock("honey_cap_block");
@@ -71,9 +72,11 @@ public final class PyrionForgeContentCoverageRegistries {
     public static final RegistryObject<Block> JADEVEIN_SAPLING = registerBlock("jadevein_sapling");
     public static final RegistryObject<Block> LANTERN_GILLS = registerBlock("lantern_gills");
     public static final RegistryObject<Block> LEAFDROP_VINE = registerBlock("leafdrop_vine");
-    public static final RegistryObject<Block> LOSSA_CACHE = registerBlock("lossa_cache");
+    public static final RegistryObject<Block> LOSSA_CACHE = WorkshopStateBlocks.register(BLOCKS, ITEMS, "lossa_cache",
+            WorkshopStateBlocks.LossaCache::new);
     public static final RegistryObject<Block> LOSSA_TILE = registerBlock("lossa_tile");
-    public static final RegistryObject<Block> MECHANICAL_BREW_POT = registerBlock("mechanical_brew_pot");
+    public static final RegistryObject<Block> MECHANICAL_BREW_POT = WorkshopStateBlocks.register(BLOCKS, ITEMS, "mechanical_brew_pot",
+            WorkshopStateBlocks.MechanicalBrewPot::new);
     public static final RegistryObject<Block> MOON_CORAL = registerBlock("moon_coral");
     public static final RegistryObject<Block> MOON_FAN = registerBlock("moon_fan");
     public static final RegistryObject<Block> MOTH_LILY = registerBlock("moth_lily");
@@ -83,14 +86,15 @@ public final class PyrionForgeContentCoverageRegistries {
     public static final RegistryObject<Block> POND_STAR = registerBlock("pond_star");
     public static final RegistryObject<Block> PYRION = registerBlock("pyrion");
     public static final RegistryObject<Block> PYRION_LANTERN = registerBlock("pyrion_lantern");
-    public static final RegistryObject<Block> RAIN_CACHE = registerBlock("rain_cache");
+    public static final RegistryObject<Block> RAIN_CACHE = dev.kansamu.pyrion.forge.plant.PlantBlocks.register(BLOCKS, ITEMS, "rain_cache");
     public static final RegistryObject<Block> RAIN_CUP = registerBlock("rain_cup");
     public static final RegistryObject<Block> REDHEART_LEAVES = registerBlock("redheart_leaves");
     public static final RegistryObject<Block> REDHEART_LOG = registerBlock("redheart_log");
     public static final RegistryObject<Block> REDHEART_PLANKS = registerBlock("redheart_planks");
     public static final RegistryObject<Block> REDHEART_SAPLING = registerBlock("redheart_sapling");
     public static final RegistryObject<Block> REEF_WOOD = registerBlock("reef_wood");
-    public static final RegistryObject<Block> RESEARCH_TABLE = registerBlock("research_table");
+    public static final RegistryObject<Block> RESEARCH_TABLE =
+            dev.kansamu.pyrion.forge.research.ResearchTableBlock.register(BLOCKS, ITEMS);
     public static final RegistryObject<Block> RIME_BELL = registerBlock("rime_bell");
     public static final RegistryObject<Block> RIVER_RUSH = registerBlock("river_rush");
     public static final RegistryObject<Block> RUST_FROND = registerBlock("rust_frond");
@@ -117,7 +121,7 @@ public final class PyrionForgeContentCoverageRegistries {
     public static final RegistryObject<Block> TIDEWILLOW_PLANKS = registerBlock("tidewillow_planks");
     public static final RegistryObject<Block> TIDEWILLOW_SAPLING = registerBlock("tidewillow_sapling");
     public static final RegistryObject<Block> VEIL_CAP_BLOCK = registerBlock("veil_cap_block");
-    public static final RegistryObject<Block> VIAL_RACK = registerBlock("vial_rack");
+    public static final RegistryObject<Block> VIAL_RACK = dev.kansamu.pyrion.forge.plant.PlantBlocks.register(BLOCKS, ITEMS, "vial_rack");
     public static final RegistryObject<Block> VIOLET_SHELF = registerBlock("violet_shelf");
     public static final RegistryObject<Block> WINDPLUM_INLAY = registerBlock("windplum_inlay");
     public static final RegistryObject<Block> WINDPLUM_LEAVES = registerBlock("windplum_leaves");
@@ -231,10 +235,10 @@ public final class PyrionForgeContentCoverageRegistries {
     public static final RegistryObject<Item> WIND_EYE = ITEMS.register("wind_eye", () -> new Item(new Item.Properties()));
 
     private static RegistryObject<Block> registerBlock(String id) {
-        RegistryObject<Block> block = BLOCKS.register(id, () -> new Block(BlockBehaviour.Properties.of()
+        RegistryObject<Block> block = BLOCKS.register(id, () -> TreeBlocks.create(id, () -> new Block(BlockBehaviour.Properties.of()
                 .mapColor(MapColor.COLOR_GRAY)
                 .strength(1.5F, 3.0F)
-                .sound(SoundType.STONE)));
+                .sound(SoundType.STONE))));
         ITEMS.register(id, () -> new BlockItem(block.get(), new Item.Properties()));
         return block;
     }

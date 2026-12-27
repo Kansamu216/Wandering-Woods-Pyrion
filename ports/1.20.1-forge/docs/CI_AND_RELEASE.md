@@ -32,4 +32,12 @@ Get-FileHash build/libs/*.jar -Algorithm SHA256
 
 Publish the player-facing JAR, checksum and `docs/FORGE_1201_ACCEPTANCE.md` together. The release contains the player-facing artifact only. Development GameTests and verification classes remain source-only.
 
-The current acceptance result is an alpha-slice gate. It must not be used to claim complete 1.21.1 feature parity. Consult `PORTING_GAP_REPORT.md` before publishing a milestone.
+The current acceptance result is an alpha-slice gate. It must not be used to claim complete 1.21.1 feature parity. Consult `PORTING_GAP_REPORT.md` before publishing a milestone. The port remains in active migration until the listed worldgen, machine, client and integration gaps are closed.
+
+## Distribution and client checks
+
+Run `./gradlew clean portingAcceptance` and use only the SRG-mapped JAR in `build/libs`. The Mojmap artifact in `build/dev-libs` is for development. The optional probe task leaves the player artifact free of probe classes.
+
+On a machine with a display, run `./gradlew runClient -PsmokeClient`. This isolated client exits at the title screen after checking item models. The task also checks the client log for Pyrion resource errors. Normal interactive runs use `run/`. The acceptance task clears only its own `build/pyrion-game-run` directory.
+
+The two files under [workflow-templates](workflow-templates/) are inactive examples. To activate them, a maintainer with workflow permission can place them under the repository's `.github/workflows/` directory and remove the `.example` suffix. Review the release tag trigger before enabling publication.

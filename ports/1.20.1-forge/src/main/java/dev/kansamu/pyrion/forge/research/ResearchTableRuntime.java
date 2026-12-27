@@ -1,6 +1,7 @@
 package dev.kansamu.pyrion.forge.research;
 
 import dev.kansamu.pyrion.forge.PyrionForgeContentCoverageRegistries;
+import dev.kansamu.pyrion.forge.starter.SurvivalProgressionRuntime;
 import dev.kansamu.pyrion.recipes.forge1201.ForgeResearchRecipe;
 import dev.kansamu.pyrion.recipes.forge1201.PyrionForgeRecipeRegistries;
 import dev.kansamu.pyrion.shared.PyrionIds;
@@ -55,6 +56,9 @@ public final class ResearchTableRuntime {
             return;
         }
 
+        if (SurvivalProgressionRuntime.hasAnyBoss(event.getEntity())) {
+            SurvivalProgressionRuntime.markWorkshopReturned(event.getEntity());
+        }
         beginResearch(event.getEntity(), event.getPos());
         ResearchTableMenu.open(event.getEntity(), event.getPos());
         event.setCanceled(true);
@@ -102,6 +106,7 @@ public final class ResearchTableRuntime {
             state.putInt(TABLE_Y_TAG, tablePos.getY());
             state.putInt(TABLE_Z_TAG, tablePos.getZ());
             writeState(player, state);
+            SurvivalProgressionRuntime.markResearchStarted(player);
             return true;
         }
         return false;
@@ -225,6 +230,7 @@ public final class ResearchTableRuntime {
         completed.putBoolean(recipe.getId().toString(), true);
         state.put(COMPLETED_TAG, completed);
         clearActive(state, player);
+        SurvivalProgressionRuntime.markResearchCompleted(player);
 
         ItemStack result = recipe.getResultItem(player.level().registryAccess());
         if (!result.isEmpty()) {

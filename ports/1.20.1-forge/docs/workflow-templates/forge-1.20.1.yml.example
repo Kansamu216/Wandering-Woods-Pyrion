@@ -1,0 +1,188 @@
+name: Forge 1.20.1 CI
+
+on:
+  push:
+    branches:
+      - development
+      - main
+    paths:
+      - 'ports/1.20.1-forge/**'
+      - '.github/workflows/forge-1.20.1.yml'
+  pull_request:
+    paths:
+      - 'ports/1.20.1-forge/**'
+      - '.github/workflows/forge-1.20.1.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: forge-1.20.1-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  BUILD_JAVA_VERSION: '25'
+  GAME_JAVA_VERSION: '17'
+  PORT_DIR: ports/1.20.1-forge
+
+jobs:
+  compile:
+    name: Compile Java
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: ports/1.20.1-forge
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Install JDK 17 for the Gradle slimelauncher toolchain
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ env.GAME_JAVA_VERSION }}
+          cache: gradle
+          cache-dependency-path: ports/1.20.1-forge/gradle/wrapper/gradle-wrapper.properties
+      - name: Set up JDK 25 for ForgeGradle
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ env.BUILD_JAVA_VERSION }}
+      - name: Pin Gradle game toolchain to JDK 17
+        shell: bash
+        run: |
+          mkdir -p "$HOME/.gradle"
+          printf 'org.gradle.java.installations.paths=%s\n' "$JAVA_HOME_17_X64" >> "$HOME/.gradle/gradle.properties"
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+      - name: Make wrapper executable
+        run: chmod +x gradlew
+      - name: Compile Java
+        run: ./gradlew compileJava --no-daemon --console=plain
+
+  static-integrity:
+    name: Resource and audio integrity
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: ports/1.20.1-forge
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Install JDK 17 for the Gradle slimelauncher toolchain
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ env.GAME_JAVA_VERSION }}
+          cache: gradle
+          cache-dependency-path: ports/1.20.1-forge/gradle/wrapper/gradle-wrapper.properties
+      - name: Set up JDK 25 for ForgeGradle
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ env.BUILD_JAVA_VERSION }}
+      - name: Pin Gradle game toolchain to JDK 17
+        shell: bash
+        run: |
+          mkdir -p "$HOME/.gradle"
+          printf 'org.gradle.java.installations.paths=%s\n' "$JAVA_HOME_17_X64" >> "$HOME/.gradle/gradle.properties"
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+      - name: Make wrapper executable
+        run: chmod +x gradlew
+      - name: Verify registered resources and built JAR
+        run: ./gradlew verifyPortingAssets --no-daemon --console=plain
+      - name: Verify audio registration and OGG coverage
+        run: ./gradlew verifyAudioCoverage --no-daemon --console=plain
+      - name: Upload integrity reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: forge-1.20.1-integrity-reports
+          path: |
+            ports/1.20.1-forge/build/reports/pyrion-asset-integrity.md
+            ports/1.20.1-forge/build/reports/pyrion-audio-coverage.json
+          if-no-files-found: ignore
+
+  optional-apis:
+    name: Optional dependency probes
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: ports/1.20.1-forge
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Install JDK 17 for the Gradle slimelauncher toolchain
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ env.GAME_JAVA_VERSION }}
+          cache: gradle
+          cache-dependency-path: ports/1.20.1-forge/gradle/wrapper/gradle-wrapper.properties
+      - name: Set up JDK 25 for ForgeGradle
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ env.BUILD_JAVA_VERSION }}
+      - name: Pin Gradle game toolchain to JDK 17
+        shell: bash
+        run: |
+          mkdir -p "$HOME/.gradle"
+          printf 'org.gradle.java.installations.paths=%s\n' "$JAVA_HOME_17_X64" >> "$HOME/.gradle/gradle.properties"
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+      - name: Make wrapper executable
+        run: chmod +x gradlew
+      - name: Resolve optional API compile classpath
+        run: ./gradlew dependencies --configuration compileClasspath -PwithOptionalApis --no-daemon --console=plain
+      - name: Compile and package optional API probes
+        run: ./gradlew optionalApiProbe -PwithOptionalApis --no-daemon --console=plain
+
+  acceptance:
+    name: Forge GameTest acceptance
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: ports/1.20.1-forge
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Install JDK 17 for the Gradle slimelauncher toolchain
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ env.GAME_JAVA_VERSION }}
+          cache: gradle
+          cache-dependency-path: ports/1.20.1-forge/gradle/wrapper/gradle-wrapper.properties
+      - name: Set up JDK 25 for ForgeGradle
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ env.BUILD_JAVA_VERSION }}
+      - name: Pin Gradle game toolchain to JDK 17
+        shell: bash
+        run: |
+          mkdir -p "$HOME/.gradle"
+          printf 'org.gradle.java.installations.paths=%s\n' "$JAVA_HOME_17_X64" >> "$HOME/.gradle/gradle.properties"
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+      - name: Make wrapper executable
+        run: chmod +x gradlew
+      - name: Run complete porting acceptance gate
+        run: ./gradlew portingAcceptance --no-daemon --console=plain
+      - name: Upload acceptance reports and JAR
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: forge-1.20.1-acceptance-artifacts
+          path: |
+            ports/1.20.1-forge/build/libs/*.jar
+            ports/1.20.1-forge/build/reports/**
+            ports/1.20.1-forge/build/pyrion-game-run/logs/**
+            ports/1.20.1-forge/build/pyrion-game-run/crash-reports/**
+          if-no-files-found: ignore

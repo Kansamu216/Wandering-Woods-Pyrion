@@ -46,35 +46,41 @@ public final class PyrionForgeExtendedRegistries {
     public static final RegistryObject<Item> RESONANT_FRUIT = simpleItem("resonant_fruit");
     public static final RegistryObject<Item> GLOWFRUIT = simpleItem("glowfruit");
 
-    public static final RegistryObject<Block> SAP_KNOT = simpleBlock("sap_knot", MapColor.COLOR_GREEN);
+    public static final RegistryObject<Block> SAP_KNOT = dev.kansamu.pyrion.forge.plant.PlantBlocks.register(BLOCKS, ITEMS, "sap_knot");
     public static final RegistryObject<Block> CLAY_SHELL = simpleBlock("clay_shell", MapColor.COLOR_BROWN);
-    public static final RegistryObject<Block> CICADA_SHELL = simpleBlock("cicada_shell", MapColor.COLOR_BROWN);
-    public static final RegistryObject<Block> FIG_CICADA = simpleBlock("fig_cicada", MapColor.COLOR_GREEN);
-    public static final RegistryObject<Block> APRICOT_BRACKET = simpleBlock("apricot_bracket", MapColor.COLOR_ORANGE);
-    public static final RegistryObject<Block> LANTERN_BED = simpleBlock("lantern_bed", MapColor.COLOR_YELLOW);
-    public static final RegistryObject<Block> HANGING_SHOOT = simpleBlock("hanging_shoot", MapColor.COLOR_GREEN);
-    public static final RegistryObject<Block> CAVE_LAMP = lightBlock("cave_lamp", MapColor.COLOR_GRAY, 12);
-    public static final RegistryObject<Block> DRIFTFRUIT = simpleBlock("driftfruit", MapColor.COLOR_ORANGE);
+    public static final RegistryObject<Block> CICADA_SHELL = dev.kansamu.pyrion.forge.plant.PlantBlocks.register(BLOCKS, ITEMS, "cicada_shell");
+    public static final RegistryObject<Block> FIG_CICADA = dev.kansamu.pyrion.forge.plant.PlantBlocks.register(BLOCKS, ITEMS, "fig_cicada");
+    public static final RegistryObject<Block> APRICOT_BRACKET = dev.kansamu.pyrion.forge.plant.PlantBlocks.register(BLOCKS, ITEMS, "apricot_bracket");
+    public static final RegistryObject<Block> LANTERN_BED = dev.kansamu.pyrion.forge.plant.PlantBlocks.register(BLOCKS, ITEMS, "lantern_bed");
+    public static final RegistryObject<Block> HANGING_SHOOT = dev.kansamu.pyrion.forge.plant.PlantBlocks.register(BLOCKS, ITEMS, "hanging_shoot");
+    public static final RegistryObject<Block> CAVE_LAMP = dev.kansamu.pyrion.forge.plant.PlantBlocks.register(BLOCKS, ITEMS, "cave_lamp");
+    public static final RegistryObject<Block> DRIFTFRUIT = dev.kansamu.pyrion.forge.plant.PlantBlocks.register(BLOCKS, ITEMS, "driftfruit");
     public static final RegistryObject<Block> STRANDED_FRUIT = simpleBlock("stranded_fruit", MapColor.COLOR_ORANGE);
     public static final RegistryObject<Block> FRUIT_HUSK = simpleBlock("fruit_husk", MapColor.COLOR_BROWN);
-    public static final RegistryObject<Block> HUSK_LAMP = lightBlock("husk_lamp", MapColor.COLOR_BROWN, 12);
-    public static final RegistryObject<Block> BENT_REED = simpleBlock("bent_reed", MapColor.COLOR_GREEN);
+    public static final RegistryObject<Block> HUSK_LAMP = dev.kansamu.pyrion.forge.plant.PlantBlocks.register(BLOCKS, ITEMS, "husk_lamp");
+    public static final RegistryObject<Block> BENT_REED = dev.kansamu.pyrion.forge.plant.PlantBlocks.register(BLOCKS, ITEMS, "bent_reed");
     public static final RegistryObject<Block> CUPLEAF = simpleBlock("cupleaf", MapColor.COLOR_GREEN);
     public static final RegistryObject<Block> WIND_FLAX = simpleBlock("wind_flax", MapColor.COLOR_GREEN);
-    public static final RegistryObject<Block> CHIME_STONE = simpleBlock("chime_stone", MapColor.COLOR_CYAN);
-    public static final RegistryObject<Block> FORGE_SEAL = simpleBlock("forge_seal", MapColor.COLOR_GRAY);
-    public static final RegistryObject<Block> CROWN_STONE = simpleBlock("crown_stone", MapColor.COLOR_GRAY);
+    public static final RegistryObject<Block> CHIME_STONE = dev.kansamu.pyrion.forge.plant.PlantBlocks.register(BLOCKS, ITEMS, "chime_stone");
+    public static final RegistryObject<Block> FORGE_SEAL = WorkshopStateBlocks.register(BLOCKS, ITEMS, "forge_seal",
+            WorkshopStateBlocks.Seal::new);
+    public static final RegistryObject<Block> CROWN_STONE = WorkshopStateBlocks.register(BLOCKS, ITEMS, "crown_stone",
+            WorkshopStateBlocks.Seal::new);
     public static final RegistryObject<Block> STAG_TROPHY = simpleBlock("stag_trophy", MapColor.COLOR_BROWN);
     public static final RegistryObject<Block> GOLEM_TROPHY = simpleBlock("golem_trophy", MapColor.COLOR_GRAY);
-    public static final RegistryObject<Block> ROOT_BLOOM = simpleBlock("root_bloom", MapColor.COLOR_GREEN);
+    public static final RegistryObject<Block> ROOT_BLOOM = dev.kansamu.pyrion.forge.plant.PlantBlocks.register(BLOCKS, ITEMS, "root_bloom");
     public static final RegistryObject<Block> TRAIL_POST = simpleBlock("trail_post", MapColor.COLOR_BROWN);
     public static final RegistryObject<Block> SPUR_POST = simpleBlock("spur_post", MapColor.COLOR_BROWN);
     public static final RegistryObject<Block> GROVE_SILL = simpleBlock("grove_sill", MapColor.COLOR_BROWN);
-    public static final RegistryObject<Block> PRECISION_SAIL_HUB = simpleBlock("precision_sail_hub", MapColor.COLOR_CYAN);
-    public static final RegistryObject<Block> MIST_DUCT = simpleBlock("mist_duct", MapColor.COLOR_CYAN);
+    public static final RegistryObject<Block> PRECISION_SAIL_HUB = WorkshopStateBlocks.register(BLOCKS, ITEMS, "precision_sail_hub",
+            () -> new SailHub(BlockBehaviour.Properties.of().strength(2).sound(SoundType.WOOD).noOcclusion()));
+    public static final RegistryObject<Block> MIST_DUCT = WorkshopStateBlocks.register(BLOCKS, ITEMS, "mist_duct",
+            () -> new SailLink(BlockBehaviour.Properties.of().strength(1).sound(SoundType.STONE)));
     public static final RegistryObject<Block> MIST_STILL = simpleBlock("mist_still", MapColor.COLOR_CYAN);
-    public static final RegistryObject<Block> SAIL_SPAR = simpleBlock("sail_spar", MapColor.COLOR_BROWN);
-    public static final RegistryObject<Block> SAIL_CANVAS = simpleBlock("sail_canvas", MapColor.SNOW);
+    public static final RegistryObject<Block> SAIL_SPAR = WorkshopStateBlocks.register(BLOCKS, ITEMS, "sail_spar",
+            () -> new SailLink(BlockBehaviour.Properties.copy(Blocks.OAK_PLANKS)));
+    public static final RegistryObject<Block> SAIL_CANVAS = WorkshopStateBlocks.register(BLOCKS, ITEMS, "sail_canvas",
+            SailCloth::new);
     public static final RegistryObject<Block> PYRION_PIPE = BLOCKS.register(
             "pyrion_pipe",
             () -> new PyrionPipeBlock(BlockBehaviour.Properties.of()
@@ -92,7 +98,8 @@ public final class PyrionForgeExtendedRegistries {
                     .icon(() -> GROVE_PAGE.get().getDefaultInstance())
                     .displayItems((parameters, output) -> {
                         ITEMS.getEntries().forEach(entry -> output.accept(entry.get()));
-                        BLOCKS.getEntries().forEach(entry -> output.accept(entry.get()));
+                        BLOCKS.getEntries().stream().filter(entry -> entry != SAP_KNOT && entry != FIG_CICADA)
+                                .forEach(entry -> output.accept(entry.get()));
                     })
                     .build());
 

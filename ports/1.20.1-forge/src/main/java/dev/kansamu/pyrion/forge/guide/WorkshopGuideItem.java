@@ -1,5 +1,6 @@
 package dev.kansamu.pyrion.forge.guide;
 
+import dev.kansamu.pyrion.forge.starter.SurvivalProgressionRuntime;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
@@ -26,6 +27,7 @@ public final class WorkshopGuideItem extends Item {
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         if (!level.isClientSide) {
+            SurvivalProgressionRuntime.markGuideOpened(player);
             player.displayClientMessage(Component.translatable("message.pyrion.workshop_guide.title"), false);
             player.displayClientMessage(Component.translatable("message.pyrion.workshop_guide.explore"), false);
             player.displayClientMessage(Component.translatable("message.pyrion.workshop_guide.workshop"), false);

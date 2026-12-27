@@ -141,16 +141,16 @@ public final class PyrionForgeMachineRegistries {
             return;
         }
         KILN = new KilnBlock(machineProperties(MapColor.COLOR_GRAY, 3.5F));
-        KILN_CORE = new KilnBlock(machineProperties(MapColor.COLOR_GRAY, 3.5F));
+        KILN_CORE = new WorkshopStateBlocks.Furnace(machineProperties(MapColor.COLOR_GRAY, 3.5F), true);
         STEEL_FURNACE = new SteelFurnaceBlock(machineProperties(MapColor.COLOR_GRAY, 4.0F));
-        PYRION_BLAST_FURNACE = new SteelFurnaceBlock(machineProperties(MapColor.COLOR_GRAY, 4.0F));
+        PYRION_BLAST_FURNACE = new WorkshopStateBlocks.Furnace(machineProperties(MapColor.COLOR_GRAY, 4.0F), false);
         FORGING_TABLE = new ForgingTableBlock(machineProperties(MapColor.COLOR_BROWN, 3.0F));
         ASSEMBLY_TABLE = new AssemblyTableBlock(machineProperties(MapColor.COLOR_BROWN, 2.5F));
         BREW_POT = new BrewPotBlock(machineProperties(MapColor.COLOR_BROWN, 1.5F));
         WATER_WHEEL = new KineticBlock(KineticBlock.Kind.WATER_WHEEL, machineProperties(MapColor.COLOR_CYAN, 1.5F));
         DRIVE_SHAFT = new KineticBlock(KineticBlock.Kind.DRIVE_SHAFT, machineProperties(MapColor.COLOR_GRAY, 1.5F));
         GEARBOX = new KineticBlock(KineticBlock.Kind.GEARBOX, machineProperties(MapColor.COLOR_GRAY, 1.5F));
-        SAIL_HUB = new KineticBlock(KineticBlock.Kind.SAIL_HUB, machineProperties(MapColor.COLOR_CYAN, 1.5F));
+        SAIL_HUB = new SailHub(machineProperties(MapColor.COLOR_CYAN, 1.5F));
         HAND_CRANK = new KineticBlock(KineticBlock.Kind.HAND_CRANK, machineProperties(MapColor.COLOR_GRAY, 1.5F));
     }
 
@@ -193,7 +193,7 @@ public final class PyrionForgeMachineRegistries {
                 PyrionForgeExtendedRegistries.PYRION_PIPE.get()).build(null);
         KINETIC_BLOCK_ENTITY = BlockEntityType.Builder.of(
                 KineticBlockEntity::new,
-                WATER_WHEEL, DRIVE_SHAFT, GEARBOX, SAIL_HUB, HAND_CRANK).build(null);
+                WATER_WHEEL, DRIVE_SHAFT, GEARBOX, SAIL_HUB, PyrionForgeExtendedRegistries.PRECISION_SAIL_HUB.get(), HAND_CRANK).build(null);
     }
 
     private static BlockBehaviour.Properties machineProperties(MapColor color, float strength) {
