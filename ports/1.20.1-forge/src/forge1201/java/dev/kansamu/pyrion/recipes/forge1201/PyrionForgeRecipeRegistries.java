@@ -25,9 +25,21 @@ public final class PyrionForgeRecipeRegistries {
     public static final RegistryObject<RecipeSerializer<ForgeResearchRecipe>> RESEARCH_SERIALIZER =
             RECIPE_SERIALIZERS.register("research", ForgeResearchRecipeSerializer::new);
 
+    public static final RegistryObject<RecipeType<ForgeForgingRecipe>> FORGING_TYPE =
+            RECIPE_TYPES.register("forging", () -> new RecipeType<ForgeForgingRecipe>() {
+                @Override
+                public String toString() {
+                    return PyrionIds.MOD_ID + ":forging";
+                }
+            });
+    public static final RegistryObject<RecipeSerializer<ForgeForgingRecipe>> FORGING_SERIALIZER =
+            RECIPE_SERIALIZERS.register("forging", ForgeForgingRecipeSerializer::new);
+
     public static void verifyDefinitions() {
         requireId(RESEARCH_TYPE, PyrionIds.MOD_ID + ":research");
         requireId(RESEARCH_SERIALIZER, PyrionIds.MOD_ID + ":research");
+        requireId(FORGING_TYPE, PyrionIds.MOD_ID + ":forging");
+        requireId(FORGING_SERIALIZER, PyrionIds.MOD_ID + ":forging");
     }
 
     private static void requireId(RegistryObject<?> object, String expected) {

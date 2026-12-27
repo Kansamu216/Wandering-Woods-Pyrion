@@ -33,19 +33,25 @@ import net.minecraftforge.registries.RegisterEvent;
 @Mod.EventBusSubscriber(modid = PyrionIds.MOD_ID, bus = Mod.EventBusSubscriber.Bus.MOD)
 public final class PyrionForgeMachineRegistries {
     public static Block KILN;
+    public static Block KILN_CORE;
     public static Block STEEL_FURNACE;
+    public static Block PYRION_BLAST_FURNACE;
     public static Block FORGING_TABLE;
     public static Block ASSEMBLY_TABLE;
     public static Block BREW_POT;
 
     public static Item KILN_ITEM;
+    public static Item KILN_CORE_ITEM;
     public static Item STEEL_FURNACE_ITEM;
+    public static Item PYRION_BLAST_FURNACE_ITEM;
     public static Item FORGING_TABLE_ITEM;
     public static Item ASSEMBLY_TABLE_ITEM;
     public static Item BREW_POT_ITEM;
 
     public static BlockEntityType<KilnBlockEntity> KILN_BLOCK_ENTITY;
+    public static BlockEntityType<KilnBlockEntity> KILN_CORE_BLOCK_ENTITY;
     public static BlockEntityType<SteelFurnaceBlockEntity> STEEL_FURNACE_BLOCK_ENTITY;
+    public static BlockEntityType<SteelFurnaceBlockEntity> PYRION_BLAST_FURNACE_BLOCK_ENTITY;
     public static BlockEntityType<ForgingTableBlockEntity> FORGING_TABLE_BLOCK_ENTITY;
     public static BlockEntityType<AssemblyTableBlockEntity> ASSEMBLY_TABLE_BLOCK_ENTITY;
     public static BlockEntityType<BrewPotBlockEntity> BREW_POT_BLOCK_ENTITY;
@@ -59,7 +65,9 @@ public final class PyrionForgeMachineRegistries {
             ensureBlocks();
             event.register(ForgeRegistries.Keys.BLOCKS, helper -> {
                 helper.register(id("kiln"), KILN);
+                helper.register(id("kiln_core"), KILN_CORE);
                 helper.register(id("steel_furnace"), STEEL_FURNACE);
+                helper.register(id("pyrion_blast_furnace"), PYRION_BLAST_FURNACE);
                 helper.register(id("forging_table"), FORGING_TABLE);
                 helper.register(id("assembly_table"), ASSEMBLY_TABLE);
                 helper.register(id("brew_pot"), BREW_POT);
@@ -70,7 +78,9 @@ public final class PyrionForgeMachineRegistries {
             ensureItems();
             event.register(ForgeRegistries.Keys.ITEMS, helper -> {
                 helper.register(id("kiln"), KILN_ITEM);
+                helper.register(id("kiln_core"), KILN_CORE_ITEM);
                 helper.register(id("steel_furnace"), STEEL_FURNACE_ITEM);
+                helper.register(id("pyrion_blast_furnace"), PYRION_BLAST_FURNACE_ITEM);
                 helper.register(id("forging_table"), FORGING_TABLE_ITEM);
                 helper.register(id("assembly_table"), ASSEMBLY_TABLE_ITEM);
                 helper.register(id("brew_pot"), BREW_POT_ITEM);
@@ -81,7 +91,9 @@ public final class PyrionForgeMachineRegistries {
             ensureBlockEntities();
             event.register(ForgeRegistries.Keys.BLOCK_ENTITY_TYPES, helper -> {
                 helper.register(id("kiln"), KILN_BLOCK_ENTITY);
+                helper.register(id("kiln_core"), KILN_CORE_BLOCK_ENTITY);
                 helper.register(id("steel_furnace"), STEEL_FURNACE_BLOCK_ENTITY);
+                helper.register(id("pyrion_blast_furnace"), PYRION_BLAST_FURNACE_BLOCK_ENTITY);
                 helper.register(id("forging_table"), FORGING_TABLE_BLOCK_ENTITY);
                 helper.register(id("assembly_table"), ASSEMBLY_TABLE_BLOCK_ENTITY);
                 helper.register(id("brew_pot"), BREW_POT_BLOCK_ENTITY);
@@ -94,7 +106,9 @@ public final class PyrionForgeMachineRegistries {
             return;
         }
         KILN = new KilnBlock(machineProperties(MapColor.COLOR_GRAY, 3.5F));
+        KILN_CORE = new KilnBlock(machineProperties(MapColor.COLOR_GRAY, 3.5F));
         STEEL_FURNACE = new SteelFurnaceBlock(machineProperties(MapColor.COLOR_GRAY, 4.0F));
+        PYRION_BLAST_FURNACE = new SteelFurnaceBlock(machineProperties(MapColor.COLOR_GRAY, 4.0F));
         FORGING_TABLE = new ForgingTableBlock(machineProperties(MapColor.COLOR_BROWN, 3.0F));
         ASSEMBLY_TABLE = new AssemblyTableBlock(machineProperties(MapColor.COLOR_BROWN, 2.5F));
         BREW_POT = new BrewPotBlock(machineProperties(MapColor.COLOR_BROWN, 1.5F));
@@ -105,7 +119,9 @@ public final class PyrionForgeMachineRegistries {
             return;
         }
         KILN_ITEM = new BlockItem(KILN, new Item.Properties());
+        KILN_CORE_ITEM = new BlockItem(KILN_CORE, new Item.Properties());
         STEEL_FURNACE_ITEM = new BlockItem(STEEL_FURNACE, new Item.Properties());
+        PYRION_BLAST_FURNACE_ITEM = new BlockItem(PYRION_BLAST_FURNACE, new Item.Properties());
         FORGING_TABLE_ITEM = new BlockItem(FORGING_TABLE, new Item.Properties());
         ASSEMBLY_TABLE_ITEM = new BlockItem(ASSEMBLY_TABLE, new Item.Properties());
         BREW_POT_ITEM = new BlockItem(BREW_POT, new Item.Properties());
@@ -116,8 +132,11 @@ public final class PyrionForgeMachineRegistries {
             return;
         }
         KILN_BLOCK_ENTITY = BlockEntityType.Builder.of(KilnBlockEntity::new, KILN).build(null);
+        KILN_CORE_BLOCK_ENTITY = BlockEntityType.Builder.of(KilnBlockEntity::new, KILN_CORE).build(null);
         STEEL_FURNACE_BLOCK_ENTITY =
                 BlockEntityType.Builder.of(SteelFurnaceBlockEntity::new, STEEL_FURNACE).build(null);
+        PYRION_BLAST_FURNACE_BLOCK_ENTITY =
+                BlockEntityType.Builder.of(SteelFurnaceBlockEntity::new, PYRION_BLAST_FURNACE).build(null);
         FORGING_TABLE_BLOCK_ENTITY =
                 BlockEntityType.Builder.of(ForgingTableBlockEntity::new, FORGING_TABLE).build(null);
         ASSEMBLY_TABLE_BLOCK_ENTITY =

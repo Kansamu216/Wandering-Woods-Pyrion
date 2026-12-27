@@ -68,7 +68,6 @@ public final class PyrionForgeContentCoverageRegistries {
     public static final RegistryObject<Block> JADEVEIN_LOG = registerBlock("jadevein_log");
     public static final RegistryObject<Block> JADEVEIN_PLANKS = registerBlock("jadevein_planks");
     public static final RegistryObject<Block> JADEVEIN_SAPLING = registerBlock("jadevein_sapling");
-    public static final RegistryObject<Block> KILN_CORE = registerBlock("kiln_core");
     public static final RegistryObject<Block> LANTERN_GILLS = registerBlock("lantern_gills");
     public static final RegistryObject<Block> LEAFDROP_VINE = registerBlock("leafdrop_vine");
     public static final RegistryObject<Block> LOSSA_CACHE = registerBlock("lossa_cache");
@@ -82,7 +81,6 @@ public final class PyrionForgeContentCoverageRegistries {
     public static final RegistryObject<Block> PEARL_LAMP = registerBlock("pearl_lamp");
     public static final RegistryObject<Block> POND_STAR = registerBlock("pond_star");
     public static final RegistryObject<Block> PYRION = registerBlock("pyrion");
-    public static final RegistryObject<Block> PYRION_BLAST_FURNACE = registerBlock("pyrion_blast_furnace");
     public static final RegistryObject<Block> PYRION_LANTERN = registerBlock("pyrion_lantern");
     public static final RegistryObject<Block> RAIN_CACHE = registerBlock("rain_cache");
     public static final RegistryObject<Block> RAIN_CUP = registerBlock("rain_cup");

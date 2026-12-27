@@ -24,7 +24,7 @@ public final class SteelGear {
     public static final ArmorMaterial STEEL_ARMOR = material(
             "pyrion_steel", 7, 2, 0.75F, 16, 20);
     public static final ArmorMaterial DRIVEN_ARMOR = material(
-            "driven_steel", 8, 3, 2.0F, 18, 28);
+            "driven", 8, 3, 2.0F, 18, 28);
 
     private SteelGear() {
     }
@@ -99,7 +99,7 @@ public final class SteelGear {
 
         @Override
         public float getKnockbackResistance() {
-            return name.equals("driven_steel") ? 0.1F : 0.0F;
+            return name.equals("driven") ? 0.1F : 0.0F;
         }
     }
 }

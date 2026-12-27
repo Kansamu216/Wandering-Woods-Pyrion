@@ -11,7 +11,7 @@ Remaining mainline parity items are tracked in `PORTING_GAP_REPORT.md`.
 - Forge 47.4.20
 - 169 registered item identifiers
 - 171 verified block identifiers in the built JAR
-- 1,280 verified port resources in the built JAR
+- 1,282 verified port resources in the built JAR
 - 413 registered sound-event keys
 - 673 referenced OGG files packaged and checked
 - Research recipe adapter and migrated vanilla recipes
@@ -19,7 +19,7 @@ Remaining mainline parity items are tracked in `PORTING_GAP_REPORT.md`.
 - Kiln, steel furnace, forging table, assembly table and Brew Pot processing slices
 - Brew Pot player interaction, water handling, Forge item/fluid capabilities and NBT persistence
 - Equipment, alchemy and basic entity or boss vertical slices
-- 41 required Forge GameTests passing in the isolated 1.20.1 validation worktree
+- 43 required Forge GameTests passing in the isolated 1.20.1 validation worktree
 - Registered `pyrion:wandering_woods` dimension with woodland biome transitions
 - Active custom biome, feature, structure, noise and structure-set registries
 - Boss combat controller with arena boundaries, telegraphs and mechanism windows
@@ -61,7 +61,7 @@ Full acceptance gate
 
     .\gradlew.bat clean check build runGameTestServer --no-daemon --console=plain "-Dorg.gradle.java.installations.paths=C:\Program Files\Microsoft\jdk-25.0.3.9-hotspot"
 
-The shorter acceptance task is `portingAcceptance`. It runs the verification tasks and the Forge GameTest server. The current run passes all 41 required GameTests.
+The shorter acceptance task is `portingAcceptance`. It runs the verification tasks and the Forge GameTest server. The current run passes all 43 required GameTests.
 
 The player-facing artifact is written to
 

@@ -19,11 +19,11 @@ The current workspace is a runnable, test-validated alpha build of the Minecraft
 | --- | --- |
 | Registered item identifiers | 169 |
 | Verified block identifiers | 171 |
-| Verified port resources | 1,280 |
+| Verified port resources | 1,282 |
 | Sound-event keys | 413 of 413 |
 | Packaged OGG files | 673 of 673 |
 | Packaged audio bytes | 13,684,384 |
-| Forge GameTests | 41 of 41 |
+| Forge GameTests | 43 of 43 |
 | Build gate | BUILD SUCCESSFUL |
 
 Implemented slices include the Research recipe adapter, migrated vanilla recipes, tank capability and menu, kiln, steel furnace, forging table, assembly table, Brew Pot, equipment, alchemy and basic entity or boss behavior. Brew Pot includes server-authoritative water-backed processing, player insertion and output extraction, Forge item/fluid capabilities, block removal drops and NBT persistence.
@@ -34,7 +34,7 @@ Implemented slices include the Research recipe adapter, migrated vanilla recipes
 
 SHA-256 for the latest local artifact
 
-    A9CA5701F8BD9FB8C4B55CEC10C47177ED8330BC6A9F660577ED683BBFF94C71
+    37C0F3E971ABB81A943645C1C3330C0781DA00C4572D8E54FA88AB0FCE264338
 
 The player-facing JAR excludes development GameTest and verification classes, disabled worldgen data, legacy singular recipe and loot-table directories, NeoForge biome modifiers and inactive structure test data.
 
