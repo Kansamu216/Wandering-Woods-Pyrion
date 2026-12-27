@@ -20,7 +20,7 @@ public final class PyrionWorkshopMachineScreen extends AbstractContainerScreen<W
     public PyrionWorkshopMachineScreen(WorkshopMachineMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
         imageWidth = 176;
-        imageHeight = 150;
+        imageHeight = 150 + menu.inventoryOffset();
     }
 
     @Override
@@ -41,8 +41,9 @@ public final class PyrionWorkshopMachineScreen extends AbstractContainerScreen<W
         int duration = Math.max(1, menu.getDuration());
         int progress = Math.max(0, Math.min(duration, menu.getProgress()));
         int filled = progressWidth * progress / duration;
-        graphics.fill(left + 44, top + 48, left + 44 + progressWidth, top + 52, SLOT_BORDER);
-        graphics.fill(left + 44, top + 48, left + 44 + filled, top + 52, PROGRESS);
+        int bar = top + 48 + menu.inventoryOffset();
+        graphics.fill(left + 44, bar, left + 44 + progressWidth, bar + 4, SLOT_BORDER);
+        graphics.fill(left + 44, bar, left + 44 + filled, bar + 4, PROGRESS);
 
         if (menu.isBrewPot()) {
             int waterHeight = 32 * menu.getWaterAmount() / Math.max(1, menu.getWaterCapacity());
@@ -66,7 +67,7 @@ public final class PyrionWorkshopMachineScreen extends AbstractContainerScreen<W
                 56,
                 MUTED,
                 false);
-        graphics.drawString(font, menu.getStatus(), 8, 62, MUTED, false);
+        graphics.drawString(font, menu.getStatus(), 8, 62 + menu.inventoryOffset(), MUTED, false);
         if (menu.isBrewPot()) {
             graphics.drawString(
                     font,

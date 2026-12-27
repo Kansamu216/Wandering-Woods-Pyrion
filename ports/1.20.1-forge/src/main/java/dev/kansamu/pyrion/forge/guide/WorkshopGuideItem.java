@@ -1,6 +1,7 @@
 package dev.kansamu.pyrion.forge.guide;
 
 import dev.kansamu.pyrion.forge.starter.SurvivalProgressionRuntime;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
@@ -12,8 +13,32 @@ import net.minecraft.world.level.Level;
 
 import java.util.List;
 
-/** Forge-side fallback for the mainline journal. */
+/** The client opens the illustrated journal. Only progression is authoritative here. */
 public final class WorkshopGuideItem extends Item {
+    /** Shared text keys and world positions. No screen classes are resolved on the server. */
+    public enum Page {
+        START, SUPPLIES, FRAME, RESEARCH, WOODLAND, ELAN, SOVA, CANYON, LOSSA, TRIALS,
+        STAG(new BlockPos(-104, 82, 232), new BlockPos(-104, 82, 232)),
+        GOLEM(new BlockPos(-104, -38, 246), new BlockPos(-104, -38, 232)),
+        GUARD(new BlockPos(23, 18, 902), new BlockPos(23, 26, 910)),
+        EEL(new BlockPos(-38, -33, 990), new BlockPos(-38, -25, 998)),
+        DUET(new BlockPos(-81, 38, 891), new BlockPos(-81, 46, 899)),
+        HOME;
+
+        public final String key = "guide.pyrion.forge." + name().toLowerCase(java.util.Locale.ROOT);
+        public final BlockPos seal;
+        public final BlockPos center;
+
+        Page() {
+            this(null, null);
+        }
+
+        Page(BlockPos seal, BlockPos center) {
+            this.seal = seal;
+            this.center = center;
+        }
+    }
+
     public WorkshopGuideItem() {
         super(new Properties().stacksTo(1));
     }
@@ -28,10 +53,6 @@ public final class WorkshopGuideItem extends Item {
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         if (!level.isClientSide) {
             SurvivalProgressionRuntime.markGuideOpened(player);
-            player.displayClientMessage(Component.translatable("message.pyrion.workshop_guide.title"), false);
-            player.displayClientMessage(Component.translatable("message.pyrion.workshop_guide.explore"), false);
-            player.displayClientMessage(Component.translatable("message.pyrion.workshop_guide.workshop"), false);
-            player.displayClientMessage(Component.translatable("message.pyrion.workshop_guide.boss"), false);
         }
         return InteractionResultHolder.sidedSuccess(player.getItemInHand(hand), level.isClientSide);
     }

@@ -509,6 +509,15 @@ publishing {
 }
 
 tasks.named('jar', Jar).configure {
+    // The checked-out source and a Git source archive may use different line endings.
+    // Normalize only text, never the compiled classes, textures or audio.
+    filteringCharset = 'UTF-8'
+    filesMatching(['**/*.json', '**/*.toml', '**/*.mcmeta', '**/*.obj', '**/*.mtl',
+                   '**/*.md', '**/*.txt', '**/*.glsl', '**/*.fsh', '**/*.vsh', 'LICENSE']) {
+        filter(org.apache.tools.ant.filters.FixCrLfFilter,
+                eol: org.apache.tools.ant.filters.FixCrLfFilter.CrLf.newInstance('lf'),
+                fixlast: false)
+    }
     // GameTests and verification entry points stay available in the userdev
     // classpath, but are excluded from the player-facing JAR.
     exclude 'dev/kansamu/pyrion/forge/**/*GameTests*.class'

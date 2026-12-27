@@ -178,7 +178,21 @@ public final class WorkshopMachineMenu extends AbstractContainerMenu {
         return moved;
     }
 
+    public int inventoryOffset() {
+        return machineEntity instanceof AssemblyTableBlockEntity ? 36 : 0;
+    }
+
     private void addMachineSlots() {
+        if (machineEntity instanceof AssemblyTableBlockEntity) {
+            addSlot(new SlotItemHandler(machineInventory, WorkshopMachine.INPUT, 24, 38));
+            addSlot(new SlotItemHandler(machineInventory, WorkshopMachine.AUXILIARY, 62, 20));
+            addSlot(new SlotItemHandler(machineInventory, WorkshopMachine.OUTPUT, 136, 38));
+            for (int cell = 1; cell < AssemblyTableBlockEntity.MATERIAL_COUNT; cell++) {
+                addSlot(new SlotItemHandler(machineInventory, AssemblyTableBlockEntity.materialSlot(cell),
+                        62 + 18 * (cell % 3), 20 + 18 * (cell / 3)));
+            }
+            return;
+        }
         boolean forging = machineEntity instanceof ForgingTableBlockEntity;
         addSlot(new SlotItemHandler(machineInventory, WorkshopMachine.INPUT, 44, 20));
         addSlot(new SlotItemHandler(machineInventory, WorkshopMachine.AUXILIARY, forging ? 62 : 80, 20));
@@ -196,11 +210,11 @@ public final class WorkshopMachineMenu extends AbstractContainerMenu {
                         inventory,
                         column + row * 9 + 9,
                         8 + column * 18,
-                        72 + row * 18));
+                        72 + inventoryOffset() + row * 18));
             }
         }
         for (int column = 0; column < 9; column++) {
-            addSlot(new net.minecraft.world.inventory.Slot(inventory, column, 8 + column * 18, 130));
+            addSlot(new net.minecraft.world.inventory.Slot(inventory, column, 8 + column * 18, 130 + inventoryOffset()));
         }
     }
 

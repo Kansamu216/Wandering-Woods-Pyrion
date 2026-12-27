@@ -4,7 +4,7 @@
 
 This report covers the isolated Forge 1.20.1 port at `ports/1.20.1-forge`. The reference project is the 1.21.1 mainline at `repository root`.
 
-As of 2026-12-27, the port is a runnable, test-validated alpha migration slice for controlled playtesting and integration work. It is not full feature parity with the mainline and must not be described as a complete port.
+As of 2026-12-28, the port is a runnable, test-validated alpha migration slice for controlled playtesting and integration work. It is not full feature parity with the mainline and must not be described as a complete port.
 
 ## Current evidence snapshot
 
@@ -15,10 +15,10 @@ As of 2026-12-27, the port is a runnable, test-validated alpha migration slice f
 | Verified port resources | 1,292 |
 | Sound-event keys | 413 / 413 |
 | Referenced OGG files in JAR | 673 / 673 |
-| Forge GameTests | 134 source-declared across 32 files, 134 / 134 required tests in the latest clean acceptance run |
+| Forge GameTests | 151 source-declared across 32 files, 151 / 151 required tests in the latest clean acceptance run |
 | Build gate | `BUILD SUCCESSFUL` in the latest acceptance record |
 
-The resource and audio counts come from `verifyPortingAssets` and `verifyAudioCoverage`. The current worktree contains 134 `@GameTest` declarations across 32 files under `src/gametest/java`. The latest clean acceptance run covered all 134 required tests and reported them passing.
+The resource and audio counts come from `verifyPortingAssets` and `verifyAudioCoverage`. The current worktree contains 151 `@GameTest` declarations across 32 files under `src/gametest/java`. The latest clean acceptance run covered all 151 required tests and reported them passing.
 
 The current slice also closes the registered boss loot-table resources for six Forge boss entities, adds NBT persistence for one-shot combat mechanism flags, removes generic random strolling from the boss entity base, routes boss telegraph and ring emissions through the existing custom particle registry, adds arena isolation, closes the Lossa duo lock/enrage/timeout state, adds idempotent boss reward storage, and lets Kiln resolve vanilla smelting and blasting recipes through RecipeManager with a legacy fallback.
 
@@ -84,7 +84,7 @@ Create, Flywheel, Curios and JEI have compile-time API probes only. Their runtim
 
 ## Cannot claim complete
 
-- The latest `134 / 134` runtime result proves the recorded acceptance slice. It does not prove full mainline parity.
+- The latest `151 / 151` runtime result proves the recorded acceptance slice. It does not prove full mainline parity.
 - Registered machines and basic processing prove a Forge-local vertical slice. They do not prove complete mainline machine behavior, visuals or progression.
 - Optional API probes prove compile-time coordinates only. They do not prove Create, Flywheel, Curios or JEI runtime integration.
 - Active worldgen registry tests prove the migrated slice only. They do not prove the complete 1.21.1 terrain and region content.

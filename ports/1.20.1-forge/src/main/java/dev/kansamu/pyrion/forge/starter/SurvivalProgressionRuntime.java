@@ -3,6 +3,7 @@ package dev.kansamu.pyrion.forge.starter;
 import dev.kansamu.pyrion.forge.PyrionForgeExtendedRegistries;
 import dev.kansamu.pyrion.shared.PyrionIds;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Player;
 import net.minecraftforge.event.TickEvent;
@@ -46,13 +47,18 @@ public final class SurvivalProgressionRuntime {
             Map.entry("flooded_valley", "woodland"),
             Map.entry("fig_bank", "woodland"),
             Map.entry("plum_glade", "woodland"),
+            Map.entry("banyan_grove", "woodland"),
+            Map.entry("firefly_wood", "woodland"),
+            Map.entry("glowroot_grotto", "woodland"),
+            Map.entry("hanging_forest", "woodland"),
+            Map.entry("underriver", "woodland"),
             Map.entry("elan", "elan"),
             Map.entry("elan_heights", "elan"),
             Map.entry("sova", "sova"),
             Map.entry("sova_glacier", "sova"),
             Map.entry("lossa", "lossa"),
             Map.entry("lossa_rift", "lossa"),
-            Map.entry("outer_sea", "lossa"),
+            Map.entry("sinter_springs", "geothermal_canyon"),
             Map.entry("geothermal_canyon", "geothermal_canyon"));
 
     private SurvivalProgressionRuntime() {
@@ -218,14 +224,19 @@ public final class SurvivalProgressionRuntime {
         }
     }
 
+    // The outer sea is outside the playable map and grants no exploration credit.
+    static String regionForBiome(ResourceLocation biome) {
+        return PyrionIds.MOD_ID.equals(biome.getNamespace()) ? BIOME_TO_REGION.get(biome.getPath()) : null;
+    }
+
     private static void scanCurrentRegion(Player player) {
         if (!(player.level() instanceof ServerLevel level)
                 || !level.dimension().location().toString().equals(PyrionIds.MOD_ID + ":wandering_woods")) {
             return;
         }
         level.getBiome(player.blockPosition()).unwrapKey().ifPresent(key -> {
-            String region = BIOME_TO_REGION.get(key.location().getPath());
-            if (region != null && !hasRegion(player, region)) {
+            String region = regionForBiome(key.location());
+            if (region != null && !region.equals(state(player).getString(LAST_REGION_TAG))) {
                 markRegionEntered(player, region);
             }
         });
