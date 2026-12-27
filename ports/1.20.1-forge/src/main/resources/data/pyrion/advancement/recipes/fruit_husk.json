@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "material": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "pyrion:stranded_fruit"
+          }
+        ]
+      }
+    },
+    "unlocked": {
+      "trigger": "minecraft:recipe_unlocked",
+      "conditions": {
+        "recipe": "pyrion:fruit_husk"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "material",
+      "unlocked"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "pyrion:fruit_husk"
+    ]
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "type": "pyrion:forging",
+  "operation": "assembly",
+  "inputs": [
+    { "ingredient": { "item": "pyrion:clay_shell" } },
+    { "ingredient": { "item": "pyrion:ring_bloom" } },
+    { "ingredient": { "item": "pyrion:ring_iron_ingot" } },
+    { "ingredient": { "item": "pyrion:loom_silk" } }
+  ],
+  "pyrion": 250,
+  "ticks": 120,
+  "result": { "id": "pyrion:field_flask" }
+}

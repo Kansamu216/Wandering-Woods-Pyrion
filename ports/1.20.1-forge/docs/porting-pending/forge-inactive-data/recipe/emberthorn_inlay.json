@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "ingredients": [
+    {
+      "item": "pyrion:sulfur_crystal"
+    },
+    {
+      "item": "pyrion:emberthorn_planks"
+    },
+    {
+      "item": "pyrion:emberthorn_planks"
+    },
+    {
+      "item": "pyrion:glow_amber"
+    }
+  ],
+  "result": {
+    "id": "pyrion:emberthorn_inlay",
+    "count": 2
+  }
+}

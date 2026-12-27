@@ -1,0 +1,22 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "pyrion:block/cream_star",
+        "y": 0
+      },
+      {
+        "model": "pyrion:block/cream_star",
+        "y": 90
+      },
+      {
+        "model": "pyrion:block/cream_star",
+        "y": 180
+      },
+      {
+        "model": "pyrion:block/cream_star",
+        "y": 270
+      }
+    ]
+  }
+}

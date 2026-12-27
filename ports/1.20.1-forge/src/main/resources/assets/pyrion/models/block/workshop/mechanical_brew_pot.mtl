@@ -1,0 +1,51 @@
+newmtl dark
+Kd 1 1 1
+map_Kd pyrion:block/forge/blued
+
+newmtl wood
+Kd 1 1 1
+map_Kd pyrion:block/forge/walnut
+
+newmtl brass
+Kd 1 1 1
+map_Kd pyrion:block/forge/old_brass
+
+newmtl trim
+Kd 1 1 1
+map_Kd pyrion:block/forge/ironwood
+
+newmtl iron
+Kd 1 1 1
+map_Kd pyrion:block/alchemy/ironblue
+
+newmtl bronze
+Kd 1 1 1
+map_Kd pyrion:block/forge/copper
+
+newmtl coal
+Kd 1 1 1
+map_Kd pyrion:block/forge/soot
+
+newmtl heat
+Kd 1 1 1
+map_Kd pyrion:block/alchemy/cinder
+
+newmtl pattern
+Kd 1 1 1
+map_Kd pyrion:block/alchemy/storm
+
+newmtl lip
+Kd 1 1 1
+map_Kd pyrion:block/alchemy/chased
+
+newmtl blue
+Kd 1 1 1
+map_Kd pyrion:block/alchemy/tide
+
+newmtl sage
+Kd 1 1 1
+map_Kd pyrion:block/forge/sage_wrap
+
+newmtl green
+Kd 1 1 1
+map_Kd pyrion:block/forge/vessel_glaze

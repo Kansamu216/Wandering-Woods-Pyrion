@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "SFS",
+    "SLS"
+  ],
+  "key": {
+    "S": {
+      "item": "minecraft:stick"
+    },
+    "F": {
+      "item": "pyrion:tough_thread"
+    },
+    "L": {
+      "item": "pyrion:loom_silk"
+    }
+  },
+  "result": {
+    "id": "pyrion:sail_canvas",
+    "count": 6
+  }
+}

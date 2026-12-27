@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "G G",
+    " S ",
+    " G "
+  ],
+  "key": {
+    "S": {
+      "item": "pyrion:sealed_vial"
+    },
+    "G": {
+      "item": "minecraft:glass"
+    }
+  },
+  "result": {
+    "item": "pyrion:field_flask",
+    "count": 1
+  }
+}

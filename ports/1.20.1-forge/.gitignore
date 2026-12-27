@@ -3,6 +3,8 @@
 build/
 run/
 logs/
+run-data/
+src/generated/resources/
 
 # IDE and editor metadata
 .idea/

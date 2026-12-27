@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "pyrion:block/silverwillow_log_top",
+    "side": "pyrion:block/silverwillow_log"
+  }
+}

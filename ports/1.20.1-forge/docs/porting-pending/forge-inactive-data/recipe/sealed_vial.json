@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " W ",
+    "GGG"
+  ],
+  "key": {
+    "W": {
+      "item": "minecraft:honeycomb"
+    },
+    "G": {
+      "item": "minecraft:glass_bottle"
+    }
+  },
+  "result": {
+    "id": "pyrion:sealed_vial",
+    "count": 3
+  }
+}

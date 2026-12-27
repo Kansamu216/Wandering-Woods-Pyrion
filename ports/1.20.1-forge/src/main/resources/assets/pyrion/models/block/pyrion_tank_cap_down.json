@@ -1,0 +1,26 @@
+{
+  "textures": {
+    "particle": "pyrion:block/tank_shell",
+    "shell": "pyrion:block/tank_shell"
+  },
+  "ambientocclusion": false,
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ],
+      "faces": {
+        "down": {
+          "texture": "#shell"
+        }
+      }
+    }
+  ]
+}

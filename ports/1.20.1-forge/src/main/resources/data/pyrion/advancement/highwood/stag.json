@@ -1,0 +1,33 @@
+{
+  "parent": "pyrion:highwood/root",
+  "criteria": {
+    "killed_stag": {
+      "trigger": "minecraft:player_killed_entity",
+      "conditions": {
+        "entity": {
+          "type": "pyrion:crown_stag"
+        }
+      }
+    }
+  },
+  "requirements": [
+    [
+      "killed_stag"
+    ]
+  ],
+  "display": {
+    "icon": {
+      "id": "pyrion:shed_crown",
+      "count": 1
+    },
+    "title": {
+      "translate": "advancement.pyrion.highwood.stag.title"
+    },
+    "description": {
+      "translate": "advancement.pyrion.highwood.stag.description"
+    },
+    "frame": "goal",
+    "announce_to_chat": false,
+    "show_toast": true
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "CCC",
+    " S ",
+    " S "
+  ],
+  "key": {
+    "S": {
+      "item": "minecraft:stick"
+    },
+    "C": {
+      "item": "pyrion:pyrion_drive_core"
+    }
+  },
+  "result": {
+    "item": "pyrion:driven_pickaxe",
+    "count": 1
+  }
+}

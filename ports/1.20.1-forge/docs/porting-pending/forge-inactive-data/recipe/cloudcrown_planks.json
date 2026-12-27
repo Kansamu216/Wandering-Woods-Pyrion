@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "ingredients": [
+    [
+      {
+        "item": "pyrion:cloudcrown_log"
+      },
+      {
+        "item": "pyrion:cloudcrown_wood"
+      }
+    ]
+  ],
+  "result": {
+    "id": "pyrion:cloudcrown_planks",
+    "count": 4
+  }
+}

@@ -1,0 +1,5 @@
+[
+  {"kind": "spiral", "sprite": "pyrion:block/fx/leaf", "color": "#d1f187", "size": 0.36, "end_size": 0.19, "radius": 2.09, "rise": 4.62, "y": 0.23, "turns": 0.81, "count": 11},
+  {"kind": "light", "sprite": "pyrion:block/fx/bloom", "color": "#ffc553", "size": 1.25, "end_size": 4.8, "y": 2.4, "rise": 1.83, "start": 0.29, "alpha": 0.55},
+  {"kind": "burst", "sprite": "pyrion:block/fx/star", "color": "#fff7b4", "size": 0.48, "end_size": 0.15, "y": 3.56, "rise": 1.15, "radius": 3.48, "start": 0.64, "count": 8}
+]

@@ -1,0 +1,128 @@
+package dev.kansamu.pyrion.forge;
+
+import dev.kansamu.pyrion.shared.PyrionIds;
+import dev.kansamu.pyrion.forge.machine.AssemblyTableBlock;
+import dev.kansamu.pyrion.forge.machine.AssemblyTableBlockEntity;
+import dev.kansamu.pyrion.forge.machine.ForgingTableBlock;
+import dev.kansamu.pyrion.forge.machine.ForgingTableBlockEntity;
+import dev.kansamu.pyrion.forge.machine.KilnBlock;
+import dev.kansamu.pyrion.forge.machine.KilnBlockEntity;
+import dev.kansamu.pyrion.forge.machine.SteelFurnaceBlock;
+import dev.kansamu.pyrion.forge.machine.SteelFurnaceBlockEntity;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.material.MapColor;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraftforge.registries.RegisterEvent;
+
+/**
+ * Forge 1.20.1 machine registration kept separate from the existing material
+ * registry. The mod event subscriber makes this slice available without
+ * changing the port entry point.
+ */
+@Mod.EventBusSubscriber(modid = PyrionIds.MOD_ID, bus = Mod.EventBusSubscriber.Bus.MOD)
+public final class PyrionForgeMachineRegistries {
+    public static Block KILN;
+    public static Block STEEL_FURNACE;
+    public static Block FORGING_TABLE;
+    public static Block ASSEMBLY_TABLE;
+
+    public static Item KILN_ITEM;
+    public static Item STEEL_FURNACE_ITEM;
+    public static Item FORGING_TABLE_ITEM;
+    public static Item ASSEMBLY_TABLE_ITEM;
+
+    public static BlockEntityType<KilnBlockEntity> KILN_BLOCK_ENTITY;
+    public static BlockEntityType<SteelFurnaceBlockEntity> STEEL_FURNACE_BLOCK_ENTITY;
+    public static BlockEntityType<ForgingTableBlockEntity> FORGING_TABLE_BLOCK_ENTITY;
+    public static BlockEntityType<AssemblyTableBlockEntity> ASSEMBLY_TABLE_BLOCK_ENTITY;
+
+    private PyrionForgeMachineRegistries() {
+    }
+
+    @SubscribeEvent
+    public static void register(RegisterEvent event) {
+        if (event.getRegistryKey().equals(ForgeRegistries.Keys.BLOCKS)) {
+            ensureBlocks();
+            event.register(ForgeRegistries.Keys.BLOCKS, helper -> {
+                helper.register(id("kiln"), KILN);
+                helper.register(id("steel_furnace"), STEEL_FURNACE);
+                helper.register(id("forging_table"), FORGING_TABLE);
+                helper.register(id("assembly_table"), ASSEMBLY_TABLE);
+            });
+        }
+        if (event.getRegistryKey().equals(ForgeRegistries.Keys.ITEMS)) {
+            ensureBlocks();
+            ensureItems();
+            event.register(ForgeRegistries.Keys.ITEMS, helper -> {
+                helper.register(id("kiln"), KILN_ITEM);
+                helper.register(id("steel_furnace"), STEEL_FURNACE_ITEM);
+                helper.register(id("forging_table"), FORGING_TABLE_ITEM);
+                helper.register(id("assembly_table"), ASSEMBLY_TABLE_ITEM);
+            });
+        }
+        if (event.getRegistryKey().equals(ForgeRegistries.Keys.BLOCK_ENTITY_TYPES)) {
+            ensureBlocks();
+            ensureBlockEntities();
+            event.register(ForgeRegistries.Keys.BLOCK_ENTITY_TYPES, helper -> {
+                helper.register(id("kiln"), KILN_BLOCK_ENTITY);
+                helper.register(id("steel_furnace"), STEEL_FURNACE_BLOCK_ENTITY);
+                helper.register(id("forging_table"), FORGING_TABLE_BLOCK_ENTITY);
+                helper.register(id("assembly_table"), ASSEMBLY_TABLE_BLOCK_ENTITY);
+            });
+        }
+    }
+
+    private static void ensureBlocks() {
+        if (KILN != null) {
+            return;
+        }
+        KILN = new KilnBlock(machineProperties(MapColor.COLOR_GRAY, 3.5F));
+        STEEL_FURNACE = new SteelFurnaceBlock(machineProperties(MapColor.COLOR_GRAY, 4.0F));
+        FORGING_TABLE = new ForgingTableBlock(machineProperties(MapColor.COLOR_BROWN, 3.0F));
+        ASSEMBLY_TABLE = new AssemblyTableBlock(machineProperties(MapColor.COLOR_BROWN, 2.5F));
+    }
+
+    private static void ensureItems() {
+        if (KILN_ITEM != null) {
+            return;
+        }
+        KILN_ITEM = new BlockItem(KILN, new Item.Properties());
+        STEEL_FURNACE_ITEM = new BlockItem(STEEL_FURNACE, new Item.Properties());
+        FORGING_TABLE_ITEM = new BlockItem(FORGING_TABLE, new Item.Properties());
+        ASSEMBLY_TABLE_ITEM = new BlockItem(ASSEMBLY_TABLE, new Item.Properties());
+    }
+
+    private static void ensureBlockEntities() {
+        if (KILN_BLOCK_ENTITY != null) {
+            return;
+        }
+        KILN_BLOCK_ENTITY = BlockEntityType.Builder.of(KilnBlockEntity::new, KILN).build(null);
+        STEEL_FURNACE_BLOCK_ENTITY =
+                BlockEntityType.Builder.of(SteelFurnaceBlockEntity::new, STEEL_FURNACE).build(null);
+        FORGING_TABLE_BLOCK_ENTITY =
+                BlockEntityType.Builder.of(ForgingTableBlockEntity::new, FORGING_TABLE).build(null);
+        ASSEMBLY_TABLE_BLOCK_ENTITY =
+                BlockEntityType.Builder.of(AssemblyTableBlockEntity::new, ASSEMBLY_TABLE).build(null);
+    }
+
+    private static BlockBehaviour.Properties machineProperties(MapColor color, float strength) {
+        return BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK)
+                .mapColor(color)
+                .strength(strength, 6.0F)
+                .sound(SoundType.METAL)
+                .noOcclusion();
+    }
+
+    private static ResourceLocation id(String path) {
+        return ResourceLocation.fromNamespaceAndPath(PyrionIds.MOD_ID, path);
+    }
+}

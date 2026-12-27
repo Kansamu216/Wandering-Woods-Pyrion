@@ -1,0 +1,42 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "particle": "pyrion:block/glow_thread",
+    "winding": "pyrion:block/glow_thread"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        1,
+        16
+      ],
+      "faces": {
+        "up": {
+          "texture": "#winding"
+        },
+        "down": {
+          "texture": "#winding"
+        },
+        "north": {
+          "texture": "#winding"
+        },
+        "south": {
+          "texture": "#winding"
+        },
+        "east": {
+          "texture": "#winding"
+        },
+        "west": {
+          "texture": "#winding"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+{
+  "parent": "pyrion:block/glow_thread",
+  "textures": {
+    "winding": "pyrion:block/glow_thread_lit"
+  }
+}

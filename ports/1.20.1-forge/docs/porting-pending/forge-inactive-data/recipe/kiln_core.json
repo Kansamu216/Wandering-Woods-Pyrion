@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "BCB",
+    "CFC",
+    "BCB"
+  ],
+  "key": {
+    "B": {
+      "item": "pyrion:firebrick"
+    },
+    "C": {
+      "item": "minecraft:copper_ingot"
+    },
+    "F": {
+      "item": "minecraft:furnace"
+    }
+  },
+  "result": {
+    "id": "pyrion:kiln_core"
+  }
+}

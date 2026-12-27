@@ -1,0 +1,12 @@
+{
+  "type": "pyrion:hollow_hill",
+  "biomes": [
+    "pyrion:highwood",
+    "pyrion:banyan_grove",
+    "pyrion:plum_glade",
+    "pyrion:firefly_wood"
+  ],
+  "spawn_overrides": {},
+  "step": "surface_structures",
+  "terrain_adaptation": "none"
+}

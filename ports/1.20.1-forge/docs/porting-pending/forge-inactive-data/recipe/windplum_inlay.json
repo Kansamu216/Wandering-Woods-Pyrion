@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "ingredients": [
+    {
+      "item": "pyrion:wind_floss"
+    },
+    {
+      "item": "pyrion:windplum_planks"
+    },
+    {
+      "item": "pyrion:windplum_planks"
+    },
+    {
+      "item": "pyrion:glow_amber"
+    }
+  ],
+  "result": {
+    "id": "pyrion:windplum_inlay",
+    "count": 2
+  }
+}

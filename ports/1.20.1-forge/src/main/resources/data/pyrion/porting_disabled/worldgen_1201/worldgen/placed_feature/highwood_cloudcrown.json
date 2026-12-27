@@ -1,0 +1,12 @@
+{
+  "feature": "pyrion:cloudcrown",
+  "placement": [
+    {
+      "type": "minecraft:heightmap",
+      "heightmap": "OCEAN_FLOOR"
+    },
+    {
+      "type": "minecraft:biome"
+    }
+  ]
+}

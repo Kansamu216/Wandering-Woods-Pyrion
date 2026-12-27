@@ -1,0 +1,8 @@
+{
+  "type": "neoforge:add_features",
+  "biomes": [
+    "minecraft:taiga"
+  ],
+  "features": "pyrion:jadevein",
+  "step": "vegetal_decoration"
+}

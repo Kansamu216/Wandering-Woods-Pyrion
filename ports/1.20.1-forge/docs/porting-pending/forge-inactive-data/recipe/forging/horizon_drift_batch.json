@@ -1,0 +1,13 @@
+{
+  "type": "pyrion:forging",
+  "operation": "inlay",
+  "inputs": [
+    { "ingredient": { "item": "pyrion:drift_plate" } },
+    { "ingredient": { "item": "pyrion:essence_wind" } },
+    { "ingredient": { "item": "pyrion:glow_amber" } },
+    { "ingredient": { "item": "pyrion:sealed_vial" }, "count": 5 }
+  ],
+  "pyrion": 250,
+  "ticks": 120,
+  "result": { "id": "pyrion:drift_vial", "count": 6 }
+}

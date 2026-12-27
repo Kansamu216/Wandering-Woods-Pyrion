@@ -1,0 +1,22 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "pyrion:block/honey_cap",
+        "y": 0
+      },
+      {
+        "model": "pyrion:block/honey_cap",
+        "y": 90
+      },
+      {
+        "model": "pyrion:block/honey_cap",
+        "y": 180
+      },
+      {
+        "model": "pyrion:block/honey_cap",
+        "y": 270
+      }
+    ]
+  }
+}

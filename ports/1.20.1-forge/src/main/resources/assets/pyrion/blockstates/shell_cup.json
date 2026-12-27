@@ -1,0 +1,22 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "pyrion:block/shell_cup",
+        "y": 0
+      },
+      {
+        "model": "pyrion:block/shell_cup",
+        "y": 90
+      },
+      {
+        "model": "pyrion:block/shell_cup",
+        "y": 180
+      },
+      {
+        "model": "pyrion:block/shell_cup",
+        "y": 270
+      }
+    ]
+  }
+}

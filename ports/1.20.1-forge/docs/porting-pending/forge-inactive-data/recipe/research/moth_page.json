@@ -1,0 +1,14 @@
+{
+  "type": "pyrion:research",
+  "study": "apparition",
+  "finding": "response",
+  "cells": [
+    {"forward": 0, "ingredient": {"item": "pyrion:pyrion_crystal"}},
+    {"forward": 1, "ingredient": {"item": "pyrion:ring_bloom"}}
+  ],
+  "beats": [
+    {"tick": 0, "cell": 0, "motion": "vein", "duration": 60, "sound": "pyrion:research.quill"},
+    {"tick": 10, "cell": 1, "motion": "bloom", "duration": 40, "sound": "pyrion:research.unfold", "pitch": 0.8}
+  ],
+  "result": {"id": "pyrion:moth_page"}
+}

@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "ingredients": [
+    {
+      "item": "pyrion:tidewillow_log"
+    }
+  ],
+  "result": {
+    "id": "pyrion:tidewillow_planks",
+    "count": 4
+  }
+}

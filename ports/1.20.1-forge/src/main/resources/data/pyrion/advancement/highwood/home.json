@@ -1,0 +1,87 @@
+{
+  "parent": "pyrion:highwood/root",
+  "criteria": {
+    "overworld_materials": {
+      "conditions": {
+        "items": [
+          {
+            "items": "pyrion:ring_resin"
+          },
+          {
+            "count": {
+              "min": 2
+            },
+            "items": "pyrion:ring_iron_ingot"
+          }
+        ],
+        "player": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "location": {
+                "dimension": "minecraft:overworld"
+              }
+            }
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "returned_with_materials": {
+      "conditions": {
+        "from": "pyrion:wandering_woods",
+        "player": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "slots": {
+                "container.*": {
+                  "items": "pyrion:ring_resin"
+                }
+              }
+            }
+          },
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "slots": {
+                "container.*": {
+                  "count": {
+                    "min": 2
+                  },
+                  "items": "pyrion:ring_iron_ingot"
+                }
+              }
+            }
+          }
+        ],
+        "to": "minecraft:overworld"
+      },
+      "trigger": "minecraft:changed_dimension"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "advancement.pyrion.highwood.home.description"
+    },
+    "frame": "goal",
+    "icon": {
+      "count": 1,
+      "id": "pyrion:ring_iron_ingot"
+    },
+    "show_toast": true,
+    "title": {
+      "translate": "advancement.pyrion.highwood.home.title"
+    }
+  },
+  "requirements": [
+    [
+      "overworld_materials",
+      "returned_with_materials"
+    ]
+  ]
+}

@@ -1,0 +1,61 @@
+{
+  "type": "pyrion:research",
+  "study": "tide",
+  "finding": "response",
+  "cells": [
+    {
+      "forward": 0,
+      "ingredient": {
+        "item": "pyrion:pyrion_steel_plate"
+      }
+    },
+    {
+      "forward": 1,
+      "ingredient": {
+        "item": "pyrion:crucible"
+      }
+    },
+    {
+      "forward": 1,
+      "right": 1,
+      "ingredient": {
+        "item": "pyrion:tide_vial"
+      },
+      "consume": true
+    }
+  ],
+  "beats": [
+    {
+      "tick": 0,
+      "cell": 1,
+      "motion": "infuse",
+      "duration": 54,
+      "sound": "pyrion:research.bloom",
+      "pitch": 0.85
+    },
+    {
+      "tick": 0,
+      "cell": 2,
+      "motion": "pulse",
+      "duration": 20
+    },
+    {
+      "tick": 24,
+      "cell": 2,
+      "motion": "inscribe",
+      "duration": 24,
+      "sound": "pyrion:research.quill"
+    },
+    {
+      "tick": 40,
+      "cell": 0,
+      "motion": "pulse",
+      "duration": 14,
+      "sound": "pyrion:research.unfold",
+      "pitch": 0.85
+    }
+  ],
+  "result": {
+    "id": "pyrion:tide_plate"
+  }
+}

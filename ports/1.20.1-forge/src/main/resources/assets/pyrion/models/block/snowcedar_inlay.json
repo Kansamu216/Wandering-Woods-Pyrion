@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "side": "pyrion:block/snowcedar_inlay",
+    "end": "pyrion:block/snowcedar_planks"
+  }
+}

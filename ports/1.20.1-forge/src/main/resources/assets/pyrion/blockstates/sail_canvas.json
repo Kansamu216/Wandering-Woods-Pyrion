@@ -1,0 +1,527 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "axis": "z",
+        "join": "0"
+      },
+      "apply": {
+        "model": "pyrion:block/sail_canvas"
+      }
+    },
+    {
+      "when": {
+        "axis": "z",
+        "join": "1"
+      },
+      "apply": {
+        "model": "pyrion:block/sail_canvas_1"
+      }
+    },
+    {
+      "when": {
+        "axis": "z",
+        "join": "2"
+      },
+      "apply": {
+        "model": "pyrion:block/sail_canvas_2"
+      }
+    },
+    {
+      "when": {
+        "axis": "z",
+        "join": "3"
+      },
+      "apply": {
+        "model": "pyrion:block/sail_canvas_3"
+      }
+    },
+    {
+      "when": {
+        "axis": "z",
+        "join": "4"
+      },
+      "apply": {
+        "model": "pyrion:block/sail_canvas_4"
+      }
+    },
+    {
+      "when": {
+        "axis": "z",
+        "join": "5"
+      },
+      "apply": {
+        "model": "pyrion:block/sail_canvas_5"
+      }
+    },
+    {
+      "when": {
+        "axis": "z",
+        "join": "6"
+      },
+      "apply": {
+        "model": "pyrion:block/sail_canvas_6"
+      }
+    },
+    {
+      "when": {
+        "axis": "z",
+        "join": "7"
+      },
+      "apply": {
+        "model": "pyrion:block/sail_canvas_7"
+      }
+    },
+    {
+      "when": {
+        "axis": "z",
+        "join": "8"
+      },
+      "apply": {
+        "model": "pyrion:block/sail_canvas_8"
+      }
+    },
+    {
+      "when": {
+        "axis": "z",
+        "join": "9"
+      },
+      "apply": {
+        "model": "pyrion:block/sail_canvas_9"
+      }
+    },
+    {
+      "when": {
+        "axis": "z",
+        "join": "10"
+      },
+      "apply": {
+        "model": "pyrion:block/sail_canvas_10"
+      }
+    },
+    {
+      "when": {
+        "axis": "z",
+        "join": "11"
+      },
+      "apply": {
+        "model": "pyrion:block/sail_canvas_11"
+      }
+    },
+    {
+      "when": {
+        "axis": "z",
+        "join": "12"
+      },
+      "apply": {
+        "model": "pyrion:block/sail_canvas_12"
+      }
+    },
+    {
+      "when": {
+        "axis": "z",
+        "join": "13"
+      },
+      "apply": {
+        "model": "pyrion:block/sail_canvas_13"
+      }
+    },
+    {
+      "when": {
+        "axis": "z",
+        "join": "14"
+      },
+      "apply": {
+        "model": "pyrion:block/sail_canvas_14"
+      }
+    },
+    {
+      "when": {
+        "axis": "z",
+        "join": "15"
+      },
+      "apply": {
+        "model": "pyrion:block/sail_canvas_15"
+      }
+    },
+    {
+      "when": {
+        "axis": "z",
+        "mount": "1|3"
+      },
+      "apply": {
+        "model": "pyrion:block/sail_joint"
+      }
+    },
+    {
+      "when": {
+        "axis": "z",
+        "mount": "2|3"
+      },
+      "apply": {
+        "model": "pyrion:block/sail_joint",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "axis": "x",
+        "join": "0"
+      },
+      "apply": {
+        "model": "pyrion:block/sail_canvas",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "axis": "x",
+        "join": "1"
+      },
+      "apply": {
+        "model": "pyrion:block/sail_canvas_1",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "axis": "x",
+        "join": "2"
+      },
+      "apply": {
+        "model": "pyrion:block/sail_canvas_2",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "axis": "x",
+        "join": "3"
+      },
+      "apply": {
+        "model": "pyrion:block/sail_canvas_3",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "axis": "x",
+        "join": "4"
+      },
+      "apply": {
+        "model": "pyrion:block/sail_canvas_4",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "axis": "x",
+        "join": "5"
+      },
+      "apply": {
+        "model": "pyrion:block/sail_canvas_5",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "axis": "x",
+        "join": "6"
+      },
+      "apply": {
+        "model": "pyrion:block/sail_canvas_6",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "axis": "x",
+        "join": "7"
+      },
+      "apply": {
+        "model": "pyrion:block/sail_canvas_7",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "axis": "x",
+        "join": "8"
+      },
+      "apply": {
+        "model": "pyrion:block/sail_canvas_8",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "axis": "x",
+        "join": "9"
+      },
+      "apply": {
+        "model": "pyrion:block/sail_canvas_9",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "axis": "x",
+        "join": "10"
+      },
+      "apply": {
+        "model": "pyrion:block/sail_canvas_10",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "axis": "x",
+        "join": "11"
+      },
+      "apply": {
+        "model": "pyrion:block/sail_canvas_11",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "axis": "x",
+        "join": "12"
+      },
+      "apply": {
+        "model": "pyrion:block/sail_canvas_12",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "axis": "x",
+        "join": "13"
+      },
+      "apply": {
+        "model": "pyrion:block/sail_canvas_13",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "axis": "x",
+        "join": "14"
+      },
+      "apply": {
+        "model": "pyrion:block/sail_canvas_14",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "axis": "x",
+        "join": "15"
+      },
+      "apply": {
+        "model": "pyrion:block/sail_canvas_15",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "axis": "x",
+        "mount": "1|3"
+      },
+      "apply": {
+        "model": "pyrion:block/sail_joint",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "axis": "x",
+        "mount": "2|3"
+      },
+      "apply": {
+        "model": "pyrion:block/sail_joint",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "axis": "y",
+        "join": "0"
+      },
+      "apply": {
+        "model": "pyrion:block/sail_canvas",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "axis": "y",
+        "join": "1"
+      },
+      "apply": {
+        "model": "pyrion:block/sail_canvas_1",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "axis": "y",
+        "join": "2"
+      },
+      "apply": {
+        "model": "pyrion:block/sail_canvas_2",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "axis": "y",
+        "join": "3"
+      },
+      "apply": {
+        "model": "pyrion:block/sail_canvas_3",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "axis": "y",
+        "join": "4"
+      },
+      "apply": {
+        "model": "pyrion:block/sail_canvas_4",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "axis": "y",
+        "join": "5"
+      },
+      "apply": {
+        "model": "pyrion:block/sail_canvas_5",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "axis": "y",
+        "join": "6"
+      },
+      "apply": {
+        "model": "pyrion:block/sail_canvas_6",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "axis": "y",
+        "join": "7"
+      },
+      "apply": {
+        "model": "pyrion:block/sail_canvas_7",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "axis": "y",
+        "join": "8"
+      },
+      "apply": {
+        "model": "pyrion:block/sail_canvas_8",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "axis": "y",
+        "join": "9"
+      },
+      "apply": {
+        "model": "pyrion:block/sail_canvas_9",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "axis": "y",
+        "join": "10"
+      },
+      "apply": {
+        "model": "pyrion:block/sail_canvas_10",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "axis": "y",
+        "join": "11"
+      },
+      "apply": {
+        "model": "pyrion:block/sail_canvas_11",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "axis": "y",
+        "join": "12"
+      },
+      "apply": {
+        "model": "pyrion:block/sail_canvas_12",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "axis": "y",
+        "join": "13"
+      },
+      "apply": {
+        "model": "pyrion:block/sail_canvas_13",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "axis": "y",
+        "join": "14"
+      },
+      "apply": {
+        "model": "pyrion:block/sail_canvas_14",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "axis": "y",
+        "join": "15"
+      },
+      "apply": {
+        "model": "pyrion:block/sail_canvas_15",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "axis": "y",
+        "mount": "1|3"
+      },
+      "apply": {
+        "model": "pyrion:block/sail_joint",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "axis": "y",
+        "mount": "2|3"
+      },
+      "apply": {
+        "model": "pyrion:block/sail_joint",
+        "x": 270
+      }
+    }
+  ]
+}

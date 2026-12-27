@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "pyrion:block/lantern_gills"
+      },
+      {
+        "model": "pyrion:block/lantern_gills",
+        "y": 180
+      }
+    ]
+  }
+}

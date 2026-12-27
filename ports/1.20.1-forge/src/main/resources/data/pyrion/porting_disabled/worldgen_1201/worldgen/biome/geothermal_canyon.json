@@ -1,0 +1,31 @@
+{
+  "has_precipitation": false,
+  "temperature": 1.5,
+  "downfall": 0.03,
+  "effects": {
+    "water_color": 4369318,
+    "water_fog_color": 1528156,
+    "sky_color": 8566513,
+    "fog_color": 15124398,
+    "grass_color": 12032336,
+    "foliage_color": 10450753
+  },
+  "spawners": {},
+  "spawn_costs": {},
+  "carvers": {},
+  "features": [
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [
+      "pyrion:horizons"
+    ]
+  ]
+}

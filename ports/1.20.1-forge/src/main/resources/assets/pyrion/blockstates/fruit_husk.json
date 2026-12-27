@@ -1,0 +1,22 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "pyrion:block/fruit_husk",
+        "y": 0
+      },
+      {
+        "model": "pyrion:block/fruit_husk",
+        "y": 90
+      },
+      {
+        "model": "pyrion:block/fruit_husk",
+        "y": 180
+      },
+      {
+        "model": "pyrion:block/fruit_husk",
+        "y": 270
+      }
+    ]
+  }
+}

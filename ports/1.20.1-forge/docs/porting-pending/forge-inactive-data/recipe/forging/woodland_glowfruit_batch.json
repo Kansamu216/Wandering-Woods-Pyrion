@@ -1,0 +1,12 @@
+{
+  "type": "pyrion:forging",
+  "operation": "inlay",
+  "inputs": [
+    { "ingredient": { "item": "pyrion:shed_crown" } },
+    { "ingredient": { "item": "pyrion:stranded_fruit" }, "count": 2 },
+    { "ingredient": { "item": "pyrion:glow_amber" } }
+  ],
+  "pyrion": 250,
+  "ticks": 120,
+  "result": { "id": "pyrion:glowfruit", "count": 8 }
+}

@@ -1,0 +1,179 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "pyrion:block/forge/basalt",
+    "walnut": "pyrion:block/forge/walnut",
+    "old_brass": "pyrion:block/forge/old_brass",
+    "blued": "pyrion:block/forge/blued"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        7
+      ],
+      "to": [
+        3.5,
+        0.25,
+        15
+      ],
+      "faces": {
+        "north": {
+          "texture": "#walnut",
+          "uv": [
+            0,
+            0,
+            3.5,
+            0.25
+          ]
+        },
+        "east": {
+          "texture": "#walnut",
+          "uv": [
+            0,
+            0,
+            8,
+            0.25
+          ]
+        },
+        "south": {
+          "texture": "#walnut",
+          "uv": [
+            0,
+            0,
+            3.5,
+            0.25
+          ]
+        },
+        "up": {
+          "texture": "#walnut",
+          "uv": [
+            0,
+            0,
+            3.5,
+            8
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        0.25,
+        8
+      ],
+      "to": [
+        3,
+        0.75,
+        14
+      ],
+      "faces": {
+        "north": {
+          "texture": "#old_brass",
+          "uv": [
+            0,
+            0,
+            3,
+            0.5
+          ]
+        },
+        "east": {
+          "texture": "#old_brass",
+          "uv": [
+            0,
+            0,
+            6,
+            0.5
+          ]
+        },
+        "south": {
+          "texture": "#old_brass",
+          "uv": [
+            0,
+            0,
+            3,
+            0.5
+          ]
+        },
+        "up": {
+          "texture": "#old_brass",
+          "uv": [
+            0,
+            0,
+            3,
+            6
+          ]
+        },
+        "down": {
+          "texture": "#old_brass",
+          "uv": [
+            0,
+            0,
+            3,
+            6
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        0.75,
+        8.5
+      ],
+      "to": [
+        2.5,
+        1,
+        13.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#blued",
+          "uv": [
+            0,
+            0,
+            2.5,
+            0.25
+          ]
+        },
+        "east": {
+          "texture": "#blued",
+          "uv": [
+            0,
+            0,
+            5,
+            0.25
+          ]
+        },
+        "south": {
+          "texture": "#blued",
+          "uv": [
+            0,
+            0,
+            2.5,
+            0.25
+          ]
+        },
+        "up": {
+          "texture": "#blued",
+          "uv": [
+            0,
+            0,
+            2.5,
+            5
+          ]
+        },
+        "down": {
+          "texture": "#blued",
+          "uv": [
+            0,
+            0,
+            2.5,
+            5
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "I I",
+    "ICI",
+    "III"
+  ],
+  "key": {
+    "C": {
+      "item": "pyrion:pyrion_drive_core"
+    },
+    "I": {
+      "item": "pyrion:pyrion_steel_ingot"
+    }
+  },
+  "result": {
+    "item": "pyrion:driven_chestplate",
+    "count": 1
+  }
+}

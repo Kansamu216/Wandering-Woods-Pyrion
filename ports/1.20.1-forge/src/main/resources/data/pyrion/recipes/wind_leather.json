@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "L",
+    "F"
+  ],
+  "key": {
+    "L": {
+      "item": "minecraft:leather"
+    },
+    "F": {
+      "item": "pyrion:wind_floss"
+    }
+  },
+  "result": {
+    "item": "pyrion:wind_leather",
+    "count": 1
+  }
+}

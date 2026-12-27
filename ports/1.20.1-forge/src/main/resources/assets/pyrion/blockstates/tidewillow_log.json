@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=x": {
+      "model": "pyrion:block/tidewillow_log",
+      "x": 90,
+      "y": 90
+    },
+    "axis=y": {
+      "model": "pyrion:block/tidewillow_log"
+    },
+    "axis=z": {
+      "model": "pyrion:block/tidewillow_log",
+      "x": 90
+    }
+  }
+}

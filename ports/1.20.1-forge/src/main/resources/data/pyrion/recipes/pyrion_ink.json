@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "D",
+    "A"
+  ],
+  "key": {
+    "D": {
+      "item": "minecraft:ink_sac"
+    },
+    "A": {
+      "item": "pyrion:glow_amber"
+    }
+  },
+  "result": {
+    "item": "pyrion:pyrion_ink",
+    "count": 1
+  }
+}

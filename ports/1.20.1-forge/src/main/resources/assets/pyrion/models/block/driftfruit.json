@@ -1,0 +1,164 @@
+{
+  "render_type": "minecraft:cutout",
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "pyrion:block/driftfruit",
+    "t": "pyrion:block/driftfruit"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        8
+      ],
+      "to": [
+        16,
+        16,
+        8
+      ],
+      "rotation": {
+        "axis": "y",
+        "angle": -45,
+        "origin": [
+          8,
+          8,
+          8
+        ],
+        "rescale": true
+      },
+      "shade": false,
+      "faces": {
+        "north": {
+          "texture": "#t",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#t",
+          "uv": [
+            16,
+            0,
+            0,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        0,
+        8
+      ],
+      "to": [
+        16,
+        16,
+        8
+      ],
+      "rotation": {
+        "axis": "y",
+        "angle": 45,
+        "origin": [
+          8,
+          8,
+          8
+        ],
+        "rescale": true
+      },
+      "shade": false,
+      "faces": {
+        "north": {
+          "texture": "#t",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#t",
+          "uv": [
+            16,
+            0,
+            0,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        6,
+        1,
+        6
+      ],
+      "to": [
+        10,
+        5,
+        10
+      ],
+      "faces": {
+        "up": {
+          "texture": "#t",
+          "uv": [
+            6,
+            10,
+            10,
+            14
+          ]
+        },
+        "down": {
+          "texture": "#t",
+          "uv": [
+            6,
+            10,
+            10,
+            14
+          ]
+        },
+        "north": {
+          "texture": "#t",
+          "uv": [
+            6,
+            10,
+            10,
+            14
+          ]
+        },
+        "south": {
+          "texture": "#t",
+          "uv": [
+            6,
+            10,
+            10,
+            14
+          ]
+        },
+        "east": {
+          "texture": "#t",
+          "uv": [
+            6,
+            10,
+            10,
+            14
+          ]
+        },
+        "west": {
+          "texture": "#t",
+          "uv": [
+            6,
+            10,
+            10,
+            14
+          ]
+        }
+      }
+    }
+  ]
+}

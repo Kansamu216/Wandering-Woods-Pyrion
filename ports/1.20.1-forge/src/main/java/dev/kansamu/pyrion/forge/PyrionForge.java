@@ -21,6 +21,11 @@ public final class PyrionForge {
         PyrionForgeRegistries.BLOCK_ENTITY_TYPES.register(modEventBus);
         PyrionForgeRegistries.MENU_TYPES.register(modEventBus);
         PyrionForgeRegistries.CREATIVE_TABS.register(modEventBus);
+        PyrionForgeExtendedRegistries.ITEMS.register(modEventBus);
+        PyrionForgeExtendedRegistries.BLOCKS.register(modEventBus);
+        PyrionForgeExtendedRegistries.TABS.register(modEventBus);
+        PyrionForgeContentCoverageRegistries.ITEMS.register(modEventBus);
+        PyrionForgeContentCoverageRegistries.BLOCKS.register(modEventBus);
         PyrionForgeRecipeRegistries.RECIPE_TYPES.register(modEventBus);
         PyrionForgeRecipeRegistries.RECIPE_SERIALIZERS.register(modEventBus);
         ForgeAudioEvents.register(modEventBus);

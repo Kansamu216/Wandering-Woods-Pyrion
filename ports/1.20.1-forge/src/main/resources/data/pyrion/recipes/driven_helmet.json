@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "ICI",
+    "I I"
+  ],
+  "key": {
+    "C": {
+      "item": "pyrion:pyrion_drive_core"
+    },
+    "I": {
+      "item": "pyrion:pyrion_steel_ingot"
+    }
+  },
+  "result": {
+    "item": "pyrion:driven_helmet",
+    "count": 1
+  }
+}

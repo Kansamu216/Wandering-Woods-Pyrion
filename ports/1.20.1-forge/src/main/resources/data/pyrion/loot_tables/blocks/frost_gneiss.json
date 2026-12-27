@@ -4,15 +4,10 @@
     {
       "rolls": 1,
       "conditions": [
-        {
-          "condition": "minecraft:survives_explosion"
-        }
+        { "condition": "minecraft:survives_explosion" }
       ],
       "entries": [
-        {
-          "type": "minecraft:item",
-          "name": "pyrion:frost_gneiss"
-        }
+        { "type": "minecraft:item", "name": "pyrion:frost_gneiss" }
       ]
     }
   ]

@@ -1,0 +1,30 @@
+{
+  "criteria": {
+    "entered_highwood": {
+      "conditions": {
+        "to": "pyrion:wandering_woods"
+      },
+      "trigger": "minecraft:changed_dimension"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "background": "minecraft:textures/gui/advancements/backgrounds/adventure.png",
+    "description": {
+      "translate": "advancement.pyrion.highwood.root.description"
+    },
+    "icon": {
+      "count": 1,
+      "id": "pyrion:grove_sill"
+    },
+    "show_toast": true,
+    "title": {
+      "translate": "advancement.pyrion.highwood.root.title"
+    }
+  },
+  "requirements": [
+    [
+      "entered_highwood"
+    ]
+  ]
+}

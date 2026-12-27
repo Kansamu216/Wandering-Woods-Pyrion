@@ -1,0 +1,22 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "pyrion:block/peach_bell",
+        "y": 0
+      },
+      {
+        "model": "pyrion:block/peach_bell",
+        "y": 90
+      },
+      {
+        "model": "pyrion:block/peach_bell",
+        "y": 180
+      },
+      {
+        "model": "pyrion:block/peach_bell",
+        "y": 270
+      }
+    ]
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "S",
+    "G"
+  ],
+  "key": {
+    "G": {
+      "item": "minecraft:glowstone_dust"
+    },
+    "S": {
+      "item": "pyrion:sealed_vial"
+    }
+  },
+  "result": {
+    "item": "pyrion:glow_vial",
+    "count": 1
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "pyrion:block/snowcedar_log_top",
+    "side": "pyrion:block/snowcedar_log"
+  }
+}

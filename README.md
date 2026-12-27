@@ -59,9 +59,14 @@ The playable JAR is written to `build/libs`.
 ## Forge 1.20.1 port
 
 The Forge migration is maintained under [`ports/1.20.1-forge`](ports/1.20.1-forge).
-It currently ships as a technical preview for Minecraft 1.20.1 and Forge 47.4.20.
-The port has its own build and verification commands. Its README records the
-implemented slice and the remaining migration boundary.
+It is a runnable alpha migration milestone for Minecraft 1.20.1 and Forge 47.4.20.
+The current gate covers 164 item identifiers, 167 block identifiers, 413 sound
+events, 673 OGG files, and 28 Forge GameTests. Custom worldgen, the custom
+dimension, full mainline behavior, and optional runtime integrations remain
+listed in the port gap report.
+
+Build the port from its directory with the commands in
+[`ports/1.20.1-forge/README.md`](ports/1.20.1-forge/README.md).
 
 ## License
 

@@ -1,0 +1,40 @@
+{
+  "variants": {
+    "open=true,sample=0": {
+      "model": "pyrion:block/crystal_orchid"
+    },
+    "open=false,sample=0": {
+      "model": "pyrion:block/crystal_orchid"
+    },
+    "open=true,sample=1": {
+      "model": "pyrion:block/crystal_orchid_jade"
+    },
+    "open=false,sample=1": {
+      "model": "pyrion:block/crystal_orchid_jade_bud"
+    },
+    "open=true,sample=2": {
+      "model": "pyrion:block/crystal_orchid_aquamarine"
+    },
+    "open=false,sample=2": {
+      "model": "pyrion:block/crystal_orchid_aquamarine_bud"
+    },
+    "open=true,sample=3": {
+      "model": "pyrion:block/crystal_orchid_wind_eye"
+    },
+    "open=false,sample=3": {
+      "model": "pyrion:block/crystal_orchid_wind_eye_bud"
+    },
+    "open=true,sample=4": {
+      "model": "pyrion:block/crystal_orchid_ice_gem"
+    },
+    "open=false,sample=4": {
+      "model": "pyrion:block/crystal_orchid_ice_gem_bud"
+    },
+    "open=true,sample=5": {
+      "model": "pyrion:block/crystal_orchid_garnet"
+    },
+    "open=false,sample=5": {
+      "model": "pyrion:block/crystal_orchid_garnet_bud"
+    }
+  }
+}

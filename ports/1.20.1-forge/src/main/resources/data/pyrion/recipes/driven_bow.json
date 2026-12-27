@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " SC",
+    "S C",
+    " SC"
+  ],
+  "key": {
+    "C": {
+      "item": "pyrion:pyrion_drive_core"
+    },
+    "S": {
+      "item": "minecraft:stick"
+    }
+  },
+  "result": {
+    "item": "pyrion:driven_bow",
+    "count": 1
+  }
+}

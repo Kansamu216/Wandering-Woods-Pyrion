@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "ingredients": [
+    {
+      "item": "pyrion:frost_resin"
+    },
+    {
+      "item": "pyrion:snowcedar_planks"
+    },
+    {
+      "item": "pyrion:snowcedar_planks"
+    },
+    {
+      "item": "pyrion:glow_amber"
+    }
+  ],
+  "result": {
+    "id": "pyrion:snowcedar_inlay",
+    "count": 2
+  }
+}

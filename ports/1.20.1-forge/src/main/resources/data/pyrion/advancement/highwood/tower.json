@@ -1,0 +1,40 @@
+{
+  "parent": "pyrion:highwood/core",
+  "criteria": {
+    "placed": {
+      "trigger": "minecraft:placed_block",
+      "conditions": {
+        "location": [
+          {
+            "condition": "minecraft:location_check",
+            "predicate": {
+              "block": {
+                "blocks": "pyrion:precision_sail_hub"
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "placed"
+    ]
+  ],
+  "display": {
+    "icon": {
+      "id": "pyrion:precision_sail_hub",
+      "count": 1
+    },
+    "title": {
+      "translate": "advancement.pyrion.highwood.tower.title"
+    },
+    "description": {
+      "translate": "advancement.pyrion.highwood.tower.description"
+    },
+    "frame": "goal",
+    "announce_to_chat": false,
+    "show_toast": true
+  }
+}

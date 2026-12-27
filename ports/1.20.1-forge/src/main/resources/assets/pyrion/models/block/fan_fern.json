@@ -1,0 +1,93 @@
+{
+  "render_type": "minecraft:cutout",
+  "ambientocclusion": false,
+  "textures": {
+    "frond": "pyrion:block/fan_fern",
+    "particle": "#frond"
+  },
+  "elements": [
+    {
+      "from": [
+        -4,
+        0,
+        8
+      ],
+      "to": [
+        20,
+        19,
+        8
+      ],
+      "rotation": {
+        "origin": [
+          8,
+          8,
+          8
+        ],
+        "axis": "y",
+        "angle": -45
+      },
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#frond"
+        },
+        "south": {
+          "uv": [
+            16,
+            0,
+            0,
+            16
+          ],
+          "texture": "#frond"
+        }
+      }
+    },
+    {
+      "from": [
+        -4,
+        0,
+        8
+      ],
+      "to": [
+        20,
+        19,
+        8
+      ],
+      "rotation": {
+        "origin": [
+          8,
+          8,
+          8
+        ],
+        "axis": "y",
+        "angle": 45
+      },
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#frond"
+        },
+        "south": {
+          "uv": [
+            16,
+            0,
+            0,
+            16
+          ],
+          "texture": "#frond"
+        }
+      }
+    },
+    {"name":"pyrion_relief","from":[1,0,6.8],"to":[12,12,6.8],"rotation":{"origin":[8,0,8],"axis":"y","angle":22.5},"faces":{"north":{"uv":[0,0,16,16],"texture":"#frond"},"south":{"uv":[16,0,0,16],"texture":"#frond"}}}
+  ]
+}

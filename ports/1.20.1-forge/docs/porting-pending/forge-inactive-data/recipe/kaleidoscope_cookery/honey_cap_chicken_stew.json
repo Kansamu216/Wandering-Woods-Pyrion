@@ -1,0 +1,23 @@
+{
+  "neoforge:conditions": [
+    { "type": "neoforge:mod_loaded", "modid": "kaleidoscope_cookery" },
+    { "type": "neoforge:item_exists", "item": "kaleidoscope_cookery:chicken_and_mushroom_stew" }
+  ],
+  "type": "kaleidoscope_cookery:stockpot",
+  "ingredients": [
+    { "item": "pyrion:honey_cap" },
+    { "item": "pyrion:honey_cap" },
+    { "item": "pyrion:honey_cap" },
+    { "tag": "c:foods/raw_chicken" },
+    { "tag": "c:foods/raw_chicken" }
+  ],
+  "cooking_bubble_color": 16770731,
+  "finished_bubble_color": 16365889,
+  "result": {
+    "id": "kaleidoscope_cookery:chicken_and_mushroom_stew",
+    "count": 1,
+    "components": {
+      "minecraft:item_name": "{\"translate\":\"block.pyrion.honey_cap\",\"extra\":[\" · \",{\"translate\":\"item.kaleidoscope_cookery.chicken_and_mushroom_stew\"}]}"
+    }
+  }
+}

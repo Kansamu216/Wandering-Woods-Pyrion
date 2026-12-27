@@ -1,0 +1,13 @@
+{
+  "type": "pyrion:forging",
+  "operation": "inlay",
+  "inputs": [
+    { "ingredient": { "item": "pyrion:shed_crown" } },
+    { "ingredient": { "item": "pyrion:glowfruit" }, "count": 2 },
+    { "ingredient": { "item": "minecraft:copper_ingot" } },
+    { "ingredient": { "item": "pyrion:ring_resin" } }
+  ],
+  "pyrion": 250,
+  "ticks": 120,
+  "result": { "id": "pyrion:resonant_fruit", "count": 12 }
+}

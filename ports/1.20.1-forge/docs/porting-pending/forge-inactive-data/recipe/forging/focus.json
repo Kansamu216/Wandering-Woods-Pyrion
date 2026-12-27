@@ -1,0 +1,22 @@
+{
+  "type": "pyrion:forging",
+  "operation": "inlay",
+  "inputs": [
+    {
+      "ingredient": {
+        "item": "pyrion:pyrion_crystal"
+      }
+    },
+    {
+      "ingredient": {
+        "item": "pyrion:chime_sand"
+      }
+    }
+  ],
+  "pyrion": 250,
+  "ticks": 100,
+  "result": {
+    "id": "pyrion:pyrion_focus",
+    "count": 1
+  }
+}

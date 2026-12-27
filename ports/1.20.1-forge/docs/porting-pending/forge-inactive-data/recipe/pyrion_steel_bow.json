@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    " I ",
+    "S T",
+    " I "
+  ],
+  "key": {
+    "I": {
+      "tag": "c:ingots/pyrion_steel"
+    },
+    "S": {
+      "item": "pyrion:redheart_grip"
+    },
+    "T": {
+      "item": "pyrion:tough_thread"
+    }
+  },
+  "result": {
+    "id": "pyrion:pyrion_steel_bow"
+  }
+}

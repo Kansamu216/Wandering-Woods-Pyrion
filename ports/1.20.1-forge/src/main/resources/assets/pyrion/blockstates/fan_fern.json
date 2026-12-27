@@ -1,0 +1,14 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "pyrion:block/fan_fern",
+        "weight": 3
+      },
+      {
+        "model": "pyrion:block/fan_fern_low",
+        "weight": 2
+      }
+    ]
+  }
+}

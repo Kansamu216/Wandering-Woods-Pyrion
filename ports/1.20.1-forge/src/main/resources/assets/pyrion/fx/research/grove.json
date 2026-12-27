@@ -1,0 +1,8 @@
+[
+  {"kind": "stamp", "sprite": "pyrion:block/fx/root_seal", "color": "#fff3ad", "size": 4, "end_size": 10, "turns": 0.22, "start": 0.13, "end": 0.95, "alpha": 0.95},
+  {"kind": "light", "sprite": "pyrion:block/fx/bloom", "color": "#ffbd42", "size": 7, "end_size": 12, "y": 1.35, "start": 0.11, "alpha": 0.63},
+  {"kind": "light", "sprite": "pyrion:block/fx/bloom", "color": "#bfeb57", "size": 8, "end_size": 15, "y": 2.3, "rise": 5.4, "start": 0.24, "end": 0.89, "alpha": 0.38},
+  {"kind": "spiral", "sprite": "pyrion:block/fx/leaf", "color": "#e0ff80", "size": 1.9, "end_size": 0.85, "turns": 0.71, "radius": 5.4, "rise": 10.2, "start": 0.19, "end": 0.94, "count": 5},
+  {"kind": "spiral", "sprite": "pyrion:block/fx/star", "color": "#fff3ab", "size": 0.95, "end_size": 1.7, "turns": -0.48, "radius": 4.9, "rise": 8.7, "start": 0.36, "end": 0.98, "count": 4},
+  {"kind": "burst", "sprite": "pyrion:block/fx/star", "color": "#fff7db", "size": 1.45, "end_size": 0.5, "radius": 4.1, "rise": 2.4, "y": 0.5, "start": 0.78, "count": 5}
+]

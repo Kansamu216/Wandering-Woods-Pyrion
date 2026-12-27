@@ -1,0 +1,288 @@
+{
+  "textures": {
+    "particle": "pyrion:block/forge/fired",
+    "fired": "pyrion:block/forge/fired",
+    "bark": "pyrion:block/forge/bark",
+    "lashing": "pyrion:block/forge/lashing",
+    "lined_bore": "pyrion:block/forge/lined_bore"
+  },
+  "elements": [
+    {
+      "from": [
+        6,
+        13.25,
+        6
+      ],
+      "to": [
+        10,
+        16,
+        10
+      ],
+      "faces": {
+        "north": {
+          "texture": "#fired",
+          "uv": [
+            6,
+            0,
+            10,
+            2.75
+          ]
+        },
+        "south": {
+          "texture": "#fired",
+          "uv": [
+            6,
+            0,
+            10,
+            2.75
+          ]
+        },
+        "east": {
+          "texture": "#fired",
+          "uv": [
+            6,
+            0,
+            10,
+            2.75
+          ]
+        },
+        "west": {
+          "texture": "#fired",
+          "uv": [
+            6,
+            0,
+            10,
+            2.75
+          ]
+        },
+        "up": {
+          "texture": "#lined_bore",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "down": {
+          "texture": "#fired",
+          "uv": [
+            6,
+            6,
+            10,
+            10
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        5.75,
+        12.75,
+        5.75
+      ],
+      "to": [
+        10.25,
+        13.25,
+        10.25
+      ],
+      "faces": {
+        "north": {
+          "texture": "#bark",
+          "uv": [
+            5.75,
+            2.75,
+            10.25,
+            3.25
+          ]
+        },
+        "south": {
+          "texture": "#bark",
+          "uv": [
+            5.75,
+            2.75,
+            10.25,
+            3.25
+          ]
+        },
+        "east": {
+          "texture": "#bark",
+          "uv": [
+            5.75,
+            2.75,
+            10.25,
+            3.25
+          ]
+        },
+        "west": {
+          "texture": "#bark",
+          "uv": [
+            5.75,
+            2.75,
+            10.25,
+            3.25
+          ]
+        },
+        "up": {
+          "texture": "#bark",
+          "uv": [
+            5.75,
+            5.75,
+            10.25,
+            10.25
+          ]
+        },
+        "down": {
+          "texture": "#bark",
+          "uv": [
+            5.75,
+            5.75,
+            10.25,
+            10.25
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        5.625,
+        11.75,
+        5.625
+      ],
+      "to": [
+        10.375,
+        12.75,
+        10.375
+      ],
+      "faces": {
+        "north": {
+          "texture": "#lashing",
+          "uv": [
+            5.625,
+            3.25,
+            10.375,
+            4.25
+          ]
+        },
+        "south": {
+          "texture": "#lashing",
+          "uv": [
+            5.625,
+            3.25,
+            10.375,
+            4.25
+          ]
+        },
+        "east": {
+          "texture": "#lashing",
+          "uv": [
+            5.625,
+            3.25,
+            10.375,
+            4.25
+          ]
+        },
+        "west": {
+          "texture": "#lashing",
+          "uv": [
+            5.625,
+            3.25,
+            10.375,
+            4.25
+          ]
+        },
+        "up": {
+          "texture": "#lashing",
+          "uv": [
+            5.625,
+            5.625,
+            10.375,
+            10.375
+          ]
+        },
+        "down": {
+          "texture": "#lashing",
+          "uv": [
+            5.625,
+            5.625,
+            10.375,
+            10.375
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        5.75,
+        11,
+        5.75
+      ],
+      "to": [
+        10.25,
+        11.75,
+        10.25
+      ],
+      "faces": {
+        "north": {
+          "texture": "#bark",
+          "uv": [
+            5.75,
+            4.25,
+            10.25,
+            5
+          ]
+        },
+        "south": {
+          "texture": "#bark",
+          "uv": [
+            5.75,
+            4.25,
+            10.25,
+            5
+          ]
+        },
+        "east": {
+          "texture": "#bark",
+          "uv": [
+            5.75,
+            4.25,
+            10.25,
+            5
+          ]
+        },
+        "west": {
+          "texture": "#bark",
+          "uv": [
+            5.75,
+            4.25,
+            10.25,
+            5
+          ]
+        },
+        "up": {
+          "texture": "#bark",
+          "uv": [
+            5.75,
+            5.75,
+            10.25,
+            10.25
+          ]
+        },
+        "down": {
+          "texture": "#bark",
+          "uv": [
+            5.75,
+            5.75,
+            10.25,
+            10.25
+          ]
+        }
+      }
+    },
+    {"name":"pyrion_relief","from":[5.83,14.075,6.65],"to":[6,14.555,9.35],"faces":{"west":{"texture":"#lashing"},"down":{"texture":"#lashing"},"up":{"texture":"#lashing"},"north":{"texture":"#lashing"},"south":{"texture":"#lashing"}}},
+    {"name":"pyrion_relief","from":[10,14.075,6.65],"to":[10.17,14.555,9.35],"faces":{"east":{"texture":"#lashing"},"down":{"texture":"#lashing"},"up":{"texture":"#lashing"},"north":{"texture":"#lashing"},"south":{"texture":"#lashing"}}},
+    {"name":"pyrion_relief","from":[7.1,10.83,6.4],"to":[7.58,11,9.6],"faces":{"west":{"texture":"#lashing"},"east":{"texture":"#lashing"},"down":{"texture":"#lashing"},"north":{"texture":"#lashing"},"south":{"texture":"#lashing"}}},
+    {"name":"pyrion_relief","from":[6.65,14.075,5.83],"to":[9.35,14.555,6],"faces":{"west":{"texture":"#lashing"},"east":{"texture":"#lashing"},"down":{"texture":"#lashing"},"up":{"texture":"#lashing"},"north":{"texture":"#lashing"}}},
+    {"name":"pyrion_relief","from":[6.65,14.075,10],"to":[9.35,14.555,10.17],"faces":{"west":{"texture":"#lashing"},"east":{"texture":"#lashing"},"down":{"texture":"#lashing"},"up":{"texture":"#lashing"},"south":{"texture":"#lashing"}}}
+  ]
+}

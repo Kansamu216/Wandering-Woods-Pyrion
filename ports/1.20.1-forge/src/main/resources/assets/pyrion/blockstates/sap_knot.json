@@ -1,0 +1,36 @@
+{
+  "variants": {
+    "berries=false,facing=north": {
+      "model": "pyrion:block/sap_knot_dry",
+      "y": 0
+    },
+    "berries=true,facing=north": {
+      "model": "pyrion:block/sap_knot",
+      "y": 0
+    },
+    "berries=false,facing=east": {
+      "model": "pyrion:block/sap_knot_dry",
+      "y": 90
+    },
+    "berries=true,facing=east": {
+      "model": "pyrion:block/sap_knot",
+      "y": 90
+    },
+    "berries=false,facing=south": {
+      "model": "pyrion:block/sap_knot_dry",
+      "y": 180
+    },
+    "berries=true,facing=south": {
+      "model": "pyrion:block/sap_knot",
+      "y": 180
+    },
+    "berries=false,facing=west": {
+      "model": "pyrion:block/sap_knot_dry",
+      "y": 270
+    },
+    "berries=true,facing=west": {
+      "model": "pyrion:block/sap_knot",
+      "y": 270
+    }
+  }
+}

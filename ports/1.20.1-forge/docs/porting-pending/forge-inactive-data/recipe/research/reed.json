@@ -1,0 +1,11 @@
+{
+  "type": "pyrion:research",
+  "study": "resonance",
+  "finding": "observation",
+  "cells": [
+    {"forward": 0, "ingredient": {"item": "pyrion:ring_spring"}}
+  ],
+  "beats": [
+    {"tick": 0, "cell": 0, "motion": "pluck", "duration": 15, "sound": "pyrion:research.reed"}
+  ]
+}

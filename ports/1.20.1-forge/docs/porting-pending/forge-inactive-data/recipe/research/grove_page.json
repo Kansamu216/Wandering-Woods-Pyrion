@@ -1,0 +1,14 @@
+{
+  "type": "pyrion:research",
+  "study": "apparition",
+  "finding": "control",
+  "cells": [
+    {"forward": 0, "ingredient": {"item": "pyrion:pyrion_crystal"}},
+    {"forward": 1, "ingredient": {"item": "pyrion:jadevein_sapling"}}
+  ],
+  "beats": [
+    {"tick": 0, "cell": 0, "motion": "tree", "duration": 60, "sound": "pyrion:research.quill"},
+    {"tick": 12, "cell": 1, "motion": "pulse", "duration": 40, "sound": "pyrion:research.unfold"}
+  ],
+  "result": {"id": "pyrion:grove_page"}
+}

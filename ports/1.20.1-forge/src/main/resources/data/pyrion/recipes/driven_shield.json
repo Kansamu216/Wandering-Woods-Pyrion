@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "IPI",
+    "ICI",
+    " I "
+  ],
+  "key": {
+    "P": {
+      "tag": "minecraft:planks"
+    },
+    "C": {
+      "item": "pyrion:pyrion_drive_core"
+    },
+    "I": {
+      "item": "pyrion:pyrion_steel_ingot"
+    }
+  },
+  "result": {
+    "item": "pyrion:driven_shield",
+    "count": 1
+  }
+}

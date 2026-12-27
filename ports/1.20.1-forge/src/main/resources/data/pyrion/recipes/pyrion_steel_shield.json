@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "IPI",
+    "III",
+    " I "
+  ],
+  "key": {
+    "P": {
+      "tag": "minecraft:planks"
+    },
+    "I": {
+      "item": "pyrion:pyrion_steel_ingot"
+    }
+  },
+  "result": {
+    "item": "pyrion:pyrion_steel_shield",
+    "count": 1
+  }
+}

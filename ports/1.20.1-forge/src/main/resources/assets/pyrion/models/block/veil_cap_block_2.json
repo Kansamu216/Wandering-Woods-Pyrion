@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "top": "pyrion:block/veil_cap_block_2",
+    "side": "pyrion:block/veil_cap_block_side_2",
+    "bottom": "pyrion:block/veil_pleats"
+  }
+}

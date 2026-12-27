@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=x": {
+      "model": "pyrion:block/emberthorn_log",
+      "x": 90,
+      "y": 90
+    },
+    "axis=y": {
+      "model": "pyrion:block/emberthorn_log"
+    },
+    "axis=z": {
+      "model": "pyrion:block/emberthorn_log",
+      "x": 90
+    }
+  }
+}

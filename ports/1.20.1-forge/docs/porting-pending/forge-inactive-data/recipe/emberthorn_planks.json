@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "ingredients": [
+    {
+      "item": "pyrion:emberthorn_log"
+    }
+  ],
+  "result": {
+    "id": "pyrion:emberthorn_planks",
+    "count": 4
+  }
+}

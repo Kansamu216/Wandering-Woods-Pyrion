@@ -1,0 +1,17 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "top": "pyrion:block/forge/mill_oak",
+    "frame": "pyrion:block/forge/walnut",
+    "foot": "pyrion:block/forge/ironwood",
+    "particle": "pyrion:block/forge/walnut"
+  },
+  "elements": [
+    {"from": [0,13,0], "to": [16,13.5,16],
+     "faces": {"north":{"texture":"#foot"},"east":{"texture":"#foot"},"south":{"texture":"#foot"},"west":{"texture":"#foot"},"up":{"texture":"#foot"},"down":{"texture":"#foot"}}},
+    {"from": [0,13.5,0], "to": [16,15,16],
+     "faces": {"north":{"texture":"#frame"},"east":{"texture":"#frame"},"south":{"texture":"#frame"},"west":{"texture":"#frame"},"up":{"texture":"#frame"},"down":{"texture":"#frame"}}},
+    {"from": [0,15,0], "to": [16,16,16],
+     "faces": {"north":{"texture":"#top"},"east":{"texture":"#top"},"south":{"texture":"#top"},"west":{"texture":"#top"},"up":{"texture":"#top"},"down":{"texture":"#top"}}}
+  ]
+}

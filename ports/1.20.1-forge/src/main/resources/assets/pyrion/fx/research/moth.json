@@ -1,0 +1,8 @@
+[
+  {"kind": "stamp", "sprite": "pyrion:block/fx/moth_seal", "color": "#ffe7a5", "size": 4.8, "end_size": 10.5, "turns": -0.15, "start": 0.14, "end": 0.94, "alpha": 0.89},
+  {"kind": "light", "sprite": "pyrion:block/fx/bloom", "color": "#ff6c36", "size": 8, "end_size": 12, "y": 1.15, "start": 0.13, "alpha": 0.68},
+  {"kind": "light", "sprite": "pyrion:block/fx/bloom", "color": "#ff8e69", "size": 7, "end_size": 13, "y": 3.4, "rise": 3, "start": 0.22, "end": 0.9, "alpha": 0.43},
+  {"kind": "spiral", "sprite": "pyrion:block/fx/coal", "color": "#ff994d", "size": 1.55, "end_size": 0.93, "turns": -0.56, "radius": 5.8, "rise": 9.7, "start": 0.19, "end": 0.95, "count": 5},
+  {"kind": "spiral", "sprite": "pyrion:block/fx/star", "color": "#fff5cc", "size": 1.7, "end_size": 1.2, "turns": 0.53, "radius": 5.4, "rise": 9.5, "start": 0.31, "end": 0.95, "count": 5},
+  {"kind": "burst", "sprite": "pyrion:block/fx/coal", "color": "#ffd06b", "size": 1.7, "end_size": 0.54, "radius": 4.7, "rise": 2.3, "y": 0.6, "start": 0.79, "count": 5}
+]

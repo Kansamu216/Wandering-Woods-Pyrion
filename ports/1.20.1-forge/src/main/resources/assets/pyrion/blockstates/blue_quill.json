@@ -1,0 +1,22 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "pyrion:block/blue_quill",
+        "y": 0
+      },
+      {
+        "model": "pyrion:block/blue_quill",
+        "y": 90
+      },
+      {
+        "model": "pyrion:block/blue_quill",
+        "y": 180
+      },
+      {
+        "model": "pyrion:block/blue_quill",
+        "y": 270
+      }
+    ]
+  }
+}

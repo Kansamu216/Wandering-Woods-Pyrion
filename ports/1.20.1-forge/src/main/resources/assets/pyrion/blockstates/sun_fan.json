@@ -1,0 +1,22 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "pyrion:block/sun_fan",
+        "y": 0
+      },
+      {
+        "model": "pyrion:block/sun_fan",
+        "y": 90
+      },
+      {
+        "model": "pyrion:block/sun_fan",
+        "y": 180
+      },
+      {
+        "model": "pyrion:block/sun_fan",
+        "y": 270
+      }
+    ]
+  }
+}

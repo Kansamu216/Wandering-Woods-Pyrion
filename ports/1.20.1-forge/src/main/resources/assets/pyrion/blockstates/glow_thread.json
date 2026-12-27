@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "lit=false": {
+      "model": "pyrion:block/glow_thread"
+    },
+    "lit=true": {
+      "model": "pyrion:block/glow_thread_lit"
+    }
+  }
+}

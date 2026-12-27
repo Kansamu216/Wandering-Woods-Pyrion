@@ -1,0 +1,35 @@
+{
+  "parent": "pyrion:highwood/root",
+  "criteria": {
+    "has_steel_ingot": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "pyrion:pyrion_steel_ingot"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_steel_ingot"
+    ]
+  ],
+  "display": {
+    "icon": {
+      "id": "pyrion:pyrion_steel_ingot",
+      "count": 1
+    },
+    "title": {
+      "translate": "advancement.pyrion.highwood.steel.title"
+    },
+    "description": {
+      "translate": "advancement.pyrion.highwood.steel.description"
+    },
+    "frame": "task",
+    "announce_to_chat": false,
+    "show_toast": true
+  }
+}

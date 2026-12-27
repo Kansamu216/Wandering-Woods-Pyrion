@@ -1,0 +1,85 @@
+{
+  "variants": {
+    "axis=x": [
+      {
+        "model": "pyrion:block/cloudcrown_log",
+        "x": 90,
+        "y": 90,
+        "weight": 6
+      },
+      {
+        "model": "pyrion:block/cloudcrown_log_furrow",
+        "x": 90,
+        "y": 90,
+        "weight": 5
+      },
+      {
+        "model": "pyrion:block/cloudcrown_log_ridge",
+        "x": 90,
+        "y": 90,
+        "weight": 5
+      },
+      {
+        "model": "pyrion:block/cloudcrown_log_split",
+        "x": 90,
+        "y": 90,
+        "weight": 3
+      },
+      {
+        "model": "pyrion:block/cloudcrown_log_lichen",
+        "x": 90,
+        "y": 90,
+        "weight": 1
+      }
+    ],
+    "axis=y": [
+      {
+        "model": "pyrion:block/cloudcrown_log",
+        "weight": 6
+      },
+      {
+        "model": "pyrion:block/cloudcrown_log_furrow",
+        "weight": 5
+      },
+      {
+        "model": "pyrion:block/cloudcrown_log_ridge",
+        "weight": 5
+      },
+      {
+        "model": "pyrion:block/cloudcrown_log_split",
+        "weight": 3
+      },
+      {
+        "model": "pyrion:block/cloudcrown_log_lichen",
+        "weight": 1
+      }
+    ],
+    "axis=z": [
+      {
+        "model": "pyrion:block/cloudcrown_log",
+        "x": 90,
+        "weight": 6
+      },
+      {
+        "model": "pyrion:block/cloudcrown_log_furrow",
+        "x": 90,
+        "weight": 5
+      },
+      {
+        "model": "pyrion:block/cloudcrown_log_ridge",
+        "x": 90,
+        "weight": 5
+      },
+      {
+        "model": "pyrion:block/cloudcrown_log_split",
+        "x": 90,
+        "weight": 3
+      },
+      {
+        "model": "pyrion:block/cloudcrown_log_lichen",
+        "x": 90,
+        "weight": 1
+      }
+    ]
+  }
+}

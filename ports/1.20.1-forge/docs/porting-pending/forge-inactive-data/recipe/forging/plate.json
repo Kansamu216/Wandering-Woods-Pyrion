@@ -1,0 +1,18 @@
+{
+  "type": "pyrion:forging",
+  "operation": "rolling",
+  "inputs": [
+    {
+      "ingredient": {
+        "item": "pyrion:pyrion_steel_ingot"
+      },
+      "count": 2
+    }
+  ],
+  "pyrion": 0,
+  "ticks": 80,
+  "result": {
+    "id": "pyrion:pyrion_steel_plate",
+    "count": 2
+  }
+}

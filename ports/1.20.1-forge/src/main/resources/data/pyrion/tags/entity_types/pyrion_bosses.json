@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "pyrion:crown_stag",
+    "pyrion:forge_golem",
+    "pyrion:lossa_eel",
+    "pyrion:lossa_marlin",
+    "pyrion:lossa_guardian"
+  ]
+}

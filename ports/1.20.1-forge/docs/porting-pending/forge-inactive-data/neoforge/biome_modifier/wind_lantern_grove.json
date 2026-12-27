@@ -1,0 +1,9 @@
+{
+  "type": "neoforge:add_features",
+  "biomes": [
+    "minecraft:plains",
+    "minecraft:forest"
+  ],
+  "features": "pyrion:wind_lantern_grove",
+  "step": "vegetal_decoration"
+}

@@ -1,0 +1,18 @@
+{
+  "variants": {
+    "open=true": [
+      {
+        "model": "pyrion:block/root_bloom"
+      },
+      {
+        "model": "pyrion:block/root_bloom_low"
+      },
+      {
+        "model": "pyrion:block/root_bloom_pair"
+      }
+    ],
+    "open=false": {
+      "model": "pyrion:block/root_bud"
+    }
+  }
+}

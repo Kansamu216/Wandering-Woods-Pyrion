@@ -1,75 +1,76 @@
 # Wandering Woods Pyrion · Forge 1.20.1
 
-This directory contains the Forge 1.20.1 porting line for **Wandering Woods Pyrion**.
-It is a **technical preview** for the 1.20.1 Forge migration. It is not a complete
-port of the mainline mod.
+This directory contains the Forge 1.20.1 migration line for **Wandering Woods: Pyrion**.
 
-## Current status
+The port is a runnable migration milestone for local playtest and integration work. It does not yet provide full parity with the 1.21.1 mainline.
 
-The validated preview slice contains the following
+## Validated milestone
 
-- 51 registered items
-- 21 registered blocks
-- 189 required port resources verified in the built JAR
+- Minecraft 1.20.1
+- Forge 47.4.20
+- 164 registered item identifiers
+- 167 registered block identifiers
+- 1,263 verified port resources in the built JAR
 - 413 registered sound-event keys
-- 673 OGG files packaged and checked
-- Tank block entity persistence and Forge fluid capability
-- Tank menu protocol and a minimal client screen
-- Research recipe Forge adapter
-- Four safe vanilla recipe migrations
-- 18 required Forge GameTests recorded as passing in the latest milestone run
+- 673 referenced OGG files packaged and checked
+- Research recipe adapter and migrated vanilla recipes
+- Tank capability and menu slice
+- Kiln, steel furnace, forging table and assembly table processing slices
+- Equipment, alchemy and basic entity or boss vertical slices
+- 28 required Forge GameTests passing
 
-The port currently focuses on registration, resource integrity and small vertical
-slices. Mainline world generation, bosses, entities, most machines, full equipment,
-custom effects and complete client rendering are still outside this preview.
+## Known scope limits
+
+Custom biomes, terrain generation, structures and the pyrion:wandering_woods dimension are isolated under src/main/resources/data/pyrion/porting_disabled/. The active Forge runtime uses the vanilla overworld while those registries are ported.
+
+Boss entities currently use the Forge port's basic renderer path. Full mainline model animation, particles, custom rendering, Ponder scenes and optional Create, Curios, JEI and Flywheel runtime adapters still need separate migration work.
+
+NeoForge is not part of this porting line. The supported compatibility target here is Forge 1.20.1.
 
 ## Requirements
 
 - Minecraft 1.20.1
-- Minecraft Forge 47.4.20
-- Java 17 bytecode target
-- JDK 25 for the current local ForgeGradle setup
+- Minecraft Forge 47.4.20 or a compatible 47.x Forge build
+- Java 17 bytecode runtime
+- JDK 25 for the current local ForgeGradle toolchain
 
-Create, Curios, JEI and Flywheel coordinates are retained as optional compile-time
-probes. Their runtime integrations are not claimed as complete in this preview.
-NeoForge is not part of this porting line.
+Create, Curios, JEI and Flywheel are optional compile-time probes. The port starts without them.
+
+## Install
+
+1. Install Minecraft Forge 1.20.1.
+2. Download the Forge JAR from the project's GitHub Releases page.
+3. Put the JAR in `.minecraft/mods`.
+4. Start the Forge 1.20.1 profile and create a fresh test world.
+
+Create and Curios are optional for this milestone. JEI and Flywheel are not required.
 
 ## Build and verification
 
-Use the fast incremental check during daily porting work
+Fast incremental check
 
-```text
-.\gradlew.bat fastPortingCheck --no-daemon --console=plain "-Dorg.gradle.java.installations.paths=C:\Program Files\Microsoft\jdk-25.0.3.9-hotspot"
-```
+    .\gradlew.bat fastPortingCheck --no-daemon --console=plain "-Dorg.gradle.java.installations.paths=C:\Program Files\Microsoft\jdk-25.0.3.9-hotspot"
 
-Run the milestone gate before calling a slice accepted
+Milestone acceptance gate
 
-```text
-.\gradlew.bat clean check build runGameTestServer --no-daemon --console=plain "-Dorg.gradle.java.installations.paths=C:\Program Files\Microsoft\jdk-25.0.3.9-hotspot"
-```
+    .\gradlew.bat clean check build runGameTestServer --no-daemon --console=plain "-Dorg.gradle.java.installations.paths=C:\Program Files\Microsoft\jdk-25.0.3.9-hotspot"
 
-The current local artifact is written to
+The same gate is available as `portingAcceptance` after the initial clean build.
 
-```text
-build/libs/pyrion-forge-1.20.1-0.1.0-alpha.5-1.20.1.jar
-```
+The player-facing artifact is written to
+
+    build/libs/pyrion-forge-1.20.1-0.1.0-alpha.5-1.20.1.jar
 
 ## Project layout
 
-- `src/common/java` contains loader-neutral logic
-- `src/forge1201/java` contains the Forge 1.20.1 adapter layer
-- `src/main/resources` contains port metadata and resources
-- `src/gametest/java` contains Forge GameTest sources used by the development build
-
-## Release position
-
-This preview is intended for porting work, integration checks and focused
-technical testing. It should not be presented as the finished 1.20.1 release.
-The release checklist still requires a clean build, a fresh GameTest run and a
-review of the remaining content gaps.
+- src/common/java contains loader-neutral logic
+- src/forge1201/java contains the Forge adapter layer
+- src/main/resources contains Forge metadata and migrated resources
+- src/gametest/java contains development acceptance tests
+- docs/ contains migration notes and compatibility audits
 
 ## Licensing
 
-Source code is covered by `LICENSE`.
-Original game resources are covered by `LICENSE-ASSETS.md` and `ASSETS.md`.
-Third-party material is listed in `THIRD_PARTY_NOTICES.txt`.
+Source code is covered by LICENSE.
+Original game resources are covered by LICENSE-ASSETS.md and ASSETS.md.
+Third-party material is listed in THIRD_PARTY_NOTICES.txt.

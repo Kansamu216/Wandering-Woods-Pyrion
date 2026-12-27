@@ -1,0 +1,27 @@
+{
+  "type": "pyrion:forging",
+  "operation": "assembly",
+  "inputs": [
+    {
+      "ingredient": {
+        "item": "pyrion:ring_spring"
+      }
+    },
+    {
+      "ingredient": {
+        "item": "pyrion:husk_lamp"
+      }
+    },
+    {
+      "ingredient": {
+        "item": "pyrion:ring_iron_ingot"
+      }
+    }
+  ],
+  "pyrion": 250,
+  "ticks": 100,
+  "result": {
+    "id": "pyrion:cave_lamp",
+    "count": 1
+  }
+}

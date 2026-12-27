@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "pyrion:lossa_tile"
+    },
+    {
+      "item": "pyrion:lossa_tile"
+    },
+    {
+      "item": "pyrion:tide_pearl"
+    },
+    {
+      "item": "pyrion:moon_fan"
+    }
+  ],
+  "category": "building",
+  "result": {
+    "id": "pyrion:pearl_lamp",
+    "count": 2
+  }
+}

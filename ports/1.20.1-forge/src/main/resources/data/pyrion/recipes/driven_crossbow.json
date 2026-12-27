@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "SCS",
+    "TCT",
+    " S "
+  ],
+  "key": {
+    "C": {
+      "item": "pyrion:pyrion_drive_core"
+    },
+    "T": {
+      "item": "minecraft:string"
+    },
+    "S": {
+      "item": "minecraft:stick"
+    }
+  },
+  "result": {
+    "item": "pyrion:driven_crossbow",
+    "count": 1
+  }
+}

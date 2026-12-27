@@ -1,0 +1,7 @@
+{
+  "parent": "pyrion:block/crown_stone",
+  "textures": {
+    "base": "pyrion:block/chime_stone_lit",
+    "honey": "pyrion:block/icon_light"
+  }
+}

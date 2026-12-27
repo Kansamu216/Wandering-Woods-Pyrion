@@ -1,0 +1,22 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "pyrion:block/moth_lily",
+        "y": 0
+      },
+      {
+        "model": "pyrion:block/moth_lily",
+        "y": 90
+      },
+      {
+        "model": "pyrion:block/moth_lily",
+        "y": 180
+      },
+      {
+        "model": "pyrion:block/moth_lily",
+        "y": 270
+      }
+    ]
+  }
+}

@@ -1,0 +1,57 @@
+{
+  "multipart": [
+    {
+      "apply": {
+        "model": "pyrion:block/pyrion_pipe_core"
+      }
+    },
+    {
+      "apply": {
+        "model": "pyrion:block/pyrion_pipe_down"
+      },
+      "when": {
+        "down": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "pyrion:block/pyrion_pipe_up"
+      },
+      "when": {
+        "up": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "pyrion:block/pyrion_pipe_north"
+      },
+      "when": {
+        "north": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "pyrion:block/pyrion_pipe_south"
+      },
+      "when": {
+        "south": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "pyrion:block/pyrion_pipe_west"
+      },
+      "when": {
+        "west": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "pyrion:block/pyrion_pipe_east"
+      },
+      "when": {
+        "east": "true"
+      }
+    }
+  ]
+}

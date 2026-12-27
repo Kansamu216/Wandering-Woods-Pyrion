@@ -293,6 +293,13 @@ tasks.register('fastPortingCheck') {
     dependsOn(tasks.named('verifyAudioCoverage'))
 }
 
+tasks.register('portingAcceptance') {
+    group = 'verification'
+    description = 'Runs the complete Forge 1.20.1 migration acceptance gate.'
+    dependsOn(tasks.named('check'))
+    dependsOn(tasks.named('runGameTestServer'))
+}
+
 tasks.named('processResources', ProcessResources).configure {
     var replaceProperties = [
             minecraft_version      : minecraft_version,
@@ -328,7 +335,12 @@ tasks.named('jar', Jar).configure {
     // GameTests and verification entry points stay available in the userdev
     // classpath, but are excluded from the player-facing JAR.
     exclude 'dev/kansamu/pyrion/forge/**/*GameTests*.class'
-    exclude 'dev/kansamu/pyrion/verification/**/*.class'
+    exclude 'dev/kansamu/pyrion/verification/**'
+    exclude 'data/pyrion/porting_disabled/**'
+    exclude 'data/pyrion/recipe/**'
+    exclude 'data/pyrion/loot_table/**'
+    exclude 'data/pyrion/neoforge/**'
+    exclude 'data/pyrion/structure/**'
 
     // Keep the port's license notices visible in the built artifact.
     from(projectDir) {

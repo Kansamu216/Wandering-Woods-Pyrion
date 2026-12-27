@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "pyrion:block/reef_wood_top",
+    "side": "pyrion:block/reef_wood"
+  }
+}

@@ -1,0 +1,247 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "pyrion:block/forge/basalt",
+    "indigo": "pyrion:block/forge/indigo",
+    "basalt": "pyrion:block/forge/basalt",
+    "copper": "pyrion:block/forge/copper"
+  },
+  "elements": [
+    {
+      "from": [
+        4,
+        0,
+        0
+      ],
+      "to": [
+        12,
+        16,
+        8
+      ],
+      "faces": {
+        "east": {
+          "texture": "#indigo",
+          "uv": [
+            0,
+            0,
+            8,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#indigo",
+          "uv": [
+            0,
+            0,
+            8,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#indigo",
+          "uv": [
+            0,
+            0,
+            8,
+            16
+          ]
+        },
+        "up": {
+          "texture": "#indigo",
+          "uv": [
+            0,
+            0,
+            8,
+            8
+          ]
+        },
+        "down": {
+          "texture": "#indigo",
+          "uv": [
+            0,
+            0,
+            8,
+            8
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        13,
+        0,
+        7
+      ],
+      "to": [
+        16,
+        16,
+        11
+      ],
+      "faces": {
+        "north": {
+          "texture": "#basalt",
+          "uv": [
+            0,
+            0,
+            3,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#basalt",
+          "uv": [
+            0,
+            0,
+            3,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#basalt",
+          "uv": [
+            0,
+            0,
+            4,
+            16
+          ]
+        },
+        "up": {
+          "texture": "#basalt",
+          "uv": [
+            0,
+            0,
+            3,
+            4
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        0.55,
+        14,
+        0
+      ],
+      "to": [
+        4,
+        15.5,
+        5
+      ],
+      "faces": {
+        "east": {
+          "texture": "#indigo",
+          "uv": [
+            0,
+            0,
+            5,
+            1.5
+          ]
+        },
+        "south": {
+          "texture": "#indigo",
+          "uv": [
+            0,
+            0,
+            3.45,
+            1.5
+          ]
+        },
+        "west": {
+          "texture": "#indigo",
+          "uv": [
+            0,
+            0,
+            5,
+            1.5
+          ]
+        },
+        "up": {
+          "texture": "#indigo",
+          "uv": [
+            0,
+            0,
+            3.45,
+            5
+          ]
+        },
+        "down": {
+          "texture": "#indigo",
+          "uv": [
+            0,
+            0,
+            3.45,
+            5
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        1.1,
+        15.5,
+        0
+      ],
+      "to": [
+        4,
+        16,
+        2
+      ],
+      "faces": {
+        "east": {
+          "texture": "#copper",
+          "uv": [
+            0,
+            0,
+            2,
+            0.5
+          ]
+        },
+        "south": {
+          "texture": "#copper",
+          "uv": [
+            0,
+            0,
+            2.9,
+            0.5
+          ]
+        },
+        "west": {
+          "texture": "#copper",
+          "uv": [
+            0,
+            0,
+            2,
+            0.5
+          ]
+        },
+        "up": {
+          "texture": "#copper",
+          "uv": [
+            0,
+            0,
+            2.9,
+            2
+          ]
+        },
+        "down": {
+          "texture": "#copper",
+          "uv": [
+            0,
+            0,
+            2.9,
+            2
+          ]
+        }
+      }
+    },
+    {"name":"pyrion_relief","from":[12.83,0.65,7.52],"to":[13,15.35,8.17],"faces":{"west":{"texture":"#copper"},"down":{"texture":"#copper"},"up":{"texture":"#copper"},"north":{"texture":"#copper"},"south":{"texture":"#copper"}}},
+    {"name":"pyrion_relief","from":[12.83,1.13,8.17],"to":[13,2.45,8.79],"faces":{"west":{"texture":"#copper"},"down":{"texture":"#copper"},"up":{"texture":"#copper"},"north":{"texture":"#copper"},"south":{"texture":"#copper"}}},
+    {"name":"pyrion_relief","from":[12,0.65,1.04],"to":[12.17,15.35,1.69],"faces":{"east":{"texture":"#copper"},"down":{"texture":"#copper"},"up":{"texture":"#copper"},"north":{"texture":"#copper"},"south":{"texture":"#copper"}}},
+    {"name":"pyrion_relief","from":[12,1.13,1.69],"to":[12.17,2.45,2.31],"faces":{"east":{"texture":"#copper"},"down":{"texture":"#copper"},"up":{"texture":"#copper"},"north":{"texture":"#copper"},"south":{"texture":"#copper"}}},
+    {"name":"pyrion_relief","from":[0.9985,13.83,0.65],"to":[1.6485,14,4.35],"faces":{"west":{"texture":"#copper"},"east":{"texture":"#copper"},"down":{"texture":"#copper"},"north":{"texture":"#copper"},"south":{"texture":"#copper"}}},
+    {"name":"pyrion_relief","from":[13.39,0.65,6.83],"to":[14.04,15.35,7],"faces":{"west":{"texture":"#copper"},"east":{"texture":"#copper"},"down":{"texture":"#copper"},"up":{"texture":"#copper"},"north":{"texture":"#copper"}}},
+    {"name":"pyrion_relief","from":[14.04,1.13,6.83],"to":[14.66,2.45,7],"faces":{"west":{"texture":"#copper"},"east":{"texture":"#copper"},"down":{"texture":"#copper"},"up":{"texture":"#copper"},"north":{"texture":"#copper"}}},
+    {"name":"pyrion_relief","from":[13.39,0.65,11],"to":[14.04,15.35,11.17],"faces":{"west":{"texture":"#copper"},"east":{"texture":"#copper"},"down":{"texture":"#copper"},"up":{"texture":"#copper"},"south":{"texture":"#copper"}}},
+    {"name":"pyrion_relief","from":[14.04,1.13,11],"to":[14.66,2.45,11.17],"faces":{"west":{"texture":"#copper"},"east":{"texture":"#copper"},"down":{"texture":"#copper"},"up":{"texture":"#copper"},"south":{"texture":"#copper"}}}
+  ]
+}

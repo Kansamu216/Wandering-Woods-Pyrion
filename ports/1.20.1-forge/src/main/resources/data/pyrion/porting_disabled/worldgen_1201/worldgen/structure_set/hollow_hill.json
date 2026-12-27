@@ -1,0 +1,11 @@
+{
+  "placement": {
+    "type": "pyrion:hollow_hill"
+  },
+  "structures": [
+    {
+      "structure": "pyrion:hollow_hill",
+      "weight": 1
+    }
+  ]
+}

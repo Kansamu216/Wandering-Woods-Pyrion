@@ -1,0 +1,66 @@
+{
+  "type": "pyrion:research",
+  "study": "alchemy",
+  "finding": "control",
+  "cells": [
+    {
+      "forward": 0,
+      "ingredient": {
+        "item": "pyrion:crucible"
+      }
+    },
+    {
+      "forward": 1,
+      "ingredient": [
+        {
+          "item": "pyrion:essence_light"
+        }
+      ]
+    },
+    {
+      "forward": 0,
+      "right": 1,
+      "ingredient": {
+        "item": "pyrion:essence_echo"
+      }
+    }
+  ],
+  "beats": [
+    {
+      "tick": 0,
+      "cell": 1,
+      "motion": "pulse",
+      "duration": 14,
+      "sound": "pyrion:research.bloom",
+      "pitch": 1.1
+    },
+    {
+      "tick": 5,
+      "cell": 0,
+      "motion": "wave",
+      "duration": 23
+    },
+    {
+      "tick": 19,
+      "cell": 2,
+      "motion": "pulse",
+      "duration": 15,
+      "sound": "pyrion:research.bloom",
+      "pitch": 1.45
+    },
+    {
+      "tick": 29,
+      "cell": 0,
+      "motion": "trace",
+      "duration": 31
+    },
+    {
+      "tick": 38,
+      "cell": 1,
+      "motion": "inscribe",
+      "duration": 27,
+      "sound": "pyrion:research.quill",
+      "pitch": 1.1
+    }
+  ]
+}

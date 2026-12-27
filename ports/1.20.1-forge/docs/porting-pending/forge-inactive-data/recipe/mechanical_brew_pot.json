@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " S ",
+    "GKP",
+    " B "
+  ],
+  "key": {
+    "S": {
+      "item": "pyrion:drive_shaft"
+    },
+    "G": {
+      "item": "pyrion:gearbox"
+    },
+    "K": {
+      "item": "pyrion:brew_pot"
+    },
+    "P": {
+      "item": "pyrion:pyrion_pipe"
+    },
+    "B": {
+      "item": "pyrion:pyrion_steel_plate"
+    }
+  },
+  "result": {
+    "id": "pyrion:mechanical_brew_pot"
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " P ",
+    "GXG",
+    "CPC"
+  ],
+  "key": {
+    "P": {
+      "item": "pyrion:jadevein_planks"
+    },
+    "X": {
+      "item": "pyrion:amber_tassel"
+    },
+    "G": {
+      "item": "minecraft:glass"
+    },
+    "C": {
+      "item": "minecraft:copper_ingot"
+    }
+  },
+  "result": {
+    "id": "pyrion:pyrion_lantern",
+    "count": 1
+  }
+}

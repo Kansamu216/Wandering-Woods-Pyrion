@@ -1,0 +1,35 @@
+{
+  "type": "pyrion:forging",
+  "operation": "assembly",
+  "inputs": [
+    {
+      "ingredient": {
+        "item": "pyrion:pyrion_steel_plate"
+      },
+      "count": 4
+    },
+    {
+      "ingredient": {
+        "item": "pyrion:pyrion_focus"
+      },
+      "count": 2
+    },
+    {
+      "ingredient": {
+        "item": "pyrion:ring_iron_ingot"
+      },
+      "count": 2
+    },
+    {
+      "ingredient": {
+        "item": "pyrion:ring_resin"
+      }
+    }
+  ],
+  "pyrion": 1000,
+  "ticks": 240,
+  "result": {
+    "id": "pyrion:pyrion_drive_core",
+    "count": 1
+  }
+}

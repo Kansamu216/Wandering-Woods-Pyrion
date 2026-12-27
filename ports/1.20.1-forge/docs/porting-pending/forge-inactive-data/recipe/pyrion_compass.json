@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [" C ", "PXP", " C "],
+  "key": {
+    "C": { "item": "minecraft:copper_ingot" },
+    "P": { "item": "pyrion:redheart_planks" },
+    "X": { "item": "pyrion:pyrion_crystal" }
+  },
+  "result": { "id": "pyrion:pyrion_compass", "count": 1 }
+}

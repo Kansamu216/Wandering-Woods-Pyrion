@@ -1,0 +1,13 @@
+{
+  "type": "pyrion:forging",
+  "operation": "fitting",
+  "inputs": [
+    { "ingredient": { "item": "pyrion:pyrion_steel_shield" }, "count": 1 },
+    { "ingredient": { "item": "pyrion:pyrion_drive_core" }, "count": 1 },
+    { "ingredient": { "item": "pyrion:glow_amber" }, "count": 1 },
+    { "ingredient": { "item": "pyrion:ring_resin" }, "count": 1 }
+  ],
+  "pyrion": 750,
+  "ticks": 160,
+  "result": { "id": "pyrion:driven_shield", "count": 1 }
+}

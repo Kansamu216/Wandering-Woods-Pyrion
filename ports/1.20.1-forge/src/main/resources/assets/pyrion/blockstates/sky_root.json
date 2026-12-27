@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=x": {
+      "model": "pyrion:block/sky_root",
+      "x": 90,
+      "y": 90
+    },
+    "axis=y": {
+      "model": "pyrion:block/sky_root"
+    },
+    "axis=z": {
+      "model": "pyrion:block/sky_root",
+      "x": 90
+    }
+  }
+}

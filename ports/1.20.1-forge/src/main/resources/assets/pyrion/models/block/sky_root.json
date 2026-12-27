@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "pyrion:block/sky_root_top",
+    "side": "pyrion:block/sky_root"
+  }
+}

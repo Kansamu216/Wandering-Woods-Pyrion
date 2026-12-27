@@ -1,0 +1,97 @@
+{
+  "loader": "neoforge:separate_transforms",
+  "gui_light": "front",
+  "textures": {
+    "particle": "pyrion:item/driven_bow_pulling_1_cold"
+  },
+  "base": {
+    "parent": "minecraft:item/generated",
+    "textures": {
+      "layer0": "pyrion:item/driven_bow_pulling_1_cold",
+      "particle": "#layer0"
+    },
+    "display": {
+      "gui": {
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "translation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          0.94,
+          0.94,
+          0.94
+        ]
+      },
+      "ground": {
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "translation": [
+          0,
+          2,
+          0
+        ],
+        "scale": [
+          0.5,
+          0.5,
+          0.5
+        ]
+      },
+      "fixed": {
+        "rotation": [
+          0,
+          180,
+          0
+        ],
+        "translation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          0.95,
+          0.95,
+          0.95
+        ]
+      }
+    }
+  },
+  "perspectives": {
+    "firstperson_righthand": {
+      "parent": "pyrion:item/driven_bow_pulling_1_shape",
+      "textures": {
+        "layer0": "pyrion:item/driven_bow_pulling_1_cold",
+        "particle": "#layer0"
+      }
+    },
+    "firstperson_lefthand": {
+      "parent": "pyrion:item/driven_bow_pulling_1_shape",
+      "textures": {
+        "layer0": "pyrion:item/driven_bow_pulling_1_cold",
+        "particle": "#layer0"
+      }
+    },
+    "thirdperson_righthand": {
+      "parent": "pyrion:item/driven_bow_pulling_1_shape",
+      "textures": {
+        "layer0": "pyrion:item/driven_bow_pulling_1_cold",
+        "particle": "#layer0"
+      }
+    },
+    "thirdperson_lefthand": {
+      "parent": "pyrion:item/driven_bow_pulling_1_shape",
+      "textures": {
+        "layer0": "pyrion:item/driven_bow_pulling_1_cold",
+        "particle": "#layer0"
+      }
+    }
+  }
+}

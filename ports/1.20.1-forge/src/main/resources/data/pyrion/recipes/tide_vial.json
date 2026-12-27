@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "S",
+    "P"
+  ],
+  "key": {
+    "P": {
+      "item": "pyrion:tide_pearl"
+    },
+    "S": {
+      "item": "pyrion:sealed_vial"
+    }
+  },
+  "result": {
+    "item": "pyrion:tide_vial",
+    "count": 1
+  }
+}

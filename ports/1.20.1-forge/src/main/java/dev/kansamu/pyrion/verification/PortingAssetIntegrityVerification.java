@@ -40,6 +40,10 @@ public final class PortingAssetIntegrityVerification {
             Pattern.compile("PyrionIds\\.(\\w+)");
     private static final Pattern BLOCK_ITEM_REFERENCE =
             Pattern.compile("registerBlockItem\\(\\s*(\\w+)\\s*\\)");
+    private static final Pattern DIRECT_ID_REFERENCE =
+            Pattern.compile(
+                    "(?:simpleItem|simpleBlock|lightBlock|registerBlock|ITEMS\\.register|BLOCKS\\.register)"
+                            + "\\(\\s*\"([^\"]+)\"");
 
     public static void main(String[] args) {
         if (args.length != 5) {
@@ -157,7 +161,6 @@ public final class PortingAssetIntegrityVerification {
             return new RegistryInventory(Set.of(), Set.of());
         }
 
-        String registryText = readText(registrySource, failures);
         String idsText = readText(idsSource, failures);
         Map<String, String> ids = new LinkedHashMap<>();
         Matcher idMatcher = ID_CONSTANT.matcher(idsText);
@@ -167,45 +170,84 @@ public final class PortingAssetIntegrityVerification {
 
         Set<String> items = new LinkedHashSet<>();
         Set<String> blocks = new LinkedHashSet<>();
-        Map<String, String> blockFields = new LinkedHashMap<>();
         List<String> unsupported = new ArrayList<>();
 
-        Matcher declarationMatcher = REGISTRY_DECLARATION.matcher(registryText);
-        while (declarationMatcher.find()) {
-            String type = declarationMatcher.group(1);
-            String field = declarationMatcher.group(2);
-            String initializer = declarationMatcher.group(3);
-            if ("Block".equals(type)) {
-                String id = resolvePyrionId(initializer, ids);
-                if (id == null || !initializer.contains("BLOCKS.register")) {
-                    unsupported.add(field + " has an unsupported block declaration");
+        List<Path> registrySources = new ArrayList<>();
+        Path registryDirectory = registrySource.getParent();
+        if (registryDirectory != null && Files.isDirectory(registryDirectory)) {
+            try (var sources = Files.list(registryDirectory)) {
+                sources.filter(path -> path.getFileName().toString().startsWith("PyrionForge")
+                                && path.getFileName().toString().endsWith("Registries.java"))
+                        .sorted()
+                        .forEach(registrySources::add);
+            } catch (IOException exception) {
+                addFailure(failures,
+                        "Could not enumerate registry sources: " + exception.getMessage());
+            }
+        }
+        if (registrySources.isEmpty()) {
+            registrySources.add(registrySource);
+        }
+
+        for (Path source : registrySources) {
+            String registryText = readText(source, failures);
+            Map<String, String> blockFields = new LinkedHashMap<>();
+            Matcher declarationMatcher = REGISTRY_DECLARATION.matcher(registryText);
+            while (declarationMatcher.find()) {
+                String type = declarationMatcher.group(1);
+                String field = declarationMatcher.group(2);
+                String initializer = declarationMatcher.group(3);
+                if ("Block".equals(type)) {
+                    String id = resolvePyrionId(initializer, ids);
+                    if (id == null) {
+                        Matcher direct = DIRECT_ID_REFERENCE.matcher(initializer);
+                        if (direct.find()) {
+                            id = direct.group(1);
+                        }
+                    }
+                    if (id == null || (!initializer.contains("BLOCKS.register")
+                            && !initializer.contains("registerBlock(")
+                            && !initializer.contains("simpleBlock(")
+                            && !initializer.contains("lightBlock("))) {
+                        unsupported.add(source.getFileName() + ":" + field
+                                + " has an unsupported block declaration");
+                        continue;
+                    }
+                    addRegistryId(blocks, id, "block", field, failures);
+                    blockFields.put(field, id);
                     continue;
                 }
-                addRegistryId(blocks, id, "block", field, failures);
-                blockFields.put(field, id);
-                continue;
-            }
 
-            String id = resolvePyrionId(initializer, ids);
-            if (id != null && initializer.contains("ITEMS.register")
-                    || id != null && initializer.contains("registerSimpleItem")) {
-                addRegistryId(items, id, "item", field, failures);
-                continue;
-            }
-
-            Matcher blockItemMatcher = BLOCK_ITEM_REFERENCE.matcher(initializer);
-            if (blockItemMatcher.find()) {
-                String blockId = blockFields.get(blockItemMatcher.group(1));
-                if (blockId == null) {
-                    unsupported.add(field + " references an unknown block field "
-                            + blockItemMatcher.group(1));
-                } else {
-                    addRegistryId(items, blockId, "item", field, failures);
+                String id = resolvePyrionId(initializer, ids);
+                if (id == null) {
+                    Matcher direct = DIRECT_ID_REFERENCE.matcher(initializer);
+                    if (direct.find()) {
+                        id = direct.group(1);
+                    }
                 }
-                continue;
-            }
+                if (id != null && (initializer.contains("ITEMS.register")
+                        || initializer.contains("registerSimpleItem")
+                        || initializer.contains("simpleItem("))) {
+                    addRegistryId(items, id, "item", field, failures);
+                    continue;
+                }
 
-            unsupported.add(field + " has an unsupported item declaration");
+                Matcher blockItemMatcher = BLOCK_ITEM_REFERENCE.matcher(initializer);
+                if (blockItemMatcher.find()) {
+                    String blockId = blockFields.get(blockItemMatcher.group(1));
+                    if (blockId == null) {
+                        unsupported.add(source.getFileName() + ":" + field
+                                + " references an unknown block field "
+                                + blockItemMatcher.group(1));
+                    } else {
+                        addRegistryId(items, blockId, "item", field, failures);
+                    }
+                    continue;
+                }
+
+                unsupported.add(source.getFileName() + ":" + field
+                        + " has an unsupported item declaration");
+            }
         }
 
         if (!unsupported.isEmpty()) {

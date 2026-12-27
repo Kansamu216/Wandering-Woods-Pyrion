@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "III",
+    "ILI"
+  ],
+  "key": {
+    "I": {
+      "tag": "c:ingots/pyrion_steel"
+    },
+    "L": {
+      "item": "pyrion:wind_leather"
+    }
+  },
+  "result": {
+    "id": "pyrion:pyrion_steel_helmet"
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "I I",
+    "C C"
+  ],
+  "key": {
+    "C": {
+      "item": "pyrion:pyrion_drive_core"
+    },
+    "I": {
+      "item": "pyrion:pyrion_steel_ingot"
+    }
+  },
+  "result": {
+    "item": "pyrion:driven_boots",
+    "count": 1
+  }
+}

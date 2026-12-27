@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "stage=0": {
+      "model": "pyrion:block/driftfruit_spent"
+    },
+    "stage=1": {
+      "model": "pyrion:block/driftfruit_folded"
+    },
+    "stage=2": {
+      "model": "pyrion:block/driftfruit"
+    }
+  }
+}

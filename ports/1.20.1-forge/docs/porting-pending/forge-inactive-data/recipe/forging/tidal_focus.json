@@ -1,0 +1,13 @@
+{
+  "type": "pyrion:forging",
+  "operation": "assembly",
+  "inputs": [
+    { "ingredient": { "item": "pyrion:tide_pearl" } },
+    { "ingredient": { "item": "pyrion:wind_floss" } },
+    { "ingredient": { "item": "pyrion:frost_resin" } },
+    { "ingredient": { "item": "pyrion:sulfur_crystal" } }
+  ],
+  "pyrion": 500,
+  "ticks": 140,
+  "result": { "id": "pyrion:pyrion_focus", "count": 2 }
+}

@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "SS",
+    "SS"
+  ],
+  "key": {
+    "S": {
+      "item": "pyrion:shellstone"
+    }
+  },
+  "category": "building",
+  "result": {
+    "id": "pyrion:shell_bricks",
+    "count": 4
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "pyrion:block/sail_hub",
+      "x": 0,
+      "y": 0
+    },
+    "facing=east": {
+      "model": "pyrion:block/sail_hub",
+      "x": 0,
+      "y": 90
+    },
+    "facing=south": {
+      "model": "pyrion:block/sail_hub",
+      "x": 0,
+      "y": 180
+    },
+    "facing=west": {
+      "model": "pyrion:block/sail_hub",
+      "x": 0,
+      "y": 270
+    },
+    "facing=up": {
+      "model": "pyrion:block/sail_hub",
+      "x": 270,
+      "y": 0
+    },
+    "facing=down": {
+      "model": "pyrion:block/sail_hub",
+      "x": 90,
+      "y": 0
+    }
+  }
+}
