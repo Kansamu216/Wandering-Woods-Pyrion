@@ -16,7 +16,7 @@ The current milestone is a runnable, test-validated migration slice. It is suita
 | Verified port resources | 1,263 |
 | Sound-event keys | 413 / 413 |
 | Referenced OGG files in JAR | 673 / 673 |
-| Required Forge GameTests | 28 / 28 |
+| Required Forge GameTests | 29 / 29 |
 | Build gate | BUILD SUCCESSFUL |
 
 The resource and audio counts come from verifyPortingAssets and verifyAudioCoverage. The runtime count comes from the Forge GameTest server.
@@ -62,9 +62,9 @@ The resource and audio counts come from verifyPortingAssets and verifyAudioCover
 
 ### World and progression data
 
-The mainline custom biomes, terrain noise, density functions, configured and placed features, structures, structure sets and custom dimension data are not active in the Forge port. The files are retained under src/main/resources/data/pyrion/porting_disabled/worldgen_1201/ so they do not block startup. Other inactive recipe, loot-table, NeoForge and structure data is archived under docs/porting-pending/forge-inactive-data/.
+The mainline custom biomes, terrain noise, density functions, configured and placed features, structures and structure sets are not active in the Forge port. The port now includes a minimal `pyrion:wandering_woods` fallback dimension using vanilla overworld noise and a fixed plains biome. The custom worldgen files are retained under src/main/resources/data/pyrion/porting_disabled/worldgen_1201/ so they do not block startup. Other inactive recipe, loot-table, NeoForge and structure data is archived under docs/porting-pending/forge-inactive-data/.
 
-The active runtime currently uses the vanilla overworld. A complete region and dimension migration requires Forge 1.20.1 codec and registry implementations, then isolated startup and world-generation tests for each group.
+The active runtime still starts in the vanilla overworld. A complete region migration requires Forge 1.20.1 codec and registry implementations, then isolated startup and world-generation tests for each group. The fallback dimension has a registry-load GameTest, while custom region generation remains pending.
 
 ### Mainline behavior parity
 

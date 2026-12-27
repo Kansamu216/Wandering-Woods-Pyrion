@@ -23,7 +23,7 @@ The current workspace is a runnable alpha milestone of the Minecraft 1.20.1 Forg
 | Sound-event keys | 413 of 413 |
 | Packaged OGG files | 673 of 673 |
 | Packaged audio bytes | 13,684,384 |
-| Forge GameTests | 28 of 28 |
+| Forge GameTests | 29 of 29 |
 | Build gate | BUILD SUCCESSFUL |
 
 Implemented slices include the Research recipe adapter, migrated vanilla recipes, tank capability and menu, kiln, steel furnace, forging table, assembly table, equipment, alchemy and basic entity or boss behavior.
@@ -34,7 +34,7 @@ Implemented slices include the Research recipe adapter, migrated vanilla recipes
 
 SHA-256 for the latest local artifact
 
-    2269C99E1A09E6CC8CDD9733E6649D79F77EF39FDB8DAC337268A7045D4990F3
+    76EC8C6AC3DE26E1E208D845D2095EA9950BEBFDEEE4371C9D74E87D30249869
 
 The player-facing JAR excludes development GameTest and verification classes, disabled worldgen data, legacy singular recipe and loot-table directories, NeoForge biome modifiers and inactive structure test data.
 
@@ -52,7 +52,7 @@ The acceptance task runs the static checks and Forge GameTest server. The explic
 
 ## Known limitations
 
-- Custom world generation, structures, biomes and the custom dimension are not active
+- Custom world generation, structures and biomes are not active. The custom dimension currently uses a vanilla-overworld fallback generator
 - Mainline behavior parity is incomplete for machines, plants, bosses, effects and progression
 - Full client model animation, particles, shaders, Ponder scenes and animated machine rendering are not migrated
 - Create, Flywheel, Curios and JEI runtime adapters are not complete

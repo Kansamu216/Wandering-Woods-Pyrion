@@ -17,11 +17,11 @@ The port is a runnable migration milestone for local playtest and integration wo
 - Tank capability and menu slice
 - Kiln, steel furnace, forging table and assembly table processing slices
 - Equipment, alchemy and basic entity or boss vertical slices
-- 28 required Forge GameTests passing
+- 29 required Forge GameTests passing
 
 ## Known scope limits
 
-Custom biomes, terrain generation, structures and the pyrion:wandering_woods dimension are isolated under src/main/resources/data/pyrion/porting_disabled/. The active Forge runtime uses the vanilla overworld while those registries are ported.
+The pyrion:wandering_woods dimension now has an active vanilla-overworld fallback with a fixed plains biome. Custom biomes, terrain generation and structures remain isolated under src/main/resources/data/pyrion/porting_disabled/ until their Forge codecs and registries are migrated.
 
 Boss entities currently use the Forge port's basic renderer path. Full mainline model animation, particles, custom rendering, Ponder scenes and optional Create, Curios, JEI and Flywheel runtime adapters still need separate migration work.
 
@@ -55,7 +55,7 @@ Milestone acceptance gate
 
     .\gradlew.bat clean check build runGameTestServer --no-daemon --console=plain "-Dorg.gradle.java.installations.paths=C:\Program Files\Microsoft\jdk-25.0.3.9-hotspot"
 
-The same gate is available as `portingAcceptance` after the initial clean build.
+The shorter acceptance task is `portingAcceptance`. It runs the verification tasks and the Forge GameTest server.
 
 The player-facing artifact is written to
 

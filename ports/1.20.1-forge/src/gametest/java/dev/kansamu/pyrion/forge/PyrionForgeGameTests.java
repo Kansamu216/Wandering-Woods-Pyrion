@@ -4,14 +4,17 @@ import dev.kansamu.pyrion.recipes.forge1201.PyrionForgeRecipeRegistries;
 import dev.kansamu.pyrion.recipes.forge1201.ForgeResearchRecipe;
 import dev.kansamu.pyrion.shared.PyrionIds;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.dimension.LevelStem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -104,6 +107,17 @@ public final class PyrionForgeGameTests {
         test.assertTrue(
                 BuiltInRegistries.BLOCK.get(PYRION_BLOCK_ID) == PyrionForgeRegistries.PYRION_BLOCK.get(),
                 "pyrion_block was not registered in the block registry");
+        test.succeed();
+    }
+
+    @GameTest(template = "empty", batch = "pyrion")
+    public static void fallbackWanderingWoodsDimensionIsLoaded(GameTestHelper test) {
+        ResourceKey<LevelStem> key = ResourceKey.create(
+                Registries.LEVEL_STEM,
+                new ResourceLocation(PyrionIds.MOD_ID, "wandering_woods"));
+        test.assertTrue(
+                test.getLevel().getServer().registryAccess().registryOrThrow(Registries.LEVEL_STEM).containsKey(key.location()),
+                "pyrion:wandering_woods level stem was not loaded");
         test.succeed();
     }
 
