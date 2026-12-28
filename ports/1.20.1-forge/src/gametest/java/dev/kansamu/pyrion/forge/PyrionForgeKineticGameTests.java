@@ -3,12 +3,15 @@ package dev.kansamu.pyrion.forge;
 import dev.kansamu.pyrion.forge.machine.kinetics.KineticBlockEntity;
 import dev.kansamu.pyrion.shared.PyrionIds;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.Fluids;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 import net.minecraft.resources.ResourceLocation;
@@ -26,24 +29,29 @@ public final class PyrionForgeKineticGameTests {
         placeLine(test, relativeOrigin);
         KineticBlockEntity crank = kinetic(test, origin);
         crank.crank();
-        tickNetwork(test, origin, 4);
 
         KineticBlockEntity shaft = kinetic(test, origin.east());
         KineticBlockEntity gearbox = kinetic(test, origin.east(2));
         KineticBlockEntity outputShaft = kinetic(test, origin.east(3));
         KineticBlockEntity hub = kinetic(test, origin.east(4));
-        test.assertTrue(crank.speed() > 0, "hand crank did not become powered");
-        test.assertTrue(shaft.speed() > 0, "drive shaft did not receive crank motion");
-        test.assertTrue(gearbox.speed() < 0, "gearbox did not reverse the transmitted motion");
-        test.assertTrue(outputShaft.speed() < 0, "output shaft lost gearbox direction");
+        test.assertTrue(crank.speed() == 32, "hand crank did not reach +32 RPM");
+        test.assertTrue(shaft.speed() == 32, "drive shaft did not receive crank motion");
+        test.assertTrue(gearbox.speed() == 32, "gearbox did not preserve 1:1 crank motion");
+        test.assertTrue(outputShaft.speed() == 32, "output shaft lost gearbox direction");
+        test.assertTrue(hub.speed() == 32, "sail hub lost output shaft direction");
         test.assertTrue(hub.completedBatches() > 0 || hub.work() > 0,
                 "sail hub did not consume transmitted work");
+        crank.crank(true);
+        test.assertTrue(crank.speed() == -32 && shaft.speed() == -32 && gearbox.speed() == -32
+                        && outputShaft.speed() == -32 && hub.speed() == -32,
+                "reverse crank motion did not reach the entire line at -32 RPM");
         test.succeed();
     }
 
     @GameTest(template = "empty", batch = "pyrion_kinetics")
     public static void waterWheelStopsWhenWaterIsRemoved(GameTestHelper test) {
-        BlockPos relativeWheelPos = BlockPos.ZERO;
+        // Leave all eight rim cells clear of the template floor.
+        BlockPos relativeWheelPos = new BlockPos(0, 3, 0);
         BlockPos wheelPos = test.absolutePos(relativeWheelPos);
         test.assertTrue(PyrionForgeMachineRegistries.WATER_WHEEL != null, "water wheel block is absent");
         test.assertTrue(BuiltInRegistries.BLOCK.get(new ResourceLocation(PyrionIds.MOD_ID, "water_wheel"))
@@ -56,18 +64,29 @@ public final class PyrionForgeKineticGameTests {
         test.assertTrue(test.getLevel().getBlockState(wheelPos).getBlock() == PyrionForgeMachineRegistries.WATER_WHEEL,
                 "water wheel placement did not persist");
         put(test, relativeWheelPos.east(), PyrionForgeMachineRegistries.DRIVE_SHAFT);
-        put(test, relativeWheelPos.east(2), PyrionForgeMachineRegistries.SAIL_HUB);
-        put(test, relativeWheelPos.north(), Blocks.WATER);
-        tickNetwork(test, wheelPos, 3);
+        put(test, relativeWheelPos.east(2), PyrionForgeMachineRegistries.SAIL_HUB.defaultBlockState()
+                .setValue(SailHub.FRONT, Direction.EAST));
         KineticBlockEntity wheel = kinetic(test, wheelPos);
+        KineticBlockEntity shaft = kinetic(test, wheelPos.east());
         KineticBlockEntity hub = kinetic(test, wheelPos.east(2));
-        test.assertTrue(wheel.speed() > 0 && hub.work() > 0,
+        BlockPos stream = relativeWheelPos.south();
+        put(test, stream, Blocks.WATER);
+        test.assertTrue(!wheel.powered() && wheel.speed() == 0 && shaft.speed() == 0
+                        && hub.speed() == 0 && hub.work() == 0, "still water drove the line");
+        put(test, stream, Fluids.FLOWING_WATER.getFlowing(8, true).createLegacyBlock());
+        // powered() rescans after a same-tick fluid change.
+        test.assertTrue(wheel.powered() && wheel.speed() == 32 && shaft.speed() == 32
+                        && hub.speed() == 32 && hub.work() > 0,
                 "water wheel did not power its connected line");
-        put(test, relativeWheelPos.north(), Blocks.AIR);
-        tickNetwork(test, wheelPos, 2);
-        test.assertTrue(wheel.speed() == 0 && hub.speed() == 0,
-                "kinetic line kept running after water was removed");
-        test.succeed();
+        int work = hub.work();
+        put(test, stream, Blocks.AIR);
+        test.assertTrue(test.getLevel().getFluidState(wheelPos.south()).isEmpty(), "water was not removed");
+        test.runAfterDelay(2, () -> {
+            test.assertTrue(wheel.speed() == 0 && shaft.speed() == 0 && hub.speed() == 0,
+                    "kinetic line kept running after water was removed");
+            test.assertTrue(hub.work() == work, "sail hub kept working after water was removed");
+            test.succeed();
+        });
     }
 
     @GameTest(template = "empty", batch = "pyrion_kinetics")
@@ -92,16 +111,19 @@ public final class PyrionForgeKineticGameTests {
         put(test, origin.east(), PyrionForgeMachineRegistries.DRIVE_SHAFT);
         put(test, origin.east(2), PyrionForgeMachineRegistries.GEARBOX);
         put(test, origin.east(3), PyrionForgeMachineRegistries.DRIVE_SHAFT);
-        put(test, origin.east(4), PyrionForgeMachineRegistries.SAIL_HUB);
+        put(test, origin.east(4), PyrionForgeMachineRegistries.SAIL_HUB.defaultBlockState()
+                .setValue(SailHub.FRONT, Direction.EAST));
     }
 
-    private static void put(GameTestHelper test, BlockPos relativePos, net.minecraft.world.level.block.Block block) {
-        test.setBlock(relativePos, block);
+    private static void put(GameTestHelper test, BlockPos relativePos, Block block) {
+        put(test, relativePos, block.defaultBlockState());
+    }
+
+    private static void put(GameTestHelper test, BlockPos relativePos, BlockState state) {
+        test.setBlock(relativePos, state);
         BlockPos absolutePos = test.absolutePos(relativePos);
-        if (test.getLevel().getBlockState(absolutePos).getBlock() != block) {
-            throw new AssertionError("kinetic block was replaced: requestedKey="
-                    + BuiltInRegistries.BLOCK.getKey(block)
-                    + " requestedStateId=" + net.minecraft.world.level.block.Block.getId(block.defaultBlockState())
+        if (test.getLevel().getBlockState(absolutePos) != state) {
+            throw new AssertionError("kinetic block was replaced: requestedState=" + state
                     + " actualState=" + test.getLevel().getBlockState(absolutePos));
         }
     }

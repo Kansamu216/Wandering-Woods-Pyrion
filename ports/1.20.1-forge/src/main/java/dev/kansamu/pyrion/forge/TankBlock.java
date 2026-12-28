@@ -45,7 +45,7 @@ public final class TankBlock extends BaseEntityBlock {
             Player player,
             InteractionHand hand,
             BlockHitResult hit) {
-        if (hand != InteractionHand.MAIN_HAND || !player.getItemInHand(hand).isEmpty()) {
+        if (hand != InteractionHand.MAIN_HAND) {
             return InteractionResult.PASS;
         }
 
@@ -54,6 +54,15 @@ public final class TankBlock extends BaseEntityBlock {
             return InteractionResult.PASS;
         }
 
+        if (!player.getItemInHand(hand).isEmpty()) {
+            if (!net.minecraftforge.fluids.FluidUtil.getFluidHandler(player.getItemInHand(hand)).isPresent())
+                return InteractionResult.PASS;
+            var handler = tank.getCapability(net.minecraftforge.common.capabilities.ForgeCapabilities.FLUID_HANDLER)
+                    .orElse(null);
+            if (!level.isClientSide && handler != null)
+                net.minecraftforge.fluids.FluidUtil.interactWithFluidHandler(player, hand, handler);
+            return InteractionResult.sidedSuccess(level.isClientSide);
+        }
         if (level.isClientSide) {
             return InteractionResult.SUCCESS;
         }

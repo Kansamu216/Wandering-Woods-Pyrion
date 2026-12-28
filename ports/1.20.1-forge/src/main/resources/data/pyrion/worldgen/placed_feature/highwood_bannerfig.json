@@ -1,5 +1,5 @@
 {
-  "feature": "pyrion:bannerfig_tree",
+  "feature": "pyrion:wild_bannerfig",
   "placement": [
     { "type": "minecraft:count", "count": 2 },
     { "type": "minecraft:in_square" },

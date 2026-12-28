@@ -26,19 +26,19 @@ The current workspace is a runnable, test-validated alpha build of the Minecraft
 | Sound-event keys | 413 of 413 |
 | Packaged OGG files | 673 of 673 |
 | Packaged audio bytes | 13,684,384 |
-| Player-facing JAR bytes | 16,810,125 |
-| Forge GameTests | 151 of 151 required tests in the latest clean acceptance run, across 47 source files |
+| Player-facing JAR bytes | 16,974,803 |
+| Forge GameTests | 221 of 221 required tests in the latest clean acceptance run, across 64 source files |
 | Build gate | BUILD SUCCESSFUL |
 
 Implemented slices include the Research runtime, data-driven forging recipe adapter, migrated vanilla recipes, Tank capability and menu, the five workshop machine registrations, accepted-fluid pipe transfer, shared workshop processing and menu code, Brew Pot interaction and capabilities, equipment growth state, alchemy and basic entity or boss behavior. Brew Pot includes server-authoritative water-backed processing, player insertion and output extraction, Forge item and fluid capabilities, block removal drops and NBT persistence.
 
 ## Build output
 
-    build\libs\pyrion-forge-1.20.1-0.1.0-alpha.8-1.20.1.jar
+    build\libs\pyrion-forge-1.20.1-0.1.0-alpha.9-1.20.1.jar
 
-SHA-256 for the final alpha.8 artifact
+SHA-256 for the final alpha.9 artifact
 
-    91365F7F00D217E608FA8D33686A5A5989A614879328F22C449C2F1F66E79EEC
+    5272FF9074A68D13468EC7C9A1E960ACA47C4359C721FDCEB91D03EC560A48E8
 
 The player-facing JAR excludes development GameTest and verification classes, disabled worldgen data, legacy singular recipe and loot-table directories, NeoForge biome modifiers and inactive structure test data.
 
@@ -68,9 +68,9 @@ The full acceptance task runs the static checks and Forge GameTest server. The e
 - The machine classes are verified vertical slices. Full mainline machine semantics, multiblock behavior, automation graph and progression remain incomplete
 - Mainline behavior parity is incomplete for plants, blocks, bosses, effects and progression
 - Full client model animation, boss presentation, shaders, Ponder scenes and animated machine rendering are not migrated
-- Create, Flywheel, Curios and JEI runtime adapters are not complete
+- Create, Flywheel and Curios runtime adapters are incomplete. JEI covers six workshop categories
 - Optional-dependency matrix coverage is not complete
-- The latest 151 of 151 required GameTest result validates the recorded milestone. No GameTest result can be used to claim complete port parity
+- The latest 221 of 221 required GameTest result validates the recorded milestone. No GameTest result can be used to claim complete port parity
 - The milestone also includes six resolved boss loot tables, persistent boss mechanism flags, custom boss particle dispatch, and four additional kiln contract tests
 
 These boundaries are tracked in `PORTING_GAP_REPORT.md`.

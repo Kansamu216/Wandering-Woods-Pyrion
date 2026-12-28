@@ -1,16 +1,20 @@
 {
   "type": "minecraft:crafting_shaped",
+  "category": "equipment",
   "pattern": [
-    "IPI",
-    "III",
-    " I "
+    "PIP",
+    "IGI",
+    " P "
   ],
   "key": {
     "P": {
-      "tag": "minecraft:planks"
+      "item": "pyrion:redheart_planks"
     },
     "I": {
-      "item": "pyrion:pyrion_steel_ingot"
+      "tag": "c:ingots/pyrion_steel"
+    },
+    "G": {
+      "item": "pyrion:amber_glue"
     }
   },
   "result": {

@@ -567,5 +567,11 @@
   "item.pyrion.windplum_planks": "Windplum Planks",
   "item.pyrion.windplum_sapling": "Windplum Sapling",
   "item.pyrion.woven_palm": "Woven Palm",
-  "block.pyrion.pyrion_fluid": "Pyrion Fluid"
+  "block.pyrion.pyrion_fluid": "Pyrion Fluid",
+  "screen.pyrion.tank.empty": "Empty",
+  "screen.pyrion.tank.pyrion": "Liquid Pyrion",
+  "guide.pyrion.forge.melting": "Melting Pyrion",
+  "guide.pyrion.forge.melting.body": "Place a tank next to the Kiln Core. Feed the kiln Pyrion Crystals and coal. Each crystal yields 250 mB. Use the tank with an empty hand to check the level.",
+  "guide.pyrion.forge.steel": "First steel",
+  "guide.pyrion.forge.steel.body": "Face the blast furnace. Connect power on your left and a tank at the rear right. Load iron and coal. Keep the drive turning. Each ingot uses 125 mB."
 }

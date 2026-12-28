@@ -1,0 +1,22 @@
+{
+  "jei.pyrion.process.hammering": "Hand Forging",
+  "jei.pyrion.process.melting": "Pyrion Melting",
+  "jei.pyrion.process.steelmaking": "Blast Smelting",
+  "jei.pyrion.process.brew_pot": "Hand Alchemy",
+  "jei.pyrion.process.forging": "Pyrion Forging",
+  "jei.pyrion.process.assembly": "Pyrion Assembly",
+  "jei.pyrion.port.forging": "Insert in order",
+  "jei.pyrion.port.upgrade": "Ordered · Empty output",
+  "jei.pyrion.port.assembly": "Base on left · Mix materials",
+  "jei.pyrion.port.reinforce": "Reinforce gear",
+  "jei.pyrion.port.repair": "Full repair",
+  "jei.pyrion.port.spring": "Reinforced · Repair 50%",
+  "jei.pyrion.port.hits_2": "2 hammer strikes",
+  "jei.pyrion.port.hits_3": "3 hammer strikes",
+  "jei.pyrion.port.outlet": "Fuel · Connect fluid outlet",
+  "jei.pyrion.port.power": "Power and fluid inlet",
+  "jei.pyrion.port.heat": "Heat · No alembic",
+  "jei.pyrion.port.alembic": "Heat · Alembic",
+  "jei.pyrion.port.ink": "No heat required",
+  "jei.pyrion.port.mix": "Heat · Vial returned"
+}

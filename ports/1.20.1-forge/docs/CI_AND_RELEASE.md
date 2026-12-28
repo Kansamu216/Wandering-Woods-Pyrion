@@ -41,3 +41,7 @@ Run `./gradlew clean portingAcceptance` and use only the SRG-mapped JAR in `buil
 On a machine with a display, run `./gradlew runClient -PsmokeClient`. This isolated client exits at the title screen after checking item models. The task also checks the client log for Pyrion resource errors. Normal interactive runs use `run/`. The acceptance task clears only its own `build/pyrion-game-run` directory.
 
 The two files under [workflow-templates](workflow-templates/) are inactive examples. To activate them, a maintainer with workflow permission can place them under the repository's `.github/workflows/` directory and remove the `.example` suffix. Review the release tag trigger before enabling publication.
+
+## JEI client check
+
+Run `./gradlew runClient -PsmokeClient -PwithJeiRuntime` on a machine with a display. The build remaps JEI and Mezz Config for local use. The client creates a new survival world inside the smoke directory and verifies recipes in all six JEI categories. The standard player JAR includes the plugin only.

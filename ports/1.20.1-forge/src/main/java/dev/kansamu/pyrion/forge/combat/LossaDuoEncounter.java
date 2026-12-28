@@ -33,6 +33,46 @@ public final class LossaDuoEncounter {
                 || kind == BossCombatController.Kind.GUARDIAN;
     }
 
+    private static final String WARDS = "PyrionDuetWards";
+    private static final String WARD = "PyrionDuetWard";
+    private static final String MARK = "PyrionDuetMark";
+
+    private static boolean shared(PyrionBossEntity boss) {
+        return boss.duoPartner() != null && boss.combatController().trial()
+                && boss.combatController().kind() == BossCombatController.Kind.MARLIN;
+    }
+
+    private static void prepare(PyrionBossEntity boss) {
+        if (boss.getMaxHealth() == 840) return;
+        float ratio = boss.getHealth() / boss.getMaxHealth();
+        boss.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(840);
+        boss.setHealth(840 * ratio);
+    }
+
+    static float absorbWard(PyrionBossEntity boss, float damage) {
+        if (!shared(boss) || damage <= 0 || !(boss.level() instanceof ServerLevel level)) return damage;
+        var other = resolvePartner(level, boss);
+        if (other == null) return 0;
+        var data = boss.getPersistentData();
+        int broken = data.getInt(WARDS);
+        if (broken >= 2) return damage;
+        float limit = Math.max(0, boss.getHealth() - boss.getMaxHealth() * (broken == 0 ? .75F : .35F));
+        float ward = data.getFloat(WARD);
+        boolean raising = ward <= 0;
+        if (raising && damage < limit) return damage;
+        boolean crossed = !raising && data.hasUUID(MARK) && other.getUUID().equals(data.getUUID(MARK));
+        float left = crossed ? 0 : Math.max(1, raising ? 72 - (damage - limit) : ward - damage);
+        for (var member : List.of(boss, other)) {
+            var tag = member.getPersistentData();
+            tag.putFloat(WARD, left);
+            tag.putInt(WARDS, crossed ? broken + 1 : broken);
+            if (raising || crossed) tag.remove(MARK);
+            else tag.putUUID(MARK, boss.getUUID());
+            if (crossed) member.setHealth(Math.max(1, member.getHealth() - .20F * member.getMaxHealth()));
+        }
+        return raising ? limit : 0;
+    }
+
     public static void tick(PyrionBossEntity boss) {
         if (!(boss.level() instanceof ServerLevel level) || !boss.isAlive()
                 || !isCandidate(boss) || boss.duoComplete()) {
@@ -57,6 +97,14 @@ public final class LossaDuoEncounter {
             return;
         }
         boss.getPersistentData().remove(MISSING_TICKS);
+        if (shared(boss) && shared(partner)) {
+            prepare(boss);
+            prepare(partner);
+            float hp = Math.min(boss.getHealth(), partner.getHealth());
+            boss.setHealth(hp);
+            partner.setHealth(hp);
+            return;
+        }
         if (resetIfExpired(level, boss, partner)) return;
         if (boss.duoDown()) {
             boss.setHealth(LOCKED_HEALTH);
@@ -85,6 +133,11 @@ public final class LossaDuoEncounter {
                 || !(source.getEntity() instanceof Player)) {
             return 0.0F;
         }
+        if (shared(boss) && shared(partner)) {
+            prepare(boss);
+            prepare(partner);
+            return amount;
+        }
         // Only the first fish is protected. The survivor must reach vanilla die().
         return partner.duoDown() ? amount : Math.min(amount, Math.max(0.0F, boss.getHealth() - LOCKED_HEALTH));
     }
@@ -96,11 +149,15 @@ public final class LossaDuoEncounter {
         }
         PyrionBossEntity partner = resolvePartner(level, boss);
         if (partner == null) return;
-        if (boss.duoComplete() && !boss.isAlive() && partner.duoDown()) {
+        if (shared(boss) && boss.isAlive()) {
+            partner.setHealth(boss.getHealth());
+            return;
+        }
+        if (boss.duoComplete() && !boss.isAlive() && (partner.duoDown() || shared(boss))) {
             // onDeath runs before Forge drops. Here the original killing source
             // is available to settle the locked fish's normal loot as well.
             partner.setDuoDown(false);
-            if (source.getEntity() instanceof Player player) partner.setLastHurtByPlayer(player);
+            if (source.getEntity() instanceof Player player) partner.creditLinkedKill(player);
             partner.setHealth(0.0F);
             partner.die(source);
             return;
@@ -119,7 +176,7 @@ public final class LossaDuoEncounter {
             return;
         }
         PyrionBossEntity partner = resolvePartner(level, boss);
-        if (partner != null && partner.duoDown() && level.getGameTime() < partner.duoDeadline()) {
+        if (partner != null && (shared(boss) && shared(partner) || partner.duoDown() && level.getGameTime() < partner.duoDeadline())) {
             boss.setDuoComplete(true);
             partner.setDuoComplete(true);
             boss.setDuoDeadline(0L);

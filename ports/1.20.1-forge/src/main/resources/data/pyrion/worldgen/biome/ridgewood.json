@@ -30,7 +30,7 @@
   "features": [
     [], [], [], [], [], [],
     ["pyrion:veyran_coal", "pyrion:veyran_iron", "pyrion:veyran_copper", "pyrion:veyran_pyrion", "pyrion:veyran_rich_pyrion"],
-    [],
+    ["pyrion:wild_ring_bloom"],
     [],
     ["pyrion:highwood_bannerfig", "minecraft:patch_large_fern", "minecraft:patch_tall_grass"],
     []

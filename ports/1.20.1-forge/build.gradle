@@ -41,6 +41,7 @@ minecraft {
             if (project.hasProperty('smokeClient')) {
                 workingDir = project.layout.buildDirectory.dir('smoke-client').get().asFile
                 systemProperty 'pyrion.smokeClient', 'true'
+                systemProperty 'pyrion.smokeJei', project.hasProperty('withJeiRuntime').toString()
                 args '--width', '860', '--height', '480'
             }
             systemProperty 'forge.enabledGameTestNamespaces', mod_id
@@ -86,14 +87,38 @@ repositories {
 dependencies {
     implementation minecraft.dependency("net.minecraftforge:forge:${minecraft_version}-${forge_version}")
 
-    // Optional API probes are opt-in so the minimum Forge line can build offline
-    // from the ForgeGradle and Forge artifacts already present in the local cache.
+    // Ship the workshop plugin in every artifact. JEI itself remains optional.
+    compileOnly("mezz.jei:jei-${minecraft_version}-common-api:${jei_version}")
+    compileOnly("mezz.jei:jei-${minecraft_version}-forge-api:${jei_version}")
     if (providers.gradleProperty('withOptionalApis').isPresent()) {
         compileOnly("com.simibubi.create:create-${minecraft_version}:${create_version}:slim")
         compileOnly("top.theillusivec4.curios:curios-forge:${curios_version}")
-        compileOnly("mezz.jei:jei-${minecraft_version}-common-api:${jei_version}")
-        compileOnly("mezz.jei:jei-${minecraft_version}-forge-api:${jei_version}")
         compileOnly("dev.engine-room.flywheel:flywheel-forge-${minecraft_version}:${flywheel_version}")
+    }
+}
+
+// Public Forge mods use SRG names. Remap only the client test dependencies
+// into the development namespace, never the released JAR or the user's mods.
+if (providers.gradleProperty('withJeiRuntime').isPresent()) {
+    def tools = configurations.detachedConfiguration(dependencies.create('net.minecraftforge:renamer:2.2.3:all'))
+    tools.transitive = false
+    def mappingsFile = configurations.detachedConfiguration(dependencies.create(minecraft.dependency.toSrg.get()))
+    [Jei: "mezz.jei:jei-${minecraft_version}-forge:${jei_version}",
+     MezzConfig: "net.mezzdev.config:mezz_config-${minecraft_version}-forge:0.7.1"].each { label, gav ->
+        def upstream = configurations.detachedConfiguration(dependencies.create(gav))
+        upstream.transitive = false
+        def dest = layout.buildDirectory.file("jei-runtime/${label}.jar")
+        def remap = tasks.register("remap${label}Runtime", JavaExec) {
+            inputs.files(upstream, mappingsFile)
+            outputs.file(dest)
+            classpath = tools
+            mainClass = 'net.minecraftforge.renamer.Main'
+            doFirst {
+                args '--input', upstream.singleFile, '--output', dest.get().asFile,
+                        '--map', mappingsFile.singleFile, '--reverse', '--naive-srg', '--access-transformers'
+            }
+        }
+        dependencies.add('runtimeOnly', files(dest).builtBy(remap))
     }
 }
 
@@ -108,6 +133,7 @@ sourceSets.named('main') {
     // source directories so a future NeoForge target can reuse common/.
     java.srcDir('src/common/java')
     java.srcDir('src/forge1201/java')
+    java.srcDir('src/jei/java')
     // Forge discovers @GameTestHolder classes from the mod source roots.
     // Keep the port's runtime GameTests on the same mod classpath used by
     // the gameTestServer run.
@@ -399,6 +425,10 @@ tasks.register('verifyPlayerJar') {
         new java.util.zip.ZipFile(playerJar.get().output.get().asFile).withCloseable { zip ->
             def leaked = zip.entries().findAll { it.name ==~ /.*(GameTests|ClientSmoke|\/verification\/|\/optionalapi\/|gameteststructures\/).*/ }
             if (leaked) throw new GradleException("Test-only entries in player artifact: ${leaked}")
+            if (!zip.getEntry('dev/kansamu/pyrion/forge/machine/ForgeWorkshopJei.class')
+                    || zip.entries().any { it.name.startsWith('mezz/jei/') }) {
+                throw new GradleException('Package the Pyrion JEI plugin without embedding JEI')
+            }
             def boss = zip.getEntry('dev/kansamu/pyrion/forge/entity/PyrionBossEntity.class')
             def bytes = zip.getInputStream(boss).bytes
             if (bytes[7] != 61 || !(new String(bytes, 'ISO-8859-1') =~ /m_[0-9]+_/)) {
@@ -463,7 +493,8 @@ afterEvaluate {
             doLast {
                 def lines = new File(smokeDir, 'logs/latest.log').readLines('UTF-8')
                 def errors = lines.findAll { it =~ /\/(WARN|ERROR|FATAL)\].*pyrion:/ }
-                if (errors || !lines.any { it.contains('Pyrion client smoke passed') }) {
+                if (errors || !lines.any { it.contains('Pyrion client smoke passed') }
+                        || (project.hasProperty('withJeiRuntime') && !lines.any { it.contains('Pyrion JEI smoke passed') })) {
                     throw new GradleException("Client smoke did not pass. See logs/latest.log. ${errors.take(5)}")
                 }
             }

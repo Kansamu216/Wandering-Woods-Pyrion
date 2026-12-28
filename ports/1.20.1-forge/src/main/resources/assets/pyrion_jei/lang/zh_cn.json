@@ -1,0 +1,22 @@
+{
+  "jei.pyrion.process.hammering": "手工锻打",
+  "jei.pyrion.process.melting": "燃素熔炼",
+  "jei.pyrion.process.steelmaking": "高炉冶炼",
+  "jei.pyrion.process.brew_pot": "手工炼金",
+  "jei.pyrion.process.forging": "燃素锻打",
+  "jei.pyrion.process.assembly": "燃素装配",
+  "jei.pyrion.port.forging": "按序放入",
+  "jei.pyrion.port.upgrade": "按序放入，清空输出槽",
+  "jei.pyrion.port.assembly": "左侧放基底，辅料无序",
+  "jei.pyrion.port.reinforce": "强化动力装备",
+  "jei.pyrion.port.repair": "修复全部耐久",
+  "jei.pyrion.port.spring": "强化装备修复半条耐久",
+  "jei.pyrion.port.hits_2": "锻打 2 次",
+  "jei.pyrion.port.hits_3": "锻打 3 次",
+  "jei.pyrion.port.outlet": "连接储液设备，使用燃料",
+  "jei.pyrion.port.power": "高炉需动力与供液",
+  "jei.pyrion.port.heat": "加热，无蒸馏器",
+  "jei.pyrion.port.alembic": "加热，安装蒸馏器",
+  "jei.pyrion.port.ink": "无需加热",
+  "jei.pyrion.port.mix": "加热，返还空瓶"
+}

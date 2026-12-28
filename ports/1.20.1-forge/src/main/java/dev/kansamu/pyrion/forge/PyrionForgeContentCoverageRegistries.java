@@ -1,11 +1,13 @@
 package dev.kansamu.pyrion.forge;
 
+import dev.kansamu.pyrion.forge.anvil.BenchAnvil;
 import dev.kansamu.pyrion.forge.tree.TreeBlocks;
 import dev.kansamu.pyrion.shared.PyrionIds;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraftforge.registries.DeferredRegister;
@@ -105,6 +107,9 @@ public final class PyrionForgeContentCoverageRegistries {
     public static final RegistryObject<Block> SILVERWILLOW_PLANKS = registerBlock("silverwillow_planks");
     public static final RegistryObject<Block> SILVERWILLOW_SAPLING = registerBlock("silverwillow_sapling");
     public static final RegistryObject<Block> SIMPLE_ANVIL = registerBlock("simple_anvil");
+    public static final RegistryObject<BlockEntityType<BenchAnvil.Work>> ANVIL_WORK =
+            PyrionForgeRegistries.BLOCK_ENTITY_TYPES.register("anvil_work",
+                    () -> BlockEntityType.Builder.of(BenchAnvil.Work::new, SIMPLE_ANVIL.get()).build(null));
     public static final RegistryObject<Block> SKY_ROOT = registerBlock("sky_root");
     public static final RegistryObject<Block> SNOWCEDAR_INLAY = registerBlock("snowcedar_inlay");
     public static final RegistryObject<Block> SNOWCEDAR_LEAVES = registerBlock("snowcedar_leaves");
@@ -235,7 +240,8 @@ public final class PyrionForgeContentCoverageRegistries {
     public static final RegistryObject<Item> WIND_EYE = ITEMS.register("wind_eye", () -> new Item(new Item.Properties()));
 
     private static RegistryObject<Block> registerBlock(String id) {
-        RegistryObject<Block> block = BLOCKS.register(id, () -> TreeBlocks.create(id, () -> new Block(BlockBehaviour.Properties.of()
+        RegistryObject<Block> block = BLOCKS.register(id, () -> "simple_anvil".equals(id)
+                ? new BenchAnvil() : TreeBlocks.create(id, () -> new Block(BlockBehaviour.Properties.of()
                 .mapColor(MapColor.COLOR_GRAY)
                 .strength(1.5F, 3.0F)
                 .sound(SoundType.STONE))));

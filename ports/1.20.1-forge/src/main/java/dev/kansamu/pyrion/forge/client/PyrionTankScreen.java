@@ -33,8 +33,21 @@ public final class PyrionTankScreen extends AbstractContainerScreen<TankMenu> {
         BlockPos position = menu.getTankPos();
         graphics.drawString(font, Component.translatable("screen.pyrion.tank.position",
                 position.getX(), position.getY(), position.getZ()), 12, 28, 0xFFB6C9C4, false);
-        graphics.drawString(font, Component.translatable("screen.pyrion.tank.placeholder"),
-                12, 50, 0xFFB6C9C4, false);
-        graphics.drawString(font, Component.literal("Forge 1.20.1"), 12, 76, 0xFF739A8F, false);
+        if (minecraft.level == null || !(minecraft.level.getBlockEntity(position)
+                instanceof dev.kansamu.pyrion.forge.TankBlockEntity tank)) return;
+        int amount = tank.fluidAmount();
+        boolean water = "minecraft:water".equals(tank.fluidId());
+        var label = Component.translatable(amount == 0 ? "screen.pyrion.tank.empty"
+                : water ? "block.minecraft.water" : "screen.pyrion.tank.pyrion");
+        graphics.drawString(font, label, 12, 50, 0xFFB6C9C4, false);
+        String reading = amount + " / " + tank.fluidCapacity() + " mB";
+        graphics.drawString(font, reading, imageWidth - 12 - font.width(reading), 50, 0xFFF0E7C7, false);
+        graphics.fill(12, 66, imageWidth - 12, 80, 0xFF253F42);
+        graphics.fill(12, 66, 12 + (imageWidth - 24) * amount / tank.fluidCapacity(), 80,
+                water ? 0xFF66B5E9 : 0xFFFFAD51);
+        for (int i = 1; i < 4; i++) {
+            int mark = 12 + i * (imageWidth - 24) / 4;
+            graphics.fill(mark, 66, mark + 1, 80, 0xB0101C23);
+        }
     }
 }

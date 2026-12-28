@@ -58,10 +58,10 @@ The playable JAR is written to `build/libs`.
 
 ## Forge 1.20.1 playtest
 
-[Forge alpha.8](ports/1.20.1-forge) targets Minecraft 1.20.1, Forge 47.4.20
+[Forge alpha.9](ports/1.20.1-forge) targets Minecraft 1.20.1, Forge 47.4.20
 and Java 17. Use a fresh world. Install the remapped JAR from `build/libs`.
 This line includes woodland travel, five challenge sites, workshop processing
-and research. The mainline add-ons above target Minecraft 1.21.1.
+and research. JEI adds six optional workshop recipe categories. The mainline add-ons above target Minecraft 1.21.1.
 
 - [Build and test](ports/1.20.1-forge/docs/CI_AND_RELEASE.md)
 - [Test results](ports/1.20.1-forge/docs/FORGE_1201_ACCEPTANCE.md)

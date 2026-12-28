@@ -1,0 +1,9 @@
+{
+  "feature": "pyrion:wild_ring_bloom",
+  "placement": [
+    { "type": "minecraft:count", "count": 2 },
+    { "type": "minecraft:in_square" },
+    { "type": "minecraft:height_range", "height": { "absolute": 43 } },
+    { "type": "minecraft:biome" }
+  ]
+}

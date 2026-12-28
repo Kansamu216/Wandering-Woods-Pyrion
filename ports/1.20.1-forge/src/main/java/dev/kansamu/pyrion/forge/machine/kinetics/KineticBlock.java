@@ -1,8 +1,18 @@
 package dev.kansamu.pyrion.forge.machine.kinetics;
 
 import dev.kansamu.pyrion.forge.PyrionForgeMachineRegistries;
-import dev.kansamu.pyrion.shared.PyrionIds;
+import dev.kansamu.pyrion.forge.PyrionForgeRegistries;
+import dev.kansamu.pyrion.forge.PyrionForgeEquipmentRegistries;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.Mirror;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -20,13 +30,10 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
-/**
- * Loader-local kinetic block used by the Forge 1.20.1 workshop slice.
- * The block deliberately keeps the existing resource model and stores motion
- * in its block entity so it can be upgraded to a renderer-backed implementation
- * without changing the survival behavior.
- */
+/** Workshop transmission and source blocks. SailHub supplies its own state definition. */
 public class KineticBlock extends BaseEntityBlock {
+    public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
+    public static final BooleanProperty VERTICAL = BooleanProperty.create("vertical");
     public enum Kind {
         DRIVE_SHAFT,
         GEARBOX,
@@ -40,6 +47,58 @@ public class KineticBlock extends BaseEntityBlock {
     public KineticBlock(Kind kind, Properties properties) {
         super(properties);
         this.kind = kind;
+        if (kind != Kind.SAIL_HUB) {
+            registerDefaultState(defaultBlockState().setValue(FACING, Direction.EAST).setValue(VERTICAL, false));
+        }
+    }
+
+    @Override
+    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+        builder.add(FACING, VERTICAL);
+    }
+
+    @Override
+    public BlockState getStateForPlacement(BlockPlaceContext context) {
+        Direction face = context.getClickedFace();
+        if (face.getAxis() == Direction.Axis.Y) {
+            if (kind == Kind.DRIVE_SHAFT) {
+                var support = context.getLevel().getBlockState(context.getClickedPos().relative(face.getOpposite()));
+                if (context.isSecondaryUseActive() || support.is(PyrionForgeMachineRegistries.GEARBOX)
+                        || support.is(this) && support.getValue(VERTICAL)) {
+                    return defaultBlockState().setValue(VERTICAL, true);
+                }
+            }
+            face = context.getHorizontalDirection().getOpposite();
+        }
+        return defaultBlockState().setValue(FACING, face);
+    }
+
+    @Override
+    public BlockState rotate(BlockState state, Rotation rotation) {
+        var facing = kind == Kind.SAIL_HUB ? BlockStateProperties.FACING : FACING;
+        return state.setValue(facing, rotation.rotate(state.getValue(facing)));
+    }
+
+    @Override
+    public BlockState mirror(BlockState state, Mirror mirror) {
+        var facing = kind == Kind.SAIL_HUB ? BlockStateProperties.FACING : FACING;
+        return rotate(state, mirror.getRotation(state.getValue(facing)));
+    }
+
+    static Direction.Axis axis(BlockState state) {
+        var kind = ((KineticBlock) state.getBlock()).kind;
+        if (kind == Kind.SAIL_HUB) return state.getValue(BlockStateProperties.FACING).getAxis();
+        return kind == Kind.DRIVE_SHAFT && state.getValue(VERTICAL) ? Direction.Axis.Y : state.getValue(FACING).getAxis();
+    }
+
+    static boolean connects(BlockState state, Direction.Axis side) {
+        var kind = ((KineticBlock) state.getBlock()).kind;
+        return kind == Kind.GEARBOX || kind != Kind.SAIL_HUB && axis(state) == side;
+    }
+
+    static boolean feeds(BlockState state, Direction.Axis side) {
+        return connects(state, side) || ((KineticBlock) state.getBlock()).kind == Kind.DRIVE_SHAFT
+                && axis(state).isHorizontal() && side.isHorizontal();
     }
 
     public Kind kind() {
@@ -68,8 +127,13 @@ public class KineticBlock extends BaseEntityBlock {
     @Override
     public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return switch (kind) {
-            case DRIVE_SHAFT -> Block.box(0, 5, 5, 16, 11, 11);
-            case HAND_CRANK -> Block.box(2, 2, 2, 14, 14, 14);
+            case DRIVE_SHAFT -> switch (axis(state)) {
+                case X -> Block.box(0, 4, 4, 16, 12, 12);
+                case Y -> Block.box(4, 0, 4, 12, 16, 12);
+                case Z -> Block.box(4, 4, 0, 12, 12, 16);
+            };
+            case HAND_CRANK, WATER_WHEEL -> axis(state) == Direction.Axis.X
+                    ? Block.box(0, 1, 1, 16, 15, 15) : Block.box(1, 1, 0, 15, 15, 16);
             default -> Block.box(0, 0, 0, 16, 16, 16);
         };
     }
@@ -80,17 +144,29 @@ public class KineticBlock extends BaseEntityBlock {
         if (!(level.getBlockEntity(pos) instanceof KineticBlockEntity kinetic)) {
             return InteractionResult.PASS;
         }
+        var held = player.getItemInHand(hand);
+        if (!held.isEmpty() && !(kind == Kind.HAND_CRANK && (held.is(Items.IRON_INGOT) || held.is(Items.COAL)
+                || held.is(PyrionForgeRegistries.PYRION_CRYSTAL.get())
+                || held.is(PyrionForgeEquipmentRegistries.PYRION_STEEL_INGOT)))) return InteractionResult.PASS;
         if (kind == Kind.HAND_CRANK && !player.isSpectator()) {
             if (!level.isClientSide) {
-                kinetic.crank();
-                player.causeFoodExhaustion(.15F);
+                kinetic.crank(player.isShiftKeyDown());
+                player.causeFoodExhaustion(.32F);
             }
             return InteractionResult.sidedSuccess(level.isClientSide);
         }
         if (!level.isClientSide) {
-            player.displayClientMessage(Component.translatable(
-                    "block.%s.kinetic_status".formatted(PyrionIds.MOD_ID),
-                    kinetic.speed(), kinetic.work()), true);
+            var line = KineticNetwork.scan(level, pos);
+            String fallback = switch (line.status()) {
+                case "running" -> "Running · Load %1$s / %2$s";
+                case "overload" -> "Overloaded · Load %1$s / %2$s";
+                case "blocked" -> "Wheel blocked · Check all eight rim cells";
+                case "conflict" -> "Opposing drives · Check flow or reverse the crank";
+                case "length" -> "Drive network exceeds 64 blocks";
+                default -> "No drive · Load %1$s";
+            };
+            player.displayClientMessage(Component.translatableWithFallback("drive.pyrion." + line.status(),
+                    fallback, line.load(), line.supply()), true);
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
     }

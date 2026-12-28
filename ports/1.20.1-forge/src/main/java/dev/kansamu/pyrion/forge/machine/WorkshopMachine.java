@@ -153,7 +153,7 @@ public abstract class WorkshopMachine extends BlockEntity {
         }
     }
 
-    public final int duration() {
+    public int duration() {
         ProcessingPlan plan = resolveProcessingPlan();
         return plan == null ? kind.duration() : plan.duration();
     }
@@ -183,7 +183,7 @@ public abstract class WorkshopMachine extends BlockEntity {
         return fluidTank.getFluid().copy();
     }
 
-    public final Component status() {
+    public Component status() {
         ProcessingPlan plan = resolveProcessingPlan();
         if (canProcess(plan)) {
             return Component.translatable(
@@ -345,7 +345,7 @@ public abstract class WorkshopMachine extends BlockEntity {
         }
     }
 
-    private void tickServer() {
+    protected void tickServer() {
         ProcessingPlan plan = resolveProcessingPlan();
         if (!canProcess(plan)) {
             updateLitState(false);
@@ -388,7 +388,7 @@ public abstract class WorkshopMachine extends BlockEntity {
         markChangedAndSync();
     }
 
-    private void updateLitState(boolean lit) {
+    protected final void updateLitState(boolean lit) {
         if (level == null || level.isClientSide) {
             return;
         }
@@ -539,7 +539,21 @@ public abstract class WorkshopMachine extends BlockEntity {
         }
     }
 
-    private void markChangedAndSync() {
+    protected final void advanceFluidBatch(int ticks, Runnable finish) {
+        updateLitState(true);
+        if (++progress >= ticks) {
+            progress = 0;
+            finish.run();
+            completedBatches++;
+            markChangedAndSync();
+        } else if (progress == 1 || progress % 10 == 0) {
+            markChangedAndSync();
+        } else {
+            setChanged();
+        }
+    }
+
+    protected final void markChangedAndSync() {
         setChanged();
         if (level != null && !level.isClientSide) {
             level.sendBlockUpdated(

@@ -37,13 +37,13 @@ public final class PyrionWorkshopMachineScreen extends AbstractContainerScreen<W
             if (slot.isActive()) drawSlot(graphics, left + slot.x, top + slot.y);
         }
 
-        int progressWidth = 70;
+        int progressWidth = 94;
         int duration = Math.max(1, menu.getDuration());
         int progress = Math.max(0, Math.min(duration, menu.getProgress()));
         int filled = progressWidth * progress / duration;
         int bar = top + 48 + menu.inventoryOffset();
-        graphics.fill(left + 44, bar, left + 44 + progressWidth, bar + 4, SLOT_BORDER);
-        graphics.fill(left + 44, bar, left + 44 + filled, bar + 4, PROGRESS);
+        graphics.fill(left + 8, bar, left + 8 + progressWidth, bar + 4, SLOT_BORDER);
+        graphics.fill(left + 8, bar, left + 8 + filled, bar + 4, PROGRESS);
 
         if (menu.isBrewPot()) {
             int waterHeight = 32 * menu.getWaterAmount() / Math.max(1, menu.getWaterCapacity());
@@ -62,18 +62,19 @@ public final class PyrionWorkshopMachineScreen extends AbstractContainerScreen<W
         graphics.drawString(font, title, 8, 8, TEXT, false);
         graphics.drawString(
                 font,
-                Component.literal(menu.getProgress() + " / " + menu.getDuration()),
-                44,
-                56,
+                Component.literal(menu.getProgress() + "/" + menu.getDuration()),
+                106,
+                46 + menu.inventoryOffset(),
                 MUTED,
                 false);
-        graphics.drawString(font, menu.getStatus(), 8, 62 + menu.inventoryOffset(), MUTED, false);
+        graphics.drawString(font, font.plainSubstrByWidth(menu.getStatus().getString(), menu.isBrewPot() ? 90 : 160),
+                8, 60 + menu.inventoryOffset(), MUTED, false);
         if (menu.isBrewPot()) {
             graphics.drawString(
                     font,
                     Component.literal(menu.getWaterAmount() + " / " + menu.getWaterCapacity() + " mB"),
-                    105,
-                    56,
+                    98,
+                    60,
                     MUTED,
                     false);
         }

@@ -224,6 +224,12 @@ public abstract class PyrionBossEntity extends PyrionCombatEntity {
         duoComplete = tag.getBoolean(DUO_COMPLETE);
     }
 
+    public final void creditLinkedKill(Player player) {
+        setLastHurtByPlayer(player);
+        // The 1.20.1 setter uses tickCount, which can be zero on the spawn tick.
+        lastHurtByPlayerTime = 100;
+    }
+
     @Override
     public void die(DamageSource source) {
         LossaDuoEncounter.onDeath(this);

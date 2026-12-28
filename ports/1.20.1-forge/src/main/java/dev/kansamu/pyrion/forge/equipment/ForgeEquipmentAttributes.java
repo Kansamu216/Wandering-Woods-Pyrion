@@ -24,31 +24,26 @@ public final class ForgeEquipmentAttributes {
     /** Public for deterministic GameTest verification of the same Forge hook. */
     public static void apply(ItemAttributeModifierEvent event) {
         ItemStack stack = event.getItemStack();
-        int level = ForgeEquipmentState.read(stack).upgradeLevel();
-        if (level <= 0) {
-            return;
+        if (stack.isEmpty()) return;
+        if (event.getSlotType() == EquipmentSlot.MAINHAND && stack.getItem() instanceof HuntingGear.Spear) {
+            add(event, net.minecraftforge.common.ForgeMod.ENTITY_REACH.get(), "reach", 1);
         }
-        if (stack.getItem() instanceof PyrionArmor) {
-            add(event, Attributes.ARMOR_TOUGHNESS,
-                    new AttributeModifier(id("toughness", event.getSlotType()),
-                            ForgeEquipmentState.armorToughnessBonus(stack), AttributeModifier.Operation.ADDITION));
-            add(event, Attributes.KNOCKBACK_RESISTANCE,
-                    new AttributeModifier(id("knockback", event.getSlotType()),
-                            ForgeEquipmentState.knockbackResistanceBonus(stack), AttributeModifier.Operation.ADDITION));
-        } else if (event.getSlotType() == EquipmentSlot.MAINHAND && SteelGear.isAttackEquipment(stack)) {
-            add(event, Attributes.ATTACK_DAMAGE,
-                    new AttributeModifier(id("attack", event.getSlotType()),
-                            ForgeEquipmentState.attackDamageBonus(stack), AttributeModifier.Operation.ADDITION));
-        }
-    }
-
-    private static void add(ItemAttributeModifierEvent event, Attribute attribute, AttributeModifier modifier) {
-        if (modifier.getAmount() > 0.0D) {
-            event.addModifier(attribute, modifier);
+        if (!ForgeEquipmentState.canUse(stack)) return;
+        boolean reinforced = ForgeEquipmentState.read(stack).reinforced();
+        if (stack.getItem() instanceof PyrionArmor armor && armor.getEquipmentSlot() == event.getSlotType()) {
+            add(event, Attributes.ARMOR_TOUGHNESS, "toughness", reinforced ? 2 : 1);
+            if (reinforced) {
+                add(event, Attributes.ARMOR, "armor", .5);
+                add(event, Attributes.KNOCKBACK_RESISTANCE, "knockback", .05);
+            }
+        } else if (reinforced && event.getSlotType() == EquipmentSlot.MAINHAND && SteelGear.isAttackEquipment(stack)) {
+            add(event, Attributes.ATTACK_DAMAGE, "attack", 1);
         }
     }
 
-    private static String id(String kind, EquipmentSlot slot) {
-        return PyrionIds.MOD_ID + ".equipment_upgrade." + kind + "." + slot.getName();
+    private static void add(ItemAttributeModifierEvent event, Attribute attribute, String kind, double amount) {
+        String name = PyrionIds.MOD_ID + ".equipment_upgrade." + kind + "." + event.getSlotType().getName();
+        var id = java.util.UUID.nameUUIDFromBytes(name.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        event.addModifier(attribute, new AttributeModifier(id, name, amount, AttributeModifier.Operation.ADDITION));
     }
 }

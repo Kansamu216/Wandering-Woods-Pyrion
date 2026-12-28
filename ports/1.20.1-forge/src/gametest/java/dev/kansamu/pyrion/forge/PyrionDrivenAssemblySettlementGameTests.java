@@ -12,10 +12,13 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.common.capabilities.ForgeCapabilities;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.capability.IFluidHandler;
@@ -68,6 +71,41 @@ public final class PyrionDrivenAssemblySettlementGameTests {
         var port = table.getCapability(ForgeCapabilities.ITEM_HANDLER, Direction.UP).orElse(null);
         test.assertTrue(port != null && port.insertItem(slot, stack, false).isEmpty(),
                 "Sided assembly input rejected " + stack + " at " + slot);
+    }
+
+    @GameTest(template = "empty", batch = BATCH)
+    public static void assemblyBucketAndMaterialFirstFeedSettleOnce(GameTestHelper test) {
+        var table = place(test);
+        var player = test.makeMockPlayer();
+        var pos = table.getBlockPos();
+        var hit = new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false);
+        var hand = InteractionHand.MAIN_HAND;
+        var bucket = PyrionForgeFluidRegistries.PYRION_BUCKET.get();
+        player.setItemInHand(hand, new ItemStack(bucket));
+        table.getBlockState().use(test.getLevel(), player, hand, hit);
+        test.assertTrue(player.getMainHandItem().is(Items.BUCKET) && table.fluidAmount() == 1000
+                && table.fluid().getFluid() == PyrionForgeFluidRegistries.PYRION.get(), "Bucket did not fill assembly");
+        insert(test, table, materialSlot(8), new ItemStack(PyrionForgeRegistries.PYRION_DRIVE_CORE.get()));
+        var port = table.getCapability(ForgeCapabilities.ITEM_HANDLER, Direction.UP).orElseThrow(IllegalStateException::new);
+        test.assertFalse(port.insertItem(INPUT, new ItemStack(DRIVEN_SWORD), false).isEmpty(),
+                "Driven base accepted unrelated fitting materials");
+        test.assertFalse(port.insertItem(materialSlot(3), new ItemStack(PyrionForgeRegistries.RING_SPRING.get()), false)
+                .isEmpty(), "Mixed repair and fitting materials");
+        insert(test, table, materialSlot(3), new ItemStack(PyrionForgeRegistries.RING_RESIN.get()));
+        insert(test, table, materialSlot(6), new ItemStack(PyrionForgeRegistries.GLOW_AMBER_ITEM.get()));
+        insert(test, table, INPUT, new ItemStack(PYRION_STEEL_SWORD));
+        tick(test, table, 160);
+        test.assertTrue(table.completedBatches() == 1 && table.fluidAmount() == 250
+                && table.getItem(OUTPUT).is(DRIVEN_SWORD) && table.getItem(OUTPUT).getCount() == 1
+                && table.getItem(INPUT).isEmpty() && table.getItem(materialSlot(3)).isEmpty()
+                && table.getItem(materialSlot(6)).isEmpty() && table.getItem(materialSlot(8)).isEmpty(),
+                "Material-first fitting lost ingredients or charged the wrong amount");
+        fill(test, table, table.fluidCapacity() - 250 - 999);
+        player.setItemInHand(hand, new ItemStack(bucket));
+        test.assertTrue(table.getBlockState().use(test.getLevel(), player, hand, hit).consumesAction()
+                && player.getMainHandItem().is(bucket) && table.fluidAmount() == table.fluidCapacity() - 999,
+                "A partial bucket was accepted or spilled");
+        test.succeed();
     }
 
     @GameTest(template = "empty", batch = BATCH)
@@ -210,6 +248,9 @@ public final class PyrionDrivenAssemblySettlementGameTests {
         var state = ForgeEquipmentState.read(upgraded);
         test.assertTrue(state.reinforced() && state.charge().amount() == 173 && state.modules().contains("amplify")
                 && upgraded.getDamageValue() == 900 && table.getItem(slot).getCount() == 1, "Bad reinforcement");
+        // Leave damage for the gem after the spring restores half the reinforced durability.
+        int wear = upgraded.getMaxDamage() - 1;
+        upgraded.setDamageValue(wear);
         insert(test, table, INPUT, upgraded);
         tick(test, table, 2);
         test.assertTrue(table.progress() == 0 && table.getItem(slot).getCount() == 1, "Repeated reinforcement");
@@ -217,7 +258,9 @@ public final class PyrionDrivenAssemblySettlementGameTests {
         fill(test, table, 500);
         tick(test, table, 160);
         var repaired = table.inventory().extractItem(OUTPUT, 1, false);
-        test.assertTrue(repaired.getDamageValue() == 900 - repaired.getMaxDamage() / 2
+        test.assertTrue(repaired.is(DRIVEN_SWORD) && repaired.getMaxDamage() == 2400 && repaired.isDamaged()
+                && repaired.getDamageValue() == wear - repaired.getMaxDamage() / 2
+                && ForgeEquipmentState.read(repaired).equals(state)
                 && table.fluidAmount() == 250 && table.getItem(slot).getCount() == 1, "Wrong spring repair");
         insert(test, table, INPUT, repaired);
         insert(test, table, materialSlot(2), new ItemStack(PyrionForgeContentCoverageRegistries.ICE_GEM.get(), 2));

@@ -79,7 +79,7 @@ public final class BossCombatController {
         GUARD_SHELL(46),
         GUARD_SWEEP(32),
         GUARD_THROW(44),
-        GUARD_TIDE(76),
+        GUARD_TIDE(240),
         GUARD_RUPTURE(86),
         GUARD_TAIL_SWEEP(80),
         GUARD_REPRISE(64),
@@ -120,6 +120,13 @@ public final class BossCombatController {
     private int mechanism;
     private float shield;
     private boolean enraged;
+    private boolean vented, grounded, carapaceBroken, coreBroken;
+
+    // ChallengeSite binds and persists trial bosses. Keep free spawns and legacy duels playable.
+    boolean trial() {
+        return boss.hasArena() && boss.isPersistenceRequired();
+    }
+
     private boolean renewalUsed;
     private boolean infusionUsed;
     private boolean tideUsed;
@@ -212,6 +219,15 @@ public final class BossCombatController {
             return;
         }
         noTargetTicks = 0;
+        if (trial() && !isExposed()) {
+            if (kind == Kind.STAG && phase == 1 && !stagEvolved) {
+                stagEvolved = true;
+                start(Move.STAG_EVOLVE);
+            } else if (kind == Kind.STAG && phase == 2 && !renewalUsed) {
+                renewalUsed = true;
+                start(Move.STAG_RENEW);
+            }
+        }
         observeTarget(target);
         if (move == Move.IDLE) {
             chooseNext(target);
@@ -245,6 +261,9 @@ public final class BossCombatController {
         if (source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
             return amount;
         }
+        if (boss.level().isClientSide || !boss.isAlive()) return 0;
+        if (trial()) return trialDamage(source, attackingPlayer, amount);
+        if (amount <= 0) return 0;
         if (move == Move.EXPOSED || move == Move.GOLEM_VALVE_BREAK || move == Move.EEL_BROKEN) {
             return amount * (phase >= 2 ? 2.15F : 1.75F);
         }
@@ -304,10 +323,94 @@ public final class BossCombatController {
         return amount * phaseResistance;
     }
 
+    private float trialDamage(DamageSource source, Player player, float amount) {
+        if (player == null || !validTarget(player) || player.level() != boss.level()) return 0;
+        boolean melee = source.getDirectEntity() == player && source.is(net.minecraft.world.damagesource.DamageTypes.PLAYER_ATTACK);
+        float max = boss.getMaxHealth();
+        if (kind == Kind.STAG && BossTrialHooks.fruit(source)) {
+            if (move != Move.STAG_RENEW) return 0;
+            openExposure();
+            boss.invulnerableTime = 0;
+            return max * .30F;
+        }
+        if (amount <= 0) return 0;
+        switch (move) {
+            case STAG_EVOLVE, STAG_RENEW, GOLEM_UNSEAL, GOLEM_OVERDRIVE, GUARD_RUPTURE -> { return 0; }
+            case GOLEM_INFUSE, GOLEM_GUARD -> {
+                boolean infuse = move == Move.GOLEM_INFUSE;
+                if (age < (infuse ? 64 : 43) && melee) {
+                    if (infuse && amount < 4 || (!infuse || mechanism == 2) && !isBehind(player)) return 0;
+                    if (infuse && !counterReady(9)) return 0;
+                    if (infuse && ++mechanism < 3) return 0;
+                    vented = true;
+                    start(Move.EXPOSED);
+                    boss.invulnerableTime = 0;
+                    return max * .16F + amount * 2.25F;
+                }
+            }
+            case EEL_CHARGE -> {
+                // Forge's single hitbox represents the active electrode during charge.
+                if (melee && amount >= 2) {
+                    boolean second = grounded && !carapaceBroken && boss.getHealth() <= max * .55F;
+                    if (second || !grounded) {
+                        float floor = second ? 1 : max * .22F;
+                        boss.setHealth(Math.min(boss.getHealth(), Math.max(floor,
+                                boss.getHealth() - max * (second ? .18F : .22F))));
+                    }
+                    grounded = true;
+                    carapaceBroken |= second;
+                    openExposure();
+                    boss.invulnerableTime = 0;
+                    return 0;
+                }
+            }
+            case GUARD_TIDE -> {
+                if (age >= 82 && melee && !isBehind(player)) {
+                    if (!counterReady(6)) return 0;
+                    shield = Math.max(0, shield - amount);
+                    if (shield > 0) return 0;
+                    coreBroken |= phase >= 1;
+                    openExposure();
+                    boss.invulnerableTime = 0;
+                    return max * .18F * 1.5F;
+                }
+            }
+            default -> {}
+        }
+        if (kind == Kind.GUARDIAN && phase >= 1 && !coreBroken) return 0;
+        if (move == Move.GUARD_SHELL && age >= 10 && !isBehind(player)) return amount * (phase > 0 ? .32F : .16F);
+        if (isExposed()) return amount * switch (kind) {
+            case STAG -> phase == 2 ? 2.25F : 1.5F;
+            case GOLEM -> move == Move.GOLEM_VALVE_BREAK ? 2.75F : 2.25F;
+            case EEL -> 2.5F;
+            default -> 1.5F;
+        };
+        return amount;
+    }
+
+    private boolean counterReady(int interval) {
+        long now = boss.level().getGameTime();
+        Long last = mechanismTicks.get(boss.getUUID());
+        if (last != null && now - last < interval) return false;
+        mechanismTicks.put(boss.getUUID(), now);
+        return true;
+    }
+
+    float trialFloor() {
+        return boss.getMaxHealth() * switch (kind) {
+            case EEL -> !grounded ? .55F : carapaceBroken ? 0 : .22F;
+            case GOLEM -> Math.max(healthFloor(), vented ? 0 : .20F);
+            case MARLIN -> 0;
+            default -> healthFloor();
+        };
+    }
+
     public void afterDamage(DamageSource source, float amount, boolean landed) {
         if (!landed || !(source.getEntity() instanceof Player player) || amount <= 0) {
             return;
         }
+        if (trial() && (BossTrialHooks.fruit(source) || kind == Kind.GUARDIAN && isExposed() && age == 0))
+            boss.invulnerableTime = 0;
         markedTarget = player.getUUID();
         if (isExposed()) {
             boss.setTarget(player);
@@ -318,6 +421,10 @@ public final class BossCombatController {
         tag.putString(MOVE, move.name());
         tag.putInt(AGE, age);
         tag.putInt(CYCLE, cycle);
+        tag.putBoolean("PyrionVented", vented);
+        tag.putBoolean("PyrionGrounded", grounded);
+        tag.putBoolean("PyrionCarapaceBroken", carapaceBroken);
+        tag.putBoolean("PyrionCoreBroken", coreBroken);
         tag.putInt(PHASE, phase);
         tag.putInt(MECHANISM, mechanism);
         tag.putFloat(SHIELD, shield);
@@ -332,6 +439,10 @@ public final class BossCombatController {
 
     public void load(CompoundTag tag) {
         cycle = Math.max(0, tag.getInt(CYCLE));
+        vented = tag.getBoolean("PyrionVented");
+        grounded = tag.getBoolean("PyrionGrounded");
+        carapaceBroken = tag.getBoolean("PyrionCarapaceBroken");
+        coreBroken = tag.getBoolean("PyrionCoreBroken");
         phase = Mth.clamp(tag.getInt(PHASE), 0, 2);
         mechanism = Math.max(0, tag.getInt(MECHANISM));
         shield = Math.max(0, tag.contains(SHIELD) ? tag.getFloat(SHIELD) : initialShield(kind));
@@ -363,7 +474,7 @@ public final class BossCombatController {
             if (phase >= 2) {
                 enraged = true;
             }
-            if (kind == Kind.GUARDIAN && phase >= 1) {
+            if (kind == Kind.GUARDIAN && phase >= 1 && !trial()) {
                 shield = Math.max(shield, 36F);
             }
         }
@@ -462,7 +573,7 @@ public final class BossCombatController {
             if (!golemAwakened && cycle == 1) {
                 golemAwakened = true;
                 start(Move.GOLEM_UNSEAL);
-            } else if (!infusionUsed && phase >= 1) {
+            } else if ((!infusionUsed && phase >= 1) || (trial() && !vented && boss.getHealth() <= trialFloor() && phase == 2)) {
                 infusionUsed = true;
                 start(Move.GOLEM_INFUSE);
             } else if (phase >= 2 && !golemOverdriveUsed) {
@@ -480,7 +591,7 @@ public final class BossCombatController {
             return;
         }
         if (kind == Kind.EEL) {
-            if (cycle % 4 == 0 || stationaryTicks >= 10) {
+            if (cycle % 4 == 0 || stationaryTicks >= 10 || trial() && boss.getHealth() <= trialFloor()) {
                 start(Move.EEL_CHARGE);
             } else if (phase >= 1 && cycle % 5 == 1) {
                 start(Move.EEL_TIDECALL);
@@ -513,7 +624,9 @@ public final class BossCombatController {
             }
             return;
         }
-        if (enraged && cycle % 2 == 0) {
+        if (trial() && phase >= 1 && !coreBroken) {
+            start(Move.GUARD_TIDE);
+        } else if (enraged && cycle % 2 == 0) {
             start(Move.GUARD_RUPTURE);
         } else if (!tideUsed && (phase >= 1 || cycle % 4 == 0)) {
             tideUsed = true;
@@ -534,6 +647,7 @@ public final class BossCombatController {
 
     private void start(Move next) {
         move = next;
+        if (next == Move.GUARD_TIDE && trial()) shield = 12;
         age = 0;
         mechanism = 0;
         mechanismTicks.clear();
@@ -684,7 +798,7 @@ public final class BossCombatController {
         if (age == 20 || age == 40) {
             damageRadius(target, 3.2 + phase, 8 + phase * 2, .25, 10, 1.0);
         }
-        if (age == 68) {
+        if (age == (trial() ? 99 : 68)) {
             if (mechanism < 3) {
                 boss.heal(boss.getMaxHealth() * .24F);
                 openRecoveryStomp();
@@ -733,7 +847,7 @@ public final class BossCombatController {
             damageRadius(target, 4.0, 10 + phase * 3, .55, 8, 1.25);
             ringParticles(4.0, 0xf15b38);
         }
-        if (age == 50 && mechanism < 3) {
+        if (age == 64 && mechanism < 3) {
             boss.heal(36F);
         }
     }
@@ -1096,7 +1210,6 @@ public final class BossCombatController {
         age = 0;
         mechanism = 0;
         mechanismTicks.clear();
-        cycle++;
         contactTicks.clear();
         boss.setDeltaMovement(Vec3.ZERO);
     }

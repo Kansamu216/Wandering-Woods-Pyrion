@@ -1,25 +1,34 @@
 {
   "type": "minecraft:crafting_shaped",
+  "category": "misc",
   "pattern": [
-    "IPI",
-    "FWF",
-    " F "
+    "STS",
+    "ICI",
+    "FBF"
   ],
   "key": {
-    "I": {
-      "item": "minecraft:iron_ingot"
-    },
-    "P": {
+    "S": {
       "item": "pyrion:pyrion_steel_plate"
     },
-    "F": {
-      "item": "minecraft:oak_planks"
+    "T": {
+      "item": "pyrion:precision_transmission"
     },
-    "W": {
+    "I": {
+      "item": "pyrion:ring_iron_ingot"
+    },
+    "C": {
       "item": "minecraft:crafting_table"
+    },
+    "F": {
+      "item": "pyrion:wooden_frame"
+    },
+    "B": {
+      "type": "forge:nbt",
+      "item": "pyrion:pyrion_tank"
     }
   },
   "result": {
-    "item": "pyrion:assembly_table"
+    "item": "pyrion:assembly_table",
+    "count": 1
   }
 }

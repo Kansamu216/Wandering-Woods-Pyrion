@@ -4,9 +4,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ArmorMaterial;
-import net.minecraft.world.item.BowItem;
-import net.minecraft.world.item.CrossbowItem;
-import net.minecraft.world.item.Items;
+import static dev.kansamu.pyrion.forge.PyrionForgeEquipmentRegistries.*;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TieredItem;
 import net.minecraft.world.item.crafting.Ingredient;
@@ -20,15 +18,15 @@ import java.util.Map;
 public final class SteelGear {
     public static final ForgeTier STEEL_TIER = new ForgeTier(
             3, 650, 7.5F, 2.5F, 16, BlockTags.NEEDS_DIAMOND_TOOL,
-            () -> Ingredient.of(Items.IRON_INGOT));
+            () -> Ingredient.of(PYRION_STEEL_INGOT));
     public static final ForgeTier DRIVEN_TIER = new ForgeTier(
-            4, 1200, 8.5F, 3.5F, 18, BlockTags.NEEDS_DIAMOND_TOOL,
-            () -> Ingredient.of(Items.IRON_INGOT));
+            3, 1800, 8.5F, 3.5F, 16, BlockTags.NEEDS_DIAMOND_TOOL,
+            () -> Ingredient.of(PYRION_STEEL_INGOT));
 
     public static final ArmorMaterial STEEL_ARMOR = material(
             "pyrion_steel", 7, 2, 0.75F, 16, 20);
     public static final ArmorMaterial DRIVEN_ARMOR = material(
-            "driven", 8, 3, 2.0F, 18, 28);
+            "driven", 8, 3, 2.0F, 16, 28);
 
     private SteelGear() {
     }
@@ -44,13 +42,7 @@ public final class SteelGear {
         if (stack.getItem() instanceof TieredItem tiered) {
             return tiered.getTier() == DRIVEN_TIER;
         }
-        if (stack.getItem() instanceof PyrionShield) {
-            return stack.getMaxDamage() >= 896;
-        }
-        if (stack.getItem() instanceof BowItem || stack.getItem() instanceof CrossbowItem) {
-            return stack.getMaxDamage() >= 896;
-        }
-        return false;
+        return stack.is(DRIVEN_SHIELD) || stack.is(DRIVEN_BOW) || stack.is(DRIVEN_CROSSBOW);
     }
 
     public static int defaultModuleSlots(ItemStack stack) {
@@ -116,7 +108,7 @@ public final class SteelGear {
 
         @Override
         public Ingredient getRepairIngredient() {
-            return Ingredient.of(Items.IRON_INGOT);
+            return Ingredient.of(PYRION_STEEL_INGOT);
         }
 
         @Override
@@ -131,7 +123,7 @@ public final class SteelGear {
 
         @Override
         public float getKnockbackResistance() {
-            return name.equals("driven") ? 0.1F : 0.0F;
+            return 0.0F;
         }
     }
 }

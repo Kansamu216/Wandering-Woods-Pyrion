@@ -57,8 +57,14 @@ public final class ForgeEquipmentState {
         }
         int defaultSlots = SteelGear.defaultModuleSlots(stack);
         ChargeState charge = ADAPTER.read(stack, BASE_CAPACITY);
+        // Earlier saves may carry only one of the two upgrade markers.
+        boolean upgraded = charge.reinforced() || ADAPTER.readUpgradeLevel(stack) > 0;
+        if (upgraded && !charge.reinforced()) {
+            charge = new ChargeState(stack.getTag().getInt(ForgeItemStateAdapter.RESERVOIR_KEY),
+                    REINFORCED_CAPACITY, true, charge.lastPulse());
+        }
         return new Snapshot(charge, ADAPTER.readModuleSlots(stack, defaultSlots),
-                ADAPTER.readModules(stack), ADAPTER.readUpgradeLevel(stack));
+                ADAPTER.readModules(stack), upgraded ? 1 : 0);
     }
 
     public static boolean canUse(ItemStack stack) {
@@ -74,7 +80,7 @@ public final class ForgeEquipmentState {
         if (next.equals(current.charge())) {
             return false;
         }
-        write(stack, new Snapshot(next, current.moduleSlots(), current.modules(), current.upgradeLevel()));
+        ADAPTER.write(stack, next);
         return true;
     }
 
@@ -87,7 +93,7 @@ public final class ForgeEquipmentState {
         if (next.equals(current.charge())) {
             return false;
         }
-        write(stack, new Snapshot(next, current.moduleSlots(), current.modules(), current.upgradeLevel()));
+        ADAPTER.write(stack, next);
         return true;
     }
 
@@ -101,7 +107,8 @@ public final class ForgeEquipmentState {
             return false;
         }
         ChargeState next = ChargeRules.reinforce(current.charge(), REINFORCED_CAPACITY);
-        write(stack, new Snapshot(next, current.moduleSlots(), current.modules(), current.upgradeLevel() + 1));
+        ADAPTER.write(stack, next);
+        ADAPTER.writeUpgradeLevel(stack, 1);
         return true;
     }
 
@@ -119,7 +126,7 @@ public final class ForgeEquipmentState {
         }
         List<String> modules = new ArrayList<>(current.modules());
         modules.add(normalized);
-        write(stack, new Snapshot(current.charge(), current.moduleSlots(), modules, current.upgradeLevel()));
+        ADAPTER.writeModules(stack, current.moduleSlots(), modules);
         return true;
     }
 
@@ -149,9 +156,13 @@ public final class ForgeEquipmentState {
         return level != null && !level.isClientSide && canUse(stack);
     }
 
-    private static void write(ItemStack stack, Snapshot state) {
-        ADAPTER.write(stack, state.charge());
-        ADAPTER.writeModules(stack, state.moduleSlots(), state.modules());
-        ADAPTER.writeUpgradeLevel(stack, state.upgradeLevel());
+    static int stored(ItemStack stack) {
+        return canUse(stack) ? read(stack).charge().amount() : 0;
+    }
+
+    static int durability(ItemStack stack, int base) {
+        var tag = stack.getTag();
+        return tag != null && (tag.getBoolean(ForgeItemStateAdapter.REINFORCED_KEY)
+                || tag.getInt(ForgeItemStateAdapter.UPGRADE_LEVEL_KEY) > 0) ? Math.max(2400, base) : base;
     }
 }

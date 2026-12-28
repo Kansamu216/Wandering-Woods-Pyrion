@@ -1,8 +1,11 @@
 package dev.kansamu.pyrion.forge.machine;
 
+import dev.kansamu.pyrion.forge.PyrionForgeContentCoverageRegistries;
 import dev.kansamu.pyrion.forge.PyrionForgeEquipmentRegistries;
+import dev.kansamu.pyrion.forge.PyrionForgeExtendedRegistries;
 import dev.kansamu.pyrion.forge.PyrionForgeMachineRegistries;
 import dev.kansamu.pyrion.forge.PyrionForgeRegistries;
+import dev.kansamu.pyrion.forge.alchemy.WorkshopMaterials;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
@@ -10,16 +13,24 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.world.Containers;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemUtils;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.alchemy.PotionUtils;
+import net.minecraft.world.item.alchemy.Potions;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.AbstractFurnaceBlock;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.common.capabilities.ForgeCapabilities;
 import net.minecraftforge.common.util.LazyOptional;
@@ -48,6 +59,7 @@ public final class BrewPotBlockEntity extends BlockEntity {
     private final ItemStackHandler inventory = new ItemStackHandler(3) {
         @Override
         protected void onContentsChanged(int slot) {
+            if (slot == SOURCE || slot == CATALYST) progress = 0;
             markChangedAndSync();
         }
 
@@ -70,6 +82,9 @@ public final class BrewPotBlockEntity extends BlockEntity {
             new EnumMap<>(Direction.class);
     private final EnumMap<Direction, LazyOptional<IFluidHandler>> fluidPorts =
             new EnumMap<>(Direction.class);
+    // Keep the existing three menu/automation slots. The rim and crystal are handled in-world.
+    private ItemStack tool = ItemStack.EMPTY;
+    private ItemStack crystals = ItemStack.EMPTY;
     private int progress;
     private int completedBatches;
 
@@ -104,29 +119,33 @@ public final class BrewPotBlockEntity extends BlockEntity {
     }
 
     public Component status() {
-        if (canBrew(resolveProcessingPlan())) {
+        if (canBrew(product())) {
             return Component.literal("Brewing " + progress + "/" + BREW_TIME
                     + " | water " + waterAmount() + "/" + WATER_CAPACITY);
         }
         if (!getItem(OUTPUT).isEmpty()) {
             return Component.literal("Brew output ready");
         }
-        return Component.literal("Needs Pyrion Crystal, Glowstone Dust and 250 water");
+        if (getItem(SOURCE).is(PyrionForgeRegistries.PYRION_CRYSTAL.get())) {
+            return Component.literal("Needs Glowstone Dust and 250 water");
+        }
+        return Component.literal("Heat + 250 water | crystals " + crystals.getCount())
+                .append(tool.isEmpty() ? Component.empty() : Component.literal(" | ").append(tool.getHoverName()));
     }
 
     public boolean fillWaterBucket(Player player) {
-        if (waterAmount() > WATER_CAPACITY - 1000) {
-            return false;
-        }
+        if (!player.getMainHandItem().is(Items.WATER_BUCKET)) return false;
+        return addWater(player, 1000, Items.BUCKET);
+    }
+
+    private boolean addWater(Player player, int amount, Item container) {
+        if (waterAmount() > WATER_CAPACITY - amount) return false;
         int accepted = waterTank.fill(
-                new FluidStack(net.minecraft.world.level.material.Fluids.WATER, 1000),
+                new FluidStack(net.minecraft.world.level.material.Fluids.WATER, amount),
                 IFluidHandler.FluidAction.EXECUTE);
-        if (accepted != 1000) {
-            return false;
-        }
-        player.setItemInHand(
-                net.minecraft.world.InteractionHand.MAIN_HAND,
-                ItemUtils.createFilledResult(player.getMainHandItem(), player, new ItemStack(Items.BUCKET)));
+        if (accepted != amount) return false;
+        player.setItemInHand(InteractionHand.MAIN_HAND,
+                ItemUtils.createFilledResult(player.getMainHandItem(), player, new ItemStack(container)));
         player.getInventory().setChanged();
         markChangedAndSync();
         return true;
@@ -137,11 +156,50 @@ public final class BrewPotBlockEntity extends BlockEntity {
         if (held.isEmpty()) {
             return false;
         }
-        int slot = held.is(PyrionForgeRegistries.PYRION_CRYSTAL.get())
-                ? SOURCE
-                : held.is(Items.GLOWSTONE_DUST) ? CATALYST : -1;
-        if (slot < 0 || !isItemValid(slot, held)) {
-            return false;
+        if (held.is(Items.POTION) && PotionUtils.getPotion(held) == Potions.WATER) {
+            return addWater(player, WATER_PER_BATCH, Items.GLASS_BOTTLE);
+        }
+        if (held.is(PyrionForgeContentCoverageRegistries.ALEMBIC.get())) {
+            if (!tool.isEmpty() || progress != 0) return false;
+            tool = held.split(1);
+            player.getInventory().setChanged();
+            markChangedAndSync();
+            return true;
+        }
+        ItemStack source = getItem(SOURCE);
+        Item crystal = PyrionForgeRegistries.PYRION_CRYSTAL.get();
+        ItemStack receiver = getItem(CATALYST);
+        // Keep consecutive crystals together when a material receiver was offered between them.
+        if (held.is(crystal) && !(source.is(crystal) && WorkshopMaterials.receiver(receiver))
+                && ((!source.isEmpty() && !source.is(crystal)) || !tool.isEmpty()
+                || !receiver.isEmpty() && !receiver.is(Items.GLOWSTONE_DUST))) {
+            if (progress != 0 || crystals.getCount() >= 3 || !crystals.isEmpty() && !ItemStack.isSameItemSameTags(crystals, held)) {
+                return false;
+            }
+            if (crystals.isEmpty()) crystals = held.split(1);
+            else {
+                crystals.grow(1);
+                held.shrink(1);
+            }
+            player.getInventory().setChanged();
+            markChangedAndSync();
+            return true;
+        }
+        int slot = isItemValid(SOURCE, held) ? SOURCE : CATALYST;
+        if (isSample(held) && isSample(source) && !source.is(held.getItem())) slot = CATALYST;
+        if (!isItemValid(slot, held)) return false;
+        // Reject mismatched material pairs before moving a staged crystal or taking the held item.
+        ItemStack first = slot == SOURCE ? held : source;
+        ItemStack second = slot == CATALYST ? held : receiver;
+        if (!first.isEmpty() && !first.is(crystal) && !second.isEmpty()
+                && (WorkshopMaterials.source(first) || WorkshopMaterials.receiver(second))
+                && WorkshopMaterials.product(first, second) == null) return false;
+        // A crystal offered first may also be the legacy ink input.
+        if (slot == SOURCE && source.is(crystal) && !held.is(crystal)) {
+            if (!crystals.isEmpty() || source.getCount() > 3 || getItem(CATALYST).is(Items.GLOWSTONE_DUST)) {
+                return false;
+            }
+            crystals = inventory.extractItem(SOURCE, 3, false);
         }
         ItemStack remainder = inventory.insertItem(slot, held.copyWithCount(1), false);
         if (!remainder.isEmpty()) {
@@ -149,6 +207,20 @@ public final class BrewPotBlockEntity extends BlockEntity {
         }
         held.shrink(1);
         player.getInventory().setChanged();
+        markChangedAndSync();
+        return true;
+    }
+
+    public boolean liftAccessory(Player player) {
+        if (!player.getMainHandItem().isEmpty() || crystals.isEmpty() && tool.isEmpty()) return false;
+        if (!crystals.isEmpty()) {
+            player.setItemInHand(InteractionHand.MAIN_HAND, crystals);
+            crystals = ItemStack.EMPTY;
+        } else {
+            player.setItemInHand(InteractionHand.MAIN_HAND, tool);
+            tool = ItemStack.EMPTY;
+        }
+        progress = 0;
         markChangedAndSync();
         return true;
     }
@@ -183,6 +255,9 @@ public final class BrewPotBlockEntity extends BlockEntity {
         inventory.setStackInSlot(SOURCE, ItemStack.EMPTY);
         inventory.setStackInSlot(CATALYST, ItemStack.EMPTY);
         inventory.setStackInSlot(OUTPUT, ItemStack.EMPTY);
+        Containers.dropItemStack(level, worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(), tool);
+        Containers.dropItemStack(level, worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(), crystals);
+        tool = crystals = ItemStack.EMPTY;
         waterTank.setFluid(FluidStack.EMPTY);
     }
 
@@ -206,6 +281,8 @@ public final class BrewPotBlockEntity extends BlockEntity {
     @Override
     protected void saveAdditional(CompoundTag tag) {
         super.saveAdditional(tag);
+        tag.put("RimTool", tool.save(new CompoundTag()));
+        tag.put("BrewCrystals", crystals.save(new CompoundTag()));
         tag.put(INVENTORY_TAG, inventory.serializeNBT());
         tag.put(FLUID_TAG, waterTank.writeToNBT(new CompoundTag()));
         tag.putInt(PROGRESS_TAG, progress);
@@ -215,6 +292,8 @@ public final class BrewPotBlockEntity extends BlockEntity {
     @Override
     public void load(CompoundTag tag) {
         super.load(tag);
+        tool = ItemStack.of(tag.getCompound("RimTool"));
+        crystals = ItemStack.of(tag.getCompound("BrewCrystals"));
         if (tag.contains(INVENTORY_TAG)) {
             inventory.deserializeNBT(tag.getCompound(INVENTORY_TAG));
         }
@@ -258,8 +337,8 @@ public final class BrewPotBlockEntity extends BlockEntity {
     }
 
     private void tickServer() {
-        WorkshopMachine.ProcessingPlan plan = resolveProcessingPlan();
-        if (!canBrew(plan)) {
+        Item result = product();
+        if (!canBrew(result)) {
             if (progress != 0) {
                 progress = 0;
                 markChangedAndSync();
@@ -267,7 +346,7 @@ public final class BrewPotBlockEntity extends BlockEntity {
             return;
         }
         progress++;
-        if (progress < plan.duration()) {
+        if (progress < BREW_TIME) {
             if (progress == 1 || progress % 10 == 0) {
                 markChangedAndSync();
             } else {
@@ -276,46 +355,91 @@ public final class BrewPotBlockEntity extends BlockEntity {
             return;
         }
 
-        inventory.extractItem(SOURCE, 1, false);
-        inventory.extractItem(CATALYST, 1, false);
-        waterTank.drain(plan.fluidCost(), IFluidHandler.FluidAction.EXECUTE);
-        ItemStack output = inventory.getStackInSlot(OUTPUT);
-        ItemStack product = plan.result();
-        if (output.isEmpty()) {
-            inventory.setStackInSlot(OUTPUT, product);
-        } else {
-            output.grow(product.getCount());
-            inventory.setStackInSlot(OUTPUT, output);
+        int count = portions(result);
+        int produced = count * WorkshopMaterials.yieldCount(result);
+        int bottles = result == PyrionForgeContentCoverageRegistries.ESSENCE_BUBBLE.get()
+                ? 1 : WorkshopMaterials.returnedVials(getItem(SOURCE), getItem(CATALYST));
+        if (result != PyrionForgeEquipmentRegistries.PYRION_INK) crystals.shrink(count);
+        inventory.extractItem(SOURCE, count, false);
+        inventory.extractItem(CATALYST, count, false);
+        waterTank.drain(WATER_PER_BATCH * count, IFluidHandler.FluidAction.EXECUTE);
+        if (bottles > 0) {
+            ItemStack returns = new ItemStack(PyrionForgeRegistries.SEALED_VIAL.get(), bottles * count);
+            if (getItem(SOURCE).isEmpty()) inventory.setStackInSlot(SOURCE, returns);
+            else Containers.dropItemStack(level, worldPosition.getX() + .5, worldPosition.getY() + 1,
+                    worldPosition.getZ() + .5, returns);
         }
+        ItemStack output = getItem(OUTPUT);
+        inventory.setStackInSlot(OUTPUT, output.isEmpty() ? new ItemStack(result, produced)
+                : output.copyWithCount(output.getCount() + produced));
         progress = 0;
         completedBatches++;
         markChangedAndSync();
     }
 
-    private WorkshopMachine.ProcessingPlan resolveProcessingPlan() {
-        return new WorkshopMachine.ProcessingPlan(
-                new ItemStack(PyrionForgeEquipmentRegistries.PYRION_INK),
-                BREW_TIME,
-                1,
-                1,
-                new FluidStack(net.minecraft.world.level.material.Fluids.WATER, WATER_PER_BATCH));
+    private static boolean isSample(ItemStack stack) {
+        return stack.is(PyrionForgeContentCoverageRegistries.ESSENCE_TIDE.get())
+                || stack.is(PyrionForgeContentCoverageRegistries.ESSENCE_FLOAT.get());
     }
 
-    private boolean canBrew(WorkshopMachine.ProcessingPlan plan) {
+    private Item product() {
+        ItemStack source = getItem(SOURCE);
+        ItemStack receiver = getItem(CATALYST);
+        if (source.isEmpty() || receiver.isEmpty()) return null;
+        if (source.is(PyrionForgeRegistries.PYRION_CRYSTAL.get()) && receiver.is(Items.GLOWSTONE_DUST)) {
+            return PyrionForgeEquipmentRegistries.PYRION_INK;
+        }
+        if (isSample(source) && isSample(receiver) && !source.is(receiver.getItem())) {
+            return PyrionForgeContentCoverageRegistries.ESSENCE_BUBBLE.get();
+        }
+        if (!receiver.is(PyrionForgeRegistries.SEALED_VIAL.get())) {
+            return WorkshopMaterials.product(source, receiver);
+        }
+        if (tool.is(PyrionForgeContentCoverageRegistries.ALEMBIC.get())) {
+            if (source.is(PyrionForgeRegistries.TIDE_PEARL.get())) return PyrionForgeContentCoverageRegistries.ESSENCE_TIDE.get();
+            if (source.is(PyrionForgeExtendedRegistries.FRUIT_HUSK.get().asItem())) return PyrionForgeContentCoverageRegistries.ESSENCE_FLOAT.get();
+        } else if (tool.isEmpty()) {
+            if (source.is(PyrionForgeRegistries.TIDE_PEARL.get())) return PyrionForgeEquipmentRegistries.TIDE_VIAL;
+            if (source.is(Items.GLOW_BERRIES)) return PyrionForgeEquipmentRegistries.GLOW_VIAL;
+        }
+        return null;
+    }
+
+    private boolean heated() {
+        if (level == null) return false;
+        var below = worldPosition.below();
+        var state = level.getBlockState(below);
+        return state.is(BlockTags.FIRE) || state.is(Blocks.MAGMA_BLOCK)
+                || level.getFluidState(below).is(FluidTags.LAVA)
+                || (state.is(BlockTags.CAMPFIRES) || state.getBlock() instanceof AbstractFurnaceBlock)
+                && state.getOptionalValue(BlockStateProperties.LIT).orElse(false);
+    }
+
+    private int portions(Item result) {
+        if (result == PyrionForgeEquipmentRegistries.PYRION_INK) return 1;
+        int inputs = Math.min(getItem(SOURCE).getCount(), getItem(CATALYST).getCount());
+        return Math.min(Math.min(3, inputs), Math.min(crystals.getCount(), waterAmount() / WATER_PER_BATCH));
+    }
+
+    private boolean canBrew(Item result) {
+        if (result == null || waterAmount() < WATER_PER_BATCH) return false;
+        if (result != PyrionForgeEquipmentRegistries.PYRION_INK
+                && (!crystals.is(PyrionForgeRegistries.PYRION_CRYSTAL.get()) || !heated())) return false;
         ItemStack output = getItem(OUTPUT);
-        return getItem(SOURCE).is(PyrionForgeRegistries.PYRION_CRYSTAL.get())
-                && getItem(CATALYST).is(Items.GLOWSTONE_DUST)
-                && waterTank.getFluidAmount() >= plan.fluidCost().getAmount()
-                && waterTank.getFluid().isFluidEqual(plan.fluidCost())
-                && (output.isEmpty()
-                || (ItemStack.isSameItemSameTags(output, plan.result())
-                && output.getCount() + plan.result().getCount() <= output.getMaxStackSize()));
+        ItemStack products = new ItemStack(result, portions(result) * WorkshopMaterials.yieldCount(result));
+        return !products.isEmpty() && (output.isEmpty() || ItemStack.isSameItemSameTags(output, products))
+                && output.getCount() + products.getCount() <= Math.min(inventory.getSlotLimit(OUTPUT), products.getMaxStackSize());
     }
 
     private boolean isItemValid(int slot, ItemStack stack) {
         return switch (slot) {
-            case SOURCE -> stack.is(PyrionForgeRegistries.PYRION_CRYSTAL.get());
-            case CATALYST -> stack.is(Items.GLOWSTONE_DUST);
+            case SOURCE -> stack.is(PyrionForgeRegistries.PYRION_CRYSTAL.get())
+                    || stack.is(PyrionForgeRegistries.TIDE_PEARL.get()) || stack.is(Items.GLOW_BERRIES)
+                    || stack.is(PyrionForgeExtendedRegistries.FRUIT_HUSK.get().asItem()) || isSample(stack)
+                    || WorkshopMaterials.source(stack);
+            case CATALYST -> stack.is(Items.GLOWSTONE_DUST)
+                    || stack.is(PyrionForgeRegistries.SEALED_VIAL.get()) || isSample(stack)
+                    || WorkshopMaterials.receiver(stack);
             default -> false;
         };
     }

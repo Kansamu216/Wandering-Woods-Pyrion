@@ -8,7 +8,7 @@
 - 兼容移植线：Minecraft 1.20.1 Forge 47.4.20
 - Forge 移植目录：[ports/1.20.1-forge](ports/1.20.1-forge)
 
-Forge 版本目前以独立移植线维护。它的验收报告、构建命令和已知缺口记录在移植目录中。
+Forge alpha.9 使用 Java 17，单独安装即可。选装 JEI 可查询六类工坊配方。请先备份旧存档，新地形和资源仅在新区块生成。[验收记录](ports/1.20.1-forge/docs/FORGE_1201_ACCEPTANCE.md) · [移植进度](ports/1.20.1-forge/PORTING_GAP_REPORT.md)
 
 ## 内容
 

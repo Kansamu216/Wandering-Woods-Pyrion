@@ -1,6 +1,8 @@
 package dev.kansamu.pyrion.forge.research;
 
 import dev.kansamu.pyrion.forge.PyrionForgeContentCoverageRegistries;
+import dev.kansamu.pyrion.forge.PyrionForgeRegistries;
+import dev.kansamu.pyrion.forge.research.flask.ResearchFieldFlask;
 import dev.kansamu.pyrion.forge.starter.SurvivalProgressionRuntime;
 import dev.kansamu.pyrion.recipes.forge1201.ForgeResearchRecipe;
 import dev.kansamu.pyrion.recipes.forge1201.PyrionForgeRecipeRegistries;
@@ -17,7 +19,9 @@ import net.minecraft.core.BlockPos;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fluids.capability.IFluidHandler.FluidAction;
 import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.items.ItemHandlerHelper;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -44,6 +48,7 @@ public final class ResearchTableRuntime {
     public static final String TABLE_Y_TAG = "table_y";
     public static final String TABLE_Z_TAG = "table_z";
     public static final String COMPLETED_TAG = "completed";
+    private static final String INPUT_SLOTS_TAG = "input_slots";
 
     private ResearchTableRuntime() {
     }
@@ -83,20 +88,26 @@ public final class ResearchTableRuntime {
         List<ForgeResearchRecipe> candidates = level.getRecipeManager()
                 .getAllRecipesFor(PyrionForgeRecipeRegistries.RESEARCH_TYPE.get())
                 .stream()
-                .filter(recipe -> !isCompleted(player, recipe.getId()))
+                .filter(recipe -> transformsInput(recipe) || !isCompleted(player, recipe.getId()))
                 .filter(recipe -> !recipe.getIngredients().isEmpty())
                 .filter(recipe -> recipe.getIngredients().get(0).test(player.getMainHandItem()))
                 .sorted(Comparator.comparing(recipe -> recipe.getId().toString()))
                 .toList();
 
         for (ForgeResearchRecipe candidate : candidates) {
-            List<Integer> slots = findInputSlots(player, candidate);
-            if (slots.isEmpty()) {
+            int[] slots = findInputSlots(player, candidate);
+            if (slots.length == 0) {
                 continue;
             }
 
-            consumeMarkedInputs(player, candidate, slots);
             CompoundTag state = state(player);
+            // The legacy probe pays at activation. Infusions always settle on the final beat.
+            if (deferred(candidate)) {
+                state.putIntArray(INPUT_SLOTS_TAG, slots);
+            } else {
+                state.remove(INPUT_SLOTS_TAG);
+                consumeMarkedInputs(player, candidate, slots);
+            }
             state.putBoolean(ACTIVE_TAG, true);
             state.putString(RECIPE_TAG, candidate.getId().toString());
             state.putInt(PROGRESS_TAG, 0);
@@ -119,18 +130,16 @@ public final class ResearchTableRuntime {
             return false;
         }
 
-        if (!level.dimension().location().toString().equals(state.getString(TABLE_DIMENSION_TAG))) {
+        Optional<ForgeResearchRecipe> recipe = findRecipe(level, state.getString(RECIPE_TAG));
+        if (recipe.isEmpty() || !level.dimension().location().toString().equals(state.getString(TABLE_DIMENSION_TAG))) {
+            clearActive(state, player);
             return false;
         }
         BlockPos tablePos = new BlockPos(
                 state.getInt(TABLE_X_TAG), state.getInt(TABLE_Y_TAG), state.getInt(TABLE_Z_TAG));
-        if (!level.getBlockState(tablePos).is(PyrionForgeContentCoverageRegistries.RESEARCH_TABLE.get())) {
+        if (!level.isLoaded(tablePos)
+                || !level.getBlockState(tablePos).is(PyrionForgeContentCoverageRegistries.RESEARCH_TABLE.get())) {
             clearActive(state, player);
-            return false;
-        }
-
-        Optional<ForgeResearchRecipe> recipe = findRecipe(level, state.getString(RECIPE_TAG));
-        if (recipe.isEmpty()) {
             return false;
         }
 
@@ -141,6 +150,12 @@ public final class ResearchTableRuntime {
             return true;
         }
 
+        boolean hasSlots = state.contains(INPUT_SLOTS_TAG);
+        if (deferred(recipe.get()) != hasSlots
+                || (hasSlots && !settleInputs(player, recipe.get(), state.getIntArray(INPUT_SLOTS_TAG)))) {
+            clearActive(state, player);
+            return false;
+        }
         finishResearch(player, state, recipe.get());
         return true;
     }
@@ -190,39 +205,88 @@ public final class ResearchTableRuntime {
         }
     }
 
-    private static List<Integer> findInputSlots(Player player, ForgeResearchRecipe recipe) {
+    private static boolean transformsInput(ForgeResearchRecipe recipe) {
+        return recipe.getId().getNamespace().equals(PyrionIds.MOD_ID)
+                && recipe.getId().getPath().startsWith("research/") && recipe.spec().result().isPresent();
+    }
+
+    private static boolean deferred(ForgeResearchRecipe recipe) {
+        return transformsInput(recipe) || recipe.spec().cells().stream().anyMatch(cell -> cell.pyrion() > 0);
+    }
+
+    private static boolean settleInputs(Player player, ForgeResearchRecipe recipe, int[] slots) {
+        if (slots.length != recipe.getIngredients().size() || slots.length == 0) return false;
+        var inventory = player.getInventory();
+        int[] used = new int[inventory.getContainerSize()];
+        // A later missing specimen must cancel even a successful drain of an earlier cell.
+        ItemStack[] drained = new ItemStack[slots.length];
+        for (int i = 0; i < slots.length; i++) {
+            int slot = slots[i];
+            if (slot < 0 || slot >= used.length) return false;
+            ItemStack stack = inventory.getItem(slot);
+            if (++used[slot] > stack.getCount() || !recipe.getIngredients().get(i).test(stack)) return false;
+            int cost = recipe.spec().cells().get(i).pyrion();
+            if (cost > 0) {
+                drained[i] = stack.copy();
+                if (!ResearchFieldFlask.drainDose(drained[i], cost, FluidAction.EXECUTE)) return false;
+            }
+        }
+        for (int i = 0; i < slots.length; i++) {
+            if (drained[i] != null) inventory.setItem(slots[i], drained[i]);
+        }
+        consumeMarkedInputs(player, recipe, slots);
+        return true;
+    }
+
+    private static int[] findInputSlots(Player player, ForgeResearchRecipe recipe) {
         int[] remaining = new int[player.getInventory().getContainerSize()];
         for (int slot = 0; slot < remaining.length; slot++) {
             remaining[slot] = player.getInventory().getItem(slot).getCount();
         }
 
-        List<Integer> slots = new ArrayList<>();
-        for (Ingredient ingredient : recipe.getIngredients()) {
+        int[] slots = new int[recipe.getIngredients().size()];
+        int held = player.getInventory().selected;
+        slots[0] = held;
+        remaining[held]--;
+        for (int i = 1; i < recipe.getIngredients().size(); i++) {
+            Ingredient ingredient = recipe.getIngredients().get(i);
+            int cost = recipe.spec().cells().get(i).pyrion();
             int found = -1;
             for (int slot = 0; slot < remaining.length; slot++) {
                 ItemStack stack = player.getInventory().getItem(slot);
-                if (remaining[slot] > 0 && ingredient.test(stack)) {
+                if (remaining[slot] > 0 && ingredient.test(stack)
+                        && (cost == 0 || ResearchFieldFlask.drainDose(stack, cost, FluidAction.SIMULATE))) {
                     found = slot;
                     break;
                 }
             }
             if (found < 0) {
-                return List.of();
+                return new int[0];
             }
             remaining[found]--;
-            slots.add(found);
+            slots[i] = found;
         }
         return slots;
     }
 
-    private static void consumeMarkedInputs(Player player, ForgeResearchRecipe recipe, List<Integer> slots) {
+    private static void consumeMarkedInputs(Player player, ForgeResearchRecipe recipe, int[] slots) {
+        List<ItemStack> returns = new ArrayList<>();
         for (int index = 0; index < recipe.spec().cells().size(); index++) {
-            if (!recipe.spec().cells().get(index).consume()) {
-                continue;
+            boolean replaceOrigin = index == 0 && transformsInput(recipe);
+            if (!replaceOrigin && !recipe.spec().cells().get(index).consume()) continue;
+            ItemStack consumed = player.getInventory().removeItem(slots[index], 1);
+            if (replaceOrigin) continue;
+            ItemStack remainder = consumed.getCraftingRemainingItem();
+            // Four ported regional vials are still plain items, unlike the tide vial.
+            if (remainder.isEmpty() && (consumed.is(PyrionForgeContentCoverageRegistries.ECHO_VIAL.get())
+                    || consumed.is(PyrionForgeContentCoverageRegistries.CINDER_VIAL.get())
+                    || consumed.is(PyrionForgeContentCoverageRegistries.RIME_VIAL.get())
+                    || consumed.is(PyrionForgeContentCoverageRegistries.DRIFT_VIAL.get()))) {
+                remainder = new ItemStack(PyrionForgeRegistries.SEALED_VIAL.get());
             }
-            int slot = slots.get(index);
-            player.getInventory().getItem(slot).shrink(1);
+            if (!remainder.isEmpty()) returns.add(remainder);
         }
+        returns.forEach(stack -> ItemHandlerHelper.giveItemToPlayer(player, stack));
     }
 
     private static void finishResearch(Player player, CompoundTag state, ForgeResearchRecipe recipe) {
@@ -233,17 +297,13 @@ public final class ResearchTableRuntime {
         SurvivalProgressionRuntime.markResearchCompleted(player);
 
         ItemStack result = recipe.getResultItem(player.level().registryAccess());
-        if (!result.isEmpty()) {
-            ItemStack reward = result.copy();
-            if (!player.addItem(reward) && !reward.isEmpty()) {
-                player.drop(reward, false);
-            }
-        }
+        if (!result.isEmpty()) ItemHandlerHelper.giveItemToPlayer(player, result);
     }
 
     private static void clearActive(CompoundTag state, Player player) {
         state.putBoolean(ACTIVE_TAG, false);
         state.remove(RECIPE_TAG);
+        state.remove(INPUT_SLOTS_TAG);
         state.remove(PROGRESS_TAG);
         state.remove(STARTED_TAG);
         state.remove(TABLE_DIMENSION_TAG);

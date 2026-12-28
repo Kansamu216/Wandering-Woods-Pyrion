@@ -15,10 +15,10 @@ As of 2026-12-28, the port is a runnable, test-validated alpha migration slice f
 | Verified port resources | 1,292 |
 | Sound-event keys | 413 / 413 |
 | Referenced OGG files in JAR | 673 / 673 |
-| Forge GameTests | 151 source-declared across 32 files, 151 / 151 required tests in the latest clean acceptance run |
+| Forge GameTests | 221 source-declared across 64 files, 221 / 221 required tests in the latest clean acceptance run |
 | Build gate | `BUILD SUCCESSFUL` in the latest acceptance record |
 
-The resource and audio counts come from `verifyPortingAssets` and `verifyAudioCoverage`. The current worktree contains 151 `@GameTest` declarations across 32 files under `src/gametest/java`. The latest clean acceptance run covered all 151 required tests and reported them passing.
+The resource and audio counts come from `verifyPortingAssets` and `verifyAudioCoverage`. The current worktree contains 221 `@GameTest` declarations across 64 files under `src/gametest/java`. The latest clean acceptance run covered all 221 required tests and reported them passing.
 
 The current slice also closes the registered boss loot-table resources for six Forge boss entities, adds NBT persistence for one-shot combat mechanism flags, removes generic random strolling from the boss entity base, routes boss telegraph and ring emissions through the existing custom particle registry, adds arena isolation, closes the Lossa duo lock/enrage/timeout state, adds idempotent boss reward storage, and lets Kiln resolve vanilla smelting and blasting recipes through RecipeManager with a legacy fallback.
 
@@ -80,13 +80,13 @@ The current machine classes are verified Forge-local vertical slices. They do no
 
 The current port has basic Forge render registration, screens and block-entity renderers for the migrated slice. Mainline model animation, boss presentation parity, shader paths, Ponder scenes, complete custom screens and animated machine rendering still require migration and client acceptance coverage.
 
-Create, Flywheel, Curios and JEI have compile-time API probes only. Their runtime adapters and installed or absent dependency matrix remain incomplete.
+Create, Flywheel and Curios have compile-time API probes. Their installed runtime integrations remain incomplete. The JEI client check verifies six populated categories in a new survival world.
 
 ## Cannot claim complete
 
-- The latest `151 / 151` runtime result proves the recorded acceptance slice. It does not prove full mainline parity.
+- The latest `221 / 221` runtime result proves the recorded acceptance slice. It does not prove full mainline parity.
 - Registered machines and basic processing prove a Forge-local vertical slice. They do not prove complete mainline machine behavior, visuals or progression.
-- Optional API probes prove compile-time coordinates only. They do not prove Create, Flywheel, Curios or JEI runtime integration.
+- Optional API probes prove compile-time coordinates only. They do not prove Create, Flywheel or Curios runtime integration.
 - Active worldgen registry tests prove the migrated slice only. They do not prove the complete 1.21.1 terrain and region content.
 - The alpha JAR is suitable for controlled playtesting. It is not a feature-complete replacement for the 1.21.1 mainline.
 

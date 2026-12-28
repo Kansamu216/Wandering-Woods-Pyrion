@@ -11,6 +11,8 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
+import net.minecraftforge.fluids.FluidStack;
+import net.minecraftforge.fluids.capability.IFluidHandler.FluidAction;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
@@ -77,6 +79,10 @@ public final class PyrionForgeForgingTableDataGameTests {
         test.assertTrue("inlay".equals(table.activeOperation()),
                 "Forging table did not read the two-material operation");
 
+        var tank = table.fluidHandler();
+        var pyrion = PyrionForgeFluidRegistries.PYRION.get();
+        test.assertTrue(tank.fill(new FluidStack(pyrion, 300), FluidAction.EXECUTE) == 300,
+                "Could not supply the inlay recipe");
         for (int tick = 0; tick < 13; tick++) {
             WorkshopMachine.serverTick(
                     test.getLevel(), position, test.getLevel().getBlockState(position), table);
@@ -94,6 +100,9 @@ public final class PyrionForgeForgingTableDataGameTests {
         test.assertTrue("inlay".equals(loaded.activeOperation()),
                 "Forging table save/load lost the operation metadata");
 
+        test.assertTrue(loaded.fluidAmount() == 300 && loaded.fluid().getFluid() == pyrion,
+                "Inlay spent liquid before settlement or lost it on reload");
+        table.load(saved);
         for (int tick = 13; tick < 100; tick++) {
             WorkshopMachine.serverTick(
                     test.getLevel(), position, test.getLevel().getBlockState(position), table);
@@ -105,7 +114,59 @@ public final class PyrionForgeForgingTableDataGameTests {
                 "Forging table did not consume the first material");
         test.assertTrue(table.getItem(WorkshopMachine.AUXILIARY).isEmpty(),
                 "Forging table did not consume the second material");
+        test.assertTrue(table.completedBatches() == 1 && table.fluidAmount() == 50
+                && table.getItem(WorkshopMachine.OUTPUT).getCount() == 1, "Inlay must spend exactly 250 mB once");
         test.succeed();
+    }
+
+    @GameTest(template = "empty", batch = "pyrion_forging_table_data")
+    public static void forgingInlayRejectsDryWrongShortAndBlockedBatches(GameTestHelper test) {
+        test.setBlock(BlockPos.ZERO, PyrionForgeMachineRegistries.FORGING_TABLE);
+        var table = (ForgingTableBlockEntity) test.getBlockEntity(BlockPos.ZERO);
+        var crystal = new ItemStack(PyrionForgeRegistries.PYRION_CRYSTAL.get(), 2);
+        var sand = new ItemStack(PyrionForgeContentCoverageRegistries.CHIME_SAND.get(), 2);
+        test.assertTrue(table.inventory().insertItem(WorkshopMachine.AUXILIARY, sand.copy(), false).isEmpty()
+                && table.inventory().insertItem(WorkshopMachine.INPUT, crystal.copy(), false).isEmpty(),
+                "Could not feed inlay ingredients in reverse order");
+        var tank = table.fluidHandler();
+        var pyrion = PyrionForgeFluidRegistries.PYRION.get();
+        for (var fluid : new FluidStack[] {FluidStack.EMPTY,
+                new FluidStack(net.minecraft.world.level.material.Fluids.WATER, 250), new FluidStack(pyrion, 249)}) {
+            if (!fluid.isEmpty()) test.assertTrue(tank.fill(fluid, FluidAction.EXECUTE) == fluid.getAmount(),
+                    "Failed to prepare inlay fluid");
+            tick(table, 100);
+            test.assertTrue(table.progress() == 0 && table.completedBatches() == 0
+                    && table.getItem(WorkshopMachine.OUTPUT).isEmpty() && table.fluidAmount() == fluid.getAmount()
+                    && ItemStack.matches(crystal, table.getItem(WorkshopMachine.INPUT))
+                    && ItemStack.matches(sand, table.getItem(WorkshopMachine.AUXILIARY)),
+                    "Invalid liquid advanced or settled inlay");
+            if (!fluid.isEmpty() && fluid.getFluid() != pyrion) tank.drain(250, FluidAction.EXECUTE);
+        }
+        test.assertTrue(tank.fill(new FluidStack(pyrion, 1), FluidAction.EXECUTE) == 1, "Missing final mB");
+        var blocked = new ItemStack(net.minecraft.world.item.Items.STONE);
+        table.inventory().setStackInSlot(WorkshopMachine.OUTPUT, blocked.copy());
+        tick(table, 100);
+        test.assertTrue(table.progress() == 0 && table.fluidAmount() == 250
+                && ItemStack.matches(blocked, table.getItem(WorkshopMachine.OUTPUT))
+                && ItemStack.matches(crystal, table.getItem(WorkshopMachine.INPUT))
+                && ItemStack.matches(sand, table.getItem(WorkshopMachine.AUXILIARY)), "Blocked inlay spent resources");
+        table.inventory().extractItem(WorkshopMachine.OUTPUT, 1, false);
+        tick(table, 99);
+        test.assertTrue(table.progress() == 99 && table.fluidAmount() == 250
+                && table.getItem(WorkshopMachine.OUTPUT).isEmpty(), "Inlay settled early");
+        tick(table, 101);
+        test.assertTrue(table.completedBatches() == 1 && table.fluidAmount() == 0 && table.progress() == 0
+                && table.getItem(WorkshopMachine.INPUT).getCount() == 1
+                && table.getItem(WorkshopMachine.AUXILIARY).getCount() == 1
+                && table.getItem(WorkshopMachine.OUTPUT).is(PyrionForgeRegistries.PYRION_FOCUS.get())
+                && table.getItem(WorkshopMachine.OUTPUT).getCount() == 1, "One dose must yield one focus");
+        test.succeed();
+    }
+
+    private static void tick(ForgingTableBlockEntity table, int count) {
+        for (int i = 0; i < count; i++) {
+            WorkshopMachine.serverTick(table.getLevel(), table.getBlockPos(), table.getBlockState(), table);
+        }
     }
 
     @GameTest(template = "empty", batch = "pyrion_forging_table_data")

@@ -1,22 +1,30 @@
 {
   "type": "minecraft:crafting_shaped",
+  "category": "misc",
   "pattern": [
+    "SSS",
     "IPI",
-    "WWW",
-    " W "
+    "WRW"
   ],
   "key": {
+    "S": {
+      "item": "pyrion:pyrion_steel_ingot"
+    },
     "I": {
-      "item": "minecraft:iron_ingot"
+      "item": "pyrion:ring_iron_ingot"
     },
     "P": {
-      "item": "pyrion:iron_plate"
+      "item": "pyrion:pyrion_pipe"
     },
     "W": {
-      "item": "minecraft:oak_planks"
+      "item": "pyrion:redheart_planks"
+    },
+    "R": {
+      "item": "pyrion:ring_resin"
     }
   },
   "result": {
-    "item": "pyrion:forging_table"
+    "item": "pyrion:forging_table",
+    "count": 1
   }
 }

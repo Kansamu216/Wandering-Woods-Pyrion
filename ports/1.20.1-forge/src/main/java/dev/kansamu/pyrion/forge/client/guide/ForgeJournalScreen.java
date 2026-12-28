@@ -1,5 +1,6 @@
 package dev.kansamu.pyrion.forge.client.guide;
 
+import dev.kansamu.pyrion.common.world.RegionMap;
 import dev.kansamu.pyrion.forge.PyrionForgeContentCoverageRegistries;
 import dev.kansamu.pyrion.forge.PyrionForgeExtendedRegistries;
 import dev.kansamu.pyrion.forge.guide.WorkshopGuideItem.Page;
@@ -79,7 +80,8 @@ final class ForgeJournalScreen extends Screen {
         g.drawString(font, heading, right - font.width(heading) / 2, top + 23, RUSSET, false);
         g.fill(textX, top + 37, textX + textWidth, top + 38, 0x8082492a);
         int y = top + 45;
-        for (var line : font.split(Component.translatable(page.key + ".body"), textWidth)) {
+        boolean chinese = "zh_cn".equals(minecraft.getLanguageManager().getSelected());
+        for (var line : font.split(page.body(chinese), textWidth)) {
             g.drawString(font, line, textX, y, INK, false);
             y += font.lineHeight + 2;
         }
@@ -99,6 +101,16 @@ final class ForgeJournalScreen extends Screen {
             g.renderItem(new ItemStack(target), x + 4, y - 53);
             position(g, "seal", page.seal, x, y - 25);
             position(g, "center", page.center, x, y + 12);
+        } else if (page == Page.MELTING || page == Page.STEEL) {
+            boolean melting = page == Page.MELTING;
+            var machine = melting ? dev.kansamu.pyrion.forge.PyrionForgeMachineRegistries.KILN_CORE
+                    : dev.kansamu.pyrion.forge.PyrionForgeMachineRegistries.PYRION_BLAST_FURNACE;
+            g.renderItem(new ItemStack(machine), x - 8, y - 30);
+            g.renderItem(new ItemStack(melting ? dev.kansamu.pyrion.forge.PyrionForgeRegistries.PYRION_CRYSTAL.get()
+                    : net.minecraft.world.item.Items.IRON_INGOT), x - 28, y - 6);
+            g.renderItem(new ItemStack(net.minecraft.world.item.Items.COAL), x + 12, y - 6);
+            g.renderItem(new ItemStack(melting ? dev.kansamu.pyrion.forge.PyrionForgeRegistries.TANK.get().asItem()
+                    : dev.kansamu.pyrion.forge.PyrionForgeEquipmentRegistries.PYRION_STEEL_INGOT), x - 8, y + 18);
         } else if (page == Page.FRAME) {
             // Front elevation. The two feet are unrestricted, unlike the posts above them.
             for (int i = 0; i < 4; i++) {
@@ -111,15 +123,12 @@ final class ForgeJournalScreen extends Screen {
             }
             g.renderItem(new ItemStack(PyrionForgeExtendedRegistries.GROVE_SILL.get()), x - 16, y + 24);
             g.renderItem(new ItemStack(PyrionForgeContentCoverageRegistries.JADEVEIN_PLANKS.get()), x, y + 24);
-        } else if (page.ordinal() >= Page.WOODLAND.ordinal() && page.ordinal() <= Page.LOSSA.ordinal()) {
-            // North is up. The four sectors surround the central woodland.
-            g.fill(x - 46, y - 46, x, y, 0xff749c67);
-            g.fill(x, y - 46, x + 46, y, 0xffa4cada);
-            g.fill(x - 46, y, x, y + 46, 0xff407b9d);
-            g.fill(x, y, x + 46, y + 46, 0xffb06541);
-            g.fill(x - 17, y - 17, x + 17, y + 17, 0xff275548);
-            int dx = switch (page) { case ELAN, LOSSA -> -28; case SOVA, CANYON -> 28; default -> 0; };
-            int dz = switch (page) { case ELAN, SOVA -> -28; case LOSSA, CANYON -> 28; default -> 0; };
+        } else if (page.waypoint != null) {
+            for (var strip : ATLAS) {
+                g.fill(x + strip.left, y + strip.top, x + strip.right, y + strip.top + 2, strip.color);
+            }
+            int dx = (page.waypoint.getX() - RegionMap.WEST) * 96 / RegionMap.SIDE - 48;
+            int dz = (page.waypoint.getZ() - RegionMap.NORTH) * 96 / RegionMap.SIDE - 48;
             g.fill(x + dx - 5, y + dz - 5, x + dx + 5, y + dz + 5, INK);
             g.fill(x + dx - 3, y + dz - 3, x + dx + 3, y + dz + 3, GOLD);
             g.drawCenteredString(font, Component.translatable("guide.pyrion.forge.north"), x, y - 60, MINT);
@@ -133,6 +142,31 @@ final class ForgeJournalScreen extends Screen {
             };
             g.blit(SKETCHES, x - 48, y - 44, 96, 88, sketch * 48f, 0f, 48, 44, 576, 44);
         }
+    }
+
+    private record Strip(int left, int right, int top, int color) {}
+    private static final java.util.List<Strip> ATLAS = atlas();
+
+    // Sample the same north-up atlas as worldgen once, merging adjacent cells per row.
+    private static java.util.List<Strip> atlas() {
+        var strips = new java.util.ArrayList<Strip>();
+        for (int row = 0; row < 48; row++) {
+            int z = RegionMap.NORTH + (2 * row + 1) * RegionMap.SIDE / 96;
+            for (int start = 0; start < 48;) {
+                var region = RegionMap.at(RegionMap.WEST + (2 * start + 1) * RegionMap.SIDE / 96, z);
+                int end = start + 1;
+                while (end < 48 && RegionMap.at(RegionMap.WEST + (2 * end + 1) * RegionMap.SIDE / 96, z) == region) end++;
+                strips.add(new Strip(start * 2 - 48, end * 2 - 48, row * 2 - 48, switch (region) {
+                    case VEYRA -> 0xff275548;
+                    case ELAN -> 0xff749c67;
+                    case SOVA -> 0xffa4cada;
+                    case CANYON -> 0xffb06541;
+                    case LOSSA, OUTER -> 0xff407b9d;
+                }));
+                start = end;
+            }
+        }
+        return strips;
     }
 
     private void position(GuiGraphics g, String label, BlockPos pos, int x, int y) {

@@ -1,6 +1,9 @@
 package dev.kansamu.pyrion.forge.machine;
 
+import dev.kansamu.pyrion.forge.PyrionForgeContentCoverageRegistries;
 import dev.kansamu.pyrion.forge.PyrionForgeMachineRegistries;
+import dev.kansamu.pyrion.forge.PyrionForgeRegistries;
+import dev.kansamu.pyrion.forge.equipment.ForgeEquipmentState;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
@@ -43,7 +46,36 @@ public final class AssemblyTableBlockEntity extends WorkshopMachine {
             int other = slot == INPUT ? AUXILIARY : INPUT;
             if (getItem(other).isEmpty() || super.isItemValid(other, getItem(other))) return true;
         }
-        return DrivenEquipmentAssembly.accepts(this, slot, stack);
+        if (!DrivenEquipmentAssembly.accepts(this, slot, stack)) return false;
+        ItemStack base = slot == INPUT ? stack : getItem(INPUT);
+        // The fitting matcher already checks partial grids. Repair and reinforcement
+        // also accept materials before the base, so check those cells together.
+        if (ForgeEquipmentState.canUse(base) || (base.isEmpty() && serviceMaterial(stack))) {
+            return compatibleServiceGrid(slot, stack);
+        }
+        return true;
+    }
+
+    private static boolean serviceMaterial(ItemStack stack) {
+        return stack.is(PyrionForgeRegistries.RING_SPRING.get())
+                || stack.is(PyrionForgeContentCoverageRegistries.STREAK_STEEL_INGOT.get())
+                || stack.is(PyrionForgeContentCoverageRegistries.WIND_EYE.get())
+                || stack.is(PyrionForgeContentCoverageRegistries.ICE_GEM.get())
+                || stack.is(PyrionForgeContentCoverageRegistries.GARNET.get());
+    }
+
+    private boolean compatibleServiceGrid(int replacing, ItemStack incoming) {
+        int springs = 0, steel = 0, gems = 0;
+        for (int cell = 0; cell < MATERIAL_COUNT; cell++) {
+            int slot = materialSlot(cell);
+            ItemStack stack = slot == replacing ? incoming : getItem(slot);
+            if (stack.isEmpty()) continue;
+            if (stack.is(PyrionForgeRegistries.RING_SPRING.get())) springs++;
+            else if (stack.is(PyrionForgeContentCoverageRegistries.STREAK_STEEL_INGOT.get())) steel++;
+            else if (serviceMaterial(stack)) gems++;
+            else return false;
+        }
+        return steel == 0 ? springs <= 1 && gems <= 1 : steel == 1 && springs == 0 && gems == 0;
     }
 
     @Override

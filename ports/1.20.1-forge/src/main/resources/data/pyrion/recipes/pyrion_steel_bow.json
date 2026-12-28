@@ -1,16 +1,20 @@
 {
   "type": "minecraft:crafting_shaped",
+  "category": "equipment",
   "pattern": [
-    " SI",
-    "S I",
-    " SI"
+    " I ",
+    "S T",
+    " I "
   ],
   "key": {
-    "S": {
-      "item": "minecraft:stick"
-    },
     "I": {
-      "item": "minecraft:string"
+      "tag": "c:ingots/pyrion_steel"
+    },
+    "S": {
+      "item": "pyrion:redheart_grip"
+    },
+    "T": {
+      "item": "pyrion:tough_thread"
     }
   },
   "result": {

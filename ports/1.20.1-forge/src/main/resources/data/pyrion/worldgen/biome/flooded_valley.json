@@ -34,7 +34,7 @@
   "features": [
     [], [], [], [], [], [],
     ["pyrion:veyran_coal", "pyrion:veyran_iron", "pyrion:veyran_copper", "pyrion:veyran_pyrion", "pyrion:veyran_rich_pyrion"],
-    [],
+    ["pyrion:wild_ring_bloom"],
     ["minecraft:spring_water"],
     ["pyrion:highwood_honeyplum", "minecraft:patch_tall_grass"],
     []
