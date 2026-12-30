@@ -7,9 +7,9 @@ bosses, and bring new materials back to expand your equipment and machines.
 
 ## Download
 
-Current prerelease: **0.1.0-alpha.5**
+First public playtest: **0.1.0-alpha.6**
 
-- [GitHub Release](https://github.com/Kansamu216/Wandering-Woods-Pyrion/releases/tag/v0.1.0-alpha.5)
+- [GitHub Release](https://github.com/Kansamu216/Wandering-Woods-Pyrion/releases/tag/v0.1.0-alpha.6)
 - One mod JAR with compressed audio included
 - A fresh world is recommended for new terrain and landmarks
 
@@ -18,8 +18,8 @@ Current prerelease: **0.1.0-alpha.5**
 Required:
 
 - Minecraft Java 1.21.1
-- NeoForge 21.1.268 or a compatible 21.1.x build
-- Curios API 9.6.1 or newer for Minecraft 1.21.1
+- Java 21 and NeoForge 21.1.268
+- Curios API 9.6.1 to 9.x for Minecraft 1.21.1
 
 Optional:
 
@@ -44,7 +44,10 @@ Curios, or JEI.
 
 ## Build
 
-Use Java 21 and the Gradle Wrapper.
+The alpha.6 playtest is a binary release. The public source here builds the
+alpha.5 baseline. Use the release JAR above to play alpha.6.
+
+Use Java 21 and the Gradle Wrapper. Install the matching [Pyrion Engine](https://github.com/Kansamu216/Pyrion-Engine) build first. See [build instructions](RELEASING.md).
 
 ```powershell
 .\gradlew.bat clean build
@@ -63,4 +66,4 @@ The playable JAR is written to `build/libs`.
 - Asset credits: [ASSETS.md](ASSETS.md)
 - Third-party notices: [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt)
 
-中文说明请参阅 [README.zh-CN.md](README.zh-CN.md)。
+[中文安装说明与试玩下载](https://github.com/Kansamu216/Wandering-Woods-Pyrion/releases/tag/v0.1.0-alpha.6)
