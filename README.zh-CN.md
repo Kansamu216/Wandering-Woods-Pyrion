@@ -2,7 +2,13 @@
 
 [下载 Beta 1](https://github.com/Kansamu216/Wandering-Woods-Pyrion/releases/tag/v0.1.0-beta.1) · [更新日志](CHANGELOG.md) · [English](README.md)
 
-从一间工坊出发，探索五个地区，挑战五位首领。带回沿途找到的材料，搭建产线、调制药剂、强化装备。
+<img width="32%" src="website/media/woods.webp" alt="林地"> <img width="32%" src="website/media/shop.webp" alt="工坊"> <img width="32%" src="website/media/guard.webp" alt="沉城禁卫">
+
+从密林的小路出发，潜入洛萨沉城，再登上埃兰群岛。五个地区散落着各自的材料和遗迹，沿途还有五场首领战。
+
+回到工坊，把矿石炼成燃素钢，装配驱动装备，或用带回的植物调制下一趟要用的药剂。
+
+**1.21.1 · NeoForge** 是当前试玩版。[1.20.1 · Forge](https://github.com/Kansamu216/Wandering-Woods-Pyrion/tree/1.20.1) 仍在移植，暂未发布。
 
 ## 安装
 

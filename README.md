@@ -2,7 +2,13 @@
 
 [Download Beta 1](https://github.com/Kansamu216/Wandering-Woods-Pyrion/releases/tag/v0.1.0-beta.1) · [Changelog](CHANGELOG.md) · [简体中文](README.zh-CN.md)
 
-Build a workshop, chart five regions and face five bosses. Bring what you find back to the forge to build machines, brew potions and upgrade your gear.
+<img width="32%" src="website/media/woods.webp" alt="Woodland"> <img width="32%" src="website/media/shop.webp" alt="Workshop"> <img width="32%" src="website/media/guard.webp" alt="Lossa guardian">
+
+Follow a forest trail into the Glowroot Grotto, dive into Sunken Lossa or climb to the Elan Sky Isles. Five regions hold their own materials, hidden paths and ruins. Five bosses stand along the way.
+
+Back at the workshop, smelt Pyrion Steel, assemble powered gear and brew potions for the next trip.
+
+**1.21.1 · NeoForge** is the playable beta. The [1.20.1 · Forge port](https://github.com/Kansamu216/Wandering-Woods-Pyrion/tree/1.20.1) is in development with no public JAR yet.
 
 ## Install
 
