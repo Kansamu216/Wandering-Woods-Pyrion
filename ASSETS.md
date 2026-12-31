@@ -31,5 +31,5 @@ Minecraft、Curios、Create、Flywheel、JEI、森罗物语和机械动力航空
 
 ## Brand assets · 标识素材
 
-项目标识采用仓库内的手工像素网格方案，源文件位于 `branding/pixel`。
+项目标识采用仓库内的手工像素网格方案。
 公开宣传时请保留项目名称 `Wandering Woods: Pyrion` 与作者 `Kansamu`。

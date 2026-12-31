@@ -41,7 +41,7 @@ const sea = [
   ["seabed", "浅礁", "从白沙湾下水，鱼群在海缨树间穿梭。先沿浅礁找潮珠，备好潮息露再潜到旧城深处。"],
   ["steps", "水下长阶", "顺着礁石间的石阶潜下去。阳光还能照见旧街的花砖，再往深处，只有几盏灯勾出了屋脊。"],
   ["ruins", "旧城", "从断墙上方游过，能看出街道原来的走向。退回浅水前，记得看看墙根有没有沉城藏箱。"],
-  ["tide", "石壁", "贴着石壁向上看，水面还很亮。往西礁游时，小心迎面冲过来的银枪旗鱼。"],
+  ["tide", "石壁", "贴着石壁向上看，水面还很亮。从海拱向南游，就到了西礁。"],
   ["city", "沉殿", "东湾的看台沉入海底，守门的禁卫还在。用燃素图腾触碰封印箱，留意它举盾时转向的海流。"],
   ["pool", "深沟", "这里已经看不清水面。若有几节亮光从脚下绕过去，那是深沟雷鳗的尾巴。"]
 ];
@@ -79,8 +79,8 @@ const bosses = [
     text: "刀举到半空，有时会停上片刻。盯住它的肩和副手，提防突然亮起的燃素刀。战斗分三阶段，拉开距离时也要留意落地后才引爆的导弹。"
   },
   {
-    title: "银枪旗鱼", id: "marlin", place: "洛萨沉城 · 西礁",
-    text: "帆鳍贴紧背脊，枪吻指向猎物。等它锁定，再往旁边游。把它引向礁壁，趁撞晕时还击。只剩半血的旗鱼还会掉头再冲一次。"
+    title: "潮生双锋", id: "reef", caption: "潮生双锋 · 西礁", place: "洛萨沉城 · 西礁",
+    text: "带上双潮纹章，前往西礁。两人牵手时，小心迎面涌来的水浪。"
   },
   {
     title: "洛萨禁卫", id: "surge", place: "洛萨沉城 · 东湾沉殿",
@@ -88,7 +88,7 @@ const bosses = [
   },
   {
     title: "深沟雷鳗", id: "eel2", place: "洛萨沉城 · 深沟",
-    text: "它从下方游过，长尾绕了一圈，三处亮节开始蓄电。挥剑击中其中一处就能打断。等它沉到沟底，小心下一口从脚下袭来。"
+    text: "雷鳗在看台南边的深沟里出没。它开始蓄电时，身上的电节会一节节亮起。"
   }
 ];
 
@@ -204,7 +204,7 @@ for (const region of frontiers) {
 
 function showArticle(selector, entry) {
   const section = $(selector);
-  setPhoto(section.querySelector(".photo"), entry.id, entry.title);
+  setPhoto(section.querySelector(".photo"), entry.id, entry.caption || entry.title);
   section.querySelector("h3").textContent = entry.title;
   section.querySelector("p").textContent = entry.text;
 }
@@ -230,10 +230,10 @@ for (const gear of equipment) {
 
 const gallery = [
   ["tree", "维拉密林 · 夕照"], ["dawn", "林海晨光"], ...forest, ["under", "地下根林"],
-  ...sea, ["water", "旧城花砖"], ["reef", "礁壁"],
+  ...sea, ["water", "旧城花砖"],
   ...frontiers.map(region => [region.scene, region.title]), ["cliff", "浮岛边缘"], ["canyon", "温泉河谷"],
   ["shop", "工坊全景"], ...crafts.map(item => [item.id, item.title]),
-  ...bosses.map(boss => [boss.id, boss.title]), ["bloom", "冠角鹿王 · 落叶"],
+  ...bosses.map(boss => [boss.id, boss.caption || boss.title]), ["bloom", "冠角鹿王 · 落叶"],
   ["volley", "锻造傀儡 · 齐射"], ["guard", "洛萨禁卫 · 长戟"]
 ];
 const viewer = $("dialog");

@@ -1,6 +1,6 @@
 # Wandering Woods: Pyrion
 
-[Download Beta 1](https://github.com/Kansamu216/Wandering-Woods-Pyrion/releases/tag/v0.1.0-beta.1) · [简体中文](README.zh-CN.md)
+[Download Beta 1](https://github.com/Kansamu216/Wandering-Woods-Pyrion/releases/tag/v0.1.0-beta.1) · [Changelog](CHANGELOG.md) · [简体中文](README.zh-CN.md)
 
 Build a workshop, chart five regions and face five bosses. Bring what you find back to the forge to build machines, brew potions and upgrade your gear.
 

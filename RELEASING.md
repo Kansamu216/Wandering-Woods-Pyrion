@@ -1,8 +1,8 @@
 # Releasing a Pyrion playtest
 
 The Minecraft 1.21.1 player package is one Pyrion JAR from `build/libs`.
-It includes Pyrion Engine and compressed audio. Do not publish a separate
-engine, soundtrack or Lite package.
+It includes the Pyrion Engine runtime and compressed audio. Combat and Kinetics
+are optional downloads maintained in their own repositories.
 
 Direct players to [GitHub Releases](https://github.com/Kansamu216/Wandering-Woods-Pyrion/releases).
 List Java 21, NeoForge 21.1.268 or later in the 21.1.x series and **Curios API**

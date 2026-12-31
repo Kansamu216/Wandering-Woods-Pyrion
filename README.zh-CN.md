@@ -1,6 +1,6 @@
 # 漂泊之森：燃素
 
-[下载 Beta 1](https://github.com/Kansamu216/Wandering-Woods-Pyrion/releases/tag/v0.1.0-beta.1) · [English](README.md)
+[下载 Beta 1](https://github.com/Kansamu216/Wandering-Woods-Pyrion/releases/tag/v0.1.0-beta.1) · [更新日志](CHANGELOG.md) · [English](README.md)
 
 从一间工坊出发，探索五个地区，挑战五位首领。带回沿途找到的材料，搭建产线、调制药剂、强化装备。
 
