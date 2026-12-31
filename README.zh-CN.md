@@ -2,7 +2,9 @@
 
 [下载 Beta 1](https://github.com/Kansamu216/Wandering-Woods-Pyrion/releases/tag/v0.1.0-beta.1) · [更新日志](CHANGELOG.md) · [English](README.md)
 
-<img width="32%" src="website/media/woods.webp" alt="林地"> <img width="32%" src="website/media/shop.webp" alt="工坊"> <img width="32%" src="website/media/guard.webp" alt="沉城禁卫">
+| ![林地菌群](website/media/beta-forest.jpg) | ![燃素钢高炉与锻造台](website/media/beta-forge.jpg) | ![沉城禁卫](website/media/beta-sentinel.jpg) |
+| :---: | :---: | :---: |
+| 林地菌群 | 燃素钢高炉与锻造台 | 沉城禁卫 |
 
 从密林的小路出发，潜入洛萨沉城，再登上埃兰群岛。五个地区散落着各自的材料和遗迹，沿途还有五场首领战。
 

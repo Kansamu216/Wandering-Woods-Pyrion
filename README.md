@@ -2,7 +2,9 @@
 
 [Download Beta 1](https://github.com/Kansamu216/Wandering-Woods-Pyrion/releases/tag/v0.1.0-beta.1) · [Changelog](CHANGELOG.md) · [简体中文](README.zh-CN.md)
 
-<img width="32%" src="website/media/woods.webp" alt="Woodland"> <img width="32%" src="website/media/shop.webp" alt="Workshop"> <img width="32%" src="website/media/guard.webp" alt="Lossa guardian">
+| ![Forest fungi](website/media/beta-forest.jpg) | ![Steelmaking and forging](website/media/beta-forge.jpg) | ![Lossa Sentinel](website/media/beta-sentinel.jpg) |
+| :---: | :---: | :---: |
+| Forest fungi | Steelmaking and forging | Lossa Sentinel |
 
 Follow a forest trail into the Glowroot Grotto, dive into Sunken Lossa or climb to the Elan Sky Isles. Five regions hold their own materials, hidden paths and ruins. Five bosses stand along the way.
 
