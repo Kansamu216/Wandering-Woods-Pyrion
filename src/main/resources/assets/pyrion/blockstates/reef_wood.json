@@ -1,16 +1,46 @@
 {
   "variants": {
-    "axis=x": {
-      "model": "pyrion:block/reef_wood",
-      "x": 90,
-      "y": 90
-    },
-    "axis=y": {
-      "model": "pyrion:block/reef_wood"
-    },
-    "axis=z": {
-      "model": "pyrion:block/reef_wood",
-      "x": 90
-    }
+    "axis=x": [
+      {
+        "model": "pyrion:block/reef_wood",
+        "x": 90,
+        "y": 90
+      },
+      {
+        "model": "pyrion:block/reef_wood_1",
+        "x": 90,
+        "y": 90
+      },
+      {
+        "model": "pyrion:block/reef_wood_2",
+        "x": 90,
+        "y": 90
+      }
+    ],
+    "axis=y": [
+      {
+        "model": "pyrion:block/reef_wood"
+      },
+      {
+        "model": "pyrion:block/reef_wood_1"
+      },
+      {
+        "model": "pyrion:block/reef_wood_2"
+      }
+    ],
+    "axis=z": [
+      {
+        "model": "pyrion:block/reef_wood",
+        "x": 90
+      },
+      {
+        "model": "pyrion:block/reef_wood_1",
+        "x": 90
+      },
+      {
+        "model": "pyrion:block/reef_wood_2",
+        "x": 90
+      }
+    ]
   }
 }

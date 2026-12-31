@@ -104,7 +104,7 @@ class ForgingTableBlock extends WorkshopFrame {
         }
         var random = world.getRandom();
         boolean crystal = operation == ForgingPlan.Operation.INLAY;
-        float pitch = .93f + random.nextFloat() * .09f + .025f * strike;
+        float pitch = .985f + random.nextFloat() * .03f;
         var sound = crystal ? PyrionSounds.WORKSHOP_INLAY.get() : AudioBank.get("forge.stamp");
         WorkshopAudio.impact(world, hit, sound, pitch);
         if (crystal) return;

@@ -1,0 +1,23 @@
+{
+  "neoforge:conditions": [
+    { "type": "neoforge:mod_loaded", "modid": "kaleidoscope_cookery" },
+    { "type": "neoforge:item_exists", "item": "kaleidoscope_cookery:pot" },
+    { "type": "neoforge:item_exists", "item": "kaleidoscope_cookery:green_chili" },
+    { "type": "neoforge:item_exists", "item": "kaleidoscope_cookery:stir_fried_pork_with_peppers" }
+  ],
+  "type": "kaleidoscope_cookery:pot",
+  "carrier": { "item": "minecraft:bowl" },
+  "ingredients": [
+    { "item": "pyrion:ash_rosette" },
+    { "item": "minecraft:porkchop" },
+    { "item": "kaleidoscope_cookery:green_chili" }
+  ],
+  "result": {
+    "id": "kaleidoscope_cookery:stir_fried_pork_with_peppers",
+    "count": 1,
+    "components": {
+      "minecraft:custom_data": { "pyrion_region": "canyon" },
+      "minecraft:item_name": "{\"translate\":\"block.pyrion.ash_rosette\",\"extra\":[\" · \",{\"translate\":\"item.kaleidoscope_cookery.stir_fried_pork_with_peppers\"}]}"
+    }
+  }
+}

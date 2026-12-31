@@ -35,6 +35,15 @@ for (const name of ['.gradle/pyrion-api/create-1.21.1-6.0.11-346.jar', 'run/mods
 }
 fs.copyFileSync(path.join(__dirname, 'init.gradle'), path.join(scratch, 'init.gradle'));
 const output = path.join(scratch, 'src/main/java/dev/kansamu/pyrion');
+const waterControls = process.argv.includes('--water-controls');
+if (waterControls) {
+    if (process.argv.some(arg => ['--habit','--rigid','--chase','--miss-guard','--miss-eel','--brace','--enchanted',
+            '--driven','--reinforced','--full-driven','--full-reinforced'].includes(arg))
+            || process.env.PYRION_FIGHT_DRIVEN === '1')
+        throw Error('--water-controls requires the default steel loadout and no standalone control flags.');
+    fs.copyFileSync(path.join(__dirname, 'controls', 'WaterControlsGameTest.java'),
+        path.join(output, 'WaterControlsGameTest.java'), fs.constants.COPYFILE_EXCL);
+}
 const tests = path.join(__dirname, 'tests');
 for (const file of fs.readdirSync(tests)) {
     if (file.endsWith('.java')) {
@@ -80,7 +89,7 @@ const log = path.join(scratch, 'worldgen.log');
 const fd = fs.openSync(log, 'w');
 const windows = process.platform === 'win32';
 const command = windows ? ['cmd.exe', '/d', '/c', 'gradlew.bat'] : ['sh', 'gradlew'];
-const result = spawnSync(command[0], [...command.slice(1), '-I', 'init.gradle', ...(process.argv.includes('--create') ? ['-PtestWithCreate'] : []), ...(process.argv.includes('--offline') ? ['--offline'] : []), '--no-configuration-cache', 'build', 'runGameTestServer', '--console=plain'], {
+const result = spawnSync(command[0], [...command.slice(1), '-I', 'init.gradle', '-PengineSource=' + path.resolve(process.env.PYRION_ENGINE_SOURCE || '../Pyrion-Engine'), ...(process.argv.includes('--create') ? ['-PtestWithCreate'] : []), ...(process.argv.includes('--offline') ? ['--offline'] : []), '--no-configuration-cache', 'build', 'runGameTestServer', '--console=plain'], {
     cwd: scratch, env: {...process.env, PYRION_FIGHT_RIGID: rigid ? '1' : '0', PYRION_FIGHT_HABIT: habit ? '1' : '0',
         PYRION_FIGHT_BRACE: brace ? '1' : '0',
         PYRION_FIGHT_FULL: full ? '1' : '0', PYRION_FIGHT_MISS_GUARD: missGuard ? '1' : '0',
@@ -92,7 +101,7 @@ const text = fs.readFileSync(log, 'utf8');
 for (const line of text.split(/\r?\n/)) {
     if (/EQUIPMENT |ELAN |SOVA seed=|CANYON seed=|TRANSITION totals seed=|ASCENT |OUTPOSTS seed=|DYNAMIC (win|habit|brace|control|miss-eel|miss-guard|core|skip) |LOSSA salvage=|HILLS seeds=|TANK_EDGE |TANK_CHECK |EXPEDITION |QUARRY |WILD landmarks=|WILD columns=|FIG brackets=|ORDER |TREES |ARCH visible |BEND |TRAIL lights=|TRAIL cells=|REGISTRY retired=|PLAN |FOREST retired_arena|STREAM |LANDING stage=0|WATERSHED |failed at|required tests|BUILD |错误:|error:/.test(line)) console.log(line);
 }
-const evidence = ["TANK_EDGE drained=6007 restored=144000 cells=27", "TANK_CHECK retired=27", "TANK_CHECK cells=27 total=150007 after=144000", gather ? "EXPEDITION upgraded=1 bearing=precision" : "QUARRY reward=1", "QUARRY center=", "WILD columns=7680", "FIG brackets=4 roots=6", "ARCH visible", "BEND passed", "TRAIL cells=", "TRAIL lights=8", 'REGISTRY retired=7 precision=1', 'PLAN below=', 'HILLS seeds=12 distinct=', 'STREAM water=', 'FOREST retired_arena=', 'LANDING stage=0', 'WATERSHED z=', 'required tests passed', 'BUILD SUCCESSFUL'];
+const evidence = ["TANK_EDGE drained=6007 restored=144000 cells=27", "TANK_CHECK retired=27", "TANK_CHECK cells=27 total=150007 after=144000", gather ? "EXPEDITION upgraded=1 bearing=precision" : "QUARRY reward=1", "QUARRY center=", "WILD columns=7680", "FIG brackets=4 roots=6", "ARCH visible", "BEND passed", "TRAIL cells=", "TRAIL lights=1 stones=1 retired=6", 'REGISTRY retired=7 precision=1', 'PLAN below=', 'HILLS seeds=12 distinct=', 'STREAM water=', 'FOREST retired_arena=', 'LANDING stage=0', 'WATERSHED z=', 'required tests passed', 'BUILD SUCCESSFUL'];
 // Measurements are compared in the review. Do not require defective behaviour to persist.
 evidence.push('EQUIPMENT workshop cores=4 focus=2', 'EQUIPMENT swell=', 'EQUIPMENT anvil=minecraft:mending', 'EQUIPMENT anvil=minecraft:unbreaking',
     'EQUIPMENT landing=0 ', 'EQUIPMENT landing=1 ', 'EQUIPMENT tank=0 ', 'EQUIPMENT offhand=full ', 'EQUIPMENT spread=');
@@ -183,6 +192,24 @@ for (const [name, expectedHealth] of Object.entries(fightHealth)) {
                     && (shock === 0 || +stats.shockHits > 0) && (rebound === 0 || +stats.reboundHits > 0)
                     && ['kill', 'death', 'timeout'].includes(stats.result)))
                 throw Error('No verified HP penalty from the deliberately missed charge in ' + log);
+        }
+    }
+}
+if (waterControls) {
+    const trials = text.split(/\r?\n/).filter(s => /^DYNAMIC (win|habit|brace|control|miss-guard|miss-eel) (GUARD|EEL) /.test(s));
+    for (const boss of ['GUARD', 'EEL']) {
+        for (const strategy of ['NORMAL', 'CIRCLE', 'BRACE', 'MISS', 'CHASE']) {
+            if (strategy === 'BRACE' && boss === 'EEL') continue;
+            const rows = trials.filter(row => row.includes(' ' + boss + ' ') && row.includes(' strategy=' + strategy + ' '));
+            const bad = () => { throw Error('Incomplete ' + boss + ' ' + strategy + ' in ' + log); };
+            if (rows.length !== 1) bad();
+            const stats = Object.fromEntries(rows[0].split(/\s+/).filter(s => s.includes('=')).map(s => s.split('=')));
+            if (stats.gear !== 'steel' || !(+stats.t > 0 && +stats.taken >= 0)) bad();
+            if (strategy === 'CIRCLE' && !(+stats.strafeTicks > 0 && stats.rigid === 'true' && +stats.evades === 0)) bad();
+            if (strategy === 'BRACE' && !(+stats.blockingTicks > 0 && +stats.evades === 0)) bad();
+            if (strategy === 'CHASE' && !(+stats.boss > 0 && ['death','timeout'].includes(stats.result))) bad();
+            if (strategy === 'MISS' && !(boss === 'GUARD' ? stats.skippedFlood === 'true' && +stats.floods > 0 :
+                    stats.skippedShock === 'true' && +stats.missedShockLoss + +stats.missedReboundLoss > 0)) bad();
         }
     }
 }

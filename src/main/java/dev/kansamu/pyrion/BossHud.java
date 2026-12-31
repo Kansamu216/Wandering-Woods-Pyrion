@@ -1,7 +1,9 @@
 package dev.kansamu.pyrion;
 
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
@@ -25,9 +27,8 @@ import net.neoforged.neoforge.event.level.LevelEvent;
 public final class BossHud {
     private static final Map<UUID, Monster> bosses = new HashMap<>();
     private static boolean drawnPair;
-    private static final int INK = 0xff27202a;
-    private static final int BRONZE = 0xffb98955;
-    private static final int GOLD = 0xfff5d69b;
+    private static final Map<UUID, Trail> trails = new HashMap<>();
+    private static final Set<UUID> visible = new HashSet<>();
     private static final int HINT_TICKS = 40;
     private static Component hint;
     private static float opacity;
@@ -43,6 +44,7 @@ public final class BossHud {
         if (!event.getLevel().isClientSide()) return;
         var entity = event.getEntity();
         if (entity instanceof CrownStag || entity instanceof ForgeGolem || entity instanceof LossaGuardian) {
+            trails.remove(entity.getUUID());
             bosses.put(entity.getUUID(), (Monster)entity);
         }
     }
@@ -50,13 +52,20 @@ public final class BossHud {
     @SubscribeEvent
     public static void leave(EntityLeaveLevelEvent event) {
         if (!event.getLevel().isClientSide()) return;
-        bosses.remove(event.getEntity().getUUID(), event.getEntity());
+        UUID id = event.getEntity().getUUID();
+        if (bosses.remove(id, event.getEntity())) {
+            trails.remove(id);
+            visible.remove(id);
+        }
     }
 
     @SubscribeEvent
     public static void unload(LevelEvent.Unload event) {
         if (event.getLevel().isClientSide()) {
             bosses.clear();
+            trails.clear();
+            visible.clear();
+            hint = null;
         }
     }
 
@@ -115,147 +124,88 @@ public final class BossHud {
     @SubscribeEvent
     public static void begin(RenderGuiEvent.Pre event) {
         hint = null;
+        visible.clear();
         bottom = 0;
         drawnPair = false;
     }
 
     @SubscribeEvent
+    public static void end(RenderGuiEvent.Post event) {
+        // An encounter can leave the overlay while the mob is still tracked for camera effects.
+        trails.keySet().retainAll(visible);
+    }
+
+    @SubscribeEvent
     public static void health(CustomizeGuiOverlayEvent.BossEventProgress event) {
-        var bar = event.getBossEvent();
-        var boss = bosses.get(bar.getId());
+        var boss = bosses.get(event.getBossEvent().getId());
         if (boss == null || boss.level() != Minecraft.getInstance().level) {
             bottom = Math.max(bottom, event.getY() + event.getIncrement() - 10);
             return;
         }
-        if (boss instanceof LossaGuardian guard && guard.duo() && !guard.sharedLife()) {
-            event.setCanceled(true);
-            if (drawnPair) {
-                event.setIncrement(0);
-                return;
-            }
-            drawnPair = true;
-            event.setIncrement(45);
-            var gui = event.getGuiGraphics();
-            int center = gui.guiWidth() / 2;
-            int y = event.getY() - 7;
-            int half = Mth.clamp(Math.round(gui.guiWidth() * .1f), 44, 78);
-            centered(gui, Component.translatable("pyrion.lossa_marlin.duo"), center, y, 1.2f, half * 4 + 18, 0xfffff9eb);
-            centered(gui, Component.translatable(guard.getType().getDescriptionId() + ".epithet"),
-                    center, y + 12, .88f, half * 4, 0xfff0dfc2);
-            boolean active = guard.downSlot() >= 0 && guard.duoWindow() > 0;
-            for (int i = 0; i < 2; i++) {
-                var fish = bosses.get(guard.site.guardianId(i));
-                if (fish == null) continue;
-                int x = center + (i == 0 ? -1 : 1) * (half + 5);
-                boolean down = active && i == guard.downSlot();
-                int color = twinColor(i);
-                centered(gui, LossaTrials.duoName(i), x, y + 22, 1, half * 2, color);
-                healthTrack(gui, x, y + 35, half, fish.getHealth() / fish.getMaxHealth(), color, down);
-            }
-            bottom = y + 41;
-            cue(guard, event.getPartialTick().getGameTimeDeltaPartialTick(false));
-            return;
-        }
         event.setCanceled(true);
-        event.setIncrement(35);
-        var gui = event.getGuiGraphics();
-        int center = gui.guiWidth() / 2;
-        int y = event.getY() - 7;
-        int half = Mth.clamp(Math.round(gui.guiWidth() * .21f), 74, 148);
+        event.setIncrement(drawBoss(event.getGuiGraphics(), event.getY(), boss,
+                event.getPartialTick().getGameTimeDeltaPartialTick(false)));
+    }
+
+    static int drawBoss(GuiGraphics gui, int eventY, Monster boss, float partial) {
+        boolean pair = boss instanceof LossaGuardian guard && guard.duo() && !guard.sharedLife();
+        if (pair && drawnPair) return 0;
+        drawnPair |= pair;
+        var ribbon = new BossRibbon(gui, eventY);
         var subtitle = Component.translatable(boss.getType().getDescriptionId() + ".epithet");
-        var title = boss instanceof LossaGuardian guard && guard.sharedLife()
-                ? Component.translatable("pyrion.lossa_marlin.duo") : boss.getName();
-        centered(gui, title, center, y, 1.2f, half * 2, 0xfffff9eb);
-        centered(gui, subtitle, center, y + 12, .88f, half * 2, 0xfff0dfc2);
-        int jewel = jewel(boss);
-        healthTrack(gui, center, y + 25, half, bar.getProgress(), jewel);
-        if (boss instanceof LossaGuardian guard && guard.sharedLife() && guard.ward() > 0) {
-            int width = Math.round((2 * half - 4) * guard.ward() / LossaGuardian.WARD_CAPACITY);
-            int tint = guard.marked() < 0 ? 0xffc6ffff : twinColor(1 - guard.marked());
-            gui.fill(center - half + 2, y + 27, center - half + 2 + width, y + 29, tint);
+        var shared = boss instanceof LossaGuardian guard && guard.sharedLife() ? guard : null;
+        var title = pair || shared != null ? Component.translatable("pyrion.lossa_marlin.duo") : boss.getName();
+        if (pair) {
+            var guard = (LossaGuardian)boss;
+            int ticks = guard.downSlot() >= 0 ? guard.duoWindow() : 0;
+            int down = ticks > 0 ? guard.downSlot() : -1;
+            ribbon.pair(title, subtitle, twin(guard, 0, down, partial), twin(guard, 1, down, partial), down, ticks);
+        } else {
+            float ward = shared == null ? 0 : shared.ward() / LossaGuardian.WARD_CAPACITY;
+            ribbon.single(title, subtitle, sample(boss, partial), ward, shared == null ? -1 : shared.marked());
         }
-        bottom = y + 31;
-        cue(boss, event.getPartialTick().getGameTimeDeltaPartialTick(false));
+        bottom = Math.max(bottom, ribbon.bottom());
+        cue(boss, partial);
+        return ribbon.bottom() + 10 - eventY;
+    }
+
+    private static BossRibbon.Life twin(LossaGuardian guard, int slot, int down, float partial) {
+        UUID id = guard.site.guardianId(slot);
+        var fish = bosses.get(id);
+        if (slot == down || fish == null || fish.level() != guard.level()) {
+            trails.remove(id);
+            return null;
+        }
+        return sample(fish, partial);
+    }
+
+    // Read synchronized health directly. The vanilla bar interpolates a single hit across many frames.
+    private static BossRibbon.Life sample(Monster boss, float partial) {
+        UUID id = boss.getUUID();
+        visible.add(id);
+        float hp = Mth.clamp(boss.getHealth() / boss.getMaxHealth(), 0, 1);
+        double now = boss.tickCount + (double)partial;
+        Trail trail = trails.get(id);
+        if (trail == null || hp > trail.health() || now < trail.hit()) {
+            trail = new Trail(hp, hp, now);
+        } else if (hp < trail.health()) {
+            // Chain hits from the current gold edge, never from an expired high-water mark.
+            trail = new Trail(hp, trail.edge(now), now);
+        }
+        trails.put(id, trail);
+        return new BossRibbon.Life(hp, trail.edge(now));
+    }
+
+    private record Trail(float health, float from, double hit) {
+        float edge(double now) {
+            float remaining = 1 - Mth.clamp((float)(now - hit - 3) / 12, 0, 1);
+            return Mth.lerp(remaining * remaining, health, from);
+        }
     }
 
     // Match the sail and flank light even when the twins swap combat roles.
     private static int twinColor(int slot) {
         return slot == 0 ? 0xffffc252 : 0xff59edff;
-    }
-
-    private static int jewel(Monster boss) {
-        return switch (boss) {
-            case CrownStag stag -> 0xffa7df86;
-            case ForgeGolem golem -> 0xffffa552;
-            case LossaGuardian guardian -> switch (guardian.kind()) {
-                case GUARD -> 0xff83dfec;
-                case MARLIN -> 0xffc4e6ff;
-                case EEL -> 0xffc5a4ff;
-            };
-            default -> GOLD;
-        };
-    }
-
-    private static void centered(GuiGraphics gui, Component text, int x, int y, float size, int width, int color) {
-        var font = Minecraft.getInstance().font;
-        int pixels = font.width(text);
-        float scale = Math.min(size, width / (float)Math.max(1, pixels));
-        var pose = gui.pose();
-        pose.pushPose();
-        pose.translate(x - pixels * scale / 2, y, 0);
-        pose.scale(scale, scale, 1);
-        gui.drawString(font, text, 0, 0, color);
-        pose.popPose();
-    }
-
-    // Draw the stepped ends and inlays in one GUI batch, even on a wide display.
-    private static void healthTrack(GuiGraphics gui, int center, int y, int half, float fraction, int jewel) {
-        healthTrack(gui, center, y, half, fraction, jewel, false);
-    }
-
-    @SuppressWarnings("deprecation")
-    private static void healthTrack(GuiGraphics gui, int center, int y, int half, float fraction, int jewel, boolean locked) {
-        int left = center - half, right = center + half;
-        int edge = left + (locked ? 5 : Math.round(2 * half * Mth.clamp(fraction, 0, 1)));
-        gui.drawManaged(() -> {
-            gui.fill(left + 2, y - 4, right - 2, y + 4, INK);
-            gui.fill(left, y - 2, right, y + 2, INK);
-            gui.fill(left + 3, y - 3, right - 3, y - 2, BRONZE);
-            for (int row = -2; row <= 2; row++) {
-                int inset = Math.abs(row);
-                gui.fill(left + inset, y + row, right - inset, y + row + 1, locked ? 0xff292337 : 0xff482e39);
-                int color = locked ? jewel : switch (row) {
-                    case -2 -> 0xffff9d80;
-                    case 1 -> 0xffe6444a;
-                    case 2 -> 0xffb32a41;
-                    default -> 0xffff5953;
-                };
-                int end = Math.min(right - inset, edge - inset);
-                if (end > left + inset) gui.fill(left + inset, y + row, end, y + row + 1, color);
-            }
-            finial(gui, left, y, -1, jewel);
-            finial(gui, right, y, 1, jewel);
-        });
-    }
-
-    private static void finial(GuiGraphics gui, int x, int y, int direction, int jewel) {
-        var pose = gui.pose();
-        pose.pushPose();
-        pose.translate(x, direction < 0 ? y + 1 : y, 0);
-        pose.scale(direction, direction, 1);
-        gui.fill(1, -1, 15, 2, INK);
-        gui.fill(3, 0, 16, 1, BRONZE);
-        for (int i = -4; i <= 4; i++) {
-            int inset = Math.abs(i);
-            gui.fill(1 - inset, i, 4 - inset, i + 1, INK);
-            int metal = i * direction < 0 ? GOLD : BRONZE;
-            gui.fill(2 - inset, i, 3 - inset, i + 1, metal);
-            gui.fill(4 + inset, i, 13 - inset, i + 1, INK);
-            if (inset < 4) gui.fill(5 + inset, i, 12 - inset, i + 1, metal);
-            if (inset < 3) gui.fill(6 + inset, i, 11 - inset, i + 1, INK);
-            if (inset < 2) gui.fill(7 + inset, i, 10 - inset, i + 1, jewel);
-        }
-        pose.popPose();
     }
 
     private static void cue(Monster boss, float partial) {
@@ -266,7 +216,7 @@ public final class BossHud {
         if (boss instanceof LossaGuardian guard && guard.sharedLife() && guard.ward() > 0) {
             age = guard.wardAge() + partial;
             key = "pyrion.lossa_marlin.duo.ward";
-        } else if (boss instanceof LossaGuardian guard && guard.duo() && guard.downSlot() >= 0) {
+        } else if (boss instanceof LossaGuardian guard && guard.duo() && !guard.sharedLife() && guard.downSlot() >= 0 && guard.duoWindow() > 0) {
             age = LossaTrials.DUO_WINDOW_TICKS - guard.duoWindow() + partial;
             key = "pyrion.lossa_marlin.duo.finish";
             focus = LossaTrials.duoName(guard.downSlot()).withColor(twinColor(guard.downSlot()) & 0xffffff);
@@ -283,7 +233,7 @@ public final class BossHud {
         } else if (boss instanceof CrownStag stag && stag.move() == StagMove.RENEW) {
             age = stag.elapsed(partial);
             key = "pyrion.stag.channel";
-            focus = Component.translatable(Pyrion.RESONANT_FRUIT.get().getDescriptionId()).withColor(0xffd37c);
+            focus = Component.translatable(Pyrion.RESONANT_FRUIT.get().getDescriptionId()).withColor(0xffac75);
         } else if (boss instanceof CrownStag stag && stag.move() == StagMove.TIDE) {
             age = stag.elapsed(partial);
             key = "pyrion.stag.tide";
@@ -297,25 +247,21 @@ public final class BossHud {
         // One line on entry. Movement, follow-up attacks and safe areas are communicated in-world.
         if (age < 0 || age >= HINT_TICKS) return;
         opacity = Math.min(1, Math.min(age / 4, (HINT_TICKS - age) / 8));
-        hint = focus == null ? Component.translatable(key) : Component.translatable(key, focus);
+        // Only parameterized translations expose a separate target. Never parse localized prose.
+        if (focus != null) {
+            hint = Component.translatable(key, focus);
+        } else {
+            int tint = boss instanceof LossaGuardian guard ? switch (guard.kind()) {
+                case GUARD -> 0x9af2ff;
+                case EEL -> 0xd7c2ff;
+                case MARLIN -> 0x91ebff;
+            } : 0xffac75;
+            hint = Component.translatable(key).withColor(tint);
+        }
     }
 
-    @SuppressWarnings("deprecation")
-    private static void drawHint(GuiGraphics gui, DeltaTracker delta) {
+    static void drawHint(GuiGraphics gui, DeltaTracker delta) {
         if (hint == null || opacity < .02f || Minecraft.getInstance().options.hideGui) return;
-        int center = gui.guiWidth() / 2;
-        int middle = Math.max(bottom + 13, Math.round(gui.guiHeight() * .195f));
-        int half = Math.min(center - 22, Minecraft.getInstance().font.width(hint) / 2 + 12);
-        gui.drawManaged(() -> {
-            int ink = Math.round(166 * opacity) << 24 | 0x101827;
-            gui.fill(center - half, middle - 8, center + half, middle + 9, ink);
-            for (int i = 0; i < 14; i++) {
-                int tint = Math.round((14 - i) * 11 * opacity) << 24 | 0x101827;
-                gui.fill(center - half - i - 1, middle - 8, center - half - i, middle + 9, tint);
-                gui.fill(center + half + i, middle - 8, center + half + i + 1, middle + 9, tint);
-            }
-        });
-        centered(gui, hint, center, middle - 4, 1, half * 2 - 12, Math.round(255 * opacity) << 24 | 0xfff8ec);
+        new BossRibbon(gui, 12).hint(hint, opacity, bottom);
     }
-
 }

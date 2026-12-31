@@ -74,10 +74,10 @@ final class CollectorPonder {
         transfer(scene, root, tank, PonderPalette.OUTPUT);
         fill(scene, tank, SailRotor.BATCH);
         scene.effects().indicateSuccess(tank);
-        explain(scene, tank, "Each batch adds 250 mB. After four batches you can fill a bucket.");
-        for (int batch = 2; batch <= 4; batch++) {
+        explain(scene, tank, "Each batch adds 125 mB. Eight batches fill a bucket.");
+        for (int batch = 2; batch <= 1000 / SailRotor.BATCH; batch++) {
             fill(scene, tank, batch * SailRotor.BATCH);
-            scene.idle(9);
+            scene.idle(5);
         }
         click(scene, tank, net.minecraft.world.item.Items.BUCKET);
         scene.world().modifyBlockEntityNBT(util.select().position(tank), Tank.class, tag -> tag.remove("Fluid"));
@@ -137,7 +137,7 @@ final class CollectorPonder {
         transfer(scene, hub, root.above(tower ? 1 : 2), PonderPalette.BLUE);
         fill(scene, tank, SailRotor.BATCH);
         scene.effects().indicateSuccess(tank);
-        explain(scene, tank, "The still outputs liquid at its base. Each batch yields 250 mB. Local concentration affects collection time.");
+        explain(scene, tank, "The still outputs 125 mB at its base per batch. Higher local concentration speeds up collection.");
         scene.markAsFinished();
     }
 

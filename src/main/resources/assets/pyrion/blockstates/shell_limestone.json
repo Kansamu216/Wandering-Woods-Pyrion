@@ -1,0 +1,15 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "pyrion:block/shell_limestone"
+      },
+      {
+        "model": "pyrion:block/shell_limestone_1"
+      },
+      {
+        "model": "pyrion:block/shell_limestone_2"
+      }
+    ]
+  }
+}

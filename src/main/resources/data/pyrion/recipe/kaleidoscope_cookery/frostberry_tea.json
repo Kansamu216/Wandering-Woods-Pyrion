@@ -1,0 +1,31 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "kaleidoscope_cookery"
+    },
+    {
+      "type": "neoforge:item_exists",
+      "item": "kaleidoscope_cookery:teapot"
+    },
+    {
+      "type": "neoforge:item_exists",
+      "item": "pyrion:frostberry_tea"
+    },
+    {
+      "type": "neoforge:item_exists",
+      "item": "pyrion:frostberry_tea_blend"
+    }
+  ],
+  "type": "kaleidoscope_cookery:teapot",
+  "tea_fluid": "minecraft:water",
+  "ingredient": {
+    "item": "pyrion:frostberry_tea_blend"
+  },
+  "ingredient_count": 1,
+  "time": 240,
+  "result": {
+    "id": "pyrion:frostberry_tea",
+    "count": 1
+  }
+}

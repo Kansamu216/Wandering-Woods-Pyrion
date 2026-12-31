@@ -60,6 +60,21 @@ final class ForestFloor {
         return .17 * WoodlandAtlas.fade(drift, .28, .80);
     }
 
+    // A dry clearing has an open middle and a narrow band of russet fronds.
+    // The wet edge keeps the original upper bound on plants per column.
+    static double pocketDensity(double moisture, double density) {
+        double fill = WoodlandAtlas.fade(moisture, .05, .65);
+        return density * (.32 + .68 * fill);
+    }
+
+    static Block pocketCover(double bed, double moisture, long key) {
+        int fleck = (int) (key >>> 32) & 7;
+        if (moisture < .26) return bed < -.3 && fleck < 2
+                ? ForestFlora.RUST_FROND.block.get() : Blocks.SHORT_GRASS;
+        if (moisture > .75 && bed > .18 && fleck < 3) return WorkshopTrees.FAN_FERN.get();
+        return groundCover(bed, key, false);
+    }
+
     static Block groundCover(double bed, long key, boolean soft) {
         // Both plants pass TrailGrade.clear if the neighbouring fig is laid out later.
         if (soft) return bed < .06 ? Blocks.SHORT_GRASS : Blocks.FERN;

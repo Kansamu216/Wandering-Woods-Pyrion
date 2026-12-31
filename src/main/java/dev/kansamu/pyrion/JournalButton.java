@@ -52,15 +52,7 @@ final class JournalButton extends Button {
             return;
         }
         var font = Minecraft.getInstance().font;
-        g.fill(x + 2, y, x + width - 2, y + height, 0xff774522);
-        g.fill(x, y + 2, x + width, y + height - 2, 0xff774522);
-        g.fill(x + 1, y + 2, x + width - 1, y + height - 2, highlight ? 0xff833824 : 0xff1f473d);
-        g.hLine(x + 2, x + width - 3, y + 1, 0xffdca661);
-        g.hLine(x + 2, x + width - 3, y + height - 2, 0xffc89652);
-        if (width > font.width(getMessage()) + 24) {
-            JournalArt.star(g, x + 7, y + 8, 2, GOLD);
-            JournalArt.star(g, x + width - 8, y + 8, 2, GOLD);
-        }
+        Folio.button(g, x, y, width, height, highlight);
         label(g, font, getMessage(), x + 2, y + 4, width - 4, highlight ? GOLD : 0xfff4e7c9);
     }
 

@@ -33,6 +33,7 @@ import net.neoforged.neoforge.registries.DeferredItem;
 
 final class DrivenTools {
     private static final int DIG_COST = 5;
+    private static final int SEEK_COST = 25;
     private static final int WAVE_COST = 40;
     private static final Set<ServerPlayer> HARVESTING = new HashSet<>();
     private static final Tier TIER = new SimpleTier(BlockTags.INCORRECT_FOR_DIAMOND_TOOL, GearCharge.DURABILITY, 8.5f, 3.5f, 16,
@@ -81,6 +82,12 @@ final class DrivenTools {
         if (tool.is(event.getTool().getItem()) && boosted(player, tool, event.getState())
                 && event.getState().getDestroySpeed(event.getLevel(), event.getPos()) > 0) {
             if (!GearCharge.spend(tool, DIG_COST, event.getLevel().getGameTime())) return;
+            if (tool.is(PICKAXE.get()) && GearCharge.stored(tool) >= SEEK_COST
+                    && SampleVial.echoActive(player, event.getLevel().getGameTime())
+                    && InlayCore.AMPLIFY.active(tool) && InlayCore.AMPLIFY.active(event.getTool())
+                    && SpellPage.followOre(event.getLevel(), player, event.getPos(), event.getState())) {
+                GearCharge.spend(tool, SEEK_COST, event.getLevel().getGameTime());
+            }
             boolean chain = InlayCore.CHAIN.active(tool);
             if (ready(tool) && (chain || InlayCore.SPREAD.active(tool))) {
                 HARVESTING.add(player);
@@ -144,6 +151,9 @@ final class DrivenTools {
         event.getToolTip().add(stack.is(SWORD.get()) ? Component.translatable("pyrion.tools.wave", WAVE_COST)
                 : Component.translatable("pyrion.tools.dig", DIG_COST));
         GearModule.describe(stack, event.getToolTip());
+        if (stack.is(PICKAXE.get()) && InlayCore.AMPLIFY.active(stack)) {
+            event.getToolTip().add(Component.translatable("pyrion.echo.cost", SpellPage.SEEK_RADIUS, SEEK_COST));
+        }
         event.getToolTip().add(Component.translatable("pyrion.armor.refill"));
     }
 
@@ -157,14 +167,14 @@ final class DrivenTools {
                     || !InlayCore.AMPLIFY.active(pick) || player.getCooldowns().isOnCooldown(this)
                     || !context.getLevel().mayInteract(player, context.getClickedPos())) return InteractionResult.PASS;
             if (!(context.getLevel() instanceof ServerLevel level)) return InteractionResult.SUCCESS;
-            if (GearCharge.stored(pick) < 25) {
+            if (GearCharge.stored(pick) < SEEK_COST) {
                 PyrionSounds.depleted(player);
                 return InteractionResult.FAIL;
             }
             // Throttle empty searches as well, but only a visible answer costs liquid.
             player.getCooldowns().addCooldown(this, 30);
             if (!SpellPage.seek(level, context, true)) return InteractionResult.FAIL;
-            GearCharge.spend(pick, 25, level.getGameTime());
+            GearCharge.spend(pick, SEEK_COST, level.getGameTime());
             level.playSound(null, context.getClickedPos(), PyrionSounds.UNFOLD.get(), SoundSource.PLAYERS, .55f, .85f);
             return InteractionResult.CONSUME;
         }

@@ -9,6 +9,7 @@
     "pyrion:pyrion_pipe",
     "pyrion:ring_iron_ore",
     "pyrion:creekstone",
+    "pyrion:worn_pavers",
     "pyrion:dusk_slate",
     "pyrion:chime_stone",
     "pyrion:ring_bloom",
@@ -21,6 +22,8 @@
     "pyrion:wind_tuff",
     "pyrion:frost_gneiss",
     "pyrion:banded_ice",
+    "pyrion:scale_ice",
+    "pyrion:vein_ice",
     "pyrion:resin_ice",
     "pyrion:shellstone",
     "pyrion:shell_bricks",
@@ -34,6 +37,10 @@
     "pyrion:steam_vent",
     "pyrion:stonewood",
     "pyrion:frozen_wood",
-    "pyrion:reef_wood"
+    "pyrion:reef_wood",
+    "pyrion:shell_limestone",
+    "pyrion:lichen_tuff",
+    "pyrion:frost_scree",
+    "pyrion:cinder_breccia"
   ]
 }

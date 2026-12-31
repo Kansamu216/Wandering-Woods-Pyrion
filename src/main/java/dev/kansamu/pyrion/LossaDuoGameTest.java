@@ -59,8 +59,11 @@ public final class LossaDuoGameTest {
             test.assertTrue(level.addFreshEntity(second), "Cannot register second marlin");
             first.setHealth(37);
             second.setHealth(10);
-            test.assertTrue(second.hurt(source, 10) && second.getHealth() > 1 && !second.duoLocked(),
-                    "Raw damage ignored armor");
+            test.assertTrue(second.participant(diver), "Diver must be submerged inside the arena");
+            test.assertTrue(LossaTrials.companion(level, second) == first, "Partner missing from the loaded arena");
+            test.assertTrue(second.hurt(source, 10), "First underwater hit was rejected");
+            test.assertTrue(second.getHealth() > 1 && second.getHealth() < 10 && !second.duoLocked(),
+                    "Expected armor to reduce the first hit, health=" + second.getHealth());
             second.invulnerableTime = 0;
             second.setDeltaMovement(1, 0, 0);
             test.assertTrue(second.hurt(source, 1000) && second.isAlive() && second.getHealth() == 1

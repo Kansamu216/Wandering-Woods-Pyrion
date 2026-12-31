@@ -178,6 +178,7 @@ public final class RainCacheGameTest {
         open(test, pos, player);
         int dropped = droppedLoot(test, player);
         test.assertTrue(dropped > 0, "Overflow loot must fall at the player's feet");
+        assertOverflowAtFeet(test, player);
         test.assertTrue(level.getBlockState(pos).getValue(RainCache.STAGE) == 2, "The cache opens even when full");
         open(test, pos, player);
         test.assertTrue(droppedLoot(test, player) == dropped, "An opened cache never drops a second time");
@@ -209,12 +210,32 @@ public final class RainCacheGameTest {
         int dropped = droppedItem(test, player, Pyrion.CRYSTAL.get());
         test.assertTrue(dropped >= 1 && dropped <= 2,
                 "The remaining 1-2 rich crystals must drop at the player's feet, got " + dropped);
+        assertOverflowAtFeet(test, player);
 
         test.assertTrue(!RainCache.open(level, pos, player), "A second open must be refused");
         test.assertTrue(count(player, Pyrion.CRYSTAL.get()) == 64,
                 "A second open must not add crystals");
         test.assertTrue(droppedItem(test, player, Pyrion.CRYSTAL.get()) == dropped,
                 "A second open must not drop a second payout");
+        test.succeed();
+    }
+
+    @GameTest(template = "root_walk_test")
+    public static void creativePartialMergeDropsOnlyMissingItems(GameTestHelper test) {
+        floor(test);
+        var player = test.makeMockPlayer(GameType.CREATIVE);
+        player.getAbilities().instabuild = true;
+        player.setPos(Vec3.atBottomCenterOf(test.absolutePos(CENTER)));
+        var inventory = player.getInventory();
+        for (int slot = 0; slot < inventory.items.size(); slot++) {
+            inventory.setItem(slot, new ItemStack(Items.STONE, 64));
+        }
+        var crystal = Pyrion.CRYSTAL.get();
+        inventory.setItem(1, new ItemStack(crystal, 63));
+        test.assertTrue(RainCache.give(player, new ItemStack(crystal, 3))
+                        && count(player, crystal) == 64 && droppedItem(test, player, crystal) == 2,
+                "One crystal must merge and exactly two must remain at the opener's feet");
+        assertOverflowAtFeet(test, player);
         test.succeed();
     }
 
@@ -382,6 +403,40 @@ public final class RainCacheGameTest {
     private static List<Item> supplies() {
         return List.of(Items.COPPER_INGOT, Items.BREAD, Items.APPLE, Items.COOKED_BEEF,
                 WorkshopTrees.HONEYPLUM.sapling.get().asItem());
+    }
+
+    @GameTest(template = "root_walk_test")
+    public static void mapStackNeedsRoomBeforeCopying(GameTestHelper test) {
+        var player = test.makeMockPlayer(GameType.SURVIVAL);
+        var inventory = player.getInventory();
+        for (int slot = 0; slot < inventory.items.size(); slot++) {
+            inventory.items.set(slot, new ItemStack(Items.STONE, 64));
+        }
+        var hand = InteractionHand.MAIN_HAND;
+        var blank = new ItemStack(Items.MAP, 3);
+        var chart = new ItemStack(Items.FILLED_MAP);
+        chart.set(net.minecraft.core.component.DataComponents.MAP_ID, new net.minecraft.world.level.saveddata.maps.MapId(937));
+        player.setItemInHand(hand, blank);
+        test.assertTrue(!RainCache.copyChart(player, hand, chart.copy()) && blank.getCount() == 3,
+                "Full pack consumed a blank");
+        inventory.items.set(12, ItemStack.EMPTY);
+        test.assertTrue(RainCache.copyChart(player, hand, chart.copy()) && blank.getCount() == 2
+                && ItemStack.matches(inventory.getItem(12), chart), "Copy was not delivered");
+        test.assertTrue(RainCache.copyChart(player, hand, chart.copy()) && blank.getCount() == 1
+                && inventory.getItem(12).getCount() == 2, "Could not merge matching maps");
+        inventory.items.set(12, new ItemStack(Items.STONE, 64));
+        test.assertTrue(RainCache.copyChart(player, hand, chart.copy())
+                && ItemStack.matches(player.getMainHandItem(), chart), "Final blank should convert in hand");
+        test.succeed();
+    }
+
+    private static void assertOverflowAtFeet(GameTestHelper test, Player player) {
+        for (var loot : test.getLevel().getEntitiesOfClass(ItemEntity.class, player.getBoundingBox().inflate(6))) {
+            test.assertTrue(loot.getOwner() == player && player.getUUID().equals(loot.getTarget()) && loot.hasPickUpDelay(),
+                    "Cache overflow lost its opener or pickup delay");
+            test.assertTrue(loot.position().equals(player.position()) && loot.getDeltaMovement().lengthSqr() == 0,
+                    "Cache overflow must start at rest at the opener's feet");
+        }
     }
 
     private static int droppedLoot(GameTestHelper test, Player player) {

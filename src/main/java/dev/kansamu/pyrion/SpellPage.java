@@ -4,14 +4,17 @@ import java.util.function.BiPredicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
 /** The quill borrows a specimen's shape. Only a successful release spends the page. */
 final class SpellPage extends Item {
+    static final int SEEK_RADIUS = 8;
     private final BiPredicate<ServerLevel, UseOnContext> spell;
 
     SpellPage(BiPredicate<ServerLevel, UseOnContext> spell) {
@@ -57,22 +60,39 @@ final class SpellPage extends Item {
     }
 
     static boolean seek(ServerLevel level, UseOnContext context, boolean includePyrion) {
-        var center = context.getClickedPos();
-        BlockPos ore = null;
-        double best = 65;
-        for (var pos : BlockPos.withinManhattan(center, 8, 8, 8)) {
-            double distance = pos.distSqr(center);
-            if (distance >= best || !level.isLoaded(pos)) continue;
-            var state = level.getBlockState(pos);
-            if (!state.is(Pyrion.RING_ORE.get()) && !(includePyrion && (state.is(Pyrion.ORE.get()) || state.is(Pyrion.RICH.get())))) continue;
-            ore = pos.immutable();
-            best = distance;
-        }
+        var ore = nearest(level, context.getClickedPos(), (pos, state) -> seekable(state, includePyrion));
         if (ore == null) return false;
         var start = context.getPlayer().getEyePosition().lerp(context.getClickLocation(), .4);
         var target = ore.getCenter();
         for (int i = -1; i <= 1; i++) moth(level, start.add(.24 * i, -.18 * Math.abs(i), .16 * i), target);
         return true;
+    }
+
+    private static boolean seekable(BlockState state, boolean includePyrion) {
+        return state.is(Pyrion.RING_ORE.get()) || includePyrion && (state.is(Pyrion.ORE.get()) || state.is(Pyrion.RICH.get()));
+    }
+
+    static boolean followOre(ServerLevel level, ServerPlayer player, BlockPos center, BlockState mined) {
+        if (!seekable(mined, true) || !player.mayBuild() || !level.mayInteract(player, center)
+                || !level.isLoaded(center) || level.getBlockState(center).is(mined.getBlock())) return false;
+        var ore = nearest(level, center, (pos, state) -> state.is(mined.getBlock()) && level.mayInteract(player, pos));
+        if (ore == null) return false;
+        var start = player.getEyePosition().lerp(center.getCenter(), .4);
+        var delta = ore.getCenter().subtract(start);
+        return level.sendParticles(player, Pyrion.MOTH.get(), false, start.x, start.y, start.z,
+                0, delta.x, delta.y, delta.z, 1);
+    }
+
+    private static BlockPos nearest(ServerLevel level, BlockPos center, BiPredicate<BlockPos, BlockState> matches) {
+        BlockPos ore = null;
+        double best = SEEK_RADIUS * SEEK_RADIUS + 1;
+        for (var pos : BlockPos.withinManhattan(center, SEEK_RADIUS, SEEK_RADIUS, SEEK_RADIUS)) {
+            double distance = pos.distSqr(center);
+            if (distance >= best || !level.isLoaded(pos) || !matches.test(pos, level.getBlockState(pos))) continue;
+            ore = pos.immutable();
+            best = distance;
+        }
+        return ore;
     }
 
     private static void moth(ServerLevel level, Vec3 start, Vec3 end) {

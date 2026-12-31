@@ -31,7 +31,7 @@ final class BendSurvey {
             for (int x = ResinBend.x(z); ; x += Integer.compare(next, x)) {
                 var p = new BlockPos(x, HighwoodPlan.pathY(z), z);
                 var base = world.getBlockState(p.below());
-                test.assertTrue(base.is(Blocks.COARSE_DIRT) || base.is(Blocks.ROOTED_DIRT)
+                test.assertTrue(TrailVerge.isTread(base)
                         || base.is(WorkshopTrees.BANNERFIG.planks.get()), "Unpaved bend " + p + base);
                 test.assertTrue(base.isCollisionShapeFullBlock(world, p.below()), "Bend floor " + p + base);
                 test.assertTrue(!world.getBlockCollisions(null, new AABB(p).expandTowards(0, 2, 0).deflate(.001)).iterator().hasNext()

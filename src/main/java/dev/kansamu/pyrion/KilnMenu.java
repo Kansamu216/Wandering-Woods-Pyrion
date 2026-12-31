@@ -43,8 +43,16 @@ final class KilnMenu extends AbstractContainerMenu {
         if (!slot.hasItem()) return ItemStack.EMPTY;
         ItemStack stack = slot.getItem();
         ItemStack original = stack.copy();
-        boolean moved = index < 2 ? moveItemStackTo(stack, 2, slots.size(), true)
-                : moveItemStackTo(stack, 0, 2, false);
+        boolean moved;
+        if (index < 2) {
+            moved = moveItemStackTo(stack, 2, slots.size(), true);
+        } else {
+            // Vanilla merges into occupied slots without checking mayPlace, including spent fuel buckets.
+            moved = false;
+            for (int input = 0; input < 2 && !stack.isEmpty(); input++) {
+                if (getSlot(input).mayPlace(stack)) moved |= moveItemStackTo(stack, input, input + 1, false);
+            }
+        }
         if (!moved) return ItemStack.EMPTY;
         if (stack.isEmpty()) slot.setByPlayer(ItemStack.EMPTY);
         else slot.setChanged();

@@ -1,0 +1,28 @@
+{
+  "variants": {
+    "facing=north,shortage=true,target=1": {"model":"pyrion:block/stock_board","y":0},
+    "facing=east,shortage=true,target=1": {"model":"pyrion:block/stock_board","y":90},
+    "facing=south,shortage=true,target=1": {"model":"pyrion:block/stock_board","y":180},
+    "facing=west,shortage=true,target=1": {"model":"pyrion:block/stock_board","y":270},
+    "facing=north,shortage=false,target=1": {"model":"pyrion:block/stock_board_1_ready","y":0},
+    "facing=east,shortage=false,target=1": {"model":"pyrion:block/stock_board_1_ready","y":90},
+    "facing=south,shortage=false,target=1": {"model":"pyrion:block/stock_board_1_ready","y":180},
+    "facing=west,shortage=false,target=1": {"model":"pyrion:block/stock_board_1_ready","y":270},
+    "facing=north,shortage=true,target=4": {"model":"pyrion:block/stock_board_4_short","y":0},
+    "facing=east,shortage=true,target=4": {"model":"pyrion:block/stock_board_4_short","y":90},
+    "facing=south,shortage=true,target=4": {"model":"pyrion:block/stock_board_4_short","y":180},
+    "facing=west,shortage=true,target=4": {"model":"pyrion:block/stock_board_4_short","y":270},
+    "facing=north,shortage=false,target=4": {"model":"pyrion:block/stock_board_4_ready","y":0},
+    "facing=east,shortage=false,target=4": {"model":"pyrion:block/stock_board_4_ready","y":90},
+    "facing=south,shortage=false,target=4": {"model":"pyrion:block/stock_board_4_ready","y":180},
+    "facing=west,shortage=false,target=4": {"model":"pyrion:block/stock_board_4_ready","y":270},
+    "facing=north,shortage=true,target=16": {"model":"pyrion:block/stock_board_16_short","y":0},
+    "facing=east,shortage=true,target=16": {"model":"pyrion:block/stock_board_16_short","y":90},
+    "facing=south,shortage=true,target=16": {"model":"pyrion:block/stock_board_16_short","y":180},
+    "facing=west,shortage=true,target=16": {"model":"pyrion:block/stock_board_16_short","y":270},
+    "facing=north,shortage=false,target=16": {"model":"pyrion:block/stock_board_16_ready","y":0},
+    "facing=east,shortage=false,target=16": {"model":"pyrion:block/stock_board_16_ready","y":90},
+    "facing=south,shortage=false,target=16": {"model":"pyrion:block/stock_board_16_ready","y":180},
+    "facing=west,shortage=false,target=16": {"model":"pyrion:block/stock_board_16_ready","y":270}
+  }
+}

@@ -75,6 +75,10 @@ public final class HorizonOutpostSurvey {
 
     private static void loft(GameTestHelper test, ServerLevel world) {
         var center = new BlockPos(-744, 230, 136);
+        var rack = center.offset(-2, 1, 1);
+        check(test, world, rack, Pyrion.FRUIT_RACK.get());
+        test.assertTrue(world.getBlockEntity(rack) instanceof FruitRack.Batch && world.canSeeSky(rack.above()),
+                "Loft rack cannot work");
         var landing = center.offset(5, -13, 0);
         check(test, world, landing, Pyrion.GOLDEN_SOD.get());
         check(test, world, landing.east(2).above(), HorizonMaterials.CLOUD_BLOOM.get());

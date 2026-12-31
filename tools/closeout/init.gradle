@@ -1,0 +1,5 @@
+allprojects {
+    plugins.withId("java") {
+        sourceSets.main.java.srcDir("tools/closeout/java")
+    }
+}

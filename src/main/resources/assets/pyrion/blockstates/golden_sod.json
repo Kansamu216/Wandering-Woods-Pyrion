@@ -1,7 +1,15 @@
 {
   "variants": {
-    "": {
-      "model": "pyrion:block/golden_sod"
-    }
+    "": [
+      {
+        "model": "pyrion:block/golden_sod"
+      },
+      {
+        "model": "pyrion:block/golden_sod_1"
+      },
+      {
+        "model": "pyrion:block/golden_sod_2"
+      }
+    ]
   }
 }

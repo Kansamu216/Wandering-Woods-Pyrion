@@ -2,6 +2,7 @@
   "replace": false,
   "values": [
     "pyrion:golden_sod",
-    "pyrion:nursery_soil"
+    "pyrion:nursery_soil",
+    "pyrion:leaf_mould"
   ]
 }

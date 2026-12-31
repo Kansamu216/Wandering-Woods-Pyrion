@@ -1,60 +1,11 @@
-# Playtest readiness
+# Beta 1 checks
 
-## Current candidate
+Minecraft 1.21.1 · NeoForge 21.1.268 · Java 21
 
-- Version `0.1.0-alpha.5`
-- Branch `development`
-- Release format one JAR
-- Audio 673 OGG files at about 13.05 MiB
-- Candidate JAR about 17.91 MiB
+- Main mod 0.1.0-beta.1. The resource audit checked five locales, 206 recipes and 201 loot tables.
+- 574 required GameTests passed without Create and with Create. An initial hit assertion in the legacy marlin lock test failed once. The test now distinguishes player position, partner registration, hit acceptance and armor. The failure did not recur in four Create runs. Its cause remains open.
+- 651 required tests passed in the world generation run with Create, including scripted combat.
+- Combat 0.1.0-beta.1 passed 26 standalone tests. Kinetics 0.3.0-beta.1 passed the bridge contract and archive checks.
+- Client checks covered the main mod alone, the three JARs together and the three JARs with Create 6.0.11-346, Iris 1.8.12 and Sodium 0.6.13. Journal navigation, five languages and return from Ponder were checked. No shader performance claim is made.
 
-## Verified
-
-- `gradlew build`
-- `gradlew runGameTestServer -PtestWithCreate`
-- 360 required GameTests
-- `node tools/alpha-audit.cjs`
-- `node tools/boss/verify.cjs`
-- `node tools/worldgen/verify.cjs --create`
-- 405 required world generation tests
-- license notices inside the JAR
-- open `assets` and `data` resources inside the JAR
-- no legacy protected resource archive inside the JAR
-- Pyrion Engine standalone build and host installation
-
-## Before public release
-
-### P0
-
-- Build the same candidate in a clean checkout with the sibling engine
-  repository and record both commit IDs.
-- Start the candidate in an empty client instance.
-- Walk the first survival route without test commands or injected resources.
-- Test save and reload during furnace processing, research, boss shields,
-  death recovery and return to the workshop.
-- Verify the five first-person boss fights with a normal survival loadout.
-
-### P1
-
-- Recheck the occasional Lossa summon failure seen in an earlier survey.
-- Listen to the five boss fights after the 6 kHz size-first audio pass.
-- Run the Create, Flywheel and no-Create dependency matrix.
-- Exercise journal pagination, Ponder scenes, key bindings and low-resolution
-  layouts.
-- Verify the later three regions through normal travel and return routes.
-
-### P2
-
-- Add a formal save schema version and migration tests.
-- Move engine source and mod source toward stronger package boundaries.
-- Add a player-facing compatibility note for old worlds and newly generated
-  regions.
-
-The current automated results support a release candidate build. They do not
-replace the manual client and save checks listed above.
-
-## Companion repositories
-
-- Pyrion Engine 0.2.0-alpha.3 is on its own main branch at `93b243f` and is installed by the main build from the local Maven cache.
-- Pyrion Combat 0.1.0-alpha.8 is on its own main branch at `ae29622` and has a matching prerelease JAR. It remains optional for the main mod.
-
+Back up saves. This beta has not repeated all previous multiplayer, upgrade and manual survival tests. Report the mod list, steps to reproduce and relevant log excerpts with any issue.

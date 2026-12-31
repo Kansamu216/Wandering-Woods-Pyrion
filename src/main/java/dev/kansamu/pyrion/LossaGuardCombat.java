@@ -44,10 +44,14 @@ public final class LossaGuardCombat extends LossaBehavior {
     private int flankTicks, highTicks, lowTicks, closeTicks, stillTicks, kiteTicks, vertical;
     private Vec3 previous, station;
     private int orbit, braced, blockHistory;
+    private boolean pressureShell;
     static final int TIDE_LOCK = 25;
+    private static final int WAVE_WARNING = Move.SHELL.ticks - TIDE_LOCK;
+    static final int SECOND_LOCK = RING_TICKS - WAVE_WARNING;
     static final double TIDE_BAND = .95;
     private int lastCounter = -2;
     private int watchedDiver = -1;
+    private int waveDiver = -1;
 
     LossaGuardCombat(LossaGuardian boss) {
         this.boss = boss;
@@ -70,6 +74,13 @@ public final class LossaGuardCombat extends LossaBehavior {
                 if (boss.cycle == 0) yield Move.SHELL;
                 if (tide.due()) yield Move.TIDECALL;
                 if (lastOffset.lengthSqr() > 49 || Math.abs(lastOffset.y) > 4) yield Move.THROW;
+                // A sustained close approach can earn the full shield tell between tides.
+                // Do not spend the counter until the guard actually commits to a depth.
+                if (boss.move() == Move.PRESS && boss.cycle - lastCounter > 1 && inWaveRange(lastOffset)
+                        && (bracing() || Math.abs(orbit) >= 8 || closeTicks >= 10 || stillTicks >= 12)) {
+                    if (target != null) pressureShell = true;
+                    yield Move.SHELL;
+                }
                 if (boss.cycle % 4 == 0) yield Move.SHELL;
                 yield respond(target, lastOffset.lengthSqr() <= 25 && Math.abs(lastOffset.y) < 1.7 ? Move.SWEEP : Move.AIM);
             }
@@ -80,6 +91,7 @@ public final class LossaGuardCombat extends LossaBehavior {
             case SWEEP -> boss.enraged() ? Move.CLEAVE : Move.RESET;
             case SHELL -> levelWave() ? Move.WAVE : respond(target, Move.WAVE);
             case WAVE -> {
+                if (boss.cycle > 0 && levelWave()) yield Move.RESET;
                 if ((boss.cycle & 1) != 0) yield Move.THROW;
                 yield boss.doubleWave() ? Move.AIM : Move.RECOVER;
             }
@@ -120,7 +132,16 @@ public final class LossaGuardCombat extends LossaBehavior {
                 else boss.setDeltaMovement(Vec3.ZERO);
                 if (age >= 12 && age < TIDE_LOCK && age % 4 == 0) pullDivers(world);
             }
-            case WAVE -> wave(world, age);
+            case WAVE -> {
+                // The outgoing ring keeps its own plane while the return tell contracts.
+                if (age == SECOND_LOCK && boss.doubleWave() && levelWave()
+                        && target.getId() == waveDiver && offset.lengthSqr() <= 36) {
+                    var lock = boss.bladePoint(3);
+                    boss.bladePoint(3, new Vec3(2, lock.y, offset.y));
+                    boss.playSound(PyrionSounds.MATERIAL_BRONZE_HIT.get(), .85f, 1.22f);
+                }
+                wave(world, age);
+            }
             case AIM -> aim(age, offset, 16);
             case DASH -> {
                 double step = Curve.ease(age + 1, 3, 11) - Curve.ease(age, 3, 11);
@@ -201,6 +222,7 @@ public final class LossaGuardCombat extends LossaBehavior {
     }
 
     private void clearRead() {
+        pressureShell = false;
         flankTicks = highTicks = lowTicks = closeTicks = stillTicks = kiteTicks = vertical = 0;
         orbit = braced = blockHistory = 0;
         previous = station = null;
@@ -248,16 +270,26 @@ public final class LossaGuardCombat extends LossaBehavior {
         kiteTicks = distance > 30 && offset.horizontalDistanceSqr() > 25 ? kiteTicks + 1 : 0;
     }
 
+    private boolean bracing() {
+        return braced >= 9 || Integer.bitCount(blockHistory) >= 12;
+    }
+
+    private static boolean inWaveRange(Vec3 offset) {
+        return Math.abs(offset.y) <= 2 && offset.horizontalDistanceSqr() <= 25;
+    }
+
     // Commit while the shell is stationary. The first pulse stays at the advertised
     // depth even when the swimmer dives, turns back or another player takes aggro.
     private void lockWave(Player target, Vec3 offset) {
-        boolean shield = braced >= 9 || Integer.bitCount(blockHistory) >= 12;
-        if (tide.due() || boss.cycle - lastCounter <= 1 || Math.abs(offset.y) > 2
-                || offset.horizontalDistanceSqr() > 25 || !shield && Math.abs(orbit) < 8) return;
-        // Guard-only synced marker: X flags a level pulse, Y is relative to the shield.
+        boolean shield = bracing();
+        if (tide.due() || boss.cycle - lastCounter <= 1 || !inWaveRange(offset)
+                || !pressureShell && !shield && Math.abs(orbit) < 8) return;
+        // Synced pulse count in X. Y and Z hold independent depths relative to the shield.
         boss.bladePoint(3, new Vec3(1, offset.y, 0));
+        waveDiver = target.getId();
         lastCounter = boss.cycle;
-        BossPressure.note(boss, target.getId(), shield ? "guard-brace" : "guard-orbit", Move.WAVE);
+        BossPressure.note(boss, target.getId(), shield ? "guard-brace" :
+                Math.abs(orbit) >= 8 ? "guard-orbit" : "guard-close", Move.WAVE);
         boss.playSound(PyrionSounds.MATERIAL_BRONZE_HIT.get(), .85f, 1.22f);
     }
 
@@ -266,7 +298,8 @@ public final class LossaGuardCombat extends LossaBehavior {
     }
 
     boolean levelHits(Cue ring, int age, Vec3 delta) {
-        return Math.abs(delta.y - boss.bladePoint(3).y) <= TIDE_BAND
+        var lock = boss.bladePoint(3);
+        return Math.abs(delta.y - (age < RING_TICKS ? lock.y : lock.z)) <= TIDE_BAND
                 && ring.hits(age, delta.x, delta.z, 0);
     }
 
@@ -463,29 +496,23 @@ public final class LossaGuardCombat extends LossaBehavior {
     private void wave(ServerLevel world, int age) {
         var ring = waveAt(age, boss.doubleWave());
         if (ring == null) return;
-        if (age < RING_TICKS && levelWave()) {
+        if (age == RING_TICKS) boss.playSound(AudioBank.get("boss.guard.low_wave"), 1.4f, 1);
+        if (levelWave() && (age < RING_TICKS || boss.bladePoint(3).x > 1.5)) {
             boss.strike(world, ring, BossBalance.Hit.UNBLOCKABLE, delta -> levelHits(ring, age, delta));
             return;
         }
-        if (age == RING_TICKS) boss.playSound(AudioBank.get("boss.guard.low_wave"), 1.4f, 1);
         var plane = Space3.forward(boss.getYRot(), wavePitch(age));
         boss.strike(world, ring, BossBalance.Hit.UNBLOCKABLE, delta -> plane.hits(ring, age, delta.x, delta.y, delta.z));
     }
 
     @Override void effects(int age) {
         var origin = boss.getBoundingBox().getCenter();
-        boolean warning = boss.move() == Move.SHELL && age >= TIDE_LOCK;
-        if ((warning || boss.move() == Move.WAVE && age < RING_TICKS) && levelWave()) {
-            var center = origin.add(0, boss.bladePoint(3).y, 0);
-            double radius = warning ? 5 - 4.2 * (age - TIDE_LOCK) / (Move.SHELL.ticks - TIDE_LOCK) : waveRadius(age);
-            int count = warning ? 16 : 10 + (int) radius;
-            for (int i = 0; i < count; i++) {
-                double angle = 2 * Math.PI * (i + age * .35) / count;
-                double x = Math.cos(angle), z = Math.sin(angle);
-                double speed = warning ? -.14 : .1;
-                boss.level().addParticle(ParticleTypes.BUBBLE_COLUMN_UP, center.x + radius * x, center.y,
-                        center.z + radius * z, x * speed, 0, z * speed);
-            }
+        var lock = boss.bladePoint(3);
+        if (boss.move() == Move.SHELL && age >= TIDE_LOCK && levelWave()) {
+            levelRing(origin.add(0, lock.y, 0), age - Move.SHELL.ticks);
+        } else if (boss.move() == Move.WAVE && levelWave() && (age < RING_TICKS || lock.x > 1.5)) {
+            if (age < RING_TICKS) levelRing(origin.add(0, lock.y, 0), age);
+            if (lock.x > 1.5 && age >= SECOND_LOCK) levelRing(origin.add(0, lock.z, 0), age - RING_TICKS);
         } else if (boss.move() == Move.WAVE && age % 2 == 0 && waveAt(age, boss.doubleWave()) != null) {
             var plane = Space3.forward(boss.getYRot(), wavePitch(age));
             double radius = waveRadius(age);
@@ -505,6 +532,19 @@ public final class LossaGuardCombat extends LossaBehavior {
             double distance = boss.move() == Move.THROW && age >= RELEASE ? tip(Move.THROW, age, boss.reach()) : 1.4;
             var p = axis.local(0, distance, 0);
             boss.level().addParticle(ParticleTypes.BUBBLE_COLUMN_UP, origin.x + p.x(), origin.y + p.y(), origin.z + p.z(), 0, .03, 0);
+        }
+    }
+
+    private void levelRing(Vec3 center, int age) {
+        boolean warning = age < 0;
+        double radius = warning ? .8 - 4.2 * age / WAVE_WARNING : waveRadius(age);
+        int count = warning ? 16 : 10 + (int) radius;
+        for (int i = 0; i < count; i++) {
+            double angle = 2 * Math.PI * (i + age * .35) / count;
+            double x = Math.cos(angle), z = Math.sin(angle);
+            double speed = warning ? -.14 : .1;
+            boss.level().addParticle(ParticleTypes.BUBBLE_COLUMN_UP, center.x + radius * x, center.y,
+                    center.z + radius * z, x * speed, 0, z * speed);
         }
     }
 }

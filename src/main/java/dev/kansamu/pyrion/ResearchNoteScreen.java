@@ -1,6 +1,5 @@
 package dev.kansamu.pyrion;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.gui.GuiGraphics;
@@ -9,15 +8,13 @@ import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.client.sounds.SoundManager;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import org.lwjgl.glfw.GLFW;
 
 final class ResearchNoteScreen extends AbstractContainerScreen<ResearchNoteMenu> {
-    private static final ResourceLocation BOOK = Pyrion.id("textures/gui/field_journal.png");
-    private static final int GOLD = 0xffffd384, INK = 0xff40291e, RUSSET = 0xff82492a;
+    private static final int GOLD = 0xffffd384, INK = 0xff323930, RUSSET = 0xff7a4326;
     private static final int ROWS = 5;
     private final List<ItemStack> products = new ArrayList<>();
     private int selected;
@@ -95,17 +92,15 @@ final class ResearchNoteScreen extends AbstractContainerScreen<ResearchNoteMenu>
             boolean chosen = selected == index;
             boolean focused = isHoveredOrFocused();
             if (chosen || focused) {
-                int dye = chosen ? 0xff763428 : 0xff235049;
+                int dye = chosen ? 0xffead5ac : 0xff446d5a;
                 g.fill(x, y + 2, x + width, y + 16, dye);
                 g.fill(x + 2, y + 1, x + width - 2, y + 17, dye);
-                g.hLine(x + 2, x + width - 3, y, focused ? 0xffffedbd : 0xffbf8845);
-                g.hLine(x + 2, x + width - 3, y + 17, GOLD);
-                JournalArt.star(g, x + width - 8, y + 9, 2, GOLD);
+                if (focused) g.fill(x + 2, y + 1, x + 4, y + 17, chosen ? 0xff94452e : 0xffffedbd);
             } else {
                 g.hLine(x + 23, x + width - 4, y + 17, 0x605d9185);
             }
             g.renderItem(icon, x + 3, y + 1);
-            JournalButton.label(g, font, getMessage(), x + 20, y + 5, width - 34, chosen ? GOLD : 0xfff4e7c9);
+            JournalButton.label(g, font, getMessage(), x + 20, y + 5, width - 34, chosen ? 0xff293e35 : 0xfff9f3d9);
         }
     }
 
@@ -148,40 +143,51 @@ final class ResearchNoteScreen extends AbstractContainerScreen<ResearchNoteMenu>
     }
 
     @Override protected void renderBg(GuiGraphics g, float tick, int x, int y) {
-        RenderSystem.enableBlend();
-        g.blit(BOOK, leftPos, topPos, imageWidth, imageHeight, 0f, 0f, 320, 180, 320, 180);
+        Folio.edge(g, leftPos, topPos, imageWidth, imageHeight);
+        g.fill(leftPos + 10, topPos + 10, leftPos + 159, topPos + 170, Folio.NIGHT);
+        Folio.paper(g, leftPos + 162, topPos + 10, 148, 160);
+        g.fill(leftPos + 160, topPos + 10, leftPos + 161, topPos + 170, Folio.SHADOW);
     }
 
     @Override protected void renderLabels(GuiGraphics g, int mouseX, int mouseY) {
         JournalButton.label(g, font, title, 31, 18, 108, GOLD);
-        int margin = Math.min(54, font.width(title) / 2 + 5);
-        g.hLine(25, 85 - margin, 22, 0xff956d40);
-        g.hLine(85 + margin, 145, 22, 0xff956d40);
-        JournalArt.star(g, 25, 22, 2, GOLD);
-        JournalArt.star(g, 145, 22, 2, GOLD);
         if (!copying()) {
+            int tint = switch (menu.mode) {
+                case LEARNED -> 0xffa6dbaf;
+                case PENDING -> 0xffffc283;
+                case COPY -> 0xffc6dbd1;
+            };
+            Folio.cut(g, 66, 38, 38, 28, 4, 0xff233a36);
             g.renderItem(new ItemStack(Pyrion.RESEARCH_NOTE.get()), 77, 45);
             var message = switch (menu.mode) {
                 case COPY -> "pyrion.note.empty";
                 case LEARNED -> "pyrion.note.learned";
                 case PENDING -> "pyrion.note.pending";
             };
-            centered(g, Component.translatable(message), 85, 72, GOLD);
+            int end = centered(g, Component.translatable(message), 85, 74, 128, tint);
+            int y = Math.max(106, end + 2);
+            if (y + 12 <= 170 && menu.mode == ResearchNoteMenu.Mode.LEARNED) {
+                for (int i = 0; i < 3; i++) g.fill(79 + i, y + 5 + i, 81 + i, y + 7 + i, tint);
+                for (int i = 0; i < 7; i++) g.fill(82 + i, y + 8 - i, 84 + i, y + 10 - i, tint);
+            } else if (y + 12 <= 170 && menu.mode == ResearchNoteMenu.Mode.PENDING) {
+                g.renderOutline(82, y, 7, 8, tint);
+                g.fill(80, y + 5, 91, y + 12, tint);
+                g.fill(85, y + 7, 86, y + 10, Folio.NIGHT);
+            }
         } else if (menu.topics.size() > ROWS) {
             var pages = (selected / ROWS + 1) + " / " + Math.ceilDiv(menu.topics.size(), ROWS);
             g.drawString(font, pages, 85 - font.width(pages) / 2, 142, GOLD, false);
         }
         if (menu.topics.isEmpty()) {
             g.renderItem(new ItemStack(Pyrion.RESEARCH_TABLE.get()), 228, 40);
-            centered(g, Component.translatable("pyrion.note.blank"), 236, 68, INK);
+            centered(g, Component.translatable("pyrion.note.blank"), 236, 68, 120, INK);
             return;
         }
-        centered(g, WorkshopKnowledge.title(menu.topics.get(selected)), 236, 21, RUSSET);
-        g.hLine(180, 231, 42, 0x7082492a);
-        g.hLine(241, 292, 42, 0x7082492a);
-        JournalArt.star(g, 236, 42, 2, RUSSET);
+        Folio.cut(g, 170, 15, 132, 21, 2, Folio.WASH[2]);
+        JournalButton.label(g, font, WorkshopKnowledge.title(menu.topics.get(selected)), 172, 21, 128, Folio.BAND[2]);
         int y = 48;
         for (var product : products) {
+            Folio.cut(g, 175, y - 1, 18, 18, 2, 0xffe7d9bb);
             g.renderItem(product, 176, y);
             g.renderItemDecorations(font, product, 176, y);
             var name = product.getHoverName();
@@ -193,13 +199,14 @@ final class ResearchNoteScreen extends AbstractContainerScreen<ResearchNoteMenu>
             g.pose().popPose();
             y += 18;
         }
-        if (y + font.split(description, 120).size() * 11 <= 136) centered(g, description, 236, y + 1, RUSSET);
+        if (y + font.split(description, 120).size() * 11 <= 136) centered(g, description, 236, y + 1, 120, RUSSET);
     }
 
-    private void centered(GuiGraphics g, Component text, int x, int y, int color) {
-        for (var line : font.split(text, 120)) {
+    private int centered(GuiGraphics g, Component text, int x, int y, int width, int color) {
+        for (var line : font.split(text, width)) {
             g.drawString(font, line, x - font.width(line) / 2, y, color, false);
             y += 11;
         }
+        return y;
     }
 }

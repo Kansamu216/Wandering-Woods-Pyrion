@@ -40,6 +40,17 @@ final class GroveLanding extends SavedData {
         if (anchor != null && !anchor.equals(feet)) return false;
         if (exit != null) return true;
         if (!level.isLoaded(feet)) return false;
+        return buildFrame(level, feet);
+    }
+
+    boolean establishCandidate(ServerLevel level, BlockPos feet, BlockPos failedAnchor) {
+        if (!level.isLoaded(feet) || !GroveTravel.safe(level, feet)) return false;
+        if (failedAnchor == null) return establish(level, feet);
+        // Only the exact legacy entry that failed can be replaced.
+        return exit == null && failedAnchor.equals(anchor) && buildFrame(level, feet);
+    }
+
+    private boolean buildFrame(ServerLevel level, BlockPos feet) {
         // Prefer the middle of the clearing behind the player, leaving the southbound trail open.
         for (int distance = 3; distance <= 10; distance++) {
             for (Direction side : Direction.Plane.HORIZONTAL) {

@@ -1,0 +1,6 @@
+{
+  "parent": "pyrion:block/stock_board",
+  "textures": {
+    "signal": "#leaf"
+  }
+}

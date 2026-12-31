@@ -20,6 +20,8 @@ import net.minecraft.world.level.Level;
 
 /** A short swim call. A deliberate second-hand offering carries one extra effect to nearby divers. */
 final class TideConch extends Item {
+    private static final int OFFERING_TICKS = 900;
+
     TideConch() { super(new Properties().stacksTo(1).rarity(Rarity.RARE)); }
 
     static Holder<MobEffect> offering(ItemStack stack) {
@@ -43,6 +45,7 @@ final class TideConch extends Item {
             }
             if (spent && !player.hasInfiniteMaterials()) item.shrink(1);
             player.getCooldowns().addCooldown(this, 20 * 30);
+            BreathGarden.guide(server, player);
             server.playSound(null, player.blockPosition(), AudioBank.get("under.conch"), SoundSource.PLAYERS, .86f, 1);
             server.sendParticles(ParticleTypes.NAUTILUS, player.getX(), player.getY() + .6, player.getZ(),
                     26, .8, .45, .8, .25);
@@ -52,11 +55,15 @@ final class TideConch extends Item {
 
     private static boolean sound(Player diver, Holder<MobEffect> effect) {
         diver.addEffect(new MobEffectInstance(MobEffects.DOLPHINS_GRACE, 240, 0, false, false));
-        return effect != null && diver.addEffect(new MobEffectInstance(effect, 900, 0, false, false));
+        if (effect == null) return false;
+        var current = diver.getEffect(effect);
+        if (current != null && (current.getAmplifier() > 0 || !current.endsWithin(OFFERING_TICKS - 1))) return false;
+        return diver.addEffect(new MobEffectInstance(effect, OFFERING_TICKS, 0, false, false));
     }
 
     @Override public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
         lines.add(Component.translatable("pyrion.conch.call"));
+        lines.add(Component.translatable("pyrion.conch.garden"));
         lines.add(Component.translatable("pyrion.conch.offer"));
     }
 }

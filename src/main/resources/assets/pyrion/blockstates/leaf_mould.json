@@ -1,0 +1,15 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "pyrion:block/leaf_mould"
+      },
+      {
+        "model": "pyrion:block/leaf_mould_1"
+      },
+      {
+        "model": "pyrion:block/leaf_mould_2"
+      }
+    ]
+  }
+}

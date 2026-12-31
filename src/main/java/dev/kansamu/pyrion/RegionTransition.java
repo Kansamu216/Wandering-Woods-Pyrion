@@ -22,9 +22,7 @@ final class RegionTransition {
         long seed = world.getSeed();
         for (int i = 0; i < 256; i++) {
             int x = chunk.getBlockX(i & 15), z = chunk.getBlockZ(i >> 4);
-            if (RegionMap.outer(x, z) < 18) continue;
-            // Keep the white sand inlet, rain cups and the nursery intact.
-            if (Math.abs(x - Lossa.X) < 80 && Math.abs(z - Lossa.Z) < 162) continue;
+            if (HorizonFringe.protectedSite(x, z)) continue;
             Region home = RegionMap.at(x, z);
             long key = RootWalk.siteKey(seed ^ 0xb45d7L, x, z);
             // The forest pass stops at chunk interior 24. The steepest edge can move
@@ -70,22 +68,19 @@ final class RegionTransition {
                               Region home, Region guest, long key, double depth, double meadow) {
         int h = world.getHeight(Heightmap.Types.OCEAN_FLOOR, x, z) - 1;
         if (h < Lossa.SEA - 4 || h + 2 >= world.getMaxBuildHeight()) return;
-        if (home == Region.CANYON && ThermalCanyon.springs(x, z)) return;
+        // A single late pass grades the entire thermal saddle, including the dry
+        // end of the estuary. Keep the submerged erratics in this pass.
+        if (h >= Lossa.SEA && HorizonFringe.divide(world.getSeed(), home, x, z)) return;
+        if (home == Region.CANYON && h <= 75 && ThermalCanyon.springs(x, z)) return;
+        if (home == Region.ELAN && h >= 128) return;
         var ground = world.getBlockState(pos.set(x, h, z));
         if (ground.is(Blocks.SNOW)) ground = world.getBlockState(pos.set(x, --h, z));
         // Leave ice, resource nodes, pool rims, island sod, trails and structures alone.
-        boolean natural = switch (home) {
-            case VEYRA -> ground.is(Blocks.GRASS_BLOCK) || ground.is(Blocks.PODZOL) || ground.is(Blocks.MOSS_BLOCK);
-            case ELAN -> ground.is(Blocks.GRASS_BLOCK) || ground.is(Pyrion.WIND_TUFF.get());
-            case SOVA -> ground.is(Blocks.SNOW_BLOCK) || ground.is(Pyrion.FROST_GNEISS.get());
-            case CANYON -> ground.is(HorizonMaterials.RED_SHALE.get()) || ground.is(BlockTags.TERRACOTTA);
-            case LOSSA -> ground.is(Blocks.SAND) || ground.is(Pyrion.SHELLSTONE.get()) || ground.is(Blocks.GRASS_BLOCK);
-            default -> false;
-        };
+        boolean natural = HorizonFringe.nativeFloor(home, ground) || home == Region.LOSSA && ground.is(Blocks.SAND);
         if (!natural || WoodlandClearance.reserved(world, pos) || FigSite.protectedColumn(world, x, z)) return;
         var cover = world.getBlockState(pos.set(x, h + 1, z));
         boolean shoal = cover.is(Blocks.WATER) && home == Region.LOSSA;
-        if (!cover.isAir() && !cover.is(Blocks.SNOW) && !shoal) return;
+        if (!cover.isAir() && cover != Blocks.SNOW.defaultBlockState() && !shoal) return;
 
         // Coarse wet hollows connect reed beds. Wind-scoured shoulders retain bare
         // rock, with an occasional exposed second band instead of a raised barrier.
@@ -130,12 +125,7 @@ final class RegionTransition {
         };
         Horizons.put(world, pos, x, h, z, surface);
         if (face) {
-            var below = world.getBlockState(pos.set(x, h - 1, z));
-            if (below.is(Blocks.DIRT) || below.is(Pyrion.FROST_GNEISS.get())
-                    || below.is(HorizonMaterials.RED_SHALE.get()) || below.is(BlockTags.TERRACOTTA)
-                    || below.is(Pyrion.SHELLSTONE.get())) {
-                Horizons.put(world, pos, x, h - 1, z, surface);
-            }
+            veneer(world, pos, x, h, z, surface);
             return;
         }
         if (!cover.isAir()) return;
@@ -180,7 +170,35 @@ final class RegionTransition {
         if (state.canSurvive(world, pos)) world.setBlock(pos, state, Block.UPDATE_CLIENTS);
     }
 
-    private static boolean drop(WorldGenLevel world, int x, int h, int z) {
+    static void veneer(WorldGenLevel world, BlockPos.MutableBlockPos pos, int x, int h, int z, Block surface) {
+        var below = world.getBlockState(pos.set(x, h - 1, z));
+        if (below.is(Blocks.DIRT) || below.is(Pyrion.FROST_GNEISS.get())
+                || below.is(HorizonMaterials.RED_SHALE.get()) || below.is(BlockTags.TERRACOTTA)
+                || below.is(Pyrion.SHELLSTONE.get())) {
+            boolean shaleOnGneiss = surface == HorizonMaterials.RED_SHALE.get() && below.is(Pyrion.FROST_GNEISS.get());
+            boolean gneissOnShale = surface == Pyrion.FROST_GNEISS.get()
+                    && (below.is(HorizonMaterials.RED_SHALE.get()) || below.is(BlockTags.TERRACOTTA));
+            if (shaleOnGneiss || gneissOnShale) {
+                surface = thawFace(world.getSeed(), x, h, z, surface);
+            }
+            Horizons.put(world, pos, x, h - 1, z, surface);
+        }
+    }
+
+    // Break up doubled caps on steep inland ledges without changing the walking surface.
+    private static Block thawFace(long seed, int x, int h, int z, Block cap) {
+        Region home = RegionMap.at(x, z);
+        if ((home != Region.SOVA && home != Region.CANYON) || RegionMap.shore(x, z) >= -26
+                || !HorizonFringe.divide(seed, home, x, z)) return cap;
+        // Follow the rock bands across adjacent columns, letting the cap run through in places.
+        double rib = ForestFloor.noise(seed ^ 0x716dL, x, z, 7)
+                + .35 * ForestFloor.noise(seed ^ 0x873aL, x + .5 * h, z, 3);
+        if (rib < -.12) return cap;
+        if (rib < .45) return Blocks.TUFF;
+        return home == Region.SOVA ? Pyrion.FROST_SCREE.get() : Pyrion.CINDER_BRECCIA.get();
+    }
+
+    static boolean drop(WorldGenLevel world, int x, int h, int z) {
         // A visible two-block ledge. Never request a neighbouring chunk at its edge.
         var floor = Heightmap.Types.OCEAN_FLOOR;
         return (x & 15) > 0 && world.getHeight(floor, x - 1, z) < h

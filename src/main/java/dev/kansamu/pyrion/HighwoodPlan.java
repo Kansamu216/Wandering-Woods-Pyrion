@@ -61,8 +61,26 @@ final class HighwoodPlan {
         double hillside = WoodlandAtlas.fade(z, -36, 12) * (1 - WoodlandAtlas.fade(z, 212, 286));
         double shoulder = Mth.lerp(hillside, 60, 30 + 6 * Math.sin(z / 21.0));
         double surface = Mth.lerp(WoodlandAtlas.fade(distance, 7, shoulder), track, natural);
+        // Keep the walk and its markers stable, but break the parallel contour steps on both sides.
+        // Fade at both ends of the bank, and keep its offset small next to pre-existing terrain.
+        if (distance > 5 && distance < shoulder && z < TRAIL_END) {
+            double mask = WoodlandAtlas.fade(distance, 5, 12)
+                    * (1 - WoodlandAtlas.fade(distance, shoulder * .63, shoulder));
+            if (z >= ResinBend.START - 5 && z <= ResinBend.END + 5) {
+                mask *= WoodlandAtlas.fade(Math.abs(x - ResinBend.x(z)), 7, 14);
+            }
+            mask *= 1 - WoodlandAtlas.fade(z, TRAIL_END - 20, TRAIL_END);
+            double undulation = 1.7 * ForestFloor.noise(0x183fL, x, z, 9)
+                    + .65 * ForestFloor.noise(0x77a1L, x, z, 4.6);
+            surface += mask * Mth.clamp(undulation + (natural - track) * .035, -1.8, 1.8);
+        }
         double clearing = Math.hypot(x - ARRIVAL.getX(), along);
         surface = Mth.lerp(WoodlandAtlas.fade(clearing, 11, 32), start, surface);
+        if (clearing > 9 && clearing < 29 && distance > 6) {
+            double skirt = WoodlandAtlas.fade(clearing, 9, 17) * (1 - WoodlandAtlas.fade(clearing, 17, 29));
+            surface += skirt * WoodlandAtlas.fade(distance, 6, 12)
+                    * (.62 + 1.1 * ForestFloor.noise(0x4248L, x, z, 6.8));
+        }
         return QuarryTrail.grade(x, z, Mth.lerp(WoodlandAtlas.fade(z, TRAIL_END, TRAIL_END + 24), surface, natural));
     }
 }

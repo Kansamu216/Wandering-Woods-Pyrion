@@ -1,0 +1,54 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "kaleidoscope_cookery"
+    },
+    {
+      "type": "neoforge:item_exists",
+      "item": "kaleidoscope_cookery:teapot"
+    },
+    {
+      "type": "neoforge:item_exists",
+      "item": "pyrion:honey_cap_tea_blend"
+    },
+    {
+      "type": "neoforge:item_exists",
+      "item": "pyrion:tide_veil_tea_blend"
+    },
+    {
+      "type": "neoforge:item_exists",
+      "item": "pyrion:cloud_bloom_tea_blend"
+    },
+    {
+      "type": "neoforge:item_exists",
+      "item": "pyrion:frostberry_tea_blend"
+    },
+    {
+      "type": "neoforge:item_exists",
+      "item": "pyrion:ash_rosette_tea_blend"
+    }
+  ],
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "fruit": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "pyrion:dried_driftfruit"
+          }
+        ]
+      }
+    }
+  },
+  "rewards": {
+    "recipes": [
+      "pyrion:kaleidoscope_cookery/honey_cap_tea_blend",
+      "pyrion:kaleidoscope_cookery/tide_veil_tea_blend",
+      "pyrion:kaleidoscope_cookery/cloud_bloom_tea_blend",
+      "pyrion:kaleidoscope_cookery/frostberry_tea_blend",
+      "pyrion:kaleidoscope_cookery/ash_rosette_tea_blend"
+    ]
+  }
+}

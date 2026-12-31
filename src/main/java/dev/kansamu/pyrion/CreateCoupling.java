@@ -4,9 +4,8 @@ import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
 import com.simibubi.create.content.kinetics.base.KineticBlockEntityRenderer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.world.level.Level;
 
-/** Client only. The adjacent Create shaft owns the render clock and position offset. */
+/** Client only. Use the actual source shaft for direction and the initial crank position. */
 final class CreateCoupling {
     private CreateCoupling() {}
 
@@ -18,11 +17,15 @@ final class CreateCoupling {
         event.registerBlockEntityRenderer(CreateWheel.type.get(), context -> new DriveRenderer<>());
     }
 
-    static float degrees(Level level, BlockPos shaft, Direction outward) {
+    static float input(WorkshopMachine machine, BlockPos shaft, Direction outward, float partial) {
+        var level = machine.getLevel();
         var port = shaft.relative(outward.getOpposite());
-        if (CreateDrive.read(level, port, outward, 4) == null
-                || !(level.getBlockEntity(shaft) instanceof KineticBlockEntity kinetic)) return Float.NaN;
+        var line = CreateDrive.read(level, port, outward, 4);
+        if (line == null || !line.running()
+                || !(level.getBlockEntity(shaft) instanceof KineticBlockEntity kinetic)) return machine.holdInput();
         float radians = KineticBlockEntityRenderer.getAngleForBe(kinetic, shaft, outward.getAxis());
-        return (float) Math.toDegrees(radians);
+        float seed = WorkshopMotion.localInputAngle(outward, (float) Math.toDegrees(radians));
+        float rpm = WorkshopMotion.localInputAngle(outward, kinetic.getSpeed());
+        return machine.trackExternal(RotorClock.time(level, partial), seed, rpm);
     }
 }

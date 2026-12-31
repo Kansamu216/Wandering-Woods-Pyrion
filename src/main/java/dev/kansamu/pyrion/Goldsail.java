@@ -13,6 +13,11 @@ import net.minecraft.world.entity.ai.goal.RandomSwimmingGoal;
 import net.minecraft.world.entity.animal.AbstractFish;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.SpawnGroupData;
+import net.minecraft.world.DifficultyInstance;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 
 /** Reef fish share a turning point, so a school survives unloading or losing a member. */
@@ -26,6 +31,33 @@ final class Goldsail extends AbstractFish {
 
     Goldsail(EntityType<? extends Goldsail> type, Level level) {
         super(type, level);
+    }
+
+    static boolean openShelf(ServerLevelAccessor world, BlockPos pos) {
+        int x = pos.getX(), z = pos.getZ();
+        if (pos.getY() < 26 || pos.getY() > Lossa.SEA - 4 || RegionMap.at(x, z) != RegionMap.Region.LOSSA
+                || LossaTrials.reserved(x, z) || Horizons.deepChannel(x, z) || ArenaBoundary.contains(pos)) return false;
+        for (int i = -2; i <= 2; i++) {
+            if (!world.getBlockState(pos.offset(0, i, 0)).is(Blocks.WATER)) return false;
+        }
+        return true;
+    }
+
+    private static final class Shoal implements SpawnGroupData {
+        private final BlockPos centre;
+        private int next;
+        Shoal(BlockPos centre) { this.centre = centre.immutable(); }
+    }
+
+    @Override public SpawnGroupData finalizeSpawn(ServerLevelAccessor world, DifficultyInstance difficulty,
+                                                  MobSpawnType reason, SpawnGroupData group) {
+        var data = super.finalizeSpawn(world, difficulty, reason, group);
+        if (reason != MobSpawnType.NATURAL || world.getLevel().dimension() != GroveTravel.WOODS) return data;
+        // Wild schools count toward the normal cap. Only hand-placed ruin shoals are persistent.
+        var shoal = group instanceof Shoal s && s.centre.closerThan(blockPosition(), 7) ? s : new Shoal(blockPosition());
+        reef = shoal.centre;
+        slot = shoal.next++;
+        return shoal;
     }
 
     void settle(BlockPos centre, int slot) {

@@ -56,6 +56,26 @@ public final class ElanRouteSurvey {
             for (int d = 1; d <= (z == 36 ? 2 : 3); d++) {
                 walk(test, world, new BlockPos(-584, landing, z - d));
             }
+            if (z == 40) {
+                for (int x = -583; x <= -580; x++) walk(test, world, new BlockPos(x, landing, 38));
+                test.assertTrue(world.getBlockState(new BlockPos(-579, landing + 1, 38)).is(Blocks.OAK_FENCE),
+                        "Waterfall deck has no rail");
+                var from = new net.minecraft.world.phys.Vec3(-580.5, landing + 2.62, 38.5);
+                var fall = new net.minecraft.world.phys.Vec3(-573.5, landing + 2, 36.5);
+                var view = world.clip(new net.minecraft.world.level.ClipContext(from, fall,
+                        net.minecraft.world.level.ClipContext.Block.COLLIDER,
+                        net.minecraft.world.level.ClipContext.Fluid.NONE,
+                        net.minecraft.world.phys.shapes.CollisionContext.empty()));
+                test.assertTrue(view.getType() == net.minecraft.world.phys.HitResult.Type.MISS
+                        && world.getBlockState(BlockPos.containing(fall)).is(Blocks.WATER),
+                        "Waterfall obscured by " + view.getBlockPos());
+            }
+            if (z == 36) {
+                for (int x = -585; x <= -583; x++) {
+                    test.assertTrue(world.getBlockState(new BlockPos(x, landing + 1, 37)).is(Blocks.OAK_FENCE),
+                            "Missing south stop at " + x);
+                }
+            }
             if (z == 44) {
                 for (int x : new int[]{-585, -583}) {
                     var pos = new BlockPos(x, landing + 2, 42);

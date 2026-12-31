@@ -1,51 +1,95 @@
 newmtl dark
 Kd 1 1 1
-map_Kd pyrion:block/forge/blued
+map_Kd pyrion:block/retort35/dark
+
+newmtl tea
+Kd 1 1 1
+map_Kd pyrion:block/retort35/tea
+
+newmtl rim
+Kd 1 1 1
+map_Kd pyrion:block/retort35/rim
+
+newmtl clay
+Kd 1 1 1
+map_Kd pyrion:block/retort35/clay
+
+newmtl heart
+Kd 1 1 1
+map_Kd pyrion:block/retort35/heart
 
 newmtl wood
 Kd 1 1 1
-map_Kd pyrion:block/forge/walnut
+map_Kd pyrion:block/retort35/wood
 
-newmtl brass
+newmtl gold
 Kd 1 1 1
-map_Kd pyrion:block/forge/old_brass
+map_Kd pyrion:block/retort35/gold
 
-newmtl trim
+newmtl plum
 Kd 1 1 1
-map_Kd pyrion:block/forge/ironwood
+map_Kd pyrion:block/retort35/plum
 
-newmtl iron
+newmtl lilac
 Kd 1 1 1
-map_Kd pyrion:block/alchemy/ironblue
+map_Kd pyrion:block/retort35/lilac
 
-newmtl bronze
+newmtl wrapped
 Kd 1 1 1
-map_Kd pyrion:block/forge/copper
+map_Kd pyrion:block/retort35/wrapped
 
-newmtl coal
+newmtl edge
 Kd 1 1 1
-map_Kd pyrion:block/forge/soot
+map_Kd pyrion:block/retort35/edge
 
-newmtl heat
+newmtl copper
 Kd 1 1 1
-map_Kd pyrion:block/alchemy/cinder
+map_Kd pyrion:block/retort35/copper
 
-newmtl pattern
+newmtl fitting
 Kd 1 1 1
-map_Kd pyrion:block/alchemy/storm
+map_Kd pyrion:block/retort35/fitting
 
-newmtl lip
+newmtl shaft
 Kd 1 1 1
-map_Kd pyrion:block/alchemy/chased
+map_Kd pyrion:block/retort35/shaft
 
-newmtl blue
+newmtl stoke
 Kd 1 1 1
-map_Kd pyrion:block/alchemy/tide
+map_Kd pyrion:block/retort35/stoke
 
-newmtl sage
+newmtl mint
 Kd 1 1 1
-map_Kd pyrion:block/forge/sage_wrap
+map_Kd pyrion:block/retort35/mint
 
-newmtl green
+newmtl malachite
 Kd 1 1 1
-map_Kd pyrion:block/forge/vessel_glaze
+map_Kd pyrion:block/retort35/malachite
+
+newmtl ocean
+Kd 1 1 1
+map_Kd pyrion:block/retort35/ocean
+
+newmtl fern
+Kd 1 1 1
+map_Kd pyrion:block/retort35/fern
+
+newmtl celadon
+Kd 1 1 1
+map_Kd pyrion:block/retort35/celadon
+
+newmtl pool
+Kd 1 1 1
+map_Kd pyrion:block/retort35/pool
+
+newmtl shine
+Kd 1 1 1
+map_Kd pyrion:block/retort35/shine
+
+newmtl fig
+Kd 1 1 1
+map_Kd pyrion:block/retort35/fig
+
+newmtl gem
+Kd 1 1 1
+map_Kd pyrion:block/retort35/gem

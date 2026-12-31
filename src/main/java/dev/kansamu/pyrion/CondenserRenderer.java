@@ -15,7 +15,7 @@ import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
 /** Model coordinates in sixteenths, centred between the four feet. */
 final class CondenserRenderer {
     private static final int WOOD = 0x936342, END = 0x533a30, GOLD = 0xd0a569, BRONZE = 0x886043;
-    private static final int MOSS = 0x76875e, SHADE = 0x42533f, LIME = 0xa3ae7d, CREAM = 0xefdbaf;
+    private static final int MOSS = 0x76875e, SHADE = 0x42533f, LIME = 0xa3ae7d;
     private static final ResourceLocation GRAIN = Pyrion.id("block/forge/still_grain");
     private static final float IMPACT = 23;
     private static final int[] FEET = {1,2,2,4,4,3,3,1};
@@ -205,7 +205,7 @@ final class CondenserRenderer {
             int j = (i+1)%8;
             float x = X[i]*.88f + X[j]*.12f;
             float z = Z[i]*.88f + Z[j]*.12f;
-            quad(0x62fff7d9,X[i]*2.03f,19,Z[i]*2.03f,X[i]*7.04f,28,Z[i]*7.04f,
+            quad(0x40fff7d9,X[i]*2.03f,19,Z[i]*2.03f,X[i]*7.04f,28,Z[i]*7.04f,
                     x*7.04f,28,z*7.04f,x*2.03f,19,z*2.03f);
             strip(0x94fff6d5,i,0,.12f,28,32.6f,7.04f);
         }
@@ -251,12 +251,11 @@ final class CondenserRenderer {
         band(SHADE,5,7,6,8);
         band(MOSS,6,8,8,9.6f);
         band(0x596e51,8,9.6f,12,9.6f);
-        // One woven chevron per facet, inlaid into the glaze.
-        for (int i=0;i<8;i++) {
-            for (int j=0;j<8;j++) {
-                float low = 8.25f + .65f*Math.min(j,7-j);
-                strip(CREAM,i,j/8f,(j+1)/8f,low,low+1.35f,9.64f);
-            }
+        band(0x485c47,8.01f,9.64f,9.05f,9.64f);
+        band(0x819165,11.15f,9.63f,11.72f,9.63f);
+        for (int i=0;i<8;i+=4) {
+            strip(0x36493a,i,.32f,.68f,9,11.35f,9.67f);
+            strip(0xc49a5c,i,.40f,.60f,9.4f,11.1f,9.69f);
         }
         band(MOSS,12,9.6f,14.7f,6.9f);
         band(SHADE,14.7f,6.9f,15.5f,6.9f);
@@ -289,14 +288,8 @@ final class CondenserRenderer {
         band(0xbb8953,33.2f,9.5f,36.3f,9.5f);
         band(GOLD,36.3f,9.5f,37,9.5f);
         for (int i=0;i<8;i++) {
-            if ((i & 3) == 0) {
-                strip(0x693b34,i,.38f,.62f,33.2f,36.3f,9.52f);
-                strip(CREAM,i,.44f,.56f,33.6f,35.95f,9.54f);
-            }
-            for (float center = .25f; center <= .75f; center += .5f) {
-                strip(0x3e2216,i,center-.15f,center+.15f,34.25f,35.25f,9.54f);
-                strip(0x3e2216,i,center-.06f,center+.06f,33.65f,35.85f,9.55f);
-            }
+            strip(0x684230,i,.415f,.585f,33.6f,35.8f,9.55f);
+            if (i%4 == 0) strip(0xe4be80,i,.41f,.59f,34.83f,35.92f,9.58f);
         }
     }
 
@@ -306,13 +299,13 @@ final class CondenserRenderer {
         brightness = WorkshopGlow.light(light, 9 + growth * 5);
         float fall = Math.max(0,(age-15)/(IMPACT-15));
         float stretch = 1 + .34f * growth * (1 - fall) * (1 - fall);
-        float radius = 1.05f * growth / (float)Math.sqrt(stretch);
+        float radius = 1.39f * growth / (float)Math.sqrt(stretch);
         float height = 1.05f * growth * stretch;
         float releaseY = 26 - 1.05f * 1.34f * 1.23f;
         float y = age < 15 ? 26 - height * 1.23f : releaseY - (releaseY - 17.2f) * fall * fall;
         band(0xffe8c0,y-height,0,y-height*.55f,radius*.84f);
-        band(0xffb35c,y-height*.55f,radius*.84f,y,radius);
-        band(0xff8650,y,radius,y+height*.58f,radius*.73f);
+        band(0xff974f,y-height*.55f,radius*.84f,y,radius);
+        band(0xf64b36,y,radius,y+height*.58f,radius*.73f);
         band(0xc04151,y+height*.58f,radius*.73f,y+height*1.23f,0);
         return y;
     }

@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "top": "pyrion:block/worn_pavers_2",
+    "bottom": "minecraft:block/dirt",
+    "side": "pyrion:block/worn_pavers_side"
+  }
+}

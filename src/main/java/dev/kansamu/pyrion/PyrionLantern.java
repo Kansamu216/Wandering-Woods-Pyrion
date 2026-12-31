@@ -60,6 +60,9 @@ final class PyrionLantern extends LanternBlock implements EntityBlock {
             return super.useItemOn(stack, state, level, pos, player, hand, hit);
         }
         if (!player.mayBuild() || !level.mayInteract(player, pos)) return ItemInteractionResult.FAIL;
+        var inventory = player.getInventory();
+        if ((stack.getCount() > 1 || player.hasInfiniteMaterials()) && inventory.getFreeSlot() < 0
+                && inventory.getSlotWithRemainingSpace(returned) < 0) return ItemInteractionResult.FAIL;
         if (!level.isClientSide && level.setBlockAndUpdate(pos, state.setValue(MEMORY, next))) {
             player.setItemInHand(hand, ItemUtils.createFilledResult(stack, player, returned));
             if (next == DREAM) level.scheduleTick(pos, this, 10);
@@ -98,6 +101,8 @@ final class PyrionLantern extends LanternBlock implements EntityBlock {
         if (!player.isAlive() || player.isSpectator()) return 0;
         var item = Pyrion.LANTERN.get().asItem();
         if (player.isHolding(item)) return 10;
+        // A plucked light survives the first trip underground. Hanging it restores the full glow.
+        if (player.isHolding(WorkshopTrees.TASSEL.get().asItem())) return 6;
         return CuriosApi.getCuriosInventory(player).filter(slots -> slots.isEquipped(item)).isPresent() ? 5 : 0;
     }
 

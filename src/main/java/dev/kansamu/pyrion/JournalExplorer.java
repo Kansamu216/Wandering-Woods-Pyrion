@@ -53,7 +53,7 @@ final class JournalExplorer {
         this.top = top;
         this.bottom = bottom;
         var entries = book.entries(JournalChapters.EXPLORATION);
-        int room = bottom - top - 39;
+        int room = bottom - top - 49;
         for (var group : Shelf.values()) {
             var ids = new ArrayList<Integer>();
             for (int i = 0; i < entries.size(); i++)
@@ -74,8 +74,8 @@ final class JournalExplorer {
             rows.add(new Row(page, top + 18 + i * step, right - page, step - 1,
                     b -> select.accept(indices.get(shelf).get(offset + row))));
         }
-        prev = JournalButton.page(page, bottom - 17, false, false, b -> scroll(-1));
-        next = JournalButton.page(right - 17, bottom - 17, true, false, b -> scroll(1));
+        prev = JournalControl.page(page, bottom - 17, false, false, b -> scroll(-1));
+        next = JournalControl.page(right - 17, bottom - 17, true, false, b -> scroll(1));
         controls.addAll(tabs);
         controls.addAll(rows);
         controls.add(prev);
@@ -100,6 +100,7 @@ final class JournalExplorer {
             row.visible = offset + i < ids.size();
             if (!row.visible) continue;
             var node = book.node(entries.get(ids.get(offset + i)));
+            row.key = book.id(entries.get(ids.get(offset+i)));
             row.chosen = offset + i == selected;
             row.assign(node.title(), new ItemStack(node.icon()), "");
         }
@@ -131,18 +132,30 @@ final class JournalExplorer {
     }
 
     void draw(GuiGraphics g, String exit) {
-        JournalButton.label(g, font, Component.translatable("journal.pyrion.shelf.topics"), left, top + 2, end - left, 0xff71472a);
-        JournalButton.label(g, font, shelves.get(shelf).label(), page, top + 2, right - page, 0xff71472a);
-        g.hLine(left, end, top + 14, 0x706f461e);
-        g.hLine(page, right, top + 14, 0x706f461e);
-        if (!exit.isEmpty()) JournalButton.label(g, font, Component.translatable("journal.pyrion.exit", exit),
-                left, bottom - 13, end - left, 0xff60402a);
+        JournalButton.label(g, font, Component.translatable("journal.pyrion.shelf.topics"), left, top + 3, end - left, JournalStyle.GOLD);
+        JournalButton.label(g, font, shelves.get(shelf).label(), page, top + 3, right - page, JournalStyle.EMPH);
+        if(!exit.isEmpty()){
+            int width=end-left;
+            var title=Component.translatable("journal.pyrion.exit","").getString().strip();
+            int cap=font.width(title)+11;
+            boolean split=cap+font.width(exit)+9>width;
+            int y=bottom-(split?29:17);
+            JournalStyle.cut(g,left,y,width,bottom-y,2,JournalStyle.SUB);
+            if(split){
+                g.drawString(font,title,left+5,y+4,JournalStyle.GOLD,false);
+                JournalButton.label(g,font,Component.literal(exit),left+2,y+16,width-4,JournalStyle.TEXT);
+            }else{
+                g.drawString(font,title,left+5,y+5,JournalStyle.GOLD,false);
+                g.drawString(font,exit,end-6-font.width(exit),y+5,JournalStyle.TEXT,false);
+            }
+        }
         int pages = (indices.get(shelf).size() + rows.size() - 1) / rows.size();
         if (pages > 1) JournalButton.label(g, font, Component.literal((1 + offset / rows.size()) + " / " + pages),
-                page + 20, bottom - 13, right - page - 40, 0xff60402a);
+                page + 20, bottom - 13, right - page - 40, JournalStyle.EMPH);
     }
 
     private final class Row extends Button {
+        String key="";
         private ItemStack icon;
         private String text, count;
         private boolean chosen;
@@ -164,13 +177,13 @@ final class JournalExplorer {
         @Override protected void renderWidget(GuiGraphics g, int mx, int my, float tick) {
             int x = getX(), y = getY(), mid = y + height / 2;
             boolean tab = icon.isEmpty(), activeTab = tab && chosen;
-            int ink = activeTab ? 0xffffedbe : 0xff452d1c;
+            int ink = tab ? (activeTab?JournalStyle.SELINK:JournalStyle.TEXT) : JournalStyle.INK;
             if (chosen || isHoveredOrFocused()) {
-                g.fill(x, y, x + width, y + height, activeTab ? 0xff365b49 : isHoveredOrFocused() ? 0x35824a1e : 0x176e431c);
-                g.fill(x, y, x + 2, y + height, activeTab ? 0xffdca653 : 0xff975330);
+                int cut=tab?Math.max(1,(height-20)/2):1;
+                JournalStyle.cut(g,x,y+cut,width,height-2*cut,2,activeTab ? JournalStyle.SEL : isHoveredOrFocused() ? 0x35824a1e : 0x176e431c);
             }
-            if (tab) g.drawString(font, count, x + width - 6 - font.width(count), mid - 4, activeTab ? ink : 0xff825630, false);
-            else g.renderItem(icon, x + 4, mid - 8);
+            if (tab) g.drawString(font, count, x + width - 6 - font.width(count), mid - 4, activeTab ? ink : JournalStyle.GOLD, false);
+            else if(!JournalTrails.mark(g,key,icon,x+4,mid-8)) g.renderItem(icon, x + 4, mid - 8);
             g.drawString(font, text, x + (tab ? 7 : 24), mid - 4, ink, false);
         }
     }

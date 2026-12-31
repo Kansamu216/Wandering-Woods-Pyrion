@@ -41,8 +41,6 @@ final class WorkshopRenderer<T extends BlockEntity> implements BlockEntityRender
     private record Piece(WorkshopParts.Part shape, ResourceLocation texture, int faces) {}
 
     private static final Piece[] BELL = prepare(WorkshopParts.BELL);
-    private static final Piece[] HAMMER = prepare(WorkshopParts.HAMMER);
-    private static final Piece[] RAM = prepare(WorkshopParts.RAM);
 
     private static Piece[] prepare(WorkshopParts.Part[] shapes) {
         var masks = WorkshopFaces.bake(shapes);
@@ -74,15 +72,57 @@ final class WorkshopRenderer<T extends BlockEntity> implements BlockEntityRender
     }
 
     private static final MachineAnimation.Part BELL_MODEL = MachineAnimation.Part.boxes(parts -> drawPieces(parts, BELL));
-    private static final MachineAnimation.Part HAMMER_MODEL = MachineAnimation.Part.boxes(parts -> drawPieces(parts, HAMMER));
-    private static final MachineAnimation.Part RAM_MODEL = MachineAnimation.Part.boxes(hammer -> {
-        drawPieces(hammer, RAM);
+    private static final ResourceLocation HONED = Pyrion.id("block/forge36/honed");
+    private static final ResourceLocation RUBY = Pyrion.id("block/forge36/ruby");
+    private static final float[] FLAME_WIDTH = {.82f, 1f, .88f, .65f, .42f, .21f};
+    private static final ResourceLocation IR = material("anvil_cast"), AG = material("anvil_edge"),
+        OAK = material("anvil_timber"), BL = material("anvil_border"),
+        AUR = material("anvil_gold"), BR = material("anvil_brass"), CR = material("anvil_garnet"),
+        POR = material("anvil_porcelain"), LAVA = material("anvil_flame"), YEL = material("anvil_sun"), SH = material("anvil_shade"), HOT = material("anvil_hot");
+    private static final MachineAnimation.Part HAMMER_MODEL = MachineAnimation.Part.boxes(p -> {
+        p.box(IR, 1, 21.7f, 13.6f, 6, 26.3f, 18.4f);
+        p.box(BR, 2.1f, 21.35f, 13.25f, 3.6f, 26.65f, 18.75f);
+        p.box(OAK, 5, 22.1f, 14, 27, 26, 18);
+        p.box(IR, 12, 21.38f, 13.6f, 27, 22.2f, 18.4f);
+        p.box(BR, 13, 26, 13.7f, 27, 26.7f, 18.3f);
+        p.box(POR, 14.5f, 24.8f, 13.3f, 25, 26, 18.7f);
+        p.box(SH, 11.7f, 22.03f, 13.26f, 26.52f, 25.21f, 18.74f);
+        p.box(BL, 12.21f, 22.65f, 13.12f, 26.45f, 24.55f, 18.88f);
+        for (float x : new float[]{13, 24.2f}) {
+            p.box(BR, x, 21.13f, 12.95f, x+1.7f, 26.95f, 19.05f);
+            p.box(AUR, x+.54f, 21.11f, 12.9f, x+1.01f, 27, 19.1f);
+        }
+    });
+    private static final MachineAnimation.Part RAM_MODEL = MachineAnimation.Part.boxes(p -> {
+        p.box(AG, 27.46f, 19, 10.43f, 37.54f, 20.45f, 21.57f);
+        p.box(SH, 26.21f, 20.45f, 9.41f, 38.79f, 21.4f, 22.59f);
+        p.box(BR, 26.58f, 21.4f, 9.65f, 38.42f, 22.25f, 22.35f);
+        p.box(IR, 26.05f, 22.25f, 9.88f, 38.95f, 28.65f, 22.12f);
+        p.box(BR, 26.5f, 28.65f, 9.64f, 38.5f, 29.55f, 22.36f);
+        p.box(AG, 27.74f, 29.55f, 10.62f, 37.26f, 30.45f, 21.38f);
+        p.box(IR, 28.66f, 30.45f, 11.83f, 36.34f, 31.35f, 20.17f);
+        p.box(AUR, 31.35f, 31.35f, 14.5f, 33.65f, 31.83f, 17.5f);
+        for (float x : new float[]{27.95f, 35.85f}) {
+            p.box(BR, x, 21.1f, 9.31f, x+1.21f, 29.78f, 22.69f);
+        }
+        // Recessed copper bezel with a short, stepped ruby. Leave the straps plain.
+        p.box(SH, 29.9f, 23.2f, 9.57f, 35.1f, 27.9f, 22.43f);
+        for (int i = -1; i <= 1; i++) {
+            float y = 24.80f+1.5f*i, w = 2.47f-.97f*Math.abs(i);
+            p.box(BR, 32.5f-w, y, 9.27f, 32.5f+w, y+1.5f, 22.73f);
+            float ry = 24.96f+1.18f*i, rw = 1.7f-.94f*Math.abs(i);
+            p.box(CR, 32.5f-rw, ry, 9.07f, 32.5f+rw, ry+1.18f, 22.93f);
+        }
+        p.box(AUR, 31.02f, 27.34f, 9.19f, 32.62f, 27.81f, 22.81f);
+        p.box(LAVA, 31.96f, 24.92f, 9.01f, 33.02f, 26.09f, 22.99f);
+        p.box(BL, 38.95f, 23.1f, 11.8f, 39.1f, 27.8f, 20.2f);
+        p.box(IR, 39.1f, 24.2f, 13.05f, 39.3f, 26.72f, 18.95f);
         float x = WorkshopMotion.WRIST_X, y = WorkshopMotion.PIN_Y;
-        hammer.box(STEEL, x-1, y-1, 9.2f, x+1, y+1, 22.8f);
-        hammer.box(GOLD, x-.8f, y-.8f, 8.46f, x+.8f, y+.8f, 9.2f);
-        hammer.box(GOLD, x-.8f, y-.8f, 22.8f, x+.8f, y+.8f, 23.54f);
-        hammer.box(DARK, x-.43f, y-.14f, 8.36f, x+.43f, y+.14f, 8.46f);
-        hammer.box(DARK, x-.43f, y-.14f, 23.54f, x+.43f, y+.14f, 23.64f);
+        p.box(STEEL, x-1, y-1, 9.2f, x+1, y+1, 22.8f);
+        p.box(GOLD, x-.8f, y-.8f, 8.46f, x+.8f, y+.8f, 9.2f);
+        p.box(GOLD, x-.8f, y-.8f, 22.8f, x+.8f, y+.8f, 23.54f);
+        p.box(DARK, x-.43f, y-.14f, 8.36f, x+.43f, y+.14f, 8.46f);
+        p.box(DARK, x-.43f, y-.14f, 23.54f, x+.43f, y+.14f, 23.64f);
     });
     private static final MachineAnimation.Part SOCKET = MachineAnimation.Part.boxes(port -> {
         port.box(DARK, -5, -5, -4, 5, 5, .15f);
@@ -116,7 +156,44 @@ final class WorkshopRenderer<T extends BlockEntity> implements BlockEntityRender
         return 3 * (1 - descent * descent + Parts.smooth((phase - .74f) / .18f)) + rebound;
     }
 
-    private record Strike(float phase, ForgingPlan.Operation operation, ForgeWorkpiece.Profile profile,
+    // Each stroke occupies 22 tiles on the haft texture. The clutch can stall during
+    // the lift, while the released hammer always falls over the last five work ticks.
+    private static float strokeTime(float phase, int duration) {
+        int stroke = WorkshopMotion.strikes(phase, duration);
+        if (stroke >= 4) return 88;
+        int start = Math.ceilDiv(stroke * duration, 4);
+        int end = Math.ceilDiv((stroke + 1) * duration, 4);
+        float period = end - start;
+        float drop = duration >= 40 ? 5 : Math.min(5, period * .45f);
+        float rise = period - drop;
+        float tick = Math.max(0, phase * duration - start);
+        return stroke * 22 + (tick < rise ? 18 * tick / rise : 18 + 4 * (tick - rise) / drop);
+    }
+
+    static float heavyAngle(int tile, ForgingPlan.Operation operation, float height) {
+        return heavyAngle((float) tile, operation, height);
+    }
+
+    private static float heavyAngle(float time, ForgingPlan.Operation operation, float height) {
+        if (time < 0) return WorkshopMotion.REST;
+        float seat = WorkshopMotion.contactAngle(height);
+        if (time >= 88) return seat + (WorkshopMotion.REST - seat) * Parts.smooth((time - 91) / 7);
+        float top = switch (operation) {
+            case INLAY -> 30.6f;
+            case ASSEMBLY -> 38.4f;
+            default -> WorkshopMotion.PEAK;
+        };
+        float tick = time % 22;
+        if (tick <= 15) {
+            if (time < 22) return WorkshopMotion.REST + (top - WorkshopMotion.REST) * Parts.smooth(tick / 14);
+            if (tick <= 4) return seat + .82f * Math.max(0, 1 - Math.abs(tick - 3));
+            return seat + (top - seat) * Parts.smooth((tick - 4) / 11);
+        }
+        float fall = Math.max(0, (tick - 18) * .25f);
+        return top - (top - seat) * fall * fall * (.66f + .34f * fall);
+    }
+
+    record Strike(float phase, ForgingPlan.Operation operation, ForgeWorkpiece.Profile profile,
                           boolean striking, float angle) {
         boolean stablePlate() {
             return RenderBackend.instanceBillets && striking && operation==ForgingPlan.Operation.ROLLING
@@ -131,7 +208,25 @@ final class WorkshopRenderer<T extends BlockEntity> implements BlockEntityRender
             var profile = ForgeWorkpiece.Profile.sample(stage, elapsed, phase, table.animationDuration());
             float height = striking ? profile.height(operation) : WorkshopMotion.BILLET_Y - WorkshopMotion.ANVIL_Y;
             float angle = table.hammerAngle(phase, elapsed, height);
-            if (striking) angle = strikingAngle(operation, angle);
+            // Keep the block event authoritative at impact and during recovery.
+            if (phase > 0 && elapsed >= 1 && table.animationDuration() >= 4) {
+                float time = strokeTime(phase, table.animationDuration());
+                float lift = heavyAngle(time, operation, height);
+                angle = lift;
+                if (stage == 0 && table.afterFinalBlow() && elapsed < 5) {
+                    // A second blank can arrive one tick after the last blow. Keep the flattened
+                    // piece under the die until it clears the incoming stock, even on fast lifts.
+                    var finished = new ForgeWorkpiece.Profile(4, elapsed, 4);
+                    var previous = table.operation(0);
+                    float returnAngle = WorkshopMotion.recovery(elapsed, finished.height(previous));
+                    float blend = Parts.smooth(Math.max((elapsed - 1) / 4, (time - 9) / 9));
+                    angle = returnAngle + (lift - returnAngle) * blend;
+                    if (angle < WorkshopMotion.contactAngle(height)) {
+                        profile = finished;
+                        operation = previous;
+                    }
+                }
+            }
             return new Strike(phase, operation, profile, striking, angle);
         }
     }
@@ -246,6 +341,17 @@ final class WorkshopRenderer<T extends BlockEntity> implements BlockEntityRender
             if (active) WorkshopEffects.hearth(furnace, phase, partialTick, iron, pose, buffers);
         } else if (entity instanceof ForgingTable table) {
             var strike = Strike.sample(table, partialTick);
+            int duration = table.animationDuration();
+            float sinceHit = strike.profile().elapsed();
+            if (sinceHit < 7) {
+                // A strike event may arrive before the new work phase, or after a batch ends.
+                int blow = Math.max(1, strike.profile().stage());
+                if (strike.phase() <= 0) blow = 4;
+                charge(strike, pose, buffers, overlay, 22 * blow + (int) sinceHit);
+            } else if (active && strike.phase() > 0 && strike.phase() < 1 && duration >= 4) {
+                int tile = (int) strokeTime(strike.phase(), duration);
+                if (tile % 22 >= 7 || tile < 22) charge(strike, pose, buffers, overlay, tile);
+            }
             if (strike.striking()) {
                 if (!instanced || !strike.stablePlate()) {
                     workpiece(new ForgeWorkpiece(metal(pose,buffers,light,overlay),strike.profile()),table,
@@ -259,11 +365,11 @@ final class WorkshopRenderer<T extends BlockEntity> implements BlockEntityRender
             } else {
                 ingredients(table, pose, buffers, light, overlay);
             }
-            float elapsed = strike.profile().elapsed();
-            if (elapsed > 0 && elapsed < 7) {
+
+            if (sinceHit > 0 && sinceHit < 7) {
                 pose.pushPose();
                 pose.translate(WorkshopMotion.BILLET_X, WorkshopMotion.BILLET_Y, WorkshopMotion.BILLET_Z);
-                PyrionEffects.workshop(PyrionEffects.HAMMER, elapsed / 7, pose, buffers, 180 - front.toYRot(), 1);
+                PyrionEffects.workshop(PyrionEffects.HAMMER, sinceHit / 7, pose, buffers, 180 - front.toYRot(), 1);
                 pose.popPose();
             }
         } else if (entity instanceof Kiln kiln) {
@@ -276,6 +382,73 @@ final class WorkshopRenderer<T extends BlockEntity> implements BlockEntityRender
             if (crystal) parts.retort(phase, active);
             if (active) WorkshopEffects.hearth(kiln, phase, partialTick, crystal, pose, buffers);
         }
+        pose.popPose();
+    }
+
+    private static Parts radiant(PoseStack pose, MultiBufferSource buffers, int overlay) {
+        return new Parts(pose.last(), buffers.getBuffer(RenderType.entityCutoutNoCull(TextureAtlas.LOCATION_BLOCKS)), LightTexture.FULL_BRIGHT, overlay);
+    }
+
+    private static final ResourceLocation FILM = Pyrion.id("textures/bench29/flow.png");
+    // UV windows are confined to the recesses. Only the two visible faces are drawn.
+    private static void window(PoseStack pose, VertexConsumer b, int t, int u, int v, int width, int height,
+                               float x, float y, float X, float Y, float z, boolean rear, int overlay) {
+        float l = ((t%4)*32+u+.02f)/128f, r = ((t%4)*32+u+width-.02f)/128f;
+        float a = ((t/4)*16+v+.02f)/512f, c = ((t/4)*16+v+height-.02f)/512f;
+        for (int i = 0; i < (rear ? 2 : 1); i++) {
+            float Z = i == 0 ? z : 32-z;
+            var m = pose.last().pose();
+            b.addVertex(m, X, Y, Z).setColor(-1).setUv(r, a).setOverlay(overlay).setLight(LightTexture.FULL_BRIGHT).setNormal(0, 1, 0);
+            b.addVertex(m, X, y, Z).setColor(-1).setUv(r, c).setOverlay(overlay).setLight(LightTexture.FULL_BRIGHT).setNormal(0, 1, 0);
+            b.addVertex(m, x, y, Z).setColor(-1).setUv(l, c).setOverlay(overlay).setLight(LightTexture.FULL_BRIGHT).setNormal(0, 1, 0);
+            b.addVertex(m, x, Y, Z).setColor(-1).setUv(l, a).setOverlay(overlay).setLight(LightTexture.FULL_BRIGHT).setNormal(0, 1, 0);
+        }
+    }
+
+    static void charge(Strike hit, PoseStack pose, MultiBufferSource buffers, int overlay, int f) {
+        if (f < 0 || f >= 96) return;
+        int t = f%22;
+        boolean usesPyrion = hit.operation() != ForgingPlan.Operation.ROLLING;
+        boolean impact = f >= 22 && t < 7;
+        if (impact) {
+            var p = radiant(pose, buffers, overlay);
+            // A compact contact line and ballistic chips, under the die and clear of the upper body.
+            int jets = hit.operation() == ForgingPlan.Operation.INLAY ? 3 : 4;
+            float h = WorkshopMotion.ANVIL_Y+hit.profile().height(hit.operation());
+            if (t < 2) {
+                // Heat breaks out at the two shoulders. No solid luminous sheet under the hammer.
+                for (int d = -1; d <= 1; d += 2) {
+                    float x = 32.5f+d*(t == 0 ? 4.04f : 5.34f);
+                    float r = t == 0 ? 1.75f : 1.28f;
+                    p.box(t == 0 ? YEL : LAVA, x-r, h-.19f, 10.37f, x+r, h+.17f, 10.98f);
+                    p.box(t == 0 ? HOT : YEL, x-.72f, h-.26f, 10.28f, x+.72f, h+.25f, 10.38f);
+                }
+            }
+            for (int side = -1; side <= 1; side += 2) for (int j = 0; j < jets; j++) {
+                float a = t+(side == 1 ? .20f : .06f)-j*.20f;
+                if (a < 0) continue;
+                float k = side == 1 ? j : (j+1)%jets;
+                float x = 32.5f+side*(4.65f+a*(.98f+(3-k)*.52f));
+                float z = 13.1f-.64f*k-a*(.28f+.28f*k);
+                float y = h-.27f+a*(.58f+.52f*k)-.382f*a*a;
+                float size = (1-a/6.4f)*(.33f+.04f*(j%2));
+                if (y < 19.16f || size <= 0) continue;
+                float len = size*(k < 1.5f ? 2.9f : 1.23f);
+                p.box(a < 1.5f ? HOT : a < 3.35f ? YEL : LAVA, x-len, y-size, z-size, x+len, y+size, z+size);
+            }
+        }
+        if (!usesPyrion) return;
+        var ink = buffers.getBuffer(RenderType.entityCutoutNoCull(FILM));
+        // Leave the gauges and wrist alone. The movement belongs to the liquid and the stone.
+        pose.pushPose();
+        pose.translate(9, 24, 16);
+        pose.mulPose(Axis.ZP.rotationDegrees(hit.angle()));
+        pose.translate(-9, -24, -16);
+        if (f < 88 && t >= 4) window(pose, ink, f, 0, 0, 20, 5, 14.73f, 22.43f, 24.18f, 24.79f, 13.07f, true, overlay);
+        pose.translate(27, 24, 16);
+        pose.mulPose(Axis.ZP.rotationDegrees(WorkshopMotion.wristCorrection(hit.angle())));
+        pose.translate(-27, -24, -16);
+        if (t >= 14 || impact) window(pose, ink, f, 21, 0, 9, 7, 30.2f, 23.9f, 34.8f, 27.24f, 8.84f, true, overlay);
         pose.popPose();
     }
 
@@ -328,7 +501,7 @@ final class WorkshopRenderer<T extends BlockEntity> implements BlockEntityRender
             if (!DriveBlock.feeds(state, outward.getAxis())) return machine.holdInput();
             degrees = unit.angle(partialTick);
         } else if (Pyrion.withCreate()) {
-            degrees = CreateCoupling.degrees(level, shaft, outward);
+            return CreateCoupling.input(machine, shaft, outward, partialTick);
         } else return machine.holdInput();
         return machine.trackInput(WorkshopMotion.localInputAngle(outward, degrees));
     }
@@ -562,6 +735,7 @@ final class WorkshopRenderer<T extends BlockEntity> implements BlockEntityRender
             }
             if (edge > 0) box(red ? LEATHER : DARK, 24-edge, floor, z-1.75f, 24+edge, floor+1, z+1.75f);
             box(red ? COPPER : STEEL, 20, floor+1, z-1.5f, 28, floor+1.5f, z+1.5f);
+            box(HONED, 20, floor+1.32f, z-1.54f, 28, floor+1.5f, z-1.5f);
             float seam = 3 * penetration - 2 * cooled;
             if (seam > 0) {
                 warm(7 + 6 * (1 - cooled)).box(GARNET, 24-seam, floor+1.5f, z-1, 24+seam, floor+1.75f, z+1);
@@ -577,6 +751,8 @@ final class WorkshopRenderer<T extends BlockEntity> implements BlockEntityRender
             if (stream > .01f) {
                 float base = floor + (width > 0 ? 1.75f : 1.5f);
                 warm(11 + 3 * stream).box(PyrionClient.FLOWING_TEXTURE, 24-stream, base, 14-stream, 24+stream, 20, 14+stream);
+                warm(13).box(EMBER, 24-stream*.48f, base, 14-stream*1.18f, 24-stream*.02f, 20, 14-stream);
+                warm(12).box(GARNET, 24-stream*1.47f, base, 14-stream*1.62f, 24+stream*1.47f, base+.18f, 14+stream*1.26f);
             }
         }
 
@@ -591,10 +767,14 @@ final class WorkshopRenderer<T extends BlockEntity> implements BlockEntityRender
         void retort(float phase, boolean running) {
             float r = 3.5f * (1 - smooth(phase / .73f));
             if (r > .05f) {
-                float shoulder = 35 + r * 1.3f;
-                warm(running ? 9 + 4 * smooth(phase / .5f) : 7).box(GARNET, 22-r, 35, 10-r, 22+r, shoulder, 10+r);
-                warm(running ? 9 + 3 * smooth(phase / .5f) : 7).box(GARNET, 22-r*.72f, shoulder, 10-r*.72f, 22+r*.72f, 35+r*1.7f, 10+r*.72f);
-                box(IVORY, 22-r*.35f, 35+r*1.7f, 10-r*.35f, 22+r*.35f, 35+r*2, 10+r*.35f);
+                var fire = warm(running ? 9+4*smooth(phase/.5f) : 7);
+                for (int step = 0; step<FLAME_WIDTH.length; step++) {
+                    float q = r*FLAME_WIDTH[step];
+                    float dx = 22+(step-1.5f)*r*.086f;
+                    float y = 35+step*.375f*r;
+                    fire.box(step == 5 ? IVORY : GARNET, dx-q, y, 10-q*.72f, dx+q, y+r*.375f, 10+q*.72f);
+                    fire.box(step >= 3 ? EMBER : RUBY, dx-q*.66f, y, 10-q*.86f, dx+q*.1f, y+r*.375f, 10-q*.72f);
+                }
             }
             warm(running ? 10 : 7).sightGlass(smooth((phase - .42f) / .52f));
             if (!running || phase <= .32f || phase >= .94f) return;
@@ -603,14 +783,15 @@ final class WorkshopRenderer<T extends BlockEntity> implements BlockEntityRender
             float tail = smooth((phase - .84f) / .06f);
             if (head > tail) {
                 warm(12).box(PyrionClient.FLOWING_TEXTURE, 32+8*tail, 28, 11, 32+8*head, 28.7f, 15);
+                warm(12).box(EMBER, 32+8*tail, 28.39f, 10.91f, 32+8*head, 28.57f, 11);
             }
             float fall = Math.clamp((phase - .38f) / .04f, 0f, 1f);
             float drain = Math.clamp((phase - .90f) / .04f, 0f, 1f);
             if (fall > drain) {
-                warm(13).box(PyrionClient.FLOWING_TEXTURE, 39, 28-4*fall*fall, 12, 40, 28-4*drain*drain, 14);
+                warm(13).box(PyrionClient.FLOWING_TEXTURE, 38.94f, 28-4*fall*fall, 12, 40, 28-4*drain*drain, 14);
+                warm(13).box(EMBER, 39.58f, 28-4*fall*fall, 11.91f, 39.9f, 28-4*drain*drain, 12);
             }
         }
-
 
         void box(ResourceLocation texture, float x, float y, float z, float X, float Y, float Z) {
             box(texture, x, y, z, X, Y, Z, -1);

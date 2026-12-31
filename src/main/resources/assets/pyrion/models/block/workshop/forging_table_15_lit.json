@@ -1,7 +1,1 @@
-{
-  "parent": "minecraft:block/block",
-  "textures": {
-    "particle": "pyrion:block/forge/basalt"
-  },
-  "elements": []
-}
+{"parent":"minecraft:block/block","textures":{"particle":"pyrion:block/forge/basalt","f_axle":"pyrion:block/forge/anvil_axle","f_timber":"pyrion:block/forge/anvil_timber","f_grain":"pyrion:block/forge/anvil_grain","f_rock":"pyrion:block/forge/anvil_rock","f_cast":"pyrion:block/forge/anvil_cast","f_edge":"pyrion:block/forge/anvil_edge","f_brass":"pyrion:block/forge/anvil_brass","f_gold":"pyrion:block/forge/anvil_gold","f_porcelain":"pyrion:block/forge/anvil_porcelain","f_weave":"pyrion:block/forge/anvil_weave","f_border":"pyrion:block/forge/anvil_border","f_garnet":"pyrion:block/forge/anvil_garnet","f_flame":"pyrion:block/forge/anvil_flame","f_sun":"pyrion:block/forge/anvil_sun","f_hot":"pyrion:block/forge/anvil_hot","f_ruby":"pyrion:block/forge/anvil_ruby","f_shade":"pyrion:block/forge/anvil_shade"},"elements":[]}

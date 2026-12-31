@@ -42,7 +42,9 @@ final class WorkshopTrees {
         ResourceKey<ConfiguredFeature<?, ?>> tree = ResourceKey.create(Registries.CONFIGURED_FEATURE, Pyrion.id(name));
         TreeGrower grower = new TreeGrower(Pyrion.id(name).toString(), Optional.empty(), Optional.of(tree), Optional.empty());
         log = Pyrion.BLOCKS.register(name + "_log", () -> new RotatedPillarBlock(Properties.ofFullCopy(Blocks.OAK_LOG)));
-        planks = Pyrion.BLOCKS.registerSimpleBlock(name + "_planks", Properties.ofFullCopy(Blocks.OAK_PLANKS));
+        planks = name.equals("jadevein")
+                ? Pyrion.BLOCKS.<Block>register(name + "_planks", () -> new GroveThreshold.Board(Properties.ofFullCopy(Blocks.OAK_PLANKS)))
+                : Pyrion.BLOCKS.registerSimpleBlock(name + "_planks", Properties.ofFullCopy(Blocks.OAK_PLANKS));
         leaves = Pyrion.BLOCKS.register(name + "_leaves", () -> name.equals("honeyplum") || name.equals("silverwillow")
                 ? new CrownLeaves() : new LeavesBlock(Properties.ofFullCopy(Blocks.OAK_LEAVES)));
         sapling = Pyrion.BLOCKS.register(name + "_sapling", () -> new SaplingBlock(grower, Properties.ofFullCopy(Blocks.OAK_SAPLING)));

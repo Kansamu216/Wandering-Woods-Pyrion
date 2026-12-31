@@ -22,9 +22,25 @@ def engineBase = ".gradle/pyrion-api/maven/dev/kansamu/engine/pyrion-engine/${en
 def engine = file("${engineBase}.jar")
 ext.engineOffscreen = file("${engineBase}-opengl.jar")
 dependencies { compileOnly files(engine) }
+// Runtime 0.2.0-alpha.3 also exists as a source build with GLSL outside the JAR.
+// Prefer embedded shaders, then use the matching engine checkout for missing files.
+def shaderRoot = file(providers.gradleProperty('engineSource').getOrElse('../Pyrion-Engine') + '/effects/src/main/glsl')
+def tideShaders = ['json', 'vsh', 'fsh'].collect { "pyrion/shaders/core/tide_field.${it}".toString() }
 tasks.named('processResources') {
     from(zipTree(engine)) {
         include 'dev/kansamu/boss/**/*.class', 'dev/kansamu/fx/**/*.class', 'assets/pyrion/shaders/**'
+    }
+    from(shaderRoot) {
+        into 'assets'
+        include tideShaders
+        duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    }
+    doLast {
+        tideShaders.each { path ->
+            if (!new File(destinationDir, "assets/$path").isFile()) {
+                throw new GradleException("Missing $path. Provide a matching Pyrion-Engine checkout via -PengineSource=<path>.")
+            }
+        }
     }
 }
 
@@ -210,6 +226,12 @@ dependencies {
     }
     compileOnly files(configurations.createApi)
     compileOnly fileTree(layout.buildDirectory.dir('create-api')) { include '**/*.jar' }
+    // Optional, local integration tests only. Never download or bundle Cookery in consumer builds.
+    if (providers.gradleProperty('testCookeryJar').isPresent()) {
+        def cookery = file(providers.gradleProperty('testCookeryJar').get())
+        if (!cookery.isFile()) throw new GradleException("Cookery test JAR missing: " + cookery)
+        localRuntime files(cookery)
+    }
     if (providers.gradleProperty('testWithCreate').isPresent()) {
         localRuntime files(configurations.createApi)
     } else if (providers.gradleProperty('testWithFlywheel').isPresent()) {

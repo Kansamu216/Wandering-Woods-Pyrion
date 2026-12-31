@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    " B ",
+    "FPF",
+    " R "
+  ],
+  "key": {
+    "B": { "item": "pyrion:copper_band" },
+    "F": { "item": "pyrion:wooden_frame" },
+    "P": { "item": "minecraft:paper" },
+    "R": { "item": "minecraft:redstone" }
+  },
+  "result": { "id": "pyrion:stock_board", "count": 1 }
+}

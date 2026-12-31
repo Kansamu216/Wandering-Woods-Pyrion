@@ -301,7 +301,24 @@ final class ThermalCanyon {
         }
     }
 
+    // Keep the whole lip, including the noise displacement and a dry buffer, in the pool pass.
+    static double bankMoisture(int x, int z, int h) {
+        double wet = 0;
+        for (Pool pool : POOLS) {
+            if (!pool.near(x, z, 16)) continue;
+            double gap = -pool.margin(x, z);
+            if (gap < 2) return -1;
+            wet = Math.max(wet, (1 - fade(gap, 3, 11)) * (1 - fade(Math.abs(h - pool.level), 1, 6)));
+        }
+        return wet;
+    }
+
     static void decorate(WorldGenLevel world, ChunkPos chunk, BlockPos.MutableBlockPos pos) {
+        trees(world, chunk, pos);
+        CanyonWeathering.decorate(world, chunk, pos);
+    }
+
+    private static void trees(WorldGenLevel world, ChunkPos chunk, BlockPos.MutableBlockPos pos) {
         int cx = chunk.getMiddleBlockX(), cz = chunk.getMiddleBlockZ();
         CanyonEcology.grove(world, chunk, pos);
         long seed = world.getSeed() ^ 0x23941L;

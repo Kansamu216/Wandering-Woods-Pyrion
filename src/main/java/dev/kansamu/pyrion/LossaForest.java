@@ -41,6 +41,7 @@ final class LossaForest {
                 Lossa.meadow(world, cursor, px, pz, y);
             }
         }
+        LossaFanGarden.decorate(world, chunk);
         LossaFauna.populate(world, chunk, root, garden);
     }
 

@@ -41,8 +41,51 @@ record ElanRootway(WorldGenLevel world) {
         fork(44, foot + Math.max(7, (orchard - foot) / 2), foot, -1, 3, true);
         fork(40, hollow - 2, orchard + 4, 1, -6, false);
         bough(orchard);
+        overlook(hollow);
+        // A low return rail catches the southward step onto the top rung.
+        // Leave the entire north approach and the six flax patches clear.
+        for (int dx = -1; dx <= 1; dx++) {
+            rail(dx, meadow + 1, 37, false, false, dx > -1, true);
+        }
         pennant(foot, 45);
         pennant(meadow, 37);
+    }
+
+    // A bend of the root opens the second rest stop towards the waterfall.
+    // The under-brace meets the existing fork. All blocks stay inside this chunk.
+    private void overlook(int floor) {
+        Block root = HorizonMaterials.SKY_ROOT.get();
+        var deck = HorizonTrees.Species.WINDPLUM.planks.get();
+        for (int dx = 2; dx <= 5; dx++) {
+            int edge = dx == 5 ? 1 : 2;
+            for (int offset = -edge; offset <= edge; offset++) {
+                int z = 38 + offset;
+                boolean rim = dx == 5 || Math.abs(offset) == edge;
+                put(dx, floor, z, rim ? root : deck);
+                for (int dy = 1; dy <= 3; dy++) put(dx, floor + dy, z, Blocks.AIR);
+            }
+        }
+        rail(5, floor + 1, 38, true, true, false, false);
+        for (int side : new int[]{-1, 1}) {
+            rail(2, floor + 1, 38 + side * 2, side < 0, side > 0, false, true);
+            rail(3, floor + 1, 38 + side * 2, false, false, true, true);
+            rail(4, floor + 1, 38 + side * 2, side > 0, side < 0, true, false);
+            rail(4, floor + 1, 38 + side, side < 0, side > 0, false, true);
+            rail(5, floor + 1, 38 + side, side > 0, side < 0, true, false);
+        }
+        for (int dx = 1; dx <= 4; dx++) {
+            int y = floor - (5 - dx);
+            put(dx, y, 39, root);
+            put(dx, y, 40, root);
+            put(dx, y + 1, 39, root);
+        }
+        spray(4, floor - 1, 36);
+    }
+
+    private void rail(int dx, int y, int z, boolean north, boolean south, boolean west, boolean east) {
+        world.setBlock(new BlockPos(X + dx, y, z), Blocks.OAK_FENCE.defaultBlockState()
+                .setValue(FenceBlock.NORTH, north).setValue(FenceBlock.SOUTH, south)
+                .setValue(FenceBlock.WEST, west).setValue(FenceBlock.EAST, east), Block.UPDATE_CLIENTS);
     }
 
     private void put(int dx, int y, int z, Block block) {
@@ -56,12 +99,8 @@ record ElanRootway(WorldGenLevel world) {
                 put(dx, y, z, edge ? HorizonMaterials.SKY_ROOT.get() : HorizonTrees.Species.WINDPLUM.planks.get());
                 for (int dy = 1; dy <= 3; dy++) put(dx, y + dy, z, Blocks.AIR);
                 if (suspended && edge) {
-                    var rail = Blocks.OAK_FENCE.defaultBlockState()
-                            .setValue(FenceBlock.NORTH, Math.abs(dx) == 2 && z > north)
-                            .setValue(FenceBlock.SOUTH, Math.abs(dx) == 2 && z < south)
-                            .setValue(FenceBlock.WEST, dx > -2 && (z == north || z == south))
-                            .setValue(FenceBlock.EAST, dx < 2 && (z == north || z == south));
-                    world.setBlock(new BlockPos(X + dx, y + 1, z), rail, Block.UPDATE_CLIENTS);
+                    rail(dx, y + 1, z, Math.abs(dx) == 2 && z > north, Math.abs(dx) == 2 && z < south,
+                            dx > -2 && (z == north || z == south), dx < 2 && (z == north || z == south));
                 }
             }
         }

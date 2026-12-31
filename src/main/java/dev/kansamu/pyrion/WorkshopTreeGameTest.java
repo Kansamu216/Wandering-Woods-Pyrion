@@ -20,6 +20,31 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @PrefixGameTestTemplate(false)
 public final class WorkshopTreeGameTest {
     @GameTest(template = "kiln_test")
+    public static void compassRechecksWhenOreIsMined(GameTestHelper test) {
+        var level = test.getLevel();
+        var pos = test.absolutePos(new BlockPos(2, 2, 2));
+        var origin = new net.minecraft.world.level.ChunkPos(pos);
+        level.setBlockAndUpdate(pos, Pyrion.ORE.get().defaultBlockState());
+        var reading = PyrionCompass.readOre(level, origin);
+        test.assertTrue(reading.current(level) && reading.fix().arrived(), "Needle missed local vein");
+        var sample = reading.sample();
+        var old = level.getBlockState(sample);
+        try {
+            level.setBlockAndUpdate(sample, Blocks.STONE.defaultBlockState());
+            test.assertTrue(!reading.current(level), "Another miner left the held compass stale");
+            level.setBlockAndUpdate(sample, Pyrion.RICH.get().defaultBlockState());
+            test.assertTrue(reading.current(level), "Rich replacement isn't detected");
+        } finally {
+            level.setBlockAndUpdate(sample, old);
+        }
+        var miss = new PyrionCompass.Fix(level.dimension().location(), origin, origin, false, true);
+        test.assertTrue(new PyrionCompass.Reading(miss, null, level.getGameTime() + 1).current(level)
+                && !new PyrionCompass.Reading(miss, null, level.getGameTime()).current(level),
+                "Empty ore reading must be rate-limited and eventually expire");
+        test.succeed();
+    }
+
+    @GameTest(template = "kiln_test")
     public static void orchardHarvest(GameTestHelper test) {
         var level = test.getLevel();
         var pos = test.absolutePos(new BlockPos(2, 2, 2));
@@ -63,10 +88,20 @@ public final class WorkshopTreeGameTest {
         var belt = top.theillusivec4.curios.api.CuriosApi.getCuriosInventory(player).orElseThrow()
                 .getStacksHandler("belt").orElseThrow().getStacks();
         test.assertTrue(belt.getSlots() >= 1 && belt.isItemValid(0, lantern), "Missing lantern belt slot");
+        var miner = test.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
+        miner.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, new ItemStack(WorkshopTrees.TASSEL.get()));
+        test.assertTrue(PyrionLantern.carriedLight(miner) == 6, "Offhand fruit needs no equipment");
+        miner.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, ItemStack.EMPTY);
+        test.assertTrue(PyrionLantern.carriedLight(miner) == 0, "Fruit left a light after stowing");
         belt.setStackInSlot(0, lantern);
         test.assertTrue(PyrionLantern.carriedLight(player) == 5, "Belt illumination");
+        player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(WorkshopTrees.TASSEL.get()));
+        test.assertTrue(PyrionLantern.carriedLight(player) == 6, "Fruit should light the first tunnel");
         player.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, lantern.copy());
         test.assertTrue(PyrionLantern.carriedLight(player) == 10, "Carried lights stacked");
+        player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        player.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, ItemStack.EMPTY);
+        test.assertTrue(PyrionLantern.carriedLight(player) == 5, "Belt did not take over after stowing");
         var state = Pyrion.LANTERN.get().defaultBlockState();
         test.assertTrue(state.getLightEmission(test.getLevel(), test.absolutePos(BlockPos.ZERO)) == 15, "Block illumination");
         test.succeed();

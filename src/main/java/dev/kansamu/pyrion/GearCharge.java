@@ -32,6 +32,7 @@ final class GearCharge {
         copy(input, output, DataComponents.ENCHANTMENTS);
         copy(input, output, DataComponents.CUSTOM_NAME);
         copy(input, output, DataComponents.REPAIR_COST);
+        copy(input, output, Pyrion.MODULE.get());
         if (output.getItem() instanceof PyrionArmor) copy(input, output, DataComponents.TRIM);
         if (output.is(HuntingGear.DRIVEN_CROSSBOW.get())) copy(input, output, DataComponents.CHARGED_PROJECTILES);
         output.setDamageValue(input.getDamageValue());
@@ -49,7 +50,11 @@ final class GearCharge {
     static ItemStack reinforce(ItemStack gear) {
         if (!accepts(gear) || reinforced(gear)) return ItemStack.EMPTY;
         ItemStack result = gear.copy();
-        CustomData.update(DataComponents.CUSTOM_DATA, result, tag -> tag.putBoolean(REINFORCED, true));
+        CustomData.update(DataComponents.CUSTOM_DATA, result, tag -> {
+            // Raising the cap must not unlock an out-of-range balance from an old stack.
+            if (tag.contains(RESERVOIR)) tag.putInt(RESERVOIR, stored(gear));
+            tag.putBoolean(REINFORCED, true);
+        });
         var attributes = gear.getOrDefault(DataComponents.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.EMPTY);
         if (attributes.modifiers().isEmpty()) attributes = gear.getItem().getDefaultAttributeModifiers(gear);
         if (gear.getItem() instanceof PyrionArmor armor) {

@@ -1,0 +1,60 @@
+{
+  "status": "DESIGN_ONLY_PENDING_MODEL_REBUILD",
+  "coordinate_rule": "north_is_operator_side",
+  "layers": [
+    "load_bearing",
+    "function",
+    "energy",
+    "connection_state"
+  ],
+  "structures": [
+    {
+      "id": "wandering_forge",
+      "display_name": "Wandering Forge",
+      "size": [3, 3, 3],
+      "anchor": "center_core",
+      "axis": "west_to_east",
+      "load_bearing": ["dark_iron_base", "wood_support_frame", "rear_shield"],
+      "function": ["forge_chamber", "anvil_bed", "front_work_lip"],
+      "energy": ["vertical_pyrion_core", "left_input_shaft", "lower_hammer_rail"],
+      "connection_state": ["rear_input_port", "front_heat_window", "right_exhaust_port"],
+      "palette": "forge_dark_iron_copper_ember"
+    },
+    {
+      "id": "tide_pump_group",
+      "display_name": "Tide Pump Group",
+      "size": [3, 2, 3],
+      "anchor": "double_arc_pump_core",
+      "axis": "north_to_south",
+      "load_bearing": ["deep_blue_pump_body", "dark_copper_pipe_frame"],
+      "function": ["paired_pump_chambers", "lower_tide_reservoir"],
+      "energy": ["paired_arc_blades", "central_drive_shaft"],
+      "connection_state": ["side_pipe_ports", "cyan_observation_window", "purple_rare_mark"],
+      "palette": "tide_deep_blue_cyan_dark_copper"
+    },
+    {
+      "id": "driven_armor_charge_rack",
+      "display_name": "Driven Armor Charge Rack",
+      "size": [3, 2, 3],
+      "anchor": "right_offset_power_window",
+      "axis": "west_to_east",
+      "load_bearing": ["wood_iron_base", "two_support_arms"],
+      "function": ["armor_hanger", "charge_bed"],
+      "energy": ["single_side_drive_window", "horizontal_axle"],
+      "connection_state": ["rear_input_port", "short_cyan_status_point", "overload_red_trace"],
+      "palette": "driven_cold_iron_wood_brass_cyan"
+    },
+    {
+      "id": "boss_core_assembly_stand",
+      "display_name": "Boss Core Assembly Stand",
+      "size": [3, 3, 3],
+      "anchor": "source_core_socket",
+      "axis": "vertical",
+      "load_bearing": ["dark_iron_pedestal", "four_corner_braces"],
+      "function": ["core_socket", "reward_tray"],
+      "energy": ["localized_hot_or_tide_or_forest_core"],
+      "connection_state": ["source_notch", "research_marker", "local_glow_edge"],
+      "palette": "region_shared_dark_base_with_source_accent"
+    }
+  ]
+}

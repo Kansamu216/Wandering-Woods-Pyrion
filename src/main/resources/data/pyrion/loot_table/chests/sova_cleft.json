@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:chest",
+  "pools": [
+    { "rolls": 1, "entries": [{ "type": "minecraft:item", "name": "pyrion:frostberry" }] },
+    { "rolls": 1, "entries": [{ "type": "minecraft:item", "name": "pyrion:frost_resin" }] },
+    { "rolls": 1, "entries": [{ "type": "minecraft:item", "name": "minecraft:bone_meal" }],
+      "functions": [{ "function": "minecraft:set_count", "count": 3 }] }
+  ]
+}

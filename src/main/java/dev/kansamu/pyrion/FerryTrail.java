@@ -11,8 +11,8 @@ import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConf
 
 /** A chunk-local final surface pass over the reserved woodland trail. */
 final class FerryTrail extends Feature<NoneFeatureConfiguration> {
-    // Keep the quarry fork legible and tighten the spacing as the road approaches the creek.
-    private static final int[] BEACON_ROWS = {98, 126, 159, 188, 222, 251, 277, 298};
+    private static final int FORK = 98, FERRY = 298;
+    private static final int[] BEACON_ROWS = {FORK, FERRY};
 
     FerryTrail() { super(NoneFeatureConfiguration.CODEC); }
 
@@ -34,14 +34,22 @@ final class FerryTrail extends Feature<NoneFeatureConfiguration> {
                 placed |= pave(level, new BlockPos(x, y, z), x - centre);
             }
         }
-        // A lamp can be in the adjacent chunk even when the road itself misses this chunk.
+        // A landmark can sit in the next chunk even when the road misses it.
         for (int row : BEACON_ROWS) {
             if (row < start || row > end) continue;
-            placed |= placeBeacon(level, chunk, beacon(row));
+            placed |= placeBeacon(level, chunk, beacon(row), row == FERRY);
         }
         placed |= GroveArch.place(level, chunk);
         placed |= QuarryTrail.place(level, chunk);
-        return ResinBend.place(level, chunk) || placed;
+        placed |= ResinBend.place(level, chunk);
+        // A shoulder may be in a chunk that contains no paving. Finish all forks first.
+        placed |= TrailVerge.place(level, chunk, start, end);
+        placed |= TrailGlow.place(level, chunk);
+        placed |= WoodlandBrook.place(level, chunk);
+        placed |= WoodlandArch.place(level, chunk);
+        placed |= WoodlandSigns.place(level, chunk);
+        placed |= WoodlandSkirt.place(level, chunk);
+        return placed;
     }
 
     static BlockPos beacon(int z) {
@@ -49,22 +57,20 @@ final class FerryTrail extends Feature<NoneFeatureConfiguration> {
         return new BlockPos(HighwoodPlan.roadX(z) + side * 4, HighwoodPlan.pathY(z), z);
     }
 
-    static boolean placeBeacon(WorldGenLevel level, ChunkPos chunk, BlockPos foot) {
-        if (!chunk.equals(new ChunkPos(foot)) || !canPave(level, foot)) return false;
-        // Preflight the footing too. A cavern or deep water should not leave a floating post.
-        var support = foot.below(2);
-        while (!level.getBlockState(support).isCollisionShapeFullBlock(level, support)) {
-            if (foot.getY() - support.getY() > 5 || !level.ensureCanWrite(support)
-                    || !canClear(level, support) || !level.getFluidState(support).isEmpty()) return false;
-            support = support.below();
-        }
-        for (var pos = support.above(); pos.getY() < foot.getY(); pos = pos.above()) {
-            level.setBlock(pos, Blocks.TUFF.defaultBlockState(), 2);
-        }
-        level.setBlock(foot, WorkshopTrees.BANNERFIG.log.get().defaultBlockState(), 2);
-        level.setBlock(foot.above(), Pyrion.TRAIL_POST.get().defaultBlockState(), 2);
-        level.setBlock(foot.above(2), Blocks.LANTERN.defaultBlockState(), 2);
-        return true;
+    static boolean placeBeacon(WorldGenLevel level, ChunkPos chunk, BlockPos foot, boolean ferry) {
+        if (!chunk.equals(new ChunkPos(foot)) || !level.ensureCanWrite(foot)) return false;
+        var floor = foot.below();
+        var ground = level.getBlockState(floor);
+        if (ground.hasBlockEntity() || !ground.getFluidState().isEmpty()
+                || !ground.isCollisionShapeFullBlock(level, floor)
+                || !(ground.is(BlockTags.DIRT) || ground.is(BlockTags.BASE_STONE_OVERWORLD)
+                || ground.is(Blocks.GRAVEL) || ground.is(Blocks.SAND))) return false;
+        var here = level.getBlockState(foot);
+        if (!here.isAir() && !here.is(Blocks.SHORT_GRASS) && !here.is(Blocks.FERN)) return false;
+        if (!ferry) return level.setBlock(foot, Blocks.MOSSY_COBBLESTONE.defaultBlockState(), 2);
+        if (!level.ensureCanWrite(foot.above()) || !level.isEmptyBlock(foot.above())) return false;
+        if (!level.setBlock(foot, WorkshopTrees.BANNERFIG.log.get().defaultBlockState(), 2)) return false;
+        return level.setBlock(foot.above(), Blocks.LANTERN.defaultBlockState(), 2);
     }
 
     static boolean canClear(WorldGenLevel level, BlockPos pos) {
@@ -90,7 +96,7 @@ final class FerryTrail extends Feature<NoneFeatureConfiguration> {
         boolean bridge = !level.getBlockState(below).isCollisionShapeFullBlock(level, below);
         long variation = net.minecraft.util.Mth.getSeed(feet) ^ level.getSeed();
         var material = bridge ? WorkshopTrees.BANNERFIG.planks.get()
-                : (variation & 3) == 0 ? Blocks.ROOTED_DIRT : Blocks.COARSE_DIRT;
+                : TrailVerge.tread(level.getSeed(), feet, (variation & 3) == 0);
         level.setBlock(floor, material.defaultBlockState(), 2);
         for (int i = 0; i <= 2; i++) {
             var pos = feet.above(i);

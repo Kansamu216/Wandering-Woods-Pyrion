@@ -35,7 +35,13 @@ final class ElanEcology {
     static void ground(WorldGenLevel world, BlockPos.MutableBlockPos pos, int x, int z, int h,
                        double noise, long hash) {
         double weight = interior(x, z);
-        if (weight <= 0 || h < 56 || h >= 128) return;
+        if (h < 56 || h >= 128) return;
+        if (weight <= 0) {
+            if (h >= 63 && x > -640 && Math.abs(z - 39) < 74) {
+                foothill(world, pos, x, h, z, noise, hash);
+            }
+            return;
+        }
         // By the southeast corner all possible tree cells have been surfaced.
         if ((x & 15) == 15 && (z & 15) == 15 && weight == 1) copse(world, pos, x, z, hash);
 
@@ -55,8 +61,13 @@ final class ElanEcology {
             return;
         }
         if (!world.isEmptyBlock(pos.set(x, h + 1, z))) return;
-        double spray = 0;
+        double spray = 0, shade = 0;
         for (var island : SkyIslands.near(x >> 4, z >> 4)) {
+            // A soft rain shadow, wholly inside the island index. Keep open ground
+            // between the damp toe of each island and its downwind neighbour.
+            double u = (x - island.x()) / (double)island.width();
+            double v = (z - island.z()) / (double)island.depth();
+            shade = Math.max(shade, 1 - fade(Math.hypot(u - .14, v - .09 * u), .46, 1.02));
             if (!island.falls()) continue;
             int dx = x - island.fallX();
             int dz = z - island.z();
@@ -67,22 +78,30 @@ final class ElanEcology {
         }
         double shore = 1 - fade(h, 63, 73 + 5 * bank);
         double wet = weight * (Math.max(spray, .85 * shore) + .31 * bank - .23 * wind - .14 * noise);
+        double hollow = weight * shade * (1 - fade(h, 78, 105)) * (1 - fade(spray, .55, .94));
+        double seep = hollow * (.45 + .35 * bank - .39 * wind + .21 * noise);
         double scour = weight * (.61 * noise + .53 * wind - .32 * bank + .32 * fade(h, 72, 103)) - wet * .48;
         if (scour > .26 || weight > .26 && noise > .06 && wet < .13 && bank < .18) {
             int rise = (int)(fade(scour, .59, 1.24) * (4 + 5 * fade(h, 70, 96)));
             stone(world, pos, x, z, h, rise, noise, wind);
             if (rise < 2 && wind < .18 && roll < .21 * weight) {
                 herb(world, pos, x, h + rise + 1, z, HorizonMaterials.CLOUD_BLOOM.get());
+            } else if (seep + .48 * wet > .34 && world.getBlockState(pos.set(x, h + rise, z)).is(Pyrion.WIND_TUFF.get())) {
+                put(world, pos, x, h + rise, z, Pyrion.LICHEN_TUFF.get());
+                if (seep > .6 && (hash & 3) != 0) herb(world, pos, x, h + rise + 1, z, Blocks.MOSS_CARPET);
+            }
+            if (rise <= 1 && spray < .2 && weight > .8) {
+                tassels(world, pos, x, h + rise, z, noise, weight * (.64 + .36 * shade), true);
             }
             return;
         }
         if (weight + .25 * wind < .42) return;
-        boolean damp = wet > .42;
+        boolean damp = wet > .42 || seep > .46;
         Block soil = damp ? (wind > .16 ? Blocks.ROOTED_DIRT : Blocks.MOSS_BLOCK)
                 : bank + .43 * wind > .03 ? Pyrion.GOLDEN_SOD.get() : Blocks.GRASS_BLOCK;
         if (!floor.is(soil)) put(world, pos, x, h, z, soil);
         double tuft = ForestFloor.noise(seed ^ 0xc74aL, x * .58, z - .14 * x + 2 * noise, 3.6);
-        double cover = tuft + .44 * bank + .73 * wet - .38 * wind;
+        double cover = tuft + .44 * bank + .73 * wet - .38 * wind + .58 * seep;
         if (cover > 1.03 && h > 63 && spray < .94) {
             shrub(world, pos, x, h, z, cover, damp);
         } else if (roll < weight * .74 * fade(cover, -.58, .86)) {
@@ -91,11 +110,68 @@ final class ElanEcology {
                 herb = h < 66 ? ForestFlora.RIVER_RUSH.block.get() : WorkshopTrees.FAN_FERN.get();
                 if (tuft < -.18) herb = ForestFlora.RAIN_CUP.block.get();
                 if (tuft > .41 && (hash & 7) == 0) herb = ForestFlora.MOTH_LILY.block.get();
+                if (seep > .54 && tuft > .12 && (hash & 7) == 3) herb = ForestFlora.HONEY_CAP.block.get();
             } else if (tuft > .35 && (hash & 3) == 0) {
                 herb = wind > 0 ? ForestFlora.CREAM_STAR.block.get() : HorizonMaterials.CLOUD_BLOOM.get();
             }
             herb(world, pos, x, h + 1, z, herb);
+        } else if (spray < .2 && weight > .8) {
+            tassels(world, pos, x, h, z, noise, weight * (.68 + .32 * shade), true);
         }
+    }
+
+    // Broad wind streaks break into smaller tufts where the slope changes.
+    // Absolute coordinates keep the field continuous at chunk edges.
+    static void tassels(WorldGenLevel world, BlockPos.MutableBlockPos pos, int x, int h, int z,
+                        double noise, double weight, boolean valley) {
+        if (h <= 63 || weight <= 0 || !world.isEmptyBlock(pos.set(x, h + 1, z))) return;
+        var floor = world.getBlockState(pos.set(x, h, z));
+        boolean rock = floor.is(Pyrion.WIND_TUFF.get()) || floor.is(Pyrion.LICHEN_TUFF.get());
+        boolean damp = floor.is(Blocks.MOSS_BLOCK) || floor.is(Blocks.ROOTED_DIRT);
+        if (!rock && !damp && !floor.is(Pyrion.GOLDEN_SOD.get()) && !floor.is(Blocks.GRASS_BLOCK)) return;
+        long seed = world.getSeed();
+        double fold = ForestFloor.noise(seed ^ 0x437daL, x, z, 21);
+        double across = z - .19 * x + 5 * fold + 1.7 * noise;
+        double lane = ForestFloor.noise(seed ^ 0x4bd38L, .42 * x, across, 5.4);
+        double tuft = ForestFloor.noise(seed ^ 0xc857L, .73 * x, across, 2.8);
+        double patch = weight * (.52 + .62 * lane + .42 * tuft + .21 * fold - .15 * noise);
+        long key = RootWalk.siteKey(seed ^ 0x4267L, x, z);
+        if ((key & 3) == 0 || patch < .37 + .58 * ((key >>> 11) * 0x1.0p-53)) return;
+        // Keep the harvest space below the ledge, the wing tips and low ceilings free.
+        for (int dy = 2; dy <= 5; dy++) if (!world.isEmptyBlock(pos.set(x, h + dy, z))) return;
+        if (!rock && patch > 1.01 && (damp || fold > .12)) {
+            shrub(world, pos, x, h, z, Math.min(1.54, patch + .09), true);
+        } else if (valley && !rock && (damp || fold < -.24) && tuft > -.16) {
+            herb(world, pos, x, h + 1, z, (key & 7) == 0 ? ForestFlora.RAIN_CUP.block.get() : WorkshopTrees.FAN_FERN.get());
+        } else if ((key & 15) < 14 && ForestFloor.noise(seed ^ 0x9c71L, .71 * x, z - .18 * x, 3.7) >= -.38) {
+            herb(world, pos, x, h + 1, z, HorizonMaterials.WIND_TASSEL.get());
+        }
+    }
+
+    // The first island needs room for its path and fall, not a bare rectangular apron.
+    // Change only the open ground outside both footprints, before the island is built.
+    private static void foothill(WorldGenLevel world, BlockPos.MutableBlockPos pos, int x, int h, int z,
+                                 double noise, long hash) {
+        double edge = Math.min(640 + x, 74 - Math.abs(z - 39));
+        double inset = RegionMap.forestWest(z) - x;
+        double trail = Math.hypot(Math.max(0, ElanRootway.X - x), z - ElanTrail.z(Math.max(x, ElanRootway.X)));
+        double spray = Math.hypot(.8 * (x + 574), z - 36);
+        double weight = fade(edge, 0, 16) * fade(inset, 12, 41) * fade(trail, 10, 24) * fade(spray, 22, 40);
+        if (weight <= 0 || !world.isEmptyBlock(pos.set(x, h + 1, z))) return;
+        var floor = world.getBlockState(pos.set(x, h, z));
+        if (!floor.is(Blocks.GRASS_BLOCK) && !floor.is(Pyrion.WIND_TUFF.get()) && !floor.is(Blocks.STONE)) return;
+        double drift = ForestFloor.noise(world.getSeed() ^ 0x1247eL, x, z, 19);
+        double lane = gust(world.getSeed(), x, z, drift);
+        double cover = weight * (.72 + .59 * lane - .32 * noise + .36 * drift);
+        double roll = (hash >>> 11) * 0x1.0p-53;
+        if (cover < .32 + .13 * roll) {
+            if (floor.is(Pyrion.WIND_TUFF.get()) && cover > .18) put(world, pos, x, h, z, Pyrion.LICHEN_TUFF.get());
+            return;
+        }
+        put(world, pos, x, h, z, lane + .4 * noise > .16 ? Pyrion.GOLDEN_SOD.get() : Blocks.GRASS_BLOCK);
+        if (cover > 1.1) shrub(world, pos, x, h, z, cover, drift > .14);
+        else if (roll < .63 * cover) herb(world, pos, x, h + 1, z,
+                (hash & 7) == 0 ? ForestFlora.CREAM_STAR.block.get() : Blocks.SHORT_GRASS);
     }
 
     private static void copse(WorldGenLevel world, BlockPos.MutableBlockPos pos, int east, int south, long key) {
@@ -144,20 +220,74 @@ final class ElanEcology {
     }
 
     static boolean shoulder(WorldGenLevel world, BlockPos.MutableBlockPos pos, int x, int z, int top,
-                            double drift, double noise, double u, double v, double weight, long hash) {
+                            double drift, double noise, double u, double v, double weight, double fallDistance, long hash) {
         double wind = gust(world.getSeed(), x, z, drift);
         double lee = fade(u, -.36, .48) * (1 - fade(Math.abs(v), .43, .88));
-        double thicket = weight * (wind + .58 * lee - .26 * noise + .35 * drift);
+        double thicket = weight * (wind + .63 * lee - .26 * noise + .35 * drift);
         if (thicket > 1.03) {
             shrub(world, pos, x, top, z, thicket, false);
             return true;
         }
+        // Broad damp seams follow the wind across island shoulders. Place them after
+        // flax but before the flower roll so the moss reads as a continuous hollow.
+        if (weight > .35 && fallDistance > 14) {
+            double fold = ForestFloor.noise(world.getSeed() ^ 0x5ef45L, .43 * x, z - .17 * x + 6 * drift, 12);
+            double wet = weight * fade(fallDistance, 14, 23)
+                    * (fold - .28 * drift - .19 * noise + .16 * lee - .13 * wind);
+            if (wet > .23) {
+                put(world, pos, x, top, z, wet > .55 ? Blocks.MOSS_BLOCK : Blocks.GRASS_BLOCK);
+                if ((hash & 7) < 3) herb(world, pos, x, top + 1, z,
+                        wet > .58 && (hash & 8) == 0 ? Blocks.FERN : Blocks.SHORT_GRASS);
+                return true;
+            }
+        }
         double roll = (hash >>> 11) * 0x1.0p-53;
-        if (roll >= weight * .72 * fade(Math.abs(wind) + .25 * lee, .29, .98)) return false;
+        // The flax roll has already won its sites. Small folds across the long
+        // wind streaks collect blue flowers, with darker shrubs in their hollows.
+        double flowers = weight * .72 * fade(Math.abs(wind) + .25 * lee, .29, .98);
+        if (roll >= flowers && weight > .35 && lee > .16 && wind < .32) {
+            double pocket = ForestFloor.noise(world.getSeed() ^ 0x1f395L, x * .72, z + 3 * drift, 5.6);
+            double meadow = weight * (.62 * lee + .56 * pocket - .31 * wind - .19 * noise);
+            if (meadow > .96) {
+                shrub(world, pos, x, top, z, 1.1 + 2.2 * (meadow - .96), true);
+                return true;
+            }
+            if (roll < .78 * fade(meadow, .43, .89)) {
+                Block flower = (hash & 3) == 0 ? ForestFlora.CREAM_STAR.block.get() : ForestFlora.BLUE_QUILL.block.get();
+                herb(world, pos, x, top + 1, z, flower);
+                return true;
+            }
+        }
+        if (roll >= flowers) {
+            // Preserve the existing flower and flax substrate. Turf fills the hollows between clumps.
+            double swale = weight * (-.66 * drift - .37 * noise + .22 * lee - .47 * wind);
+            if (swale <= .38) return false;
+            put(world, pos, x, top, z, swale > .68 ? Blocks.MOSS_BLOCK : Blocks.GRASS_BLOCK);
+            if (swale > .83) shrub(world, pos, x, top, z, .35 + swale, true);
+            else if ((hash & 7) < 4) herb(world, pos, x, top + 1, z,
+                    (hash & 15) == 0 ? Blocks.FERN : Blocks.SHORT_GRASS);
+            return true;
+        }
         Block plant = wind < 0 ? ForestFlora.SUN_FAN.block.get() : HorizonMaterials.CLOUD_BLOOM.get();
         if (thicket > .77 && (hash & 7) == 0) plant = ForestFlora.MOTH_LILY.block.get();
         herb(world, pos, x, top + 1, z, plant);
         return true;
+    }
+
+    static void fringe(WorldGenLevel world, BlockPos.MutableBlockPos pos, int x, int z, int bottom,
+                       double stain, long hash) {
+        // Only the attached lower face of bare rock. Never displace a root or its fruit.
+        if (!world.getBlockState(pos.set(x, bottom, z)).is(Pyrion.LICHEN_TUFF.get())) return;
+        int drop = (int)(7 * fade(stain, .62, 1.16));
+        int tip = bottom;
+        while (tip > bottom - drop && world.isEmptyBlock(pos.set(x, tip - 1, z))) {
+            put(world, pos, x, --tip, z, HorizonMaterials.SKY_ROOT.get());
+        }
+        if ((hash & 3) == 0) herb(world, pos, x, tip - 1, z, Blocks.HANGING_ROOTS);
+        else if ((hash & 7) == 1 && world.isEmptyBlock(pos.set(x, tip - 1, z))) {
+            var light = Blocks.GLOW_LICHEN.defaultBlockState().setValue(BlockStateProperties.UP, true);
+            if (light.canSurvive(world, pos)) world.setBlock(pos, light, Block.UPDATE_CLIENTS);
+        }
     }
 
     static void pendant(WorldGenLevel world, BlockPos.MutableBlockPos pos, int x, int z, int bottom,

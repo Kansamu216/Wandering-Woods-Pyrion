@@ -1,0 +1,7 @@
+{
+  "parent": "pyrion:block/stock_board",
+  "textures": {
+    "one": "#pin",
+    "sixteen": "#highlight"
+  }
+}

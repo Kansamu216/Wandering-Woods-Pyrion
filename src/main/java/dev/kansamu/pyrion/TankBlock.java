@@ -78,6 +78,15 @@ final class TankBlock extends BaseEntityBlock {
             net.minecraft.world.entity.player.Player player, net.minecraft.world.phys.BlockHitResult hit) {
         if (!player.getMainHandItem().isEmpty()
                 || FluidUtil.getFluidHandler(player.getOffhandItem()).isPresent()) return InteractionResult.PASS;
+        if (player.isShiftKeyDown() && player.getOffhandItem().isEmpty()) {
+            if (!player.mayBuild() || player.isSpectator() || player.isFakePlayer() || !level.mayInteract(player, pos)) {
+                return InteractionResult.FAIL;
+            }
+            if (!level.isClientSide && level.getBlockEntity(pos) instanceof Tank tank) {
+                tank.toggleReserve();
+            }
+            return InteractionResult.sidedSuccess(level.isClientSide);
+        }
         if (!level.isClientSide && level.getBlockEntity(pos) instanceof Tank tank) {
             player.openMenu(new net.minecraft.world.SimpleMenuProvider(
                     (id, inventory, owner) -> new TankMenu(id, tank), getName()));
@@ -90,7 +99,7 @@ final class TankBlock extends BaseEntityBlock {
         if (!level.getBlockState(event.getPos()).is(Pyrion.TANK.get())) return;
         if (event.getItemStack().is(Pyrion.FIELD_FLASK.get())) {
             if (!level.isClientSide && level.getBlockEntity(event.getPos()) instanceof Tank tank) {
-                FieldFlask.transfer(event.getEntity(), event.getItemStack(), tank.port());
+                FieldFlask.transfer(event.getEntity(), event.getItemStack(), tank.playerPort(event.getEntity()));
             }
             event.setCancellationResult(InteractionResult.sidedSuccess(level.isClientSide));
             event.setCanceled(true);
@@ -98,10 +107,7 @@ final class TankBlock extends BaseEntityBlock {
         }
         if (GearCharge.accepts(event.getItemStack())) {
             if (!level.isClientSide && level.getBlockEntity(event.getPos()) instanceof Tank tank) {
-                var stack = event.getItemStack();
-                int previous = GearCharge.stored(stack);
-                GearCharge.refill(stack, tank.port());
-                if (GearCharge.stored(stack) > previous) {
+                if (FieldFlask.service(event.getEntity(), event.getItemStack(), tank)) {
                     level.playSound(null, event.getPos(), PyrionSounds.GEAR_REFILL.get(),
                             net.minecraft.sounds.SoundSource.BLOCKS, .73f, 1);
                 }
@@ -113,9 +119,8 @@ final class TankBlock extends BaseEntityBlock {
         if (FluidUtil.getFluidHandler(event.getItemStack()).isEmpty()) return;
 
         // Stop a bucket from pouring into the world if the tank rejects a transfer.
-        if (!level.isClientSide) {
-            FluidUtil.interactWithFluidHandler(event.getEntity(), event.getHand(), level,
-                    event.getPos(), event.getHitVec().getDirection());
+        if (!level.isClientSide && level.getBlockEntity(event.getPos()) instanceof Tank tank) {
+            FluidUtil.interactWithFluidHandler(event.getEntity(), event.getHand(), tank.playerPort(event.getEntity()));
         }
         event.setCancellationResult(InteractionResult.sidedSuccess(level.isClientSide));
         event.setCanceled(true);

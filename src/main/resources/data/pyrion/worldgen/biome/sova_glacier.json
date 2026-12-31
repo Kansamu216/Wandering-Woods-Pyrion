@@ -10,7 +10,11 @@
     "grass_color": 7444361,
     "foliage_color": 4286822
   },
-  "spawners": {},
+  "spawners": {
+    "creature": [
+      { "type": "pyrion:silk_hare", "weight": 4, "minCount": 1, "maxCount": 2 }
+    ]
+  },
   "spawn_costs": {},
   "carvers": {},
   "features": [

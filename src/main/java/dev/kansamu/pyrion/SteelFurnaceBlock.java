@@ -41,20 +41,20 @@ class SteelFurnaceBlock extends MachineBlock {
     @Override protected RenderShape getRenderShape(BlockState state) { return RenderShape.MODEL; }
     @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) { builder.add(FACING, LIT, CELL); }
     @Override public BlockState getStateForPlacement(BlockPlaceContext context) {
-        Direction front = context.getHorizontalDirection().getOpposite();
-        Level level = context.getLevel();
-        BlockPos origin = context.getClickedPos();
-        for (int i = 0; i < CELLS; i++) {
-            BlockPos cell = location(origin, front, i);
-            if (!level.isLoaded(cell) || level.isOutsideBuildHeight(cell) || !level.getWorldBorder().isWithinBounds(cell)
-                    || !level.getBlockState(cell).canBeReplaced(context)) return null;
-            BlockState part = defaultBlockState().setValue(FACING, front).setValue(CELL, i);
-            if (!level.isUnobstructed(part, cell, net.minecraft.world.phys.shapes.CollisionContext.empty())) return null;
-        }
-        return defaultBlockState().setValue(FACING, front).setValue(CELL, CORE);
+        return WorkshopPlacement.state(context, this);
     }
     static BlockPos location(BlockPos origin, Direction front, int cell) {
         return origin.relative(front.getClockWise(), cell % 3 - 1).relative(front.getOpposite(), cell / 3 % 2).above(cell / 6);
+    }
+
+    // Both furnaces have this footprint. A diagonal chunk can unload while all
+    // three neighbours touching the core are still present.
+    static boolean joined(Level level, BlockPos origin, BlockState core, int cell) {
+        var front = core.getValue(FACING);
+        var at = location(origin, front, cell);
+        if (!level.isLoaded(at)) return false;
+        var part = level.getBlockState(at);
+        return part.is(core.getBlock()) && part.getValue(CELL) == cell && part.getValue(FACING) == front;
     }
 
     static BlockPos controller(BlockPos pos, BlockState state) {

@@ -9,7 +9,7 @@ import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
 
-/** The fork, the fig and the remains of an arch share one sight line. */
+/** The fork passes under the fig and rejoins the trail beside a mossy bank. */
 final class RootWalk extends Feature<NoneFeatureConfiguration> {
     /** A patch keeps two arches far enough apart that they never stand side by side. */
     private static final int PATCH = 4;
@@ -20,7 +20,7 @@ final class RootWalk extends Feature<NoneFeatureConfiguration> {
         return FigSite.place(context.level(), context.origin(), true);
     }
 
-    /** Landmark entry: the original full arch, kept whole for tests and direct callers. */
+    /** Landmark entry: the old fig, moss bank and rich cache. */
     static boolean build(WorldGenLevel world, BlockPos center, RandomSource random) {
         return build(world, center, random, true);
     }
@@ -57,7 +57,8 @@ final class RootWalk extends Feature<NoneFeatureConfiguration> {
             }
         }
         int spurX = side * (reach + 1);
-        if (!route.arch(arch) || !route.post(-2, -10, Pyrion.TRAIL_POST.get())
+        if (arch) route.bank(-side);
+        if (!route.post(-2, -10, Pyrion.TRAIL_POST.get())
                 || !route.post(3, 8, Pyrion.TRAIL_POST.get())
                 || !route.post(spurX, 1, Pyrion.SPUR_POST.get())) return false;
         // The single band points to a white mineral seam on the outside of the turn.
@@ -83,7 +84,7 @@ final class RootWalk extends Feature<NoneFeatureConfiguration> {
     }
 
     /**
-     * The pale arch is the loudest piece of the landmark, so it is kept to one site per 4x4
+     * Keep the richer fig and its moss bank to one site per 4x4
      * chunk patch: a deterministic chunk of the middle 2x2 plus its diagonal corner as a second
      * chance. Every other fork ends in the two banded posts and lets the hollow fig frame the
      * glade. Pure: the same seed and chunk always answer the same, nothing is loaded or searched

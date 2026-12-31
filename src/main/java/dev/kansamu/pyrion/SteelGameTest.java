@@ -397,6 +397,15 @@ public final class SteelGameTest {
         var kiln = (Kiln) level.getBlockEntity(kilnPos);
         var furnace = (SteelFurnace) level.getBlockEntity(furnacePos);
         test.assertTrue(kiln.directSide() == Direction.WEST, "Missing short pipe between facing ports");
+        // A corner landing in a separate chunk cannot be borrowed from a rotated shell.
+        for (var origin : java.util.List.of(kilnPos, furnacePos)) {
+            var corner = SteelFurnaceBlock.location(origin, Direction.NORTH, 3);
+            var intact = level.getBlockState(corner);
+            level.setBlock(corner, intact.setValue(SteelFurnaceBlock.FACING, Direction.EAST), 2);
+            test.assertTrue(kiln.directSide() == null, "Mismatched rear corner accepted fuel at " + origin);
+            level.setBlock(corner, intact, 2);
+            test.assertTrue(kiln.directSide() == Direction.WEST, "Rejoined furnaces did not reconnect");
+        }
         kiln.setItem(0, new ItemStack(Pyrion.CRYSTAL.get()));
         kiln.setItem(1, new ItemStack(Items.COAL));
         Runnable feed = () -> {

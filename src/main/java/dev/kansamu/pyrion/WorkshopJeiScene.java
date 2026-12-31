@@ -54,11 +54,11 @@ final class WorkshopJeiScene {
             width = depth = 1;
             cells = new BlockState[] { state };
         }
-        center = width == 4 ? 105 : 90;
+        center = width == 4 ? 104 : 89;
         pitch = station instanceof MechanicalBrewPot || station == Blocks.CAULDRON || station instanceof Apothecary ? 32 : 19;
         scale = switch (width) {
-            case 4 -> .78f;
-            case 3 -> .91f;
+            case 4 -> .73f;
+            case 3 -> .94f;
             default -> station instanceof BenchAnvil ? 1.62f : 1.84f;
         };
         middleY = station instanceof BenchAnvil ? 13 : cells.length / (width * depth) * 8;
@@ -66,11 +66,7 @@ final class WorkshopJeiScene {
 
     void draw(GuiGraphics graphics, int cycleMillis, Consumer<Frame> animation) {
         float phase = (Util.getMillis() % cycleMillis) / (float) cycleMillis;
-        arrow(graphics, center + 31, phase);
-        int radius = Math.round(width * 8 * scale);
-        int foot = 30 + Math.round((middleY + 3) * scale);
-        graphics.fill(center - radius, foot - 2, center + radius, foot + 2, 0x20413332);
-        graphics.fill(center - radius + 4, foot - 3, center + radius - 4, foot + 3, 0x18413332);
+        arrow(graphics, width == 4 ? 131 : width == 3 ? 119 : 114, phase);
         graphics.flush();
         var pose = graphics.pose();
         var buffers = graphics.bufferSource();
@@ -99,13 +95,17 @@ final class WorkshopJeiScene {
     }
 
     private static void arrow(GuiGraphics graphics, int start, float phase) {
-        int end = 143;
-        int fill = Math.round(Mth.clamp(phase / .86f, 0, 1) * (end - start));
-        graphics.fill(start, 29, end - 4, 32, 0xff836f61);
-        graphics.fill(start, 29, Math.min(start + fill, end - 4), 31, 0xffffb451);
+        int end = 142;
+        int filled = start + Math.round(Mth.clamp(phase / .86f, 0, 1) * (end - start));
+        int active = 0xffaf512d, idle = 0xff6c8879;
+        int tip = Math.min(filled, end - 2);
+        if (tip > start) graphics.fill(start, 29, tip, 31, active);
+        if (tip < end - 2) graphics.fill(tip, 29, end - 2, 31, idle);
         for (int i = 0; i < 5; i++) {
-            int x = end - 5 + i;
-            graphics.fill(x, 26 + i, x + 1, 35 - i, x < start + fill ? 0xffda742d : 0xff836f61);
+            int x = end - 6 + i;
+            int color = x < filled ? active : idle;
+            graphics.fill(x, 25 + i, x + 2, 27 + i, color);
+            graphics.fill(x, 33 - i, x + 2, 35 - i, color);
         }
     }
 
@@ -158,16 +158,17 @@ final class WorkshopJeiScene {
         }
 
         void forge(ForgingPlan plan, ItemStack input) {
-            // Fit four strikes and a recovery into one preview, with the world rig's contact heights.
-            int duration = 80;
-            float tick = phase * (duration + 9);
+            // The handle atlas has four 22-tile strokes followed by the recovery.
+            // Keep billet compression and sparks on the same contact as the moving die.
+            int duration = 4 * 22;
+            float tick = phase * (duration + 10);
+            int tile = (int) tick;
             float work = Math.min(tick / duration, 1);
             int stage = WorkshopMotion.strikes(work, duration);
-            float elapsed = stage == 0 ? 10 : tick - stage * duration / 4;
+            float elapsed = stage == 0 ? 10 : Math.max(0, tick - stage * 22);
             var profile = ForgeWorkpiece.Profile.sample(stage, elapsed, work, duration);
             float height = profile.height(plan.operation);
-            float angle = tick < duration ? WorkshopMotion.forgingAngle(work, duration, height)
-                    : WorkshopMotion.recovery(elapsed, height);
+            float angle = WorkshopRenderer.heavyAngle(tile, plan.operation, height);
             WorkshopRenderer.drawCoupling(pose, output, phase * 720, WorkshopMotion.clutchTravel(work, duration, true));
             var piece = new ForgeWorkpiece(parts(), profile);
             switch (plan.operation) {
@@ -178,34 +179,28 @@ final class WorkshopJeiScene {
                 case GENERIC -> item(input, WorkshopMotion.BILLET_X, WorkshopMotion.BILLET_Y, 16, 8, 0);
             }
             sparks(WorkshopMotion.BILLET_X, WorkshopMotion.ANVIL_Y + height, 14, elapsed / 6);
-            WorkshopRenderer.hammer(pose, output, WorkshopRenderer.strikingAngle(plan.operation, angle));
+            var strike = new WorkshopRenderer.Strike(work, plan.operation, profile, true, angle);
+            WorkshopRenderer.charge(strike, pose, buffers, OVERLAY, tile);
+            WorkshopRenderer.hammer(pose, output, angle);
         }
 
-        void assemble(ItemStack gear, EquipmentAssembly.Operation operation) {
+        void assemble(ItemStack gear, EquipmentAssembly.Operation operation, ItemStack incoming, ItemStack returned) {
             var motion = AssemblyMotion.of(gear).sample(phase, operation);
             item(gear, 32, AssemblyMotion.BED + motion.lift() + 5, 11, 13, motion.turn());
             AssemblyRenderer.rig(motion, gear.getItem() instanceof ArmorItem, pose, output);
+            AssemblyRenderer.sampleLight(motion, pose, buffers, LIGHT, OVERLAY);
+            if (!returned.isEmpty()) AssemblyRenderer.sampleCore(returned, motion, 0, pose, buffers, LIGHT, OVERLAY);
+            if (!incoming.isEmpty()) AssemblyRenderer.sampleCore(incoming, motion, 1, pose, buffers, LIGHT, OVERLAY);
         }
 
-        void brew(WorkshopMaterials.Batch batch, ItemStack sample, boolean mechanical) {
-            if (mechanical) {
-                ApothecaryRenderer.drive(pose, buffers, LIGHT, OVERLAY, phase);
-                pose.translate(24, 0, 15);
-                pose.scale(1.58f, 1.5f, 1.58f);
-                ApothecaryRenderer.stir(pose, buffers, LIGHT, OVERLAY, phase);
+        void brew(Apothecary.Contents pot) {
+            if (pot.mechanical()) {
+                pose.translate(24, 0, 8);
+                ApothecaryRenderer.retort(pot, pose, buffers, LIGHT, OVERLAY, phase, true);
             } else {
                 pose.translate(8, 0, 8);
+                ApothecaryRenderer.kettle(pot, 0, pose, buffers, LIGHT, OVERLAY, 0, phase, true);
             }
-            var signature = batch.product() instanceof SampleVial vial ? vial : SampleVial.from(sample);
-            var liquid = signature == null || phase < .28f ? WATER : ApothecaryRenderer.color(signature);
-            float surface = 11.2f + .3f * Mth.sin(phase * 8 * Mth.PI);
-            if (mechanical) ApothecaryRenderer.surface(pose, buffers, LIGHT, OVERLAY, liquid, surface);
-            else parts().box(liquid, -3.81f, 4.38f, -3.81f, 3.81f, surface, 3.81f);
-            float drop = Math.min(1, phase * 4);
-            float turn = phase * 2 * Mth.PI;
-            float size = 5 * Mth.clamp((.8f - phase) * 4, 0, 1);
-            item(sample, 2 * Mth.cos(turn), surface + 1 + 6 * (1 - drop * drop), 2 * Mth.sin(turn), size, 0);
-            bubbles(surface, 0, 0);
         }
 
         private void bubbles(float y, float x, float z) {

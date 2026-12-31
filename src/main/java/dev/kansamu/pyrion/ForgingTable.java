@@ -10,6 +10,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -20,7 +21,11 @@ import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 
 final class ForgingTable extends WorkshopMachine {
     static final int OUTPUT = 4, CAPACITY = 2000;
-    private static final int EMPTY = 0, MATERIALS = 1, BLOCKED = 2, LIQUID = 3, WORKING = 4, PARTIAL = 7;
+    private static final int EMPTY = 0, MATERIALS = 1, BLOCKED = 2, LIQUID = 3, WORKING = 4, PARTIAL = 7, FINISHED = 8;
+    static final int LIMIT = 5, COMPLETED = 6, DATA_COUNT = 7;
+    static final java.util.List<Integer> LIMITS = java.util.List.of(1, 4, 16, 0);
+    private int limit, completed;
+
     private int stored, status;
     private int liftFraction, nextStep;
     private final net.minecraft.core.NonNullList<ItemStack> samples = net.minecraft.core.NonNullList.withSize(OUTPUT + 1, ItemStack.EMPTY);
@@ -29,6 +34,12 @@ final class ForgingTable extends WorkshopMachine {
     private ForgingPlan current;
     private String recipeId = "";
     private CompoundTag savedPlan;
+
+    private boolean finished() { return limit > 0 && completed == limit; }
+
+    boolean canRearrange() {
+        return !isRemoved() && level != null && !finished() && progress == 0 && liftFraction == 0;
+    }
 
     // Older worlds stored only an enum name. Resume only a matching built-in plan.
     private boolean legacyRecipeMatches(String selected, ForgingPlan plan) {
@@ -44,9 +55,11 @@ final class ForgingTable extends WorkshopMachine {
         @Override public boolean stillValid(Player player) {
             return !isRemoved() && Container.stillValidBlockEntity(ForgingTable.this, player);
         }
-        @Override public boolean canPlaceItem(int slot, ItemStack stack) { return ForgingPlan.accepts(level, slot, stack); }
+        @Override public boolean canPlaceItem(int slot, ItemStack stack) {
+            return !finished() && ForgingPlan.accepts(level, slot, stack);
+        }
     };
-    final WorkshopItems automation = new WorkshopItems(this, inventory, OUTPUT);
+    final ForgingFeed automation = new ForgingFeed(this);
     final ContainerData data = new ContainerData() {
         @Override public int get(int index) {
             return switch (index) {
@@ -55,11 +68,19 @@ final class ForgingTable extends WorkshopMachine {
                 case 2 -> current == null ? 0 : current.ticks;
                 case 3 -> current == null ? 0 : current.cost;
                 case 4 -> status;
+                case LIMIT -> limit;
+                case COMPLETED -> completed;
                 default -> 0;
             };
         }
-        @Override public void set(int index, int value) { }
-        @Override public int getCount() { return 5; }
+        @Override public void set(int index, int value) {
+            if (index != LIMIT || !LIMITS.contains(value) || isRemoved()) return;
+            limit = value;
+            completed = 0;
+            if (status == FINISHED) status = EMPTY;
+            ForgingTable.this.setChanged();
+        }
+        @Override public int getCount() { return DATA_COUNT; }
     };
     final IFluidHandler inlet = new IFluidHandler() {
         @Override public int getTanks() { return 1; }
@@ -118,11 +139,10 @@ final class ForgingTable extends WorkshopMachine {
     float hammerAngle(float phase, float elapsed, float height) {
         if (elapsed < 1) return WorkshopMotion.contactAngle(height);
         if (phase <= 0) return WorkshopMotion.recovery(elapsed, height);
-        float angle = WorkshopMotion.forgingAngle(phase, animationDuration(), height);
-        // A following batch may start before the hammer has returned to the open position.
-        if (lastStrike == 4 && elapsed < 9) return Math.min(angle, WorkshopMotion.recovery(elapsed, height) + elapsed * 3);
-        return angle;
+        return WorkshopMotion.forgingAngle(phase, animationDuration(), height);
     }
+
+    boolean afterFinalBlow() { return lastStrike == 4; }
 
     ItemStack displayInput() { return samples.get(0); }
     ItemStack displayOutput() { return samples.get(OUTPUT); }
@@ -170,29 +190,53 @@ final class ForgingTable extends WorkshopMachine {
         if (source != null) FluidUtil.tryFluidTransfer(inlet, source, new FluidStack(Pyrion.SOURCE.get(), missing), true);
     }
 
-    private int process() {
+    private boolean canResume(String selected, ForgingPlan plan) {
+        if (savedPlan != null && savedPlan.isEmpty() && legacyRecipeMatches(selected, plan)) return true;
+        if (!recipeId.equals(selected)) return false;
+        // Reload rebuilds recipe objects. Compare the same definition used on disk only on rebind.
+        if (current == plan) return true;
+        var registries = level.registryAccess();
+        var previous = current == null ? savedPlan : current.definition(registries);
+        return previous != null && previous.equals(plan.definition(registries));
+    }
+
+    // Emptying a slot can make several partial recipes possible. Keep the active one
+    // until an incompatible ingredient, a different full recipe or a reload replaces it.
+    private RecipeHolder<ForgingPlan> selectPlan() {
         var holder = ForgingPlan.find(level, inventory);
+        if ((progress == 0 && liftFraction == 0) || holder != null && holder.value().ready(inventory)) return holder;
+        for (var previous : ForgingPlan.plans(level)) {
+            if (previous.id().toString().equals(recipeId) && compatible(previous.value())) return previous;
+        }
+        return holder;
+    }
+
+    private boolean compatible(ForgingPlan plan) {
+        for (int slot = 0; slot < OUTPUT; slot++) {
+            var stack = inventory.getItem(slot);
+            if (!stack.isEmpty() && !plan.allows(slot, stack)) return false;
+        }
+        return true;
+    }
+
+    int process(RecipeHolder<ForgingPlan> holder) {
+        if (finished()) return FINISHED;
         var plan = holder == null ? null : holder.value();
         String selected = holder == null ? "" : holder.id().toString();
-        if (savedPlan != null) {
-            if (plan != null && (legacyRecipeMatches(selected, plan)
-                    || (recipeId.equals(selected) && savedPlan.equals(plan.definition(level.registryAccess()))))) {
-                current = plan;
-                progress = Math.clamp(progress, 0, plan.ticks - 1);
-            }
-            savedPlan = null;
-        }
-        recipeId = selected;
         boolean ready = plan != null && plan.ready(inventory);
-        operation = ready ? plan.operation : ForgingPlan.Operation.GENERIC;
-        if (current != plan || !ready) {
-            current = plan;
-            if (progress != 0 || liftFraction != 0) {
+        if (progress != 0 || liftFraction != 0) {
+            if (plan == null || !canResume(selected, plan) || !ready && !compatible(plan)) {
                 liftFraction = 0;
                 progress = 0;
                 setChanged();
+            } else if (savedPlan != null) {
+                progress = Math.clamp(progress, 0, plan.ticks - 1);
             }
         }
+        savedPlan = null;
+        current = plan;
+        recipeId = selected;
+        operation = ready ? plan.operation : ForgingPlan.Operation.GENERIC;
         if (plan == null) return ForgingPlan.hasInputs(inventory) ? PARTIAL : EMPTY;
         if (!ready) return MATERIALS;
         var out = inventory.getItem(OUTPUT);
@@ -223,6 +267,11 @@ final class ForgingTable extends WorkshopMachine {
             stored -= plan.cost;
             inventory.setItem(OUTPUT, result);
             nextStep = 0;
+            // Count settlements, including multi-item results, independently of extraction.
+            if (limit > 0 && ++completed == limit) {
+                progress = liftFraction = 0;
+                return FINISHED;
+            }
         } else {
             nextStep = WorkshopMotion.step(progress, liftFraction, plan.ticks, rpm);
         }
@@ -230,7 +279,7 @@ final class ForgingTable extends WorkshopMachine {
     }
 
     static void tick(Level level, BlockPos pos, BlockState state, ForgingTable table) {
-        table.status = table.process();
+        table.status = table.finished() ? FINISHED : table.process(table.selectPlan());
         boolean active = table.status == WORKING;
         table.publish(table.current == null ? 1 : table.current.ticks,
                 active ? table.nextStep / (double) WorkshopMotion.UNIT : 0,
@@ -252,6 +301,10 @@ final class ForgingTable extends WorkshopMachine {
         for (int i = 0; i <= OUTPUT; i++) tag.put("Slot" + i, inventory.getItem(i).saveOptional(registries));
         tag.putInt("Stored", stored);
         tag.putInt("Progress", progress);
+        if (limit > 0) {
+            tag.putInt("OrderLimit", limit);
+            tag.putInt("OrderCompleted", completed);
+        }
         if (liftFraction != 0) tag.putInt("LiftFraction", liftFraction);
         if ((progress > 0 || liftFraction != 0) && (current != null || savedPlan != null)) {
             tag.putString("Plan", recipeId);
@@ -271,8 +324,13 @@ final class ForgingTable extends WorkshopMachine {
         }
         refreshDisplay();
         stored = Math.clamp(tag.getInt("Stored"), 0, CAPACITY);
+        limit = tag.getInt("OrderLimit");
+        if (!LIMITS.contains(limit)) limit = 0;
+        completed = Math.clamp(tag.getInt("OrderCompleted"), 0, limit);
+        status = finished() ? FINISHED : EMPTY;
+        nextStep = 0;
         current = null;
-        recipeId = tag.getString("Plan");
+        recipeId = finished() ? "" : tag.getString("Plan");
         savedPlan = recipeId.isEmpty() ? null : tag.getCompound("Definition").copy();
         progress = savedPlan == null ? 0 : Math.max(0, tag.getInt("Progress"));
         liftFraction = savedPlan == null ? 0 : Math.clamp(tag.getInt("LiftFraction"), 0, WorkshopMotion.UNIT - 1);

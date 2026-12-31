@@ -19,6 +19,30 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @PrefixGameTestTemplate(false)
 public final class DriveGameTest {
     @GameTest(template = "kiln_test")
+    public static void externalWorkshopCadence(GameTestHelper test) {
+        var table = new ForgingTable(BlockPos.ZERO, Pyrion.FORGING_TABLE.get().defaultBlockState());
+        double previous = 0;
+        for (int rpm = 1; rpm <= 512; rpm++) {
+            double speed = WorkshopCadence.visualRpm(rpm);
+            test.assertTrue(speed > previous && speed < 72 && speed == -WorkshopCadence.visualRpm(-rpm),
+                    "Invalid signed cadence at " + rpm);
+            if (rpm <= 32) test.assertTrue(speed == rpm, "Slow input lost its 1:1 speed");
+            previous = speed;
+        }
+        float start = table.trackExternal(0, 15, 256);
+        float next = table.trackExternal(1, 95, 256);
+        test.assertTrue(start == 15 && next > 34 && next < 35, "High-speed shaft drove crank directly");
+        test.assertTrue(next == table.trackExternal(1, 95, -256), "Direction change snapped the crank");
+        test.assertTrue(next == table.trackExternal(1, 95, -256), "Repeated pass changed the pose");
+        test.assertTrue(Math.abs(table.trackExternal(5, 120, -256) - next) < .001, "Reversal lost phase");
+        test.assertTrue(table.trackExternal(6, 0, -256) < next, "Reverse input did not drive backwards");
+        float held = table.holdInput();
+        test.assertTrue(held == table.trackExternal(1000, 280, 32), "Reconnection skipped ahead");
+        test.assertTrue(Math.abs(table.trackInput(0) - held) < .001, "Native clutch snapped");
+        test.succeed();
+    }
+
+    @GameTest(template = "kiln_test")
     public static void disconnectedRotorRejoinsWithoutSnapping(GameTestHelper test) {
         for (int sign : new int[]{1, -1}) {
             for (int held : new int[]{-179, -70, 0, 103, 165, 180}) {

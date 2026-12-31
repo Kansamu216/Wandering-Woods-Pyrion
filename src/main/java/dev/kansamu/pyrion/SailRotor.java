@@ -33,11 +33,12 @@ final class SailRotor extends BlockEntity {
     private UUID assembler;
     private boolean overloaded;
     private boolean exporting;
+    boolean harvesting;
     final FluidTank output = new FluidTank(4000) {
         @Override public int fill(FluidStack stack, FluidAction action) { return 0; }
         @Override protected void onContentsChanged() { setChanged(); }
         @Override public FluidStack drain(int amount, FluidAction action) {
-            return exporting || isRemoved() ? FluidStack.EMPTY : super.drain(amount, action);
+            return exporting || harvesting || isRemoved() ? FluidStack.EMPTY : super.drain(amount, action);
         }
     };
 
@@ -234,6 +235,7 @@ final class SailRotor extends BlockEntity {
     }
 
     void cycle(ServerLevel server) {
+        if (isRemoved() || harvesting) return;
         if (getBlockState().is(Pyrion.STILL.get())) {
             if (collecting && level.getGameTime() > mistUntil) {
                 collecting = false;

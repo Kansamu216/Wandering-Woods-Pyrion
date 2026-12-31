@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
@@ -23,6 +24,75 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder(Pyrion.ID)
 @PrefixGameTestTemplate(false)
 public final class GroveReturnGameTest {
+    @GameTest(template = "tree_test")
+    public static void compassUsesEitherFootWithoutDroppingExtras(GameTestHelper test) {
+        var level = test.getLevel();
+        var local = new BlockPos(8, 3, 8);
+        var base = test.absolutePos(local);
+        for (int i = -1; i <= 2; i++) test.setBlock(local.north(i).below(), Blocks.DIRT);
+        test.assertTrue(GroveFrame.tryBuild(level, base, Direction.NORTH), "Missing gate");
+        var board = base.north();
+        var hit = new BlockHitResult(Vec3.atCenterOf(board), Direction.UP, board, false);
+        var player = test.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
+        player.setPos(Vec3.atCenterOf(base.east()));
+        var hand = InteractionHand.OFF_HAND;
+        var bag = player.getInventory();
+        for (int i = 0; i < bag.items.size(); i++) bag.items.set(i, new ItemStack(Items.STONE, 64));
+        var stack = new ItemStack(Items.COMPASS, 2);
+        player.setItemInHand(hand, stack);
+        var state = level.getBlockState(board);
+        state.useItemOn(stack, level, player, hand, hit);
+        test.assertTrue(stack.getCount() == 2 && !stack.has(DataComponents.LODESTONE_TRACKER),
+                "Full inventory dropped a compass");
+        stack.setCount(1);
+        state.useItemOn(stack, level, player, hand, hit);
+        var bound = player.getOffhandItem();
+        var tracker = bound.get(DataComponents.LODESTONE_TRACKER);
+        test.assertTrue(tracker != null && tracker.target().orElseThrow().pos().equals(base),
+                "Jadevein side did not bind to the actual sill");
+        test.setBlock(local.above(4), Blocks.AIR);
+        var blank = new ItemStack(Items.COMPASS);
+        player.setItemInHand(hand, blank);
+        state.useItemOn(blank, level, player, hand, hit);
+        test.assertTrue(player.getOffhandItem() == blank && !blank.has(DataComponents.LODESTONE_TRACKER),
+                "Loose boards bound a compass");
+        test.succeed();
+    }
+
+    @GameTest(template = "tree_test")
+    public static void gateCompassRemembersJustOneThreshold(GameTestHelper test) {
+        var level = test.getLevel();
+        var local = new BlockPos(8, 3, 8);
+        var base = test.absolutePos(local);
+        for (int i = -1; i <= 2; i++) test.setBlock(local.east(i).below(), Blocks.DIRT);
+        test.assertTrue(GroveFrame.tryBuild(level, base, Direction.EAST), "Gate failed to assemble");
+        var player = test.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
+        player.setPos(Vec3.atCenterOf(base.south()));
+        var hand = InteractionHand.MAIN_HAND;
+        var stack = new ItemStack(Items.COMPASS, 2);
+        player.setItemInHand(hand, stack);
+        var state = level.getBlockState(base);
+        var hit = new BlockHitResult(Vec3.atCenterOf(base), Direction.UP, base, false);
+        state.useItemOn(stack, level, player, hand, hit);
+        var bound = player.getInventory().items.stream().filter(s -> s.has(DataComponents.LODESTONE_TRACKER))
+                .findFirst().orElseThrow();
+        var bearing = bound.get(DataComponents.LODESTONE_TRACKER);
+        test.assertTrue(player.getInventory().countItem(Items.COMPASS) == 2 && stack.getCount() == 1
+                && !stack.has(DataComponents.LODESTONE_TRACKER) && !bearing.tracked()
+                && bearing.target().orElseThrow().pos().equals(base)
+                && bearing.target().get().dimension() == level.dimension(), "Compass stack or destination changed");
+        var loaded = ItemStack.parseOptional(level.registryAccess(), (CompoundTag) bound.save(level.registryAccess()));
+        test.assertTrue(bearing.equals(loaded.get(DataComponents.LODESTONE_TRACKER).tick(level)),
+                "Unloaded wooden gate lost its compass target");
+        player.setItemInHand(InteractionHand.OFF_HAND, loaded);
+        state.useItemOn(loaded, level, player, InteractionHand.OFF_HAND, hit);
+        test.assertTrue(player.getOffhandItem() == loaded, "Rebound an already marked compass");
+        test.setBlock(local.above(4), Blocks.AIR);
+        state.useItemOn(stack, level, player, hand, hit);
+        test.assertTrue(!player.getMainHandItem().has(DataComponents.LODESTONE_TRACKER), "Broken gate bound a compass");
+        test.succeed();
+    }
+
     @GameTest(template = "tree_test")
     public static void damagedExitAfterReload(GameTestHelper test) {
         var level = test.getLevel();

@@ -1,7 +1,15 @@
 {
   "variants": {
-    "": {
-      "model": "pyrion:block/wind_tuff"
-    }
+    "": [
+      {
+        "model": "pyrion:block/wind_tuff"
+      },
+      {
+        "model": "pyrion:block/wind_tuff_1"
+      },
+      {
+        "model": "pyrion:block/wind_tuff_2"
+      }
+    ]
   }
 }

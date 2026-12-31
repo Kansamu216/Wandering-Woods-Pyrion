@@ -1,0 +1,20 @@
+{
+  "multipart": [
+    {"when":{"facing":"north"},"apply":{"model":"pyrion:block/fruit_rack","y":0}},
+    {"when":{"facing":"east"},"apply":{"model":"pyrion:block/fruit_rack","y":90}},
+    {"when":{"facing":"south"},"apply":{"model":"pyrion:block/fruit_rack","y":180}},
+    {"when":{"facing":"west"},"apply":{"model":"pyrion:block/fruit_rack","y":270}},
+    {"when":{"facing":"north","stage":"1"},"apply":{"model":"pyrion:block/fruit_rack_fresh","y":0}},
+    {"when":{"facing":"east","stage":"1"},"apply":{"model":"pyrion:block/fruit_rack_fresh","y":90}},
+    {"when":{"facing":"south","stage":"1"},"apply":{"model":"pyrion:block/fruit_rack_fresh","y":180}},
+    {"when":{"facing":"west","stage":"1"},"apply":{"model":"pyrion:block/fruit_rack_fresh","y":270}},
+    {"when":{"facing":"north","stage":"2"},"apply":{"model":"pyrion:block/fruit_rack_half_dry","y":0}},
+    {"when":{"facing":"east","stage":"2"},"apply":{"model":"pyrion:block/fruit_rack_half_dry","y":90}},
+    {"when":{"facing":"south","stage":"2"},"apply":{"model":"pyrion:block/fruit_rack_half_dry","y":180}},
+    {"when":{"facing":"west","stage":"2"},"apply":{"model":"pyrion:block/fruit_rack_half_dry","y":270}},
+    {"when":{"facing":"north","stage":"3"},"apply":{"model":"pyrion:block/fruit_rack_dry","y":0}},
+    {"when":{"facing":"east","stage":"3"},"apply":{"model":"pyrion:block/fruit_rack_dry","y":90}},
+    {"when":{"facing":"south","stage":"3"},"apply":{"model":"pyrion:block/fruit_rack_dry","y":180}},
+    {"when":{"facing":"west","stage":"3"},"apply":{"model":"pyrion:block/fruit_rack_dry","y":270}}
+  ]
+}

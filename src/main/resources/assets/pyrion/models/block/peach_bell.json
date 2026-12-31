@@ -1,9 +1,78 @@
 {
-  "parent": "pyrion:block/forest_spike",
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout",
+  "ambientocclusion": false,
   "textures": {
-    "leaf": "pyrion:block/blade_moss",
-    "petal": "pyrion:block/petal_rose",
-    "stem": "pyrion:block/blade_moss",
-    "gill": "pyrion:block/fungus_gills"
-  }
+    "particle": "#main",
+    "main": "pyrion:block/folio/peach_bell_face",
+    "side": "pyrion:block/folio/peach_bell_spray"
+  },
+  "elements": [
+    {
+      "shade": false,
+      "from": [
+        0,
+        0,
+        8
+      ],
+      "to": [
+        16,
+        17.5,
+        8
+      ],
+      "faces": {
+        "south": {
+          "texture": "#main",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "north": {
+          "texture": "#main",
+          "uv": [
+            16,
+            0,
+            0,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "shade": false,
+      "from": [
+        8,
+        0,
+        0.5
+      ],
+      "to": [
+        8,
+        15.75,
+        15.5
+      ],
+      "faces": {
+        "west": {
+          "texture": "#side",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#side",
+          "uv": [
+            16,
+            0,
+            0,
+            16
+          ]
+        }
+      }
+    }
+  ]
 }

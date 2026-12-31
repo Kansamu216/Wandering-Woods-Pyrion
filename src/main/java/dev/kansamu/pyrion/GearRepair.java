@@ -14,15 +14,21 @@ public final class GearRepair {
     private GearRepair() {}
 
     public static boolean hasGearData(ItemStack stack) {
+        // Crafting rebuilds the item. Anvils can transfer enchantments and grindstones remove them deliberately.
+        return losesComponents(stack) || GearCharge.accepts(stack) && stack.isEnchanted();
+    }
+
+    private static boolean losesComponents(ItemStack stack) {
         if (stack.getItem() instanceof HuntingGear.Crossbow && CrossbowItem.isCharged(stack)) return true;
         if (stack.has(DataComponents.TRIM) && stack.getItem() instanceof ArmorItem armor && SteelGear.isSteelArmor(armor)) return true;
-        return GearCharge.accepts(stack) && (stack.has(Pyrion.MODULE.get()) || GearCharge.reinforced(stack)
+        if (stack.has(Pyrion.MODULE.get())) return true;
+        return GearCharge.accepts(stack) && (stack.has(DataComponents.CUSTOM_NAME) || GearCharge.reinforced(stack)
                 || GearCharge.stored(stack) > 0);
     }
 
     // Both menus copy the primary item, consuming only the donor's components.
     private static boolean losesDonorData(ItemStack primary, ItemStack donor) {
-        return !donor.isEmpty() && primary.is(donor.getItem()) && hasGearData(donor);
+        return !donor.isEmpty() && primary.is(donor.getItem()) && losesComponents(donor);
     }
 
     @SubscribeEvent

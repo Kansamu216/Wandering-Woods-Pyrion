@@ -134,9 +134,17 @@ final class ResearchTable extends BaseEntityBlock {
                 target = null;
             }
             if (spot == null) return ItemInteractionResult.FAIL;
+            boolean returnToHand = target != null && !canStore(player, target.sample);
+            if (returnToHand && (player.hasInfiniteMaterials() || stack.getCount() != 1)) {
+                return ItemInteractionResult.FAIL;
+            }
             var item = stack.consumeAndReturn(1, player);
             var piece = new ResearchPiece(spot.owner, spot.x, spot.z, player.getDirection(), item);
-            if (target != null) player.getInventory().placeItemBackInInventory(target.top.remove(target));
+            if (target != null) {
+                var previous = target.top.remove(target);
+                if (returnToHand) player.setItemInHand(hand, previous);
+                else player.getInventory().placeItemBackInInventory(previous);
+            }
             spot.owner.pieces.add(piece);
             spot.owner.changed();
             if (item.is(Pyrion.REED_SPRING.get())) FieldJournal.observe(player, FieldStudy.RESONANCE);
@@ -146,6 +154,20 @@ final class ResearchTable extends BaseEntityBlock {
                     SoundSource.BLOCKS, .45f, 1f);
         }
         return ItemInteractionResult.sidedSuccess(level.isClientSide);
+    }
+
+    // Inventory returns can spill onto the ground. Check space before removing a piece cancels its study.
+    private static boolean canStore(Player player, ItemStack sample) {
+        var inventory = player.getInventory();
+        int remaining = sample.getCount();
+        int limit = inventory.getMaxStackSize(sample);
+        for (var slot : inventory.items) {
+            if (slot.isEmpty()) remaining -= limit;
+            else if (ItemStack.isSameItemSameComponents(slot, sample)) remaining -= Math.max(0, limit - slot.getCount());
+            if (remaining <= 0) return true;
+        }
+        var offhand = player.getOffhandItem();
+        return ItemStack.isSameItemSameComponents(offhand, sample) && offhand.getCount() + remaining <= limit;
     }
 
     // Sneaking normally bypasses block use when either hand holds an item, including a shield.
@@ -161,6 +183,7 @@ final class ResearchTable extends BaseEntityBlock {
         event.setCanceled(true);
         event.setCancellationResult(InteractionResult.sidedSuccess(level.isClientSide));
         if (!level.isClientSide) {
+            if (!player.getMainHandItem().isEmpty() && !canStore(player, target.sample)) return;
             var sample = target.top.remove(target);
             if (player.getMainHandItem().isEmpty()) player.setItemInHand(InteractionHand.MAIN_HAND, sample);
             else player.getInventory().placeItemBackInInventory(sample);
@@ -175,6 +198,7 @@ final class ResearchTable extends BaseEntityBlock {
             return InteractionResult.PASS;
         }
         var piece = top.target(hit);
+        boolean direct = piece != null;
         if (piece == null && hit.getDirection() == Direction.UP) piece = top.singleInstrument();
         if (piece == null && hit.getDirection() == Direction.UP && !top.pieces.isEmpty()) {
             // A clear spot on the desk, including the built-in quill, addresses the nearest loose specimen.
@@ -196,6 +220,11 @@ final class ResearchTable extends BaseEntityBlock {
                 FieldFlask.drawOnTable(player, piece, tank);
             } else {
                 ResearchSession.start(server, piece, player);
+                if (direct && piece.session == null && piece.sample.is(Pyrion.VIAL.get())) {
+                    player.setItemInHand(InteractionHand.MAIN_HAND, piece.top.remove(piece));
+                    level.playSound(null, pos, PyrionSounds.RESEARCH_LIFT.get(), SoundSource.BLOCKS, .4f, 1f);
+                    return InteractionResult.SUCCESS;
+                }
                 if (piece.session == null && top.singleInstrument() == null
                         && WorkshopKnowledge.study(player, new ItemStack(Pyrion.CRUCIBLE.get()), piece.sample)) {
                     if (WorkshopKnowledge.consumeSpecimen(piece.sample)) piece.top.remove(piece);

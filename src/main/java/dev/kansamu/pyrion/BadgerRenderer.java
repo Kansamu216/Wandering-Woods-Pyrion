@@ -63,7 +63,9 @@ final class BadgerRenderer extends EntityRenderer<MossBadger> {
         float age = WoodlandModel.idleTime(animal, animal.tickCount + partial);
         float look = Mth.rotLerp(partial, animal.yHeadRotO, animal.yHeadRot);
         float pitch = Mth.lerp(partial, animal.xRotO, animal.getXRot());
-        animate(model, cycle, speed, age, Mth.wrapDegrees(look - yaw), pitch);
+        float meal = animal.mealPose(partial);
+        animate(model, cycle, speed, age, Mth.wrapDegrees(look - yaw) * (1 - .75f * meal),
+                pitch * (1 - meal) + animal.chew(partial) * Mth.RAD_TO_DEG, meal);
         pose.pushPose();
         pose.mulPose(Axis.YP.rotationDegrees(180 - yaw));
         pose.scale(-1,-1,1);
@@ -82,7 +84,7 @@ final class BadgerRenderer extends EntityRenderer<MossBadger> {
         super.render(animal, yaw, partial, pose, buffers, light);
     }
 
-    private static void animate(ModelPart model, float cycle, float speed, float age, float look, float pitch) {
+    private static void animate(ModelPart model, float cycle, float speed, float age, float look, float pitch, float meal) {
         float gait = Mth.cos(cycle) * speed;
         float lift = -.37f * gait * gait;
         var coat = model.getChild("coat");
@@ -93,7 +95,7 @@ final class BadgerRenderer extends EntityRenderer<MossBadger> {
         var head = model.getChild("mask");
         head.y = -6 + lift;
         head.yRot = Mth.clamp(look, -44, 44) * Mth.DEG_TO_RAD;
-        float sniff = Math.max(0, Mth.sin(age * .09f)) * (1 - speed);
+        float sniff = Math.max(0, Mth.sin(age * .09f)) * (1 - speed) * (1 - meal);
         head.xRot = pitch * Mth.DEG_TO_RAD + .14f + .12f * sniff * (1 + Mth.sin(age * .46f));
         model.getChild("stripe").copyFrom(head);
         model.getChild("eyes").copyFrom(head);

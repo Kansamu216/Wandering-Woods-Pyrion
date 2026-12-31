@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": ["PPP", "SFS", "S S"],
+  "key": {
+    "P": { "item": "pyrion:cloudcrown_planks" },
+    "S": { "item": "minecraft:stick" },
+    "F": { "item": "pyrion:wind_floss" }
+  },
+  "result": { "id": "pyrion:fruit_rack" }
+}

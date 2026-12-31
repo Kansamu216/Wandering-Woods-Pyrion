@@ -20,6 +20,7 @@ final class CreateDrive {
     private static Supplier<BlockEntityType<Bearing>> type;
 
     static void register() {
+        CreateKitchen.register();
         CreateWheel.registerSource();
         type = Pyrion.ENTITIES.register("drive_bearing", () -> BlockEntityType.Builder.of(Bearing::new,
                 Pyrion.STEEL_FURNACE.get(), Pyrion.FORGING_TABLE.get(), Pyrion.ASSEMBLY_TABLE.get(),

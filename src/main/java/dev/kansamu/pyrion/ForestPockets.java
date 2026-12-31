@@ -55,13 +55,16 @@ final class ForestPockets extends Feature<NoneFeatureConfiguration> {
             if (y == 0) continue;
             var surface = world.getBlockState(cursor.set(x, y, z));
             if (!soft && surface.is(WorkshopTrees.BANNERFIG.log.get())) forage.fig(cursor);
+            // Preserve the original log/forage sample above, including in newly opened gaps.
+            if (!soft && roll >= ForestFloor.pocketDensity(moisture, density)) continue;
             if (!surface.isAir() || !world.ensureCanWrite(cursor) || RainUnderstory.resinAccess(world, cursor)) continue;
             if (!soft && roll < ForestFloor.bloomChance(drift) && moisture > .54) {
                 plant(world, cursor, accent(world, cursor));
             } else if (!soft && moisture > .82 && bed > .18 && (key >>> 19 & 3) == 0) {
                 plant(world, cursor, ForestFlora.WOVEN_PALM);
             } else {
-                var state = ForestFloor.groundCover(bed, key, soft).defaultBlockState();
+                var cover = soft ? ForestFloor.groundCover(bed, key, true) : ForestFloor.pocketCover(bed, moisture, key);
+                var state = cover.defaultBlockState();
                 if (state.canSurvive(world, cursor)) world.setBlock(cursor, state, Block.UPDATE_CLIENTS);
             }
         }

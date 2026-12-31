@@ -62,7 +62,7 @@ final class CrystalOrchid extends BushBlock {
                 if (!player.getAbilities().instabuild) {
                     player.setItemInHand(hand, ItemUtils.createFilledResult(stack, player, new ItemStack(Pyrion.VIAL.get())));
                 }
-                server.scheduleTick(pos, this, BLOOM_TICKS);
+                server.scheduleTick(pos, this, CanyonGreenhouse.bloomTicks(server, pos, BLOOM_TICKS));
                 server.gameEvent(player, GameEvent.BLOCK_CHANGE, pos);
                 server.playSound(null, pos, PyrionSounds.RESEARCH_BLOOM.get(), SoundSource.BLOCKS, .45f, .86f);
             }
@@ -78,6 +78,14 @@ final class CrystalOrchid extends BushBlock {
         }
         level.sendParticles(Pyrion.GROVE_FIREFLY.get(), pos.getX() + .5, pos.getY() + .6,
                 pos.getZ() + .5, 6, .09, .06, .09, .02);
+    }
+
+    @Override protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighbor,
+                                             BlockPos changed, boolean moving) {
+        super.neighborChanged(state, level, pos, neighbor, changed, moving);
+        if (level instanceof ServerLevel server && state.getValue(OPEN) && state.getValue(SAMPLE) != 0) {
+            SovaIcehouse.release(server, pos, state, neighbor, changed, GEMS[state.getValue(SAMPLE) - 1]);
+        }
     }
 
     @Override protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player,

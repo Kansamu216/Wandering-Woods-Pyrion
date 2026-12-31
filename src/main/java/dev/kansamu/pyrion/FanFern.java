@@ -3,12 +3,11 @@ package dev.kansamu.pyrion;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.BlockGetter;
-import net.minecraft.world.level.block.BushBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
-final class FanFern extends BushBlock {
+final class FanFern extends KitchenGarden.Bush {
     private static final MapCodec<FanFern> CODEC = simpleCodec(FanFern::new);
     private static final VoxelShape FRONDS = box(2, 0, 2, 14, 15, 14);
 

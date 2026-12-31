@@ -17,10 +17,12 @@ final class QuarryTrail {
 
     private QuarryTrail() {}
 
-    static int x(int z) {
+    private static double axis(int z) {
         double bend = WoodlandAtlas.fade(z, FORK, TURN);
-        return (int) Math.round(Mth.lerp(bend, (double) HighwoodPlan.roadX(FORK), X));
+        return Mth.lerp(bend, (double) HighwoodPlan.roadX(FORK), X);
     }
+
+    static int x(int z) { return (int) Math.round(axis(z)); }
 
     // The first flat rows follow the main road grade before the two trails separate.
     static int y(int z) {
@@ -41,7 +43,12 @@ final class QuarryTrail {
         if (z < FORK + 6 || z > Z + 54 || x < -25 || x > X + 54) return surface;
         double rim = Math.hypot(x - X, z - Z);
         if (z < MOUTH) {
-            double reach = 1 - WoodlandAtlas.fade(Math.abs(x - x(z)), 9, 25 + 4 * Math.cos(z / 9.0));
+            // Follow the continuous bend outside the stepped tread. Keep the apron under the signs.
+            double distance = Math.abs(x - axis(z));
+            double apron = 5.6 + .6 * Math.sin(x * .22 - z * .17);
+            double reach = 1 - WoodlandAtlas.fade(distance, apron, 25 + 4 * Math.cos(z / 9.0));
+            // Hand the outer slopes back to the pit rim before the last row of paving.
+            reach *= 1 - WoodlandAtlas.fade(z, TURN, MOUTH) * WoodlandAtlas.fade(distance, 5, 10);
             double start = WoodlandAtlas.fade(z, FORK + 6, FORK + 20);
             double clear = WoodlandAtlas.fade(Math.abs(x - HighwoodPlan.roadX(z)), 6, 18);
             surface = Mth.lerp(reach * start * clear, surface, y(z) - .5);
@@ -59,6 +66,18 @@ final class QuarryTrail {
         return new BlockPos(x(z) + 5, y(z), z);
     }
 
+    // Both branches sample the whole row before chunk clipping. Keep at most one grassy lip.
+    static boolean keepBank(WorldGenLevel level, BlockPos feet, int first, int last) {
+        int x = feet.getX();
+        int side = x < Math.min(first, last) ? -1 : x > Math.max(first, last) ? 1 : 0;
+        if (side == 0 || HighwoodPlan.onRoad(x, feet.getZ(), 3)) return false;
+        double drift = ForestFloor.noise(level.getSeed() ^ 0x71c3L, first, feet.getZ(), 4.7);
+        if (side * drift < .23 || !TrailGrade.soil(level, feet.below())) return false;
+        var support = feet.below(2);
+        return level.getBlockState(support).isCollisionShapeFullBlock(level, support)
+                && level.isEmptyBlock(feet) && level.isEmptyBlock(feet.above()) && level.isEmptyBlock(feet.above(2));
+    }
+
     static boolean place(WorldGenLevel world, ChunkPos chunk) {
         if (chunk.getMaxBlockZ() < FORK || chunk.getMinBlockZ() >= MOUTH) return false;
         boolean changed = false;
@@ -68,7 +87,9 @@ final class QuarryTrail {
             int right = Math.min(chunk.getMaxBlockX(), last + 1);
             for (int x = left; x <= right; x++) {
                 if (HighwoodPlan.onRoad(x, z, 1)) continue;
-                changed |= FerryTrail.pave(world, new BlockPos(x, y(z), z), x - first);
+                var feet = new BlockPos(x, y(z), z);
+                if (z < MOUTH - 4 && keepBank(world, feet, first, last)) continue;
+                changed |= FerryTrail.pave(world, feet, x - first);
             }
             if (z != FORK + 3 && z != TURN && z != MOUTH - 4) continue;
             var base = sign(z);

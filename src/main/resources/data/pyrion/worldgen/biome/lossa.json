@@ -12,6 +12,7 @@
   },
   "spawners": {
     "water_ambient": [
+      { "type": "pyrion:goldsail", "weight": 8, "minCount": 3, "maxCount": 5 },
       { "type": "minecraft:tropical_fish", "weight": 12, "minCount": 4, "maxCount": 7 }
     ]
   },

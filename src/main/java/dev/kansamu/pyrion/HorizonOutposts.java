@@ -3,6 +3,8 @@ package dev.kansamu.pyrion;
 import dev.kansamu.pyrion.RegionMap.Region;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.WorldGenRegion;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
@@ -11,12 +13,34 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.storage.loot.LootTable;
 
 /** Optional stops beyond the first samples. Each owns just one decoration pass. */
 record HorizonOutposts(WorldGenLevel world, BlockPos origin) {
     private static final BlockPos LOFT = new BlockPos(-744, 230, 136);
     private static final BlockPos CLEFT = new BlockPos(-1224, 62, 1608);
     private static final BlockPos KILN = new BlockPos(-824, 67, 1976);
+
+    enum Cache {
+        ORCHARD(LOFT.offset(-4, 1, 0), Direction.SOUTH, "elan_loft"),
+        ICE(CLEFT.offset(4, 1, 1), Direction.SOUTH, "sova_cleft"),
+        FLUE(KILN.offset(-7, 1, -2), Direction.SOUTH, "canyon_kiln");
+
+        final BlockPos pos;
+        final Direction facing;
+        final ResourceKey<LootTable> loot;
+
+        Cache(BlockPos pos, Direction facing, String id) {
+            this.pos = pos;
+            this.facing = facing;
+            loot = ResourceKey.create(Registries.LOOT_TABLE, Pyrion.id("chests/" + id));
+        }
+
+        void place(WorldGenLevel world) {
+            if (world.isEmptyBlock(pos) && world.getBlockState(pos.below()).isFaceSturdy(world, pos.below(), Direction.UP))
+                world.setBlock(pos, RainCache.state(facing, 1, false), Block.UPDATE_CLIENTS);
+        }
+    }
 
     static boolean place(WorldGenLevel world, ChunkPos chunk, Region region) {
         BlockPos center = switch (region) {
@@ -38,9 +62,9 @@ record HorizonOutposts(WorldGenLevel world, BlockPos origin) {
         }
         var site = new HorizonOutposts(world, center);
         switch (region) {
-            case ELAN -> site.windLoft();
-            case SOVA -> site.iceCleft();
-            case CANYON -> site.sulfurKiln();
+            case ELAN -> { site.windLoft(); Cache.ORCHARD.place(world); }
+            case SOVA -> { site.iceCleft(); Cache.ICE.place(world); }
+            case CANYON -> { site.sulfurKiln(); Cache.FLUE.place(world); }
         }
         return true;
     }
@@ -78,6 +102,9 @@ record HorizonOutposts(WorldGenLevel world, BlockPos origin) {
                 if (!landing && Math.abs(z) == 2 && x >= -5 && x <= -2) put(x, 1, z, Pyrion.WIND_FLAX.get());
             }
         }
+        // Keep the working rack in sunlight beside the grafted boughs and clear of the cache.
+        world.setBlock(origin.offset(-2, 1, 1), Pyrion.FRUIT_RACK.get().defaultBlockState()
+                .setValue(FruitRack.FACING, Direction.SOUTH), Block.UPDATE_CLIENTS);
         // A broken fruit drying rack, with living boughs grafted onto the crossbar.
         for (int y = 1; y <= 7; y++) {
             put(-5, y, 0, HorizonMaterials.SKY_ROOT.get());
@@ -127,7 +154,8 @@ record HorizonOutposts(WorldGenLevel world, BlockPos origin) {
                     int crest = 2 + Math.floorMod(RootWalk.siteKey(world.getSeed(), x, z), 4);
                     for (int y = 1; y <= crest; y++) put(x, y, z, y == crest ? Blocks.SNOW_BLOCK : Blocks.BLUE_ICE);
                 }
-                if (side == 4 && end % 2 == 0) put(x, 1, z, HorizonMaterials.RIME_BELL.get());
+                if (side == 4 && end % 2 == 0 && !(x == 4 && z == 2))
+                    put(x, 1, z, HorizonMaterials.RIME_BELL.get());
             }
         }
         for (int z : new int[]{-4, 4}) {
@@ -159,11 +187,13 @@ record HorizonOutposts(WorldGenLevel world, BlockPos origin) {
                         put(x, 1, z, HorizonMaterials.SULFUR_CRUST.get());
                         put(x, 2, z, HorizonMaterials.SULFUR_CRUST.get());
                     }
+                } else if (x == -6 && Math.abs(z) <= 3) {
+                    put(x, 0, z, HorizonMaterials.SINTER.get());
                 } else if (edge < 7 && diagonal < 11) {
                     put(x, 0, z, Blocks.LAVA);
                 } else {
                     put(x, 0, z, HorizonMaterials.SINTER.get());
-                    if (diagonal == 9) put(x, 1, z, HorizonMaterials.SUN_SPIKE.get());
+                    if (diagonal == 9 && x != -7) put(x, 1, z, HorizonMaterials.SUN_SPIKE.get());
                 }
             }
         }

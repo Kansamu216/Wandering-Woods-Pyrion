@@ -4,8 +4,11 @@ import com.mojang.serialization.MapCodec;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -20,6 +23,7 @@ import net.minecraft.world.level.block.state.BlockBehaviour.Properties;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.MapColor;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredItem;
@@ -31,8 +35,19 @@ final class HorizonMaterials {
             Properties.ofFullCopy(Blocks.TUFF).mapColor(MapColor.TERRACOTTA_RED));
     static final DeferredBlock<Block> SINTER = Pyrion.BLOCKS.registerSimpleBlock("sinter",
             Properties.ofFullCopy(Blocks.CALCITE));
-    static final DeferredBlock<Block> SULFUR_CRUST = Pyrion.BLOCKS.registerSimpleBlock("sulfur_crust",
-            Properties.ofFullCopy(Blocks.CALCITE).mapColor(MapColor.COLOR_YELLOW));
+    static final DeferredBlock<Block> SULFUR_CRUST = Pyrion.BLOCKS.register("sulfur_crust",
+            () -> new Block(Properties.ofFullCopy(Blocks.CALCITE).mapColor(MapColor.COLOR_YELLOW)) {
+                @Override public boolean onDestroyedByPlayer(BlockState state, Level level, BlockPos pos, Player player,
+                                                              boolean willHarvest, FluidState fluid) {
+                    boolean removed = super.onDestroyedByPlayer(state, level, pos, player, willHarvest, fluid);
+                    // A wrong tool removes the crust without a drops event. Passage sites need proof of removal.
+                    if (removed && !willHarvest && level instanceof ServerLevel server && player instanceof ServerPlayer
+                            && !player.isCreative() && !player.isSpectator() && RenewableSites.passage(pos)) {
+                        ResourceRenewal.recordHarvest(server, pos, state);
+                    }
+                    return removed;
+                }
+            });
     static final DeferredItem<Item> SULFUR = Pyrion.ITEMS.registerSimpleItem("sulfur_crystal");
     static final DeferredBlock<Block> STEAM_VENT = Pyrion.BLOCKS.register("steam_vent",
             () -> new Block(Properties.ofFullCopy(Blocks.TUFF)) {
@@ -68,7 +83,16 @@ final class HorizonMaterials {
     static final DeferredBlock<BushBlock> RIME_BELL = herb("rime_bell");
     static final DeferredBlock<BushBlock> DUNE_REED = herb("dune_reed");
     static final DeferredBlock<BushBlock> CLOUD_BLOOM = herb("cloud_bloom");
+    static final DeferredBlock<BushBlock> DEW_FERN = Pyrion.BLOCKS.register("dew_fern",
+            () -> new Herb(Properties.ofFullCopy(Blocks.FERN).lightLevel(s -> 5)));
+    static final DeferredBlock<BushBlock> WIND_TASSEL = herb("wind_tassel");
+    static final DeferredBlock<BushBlock> FROSTBERRY = herb("frostberry");
+    static final DeferredBlock<BushBlock> ASH_ROSETTE = herb("ash_rosette");
+    static final DeferredBlock<BaseCoralPlantBlock> TIDE_VEIL = Pyrion.BLOCKS.register("tide_veil",
+            () -> new TideVeil(Properties.ofFullCopy(Blocks.BUBBLE_CORAL)
+                    .lightLevel(s -> s.getValue(BaseCoralPlantBlock.WATERLOGGED) ? 6 : 0)));
     private static final List<DeferredBlock<? extends Block>> BLOCKS = List.of(
+            DEW_FERN, WIND_TASSEL, FROSTBERRY, ASH_ROSETTE, TIDE_VEIL,
             SKY_ROOT, CLOUD_BLOOM, FROZEN_WOOD, RIME_BELL, REEF_WOOD, DUNE_REED, SHELL_BRICKS, LOSSA_TILE, SUN_SPONGE,
             MOON_FAN, PEARL_LAMP, RED_SHALE, SINTER, STONEWOOD, SUN_SPIKE, STEAM_VENT, SULFUR_CRUST);
     private static final List<DeferredBlock<Block>> INLAYS = List.of(
@@ -116,7 +140,31 @@ final class HorizonMaterials {
         return Pyrion.BLOCKS.register(name, () -> new Herb(Properties.ofFullCopy(Blocks.FERN)));
     }
 
-    private static final class Herb extends BushBlock {
+    private static final class TideVeil extends BaseCoralPlantBlock implements KitchenGarden {
+        TideVeil(Properties properties) {
+            super(properties);
+            registerDefaultState(defaultBlockState().setValue(CULTIVATED, false));
+        }
+
+        @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+            super.createBlockStateDefinition(builder);
+            builder.add(CULTIVATED);
+        }
+
+        @Override public BlockState getStateForPlacement(BlockPlaceContext context) {
+            return KitchenGarden.transplant(context, super.getStateForPlacement(context));
+        }
+
+        @Override protected boolean isRandomlyTicking(BlockState state) {
+            return state.getValue(CULTIVATED) && state.getValue(WATERLOGGED);
+        }
+
+        @Override protected void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+            KitchenGarden.grow(state, level, pos, random);
+        }
+    }
+
+    private static final class Herb extends KitchenGarden.Bush {
         private static final MapCodec<Herb> CODEC = simpleCodec(Herb::new);
 
         Herb(Properties properties) { super(properties); }
@@ -125,6 +173,13 @@ final class HorizonMaterials {
 
         @Override protected boolean mayPlaceOn(BlockState floor, BlockGetter world, BlockPos pos) {
             if (super.mayPlaceOn(floor, world, pos)) return true;
+            if (this == DEW_FERN.get()) return floor.is(Pyrion.LEAF_MOULD.get());
+            if (this == WIND_TASSEL.get()) return floor.is(Pyrion.WIND_TUFF.get())
+                    || floor.is(Pyrion.LICHEN_TUFF.get()) || floor.is(Pyrion.GOLDEN_SOD.get());
+            if (this == FROSTBERRY.get()) return floor.is(Blocks.SNOW_BLOCK)
+                    || floor.is(Pyrion.FROST_SCREE.get()) || floor.is(Pyrion.FROST_GNEISS.get());
+            if (this == ASH_ROSETTE.get()) return floor.is(RED_SHALE.get()) || floor.is(SINTER.get())
+                    || floor.is(Pyrion.CINDER_BRECCIA.get()) || floor.is(BlockTags.TERRACOTTA);
             if (this == RIME_BELL.get()) {
                 return floor.is(Blocks.SNOW_BLOCK) || floor.is(Pyrion.FROST_GNEISS.get()) || floor.is(Pyrion.BANDED_ICE.get());
             }

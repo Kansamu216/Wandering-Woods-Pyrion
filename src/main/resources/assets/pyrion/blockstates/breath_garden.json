@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "open=true": {
+      "model": "pyrion:block/breath_garden_open"
+    },
+    "open=false": {
+      "model": "pyrion:block/breath_garden"
+    }
+  }
+}

@@ -1,16 +1,46 @@
 {
   "variants": {
-    "axis=x": {
-      "model": "pyrion:block/copperpine_log",
-      "x": 90,
-      "y": 90
-    },
-    "axis=y": {
-      "model": "pyrion:block/copperpine_log"
-    },
-    "axis=z": {
-      "model": "pyrion:block/copperpine_log",
-      "x": 90
-    }
+    "axis=x": [
+      {
+        "model": "pyrion:block/copperpine_log",
+        "x": 90,
+        "y": 90
+      },
+      {
+        "model": "pyrion:block/copperpine_log_1",
+        "x": 90,
+        "y": 90
+      },
+      {
+        "model": "pyrion:block/copperpine_log_2",
+        "x": 90,
+        "y": 90
+      }
+    ],
+    "axis=y": [
+      {
+        "model": "pyrion:block/copperpine_log"
+      },
+      {
+        "model": "pyrion:block/copperpine_log_1"
+      },
+      {
+        "model": "pyrion:block/copperpine_log_2"
+      }
+    ],
+    "axis=z": [
+      {
+        "model": "pyrion:block/copperpine_log",
+        "x": 90
+      },
+      {
+        "model": "pyrion:block/copperpine_log_1",
+        "x": 90
+      },
+      {
+        "model": "pyrion:block/copperpine_log_2",
+        "x": 90
+      }
+    ]
   }
 }

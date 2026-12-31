@@ -19,32 +19,53 @@ final class DriveRenderer<T extends BlockEntity & DriveRotor> implements BlockEn
     private static final ResourceLocation OAK = Pyrion.id("block/forge/wood");
     private static final ResourceLocation DARK = Pyrion.id("block/forge/bark");
     private static final ResourceLocation COPPER = Pyrion.id("block/forge/copper");
+    private static final ResourceLocation GLAZE = Pyrion.id("block/forge/river");
+    private static final ResourceLocation INDIGO = Pyrion.id("block/forge/indigo");
+    private static final ResourceLocation REED = Pyrion.id("block/forge/reed");
+    private static final ResourceLocation STEEL = Pyrion.id("block/forge/steel_edge");
+    private static final ResourceLocation WAVE_BAND = Pyrion.id("block/forge/wave_band");
     private static final MachineAnimation.Part CAGE = model(RiverParts.CAGE);
     private static final MachineAnimation.Part SPINDLE = model(RiverParts.SPINDLE);
     private static final MachineAnimation.Part CRANK = model(RiverParts.CRANK);
     private static final MachineAnimation.Part GRIP = model(RiverParts.GRIP);
     private static final MachineAnimation.Part SHAFT = model(RiverParts.SHAFT);
     private static final MachineAnimation.Part HUB = model(RiverParts.HUB);
-    private static final MachineAnimation.Part BUCKET = model(RiverParts.BUCKET);
+    private static final MachineAnimation.Part BUCKET = MachineAnimation.Part.boxes(parts -> {
+        // Keep the generated scoop's face masks, replacing only its inlays and lip.
+        for (var p : RiverParts.BUCKET) {
+            var material = p.material();
+            if (material.equals(WAVE_BAND)) continue;
+            if (material.equals(KEY)) material = p.y() > 20 ? REED : COPPER;
+            parts.box(material, p.x(), p.y(), p.z(), p.X(), p.Y(), p.Z(), p.faces());
+        }
+        for (int side = -1; side <= 1; side += 2) {
+            float left = side < 0 ? -6.24f : 5.96f;
+            float right = side < 0 ? -5.96f : 6.24f;
+            parts.box(INDIGO, left, 16, -4.92f, right, 17.2f, 4.94f);
+            parts.box(GLAZE, left, 19.95f, -4.92f, right, 21.06f, 4.94f);
+            parts.box(COPPER, left, 17.2f, -4.95f, right, 19.95f, -3.64f);
+            parts.box(STEEL, left, 18.95f, -3.64f, right, 19.95f, -1.45f);
+        }
+    });
     // Hub and buckets form a single rigid mesh in the Flywheel cache.
     private static final MachineAnimation.Part WHEEL = wheel(HUB, BUCKET);
     // Keep eight separate scoops and the original rim diameter at all distances.
     private static final MachineAnimation.Part RIM = wheel(HUB, MachineAnimation.Part.boxes(parts -> {
         parts.box(OAK, -1.5f, 3.8f, -1.4f, 1.5f, 15, 1.4f);
-        parts.box(Pyrion.id("block/forge/river"), -4, 15, -5, 4, 17, 5);
+        parts.box(GLAZE, -4, 15, -5, 4, 17, 5);
         parts.box(OAK, -4, 17, -5, 4, 22, -3.5f);
-        parts.box(KEY, -4, 22, -5, 4, 23, -3.5f);
+        parts.box(OAK, -4, 22, -5, 4, 23, -3.5f);
         for (int side : new int[]{-6, 4}) {
             parts.box(DARK, side, 14, -5.79f, side + 2, 16, 5.79f);
-            parts.box(Pyrion.id("block/forge/wave_band"), side, 16, -5, side + 2, 22, 5);
+            parts.box(GLAZE, side, 16, -5, side + 2, 22, 5);
         }
     }));
     private static final MachineAnimation.Part DISTANT = wheel(
             MachineAnimation.Part.boxes(parts -> parts.box(DARK, -5, -4, -4, 5, 4, 4)),
             MachineAnimation.Part.boxes(parts -> {
                 parts.box(OAK, -1.5f, 4, -1.4f, 1.5f, 15, 1.4f);
-                parts.box(Pyrion.id("block/forge/river"), -6, 15, -5, 6, 22, 5);
-                parts.box(KEY, -4, 22, -5, 4, 23, -3.5f);
+                parts.box(GLAZE, -6, 15, -5, 6, 22, 5);
+                parts.box(OAK, -4, 22, -5, 4, 23, -3.5f);
             }));
 
     private static MachineAnimation.Part wheel(MachineAnimation.Part hub, MachineAnimation.Part bucket) {

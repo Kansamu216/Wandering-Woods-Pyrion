@@ -54,6 +54,11 @@ final class ElanBasin {
         int cap = wet ? pool - 2 : pool + 1 + (tooth + noise > .83 ? 1 : 0);
         for (int y = pool - depth; y <= cap; y++) {
             Block rock = (y + (int)(noise * 5)) % 5 == 0 ? Blocks.TUFF : Pyrion.WIND_TUFF.get();
+            // Colour the splash line on the existing dry wall only. Keep its solid
+            // cross-section, the two submerged layers and the low orchard unchanged.
+            if (!low && !wet && y >= pool - 1 && y <= pool && noise + .36 * tooth < .22) {
+                rock = Pyrion.LICHEN_TUFF.get();
+            }
             if (y == cap) {
                 if (wet) rock = tooth > .3 ? Blocks.CLAY : Blocks.ANDESITE;
                 else if (tooth + noise < .42) rock = Blocks.MOSS_BLOCK;

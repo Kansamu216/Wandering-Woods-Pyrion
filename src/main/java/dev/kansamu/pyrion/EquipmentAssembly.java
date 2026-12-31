@@ -116,6 +116,16 @@ final class EquipmentAssembly {
         work += rate;
         if (work < target()) return true;
 
+        // The block shares its live inventory with the menu. Never settle a stale preview.
+        var current = find(level);
+        if (current == null || !current.id().equals(recipeId) || current.cost != locked.cost
+                || !java.util.Arrays.equals(current.usage, locked.usage)
+                || !ItemStack.matches(current.product, locked.product)
+                || !ItemStack.matches(current.returned, locked.returned)) {
+            reset();
+            return true;
+        }
+
         for (int slot = EQUIPMENT; slot < OUTPUT; slot++) {
             if (locked.usage()[slot] > 0) items.get(slot).shrink(locked.usage()[slot]);
         }
@@ -191,9 +201,18 @@ final class EquipmentAssembly {
                 || stack.is(RegionalCraft.Gem.GARNET.item.get());
     }
 
+    private static boolean validSocket(ItemStack base) {
+        var contents = base.get(Pyrion.MODULE.get());
+        if (contents == null) return true;
+        var modules = contents.nonEmptyItems().iterator();
+        if (!modules.hasNext()) return false;
+        var core = modules.next();
+        return !modules.hasNext() && core.getCount() == 1 && core.getItem() instanceof GearModule
+                && !core.has(Pyrion.MODULE.get());
+    }
+
     private Match module(ItemStack base) {
         var previous = GearModule.installed(base);
-        if (base.has(Pyrion.MODULE.get()) && !(previous.getItem() instanceof GearModule)) return null;
         var next = ItemStack.EMPTY;
         boolean spring = false;
         int[] usage = new int[OUTPUT];
@@ -233,6 +252,7 @@ final class EquipmentAssembly {
     private Match find(Level level) {
         var base = items.get(EQUIPMENT);
         if (base.getCount() != 1 || !items.get(OUTPUT).isEmpty() || !items.get(RETURN).isEmpty()) return null;
+        if (!validSocket(base)) return null;
         if (GearCharge.accepts(base)) return module(base);
         Match best = null;
         for (var recipe : ForgingPlan.plans(level)) {
@@ -241,7 +261,11 @@ final class EquipmentAssembly {
             if (!isEquipment(plan) || plan.result().getCount() != 1) continue;
             var usage = matchGrid(plan);
             if (usage != null && (best == null || recipe.id().compareTo(best.recipe().id()) < 0)) {
-                best = new Match(recipe, usage, Operation.ASSEMBLE, plan.cost, plan.assemble(base), ItemStack.EMPTY);
+                var product = plan.assemble(base);
+                var previous = GearModule.installed(base);
+                if (previous.getItem() instanceof GearModule core && (plan.result().has(Pyrion.MODULE.get())
+                        || !core.fits(product) || !ItemStack.matches(previous, GearModule.installed(product)))) continue;
+                best = new Match(recipe, usage, Operation.ASSEMBLE, plan.cost, product, ItemStack.EMPTY);
             }
         }
         return best;

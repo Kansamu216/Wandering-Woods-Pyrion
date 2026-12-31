@@ -34,6 +34,7 @@ final class BrushAnimal extends PathfinderMob {
             goalSelector.addGoal(1, new MeleeAttackGoal(this, 1.15, false));
         } else {
             goalSelector.addGoal(1, new PanicGoal(this, 1.45));
+            goalSelector.addGoal(3, new WildGroupGoal(this, 2));
         }
         goalSelector.addGoal(2, new TemptGoal(this, 1.1, Ingredient.of(boar() ? Items.BEETROOT : Items.CARROT), false));
         goalSelector.addGoal(4, new WaterAvoidingRandomStrollGoal(this, .86));

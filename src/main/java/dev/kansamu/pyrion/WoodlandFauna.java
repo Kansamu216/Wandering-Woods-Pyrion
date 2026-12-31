@@ -21,6 +21,9 @@ import net.minecraft.world.item.*;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.level.pathfinder.Path;
@@ -182,7 +185,8 @@ final class WoodlandFauna extends PathfinderMob {
         for (var type : java.util.List.of(DOE.get(), TORTOISE.get())) {
             event.register(type, SpawnPlacementTypes.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                     (entity, world, reason, pos, random) -> pos.getY() > 48 && world.getRawBrightness(pos, 0) >= 4
-                            && world.getBlockState(pos.below()).is(net.minecraft.tags.BlockTags.DIRT)
+                            && !ArenaBoundary.contains(pos)
+                            && grazerGround(entity, world.getBlockState(pos.below()))
                             && !CrownStone.within(pos.getX(), pos.getZ(), 26), RegisterSpawnPlacementsEvent.Operation.REPLACE);
         }
         event.register(BADGER.get(), SpawnPlacementTypes.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
@@ -191,7 +195,7 @@ final class WoodlandFauna extends PathfinderMob {
                 RegisterSpawnPlacementsEvent.Operation.REPLACE);
         event.register(GLIDER.get(), SpawnPlacementTypes.NO_RESTRICTIONS, Heightmap.Types.MOTION_BLOCKING,
                 (type, world, reason, pos, random) -> CanopyGlider.branch(world.getBlockState(pos.below()))
-                        && world.isEmptyBlock(pos), RegisterSpawnPlacementsEvent.Operation.REPLACE);
+                        && !ArenaBoundary.contains(pos) && world.isEmptyBlock(pos), RegisterSpawnPlacementsEvent.Operation.REPLACE);
         event.register(CRAB.get(), SpawnPlacementTypes.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                 (type, world, reason, pos, random) -> {
                     var ground = world.getBlockState(pos.below());
@@ -203,9 +207,21 @@ final class WoodlandFauna extends PathfinderMob {
                 }, RegisterSpawnPlacementsEvent.Operation.REPLACE);
         for (var type : java.util.List.of(BEETLE.get(), BOAR.get(), HARE.get())) {
             event.register(type, SpawnPlacementTypes.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
-                    (entity, world, reason, pos, random) -> world.getBlockState(pos.below()).is(net.minecraft.tags.BlockTags.DIRT)
-                            && world.getRawBrightness(pos, 0) >= 6, RegisterSpawnPlacementsEvent.Operation.REPLACE);
+                    (entity, world, reason, pos, random) -> world.getRawBrightness(pos, 0) >= 6
+                            && !ArenaBoundary.contains(pos) && grazerGround(entity, world.getBlockState(pos.below())),
+                    RegisterSpawnPlacementsEvent.Operation.REPLACE);
         }
+        event.register(GOLDSAIL.get(), SpawnPlacementTypes.IN_WATER, Heightmap.Types.OCEAN_FLOOR,
+                (entity, world, reason, pos, random) -> Goldsail.openShelf(world, pos),
+                RegisterSpawnPlacementsEvent.Operation.REPLACE);
+    }
+
+    static boolean grazerGround(EntityType<?> type, BlockState ground) {
+        if (ground.is(BlockTags.DIRT)) return true;
+        if (type == HARE.get()) return ground.is(Blocks.SNOW_BLOCK) || ground.is(Pyrion.FROST_SCREE.get());
+        if (type == BEETLE.get()) return ground.is(Pyrion.CINDER_BRECCIA.get())
+                || ground.is(HorizonMaterials.RED_SHALE.get());
+        return type == TORTOISE.get() && ground.is(HorizonMaterials.SINTER.get());
     }
 
     WoodlandFauna(EntityType<? extends PathfinderMob> type, Level world) {

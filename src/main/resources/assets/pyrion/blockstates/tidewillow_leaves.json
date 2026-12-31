@@ -1,7 +1,18 @@
 {
   "variants": {
-    "": {
-      "model": "pyrion:block/tidewillow_leaves"
-    }
+    "": [
+      {
+        "model": "pyrion:block/tidewillow_leaves"
+      },
+      {
+        "model": "pyrion:block/tidewillow_leaves_1"
+      },
+      {
+        "model": "pyrion:block/tidewillow_leaves_2"
+      },
+      {
+        "model": "pyrion:block/tidewillow_leaves_3"
+      }
+    ]
   }
 }

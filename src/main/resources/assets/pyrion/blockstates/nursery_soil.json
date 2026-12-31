@@ -1,7 +1,15 @@
 {
   "variants": {
-    "": {
-      "model": "pyrion:block/nursery_soil"
-    }
+    "": [
+      {
+        "model": "pyrion:block/nursery_soil"
+      },
+      {
+        "model": "pyrion:block/nursery_soil_1"
+      },
+      {
+        "model": "pyrion:block/nursery_soil_2"
+      }
+    ]
   }
 }

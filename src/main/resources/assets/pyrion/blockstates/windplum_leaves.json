@@ -1,7 +1,18 @@
 {
   "variants": {
-    "": {
-      "model": "pyrion:block/windplum_leaves"
-    }
+    "": [
+      {
+        "model": "pyrion:block/windplum_leaves"
+      },
+      {
+        "model": "pyrion:block/windplum_leaves_wing"
+      },
+      {
+        "model": "pyrion:block/windplum_leaves_tuft"
+      },
+      {
+        "model": "pyrion:block/windplum_leaves_veil"
+      }
+    ]
   }
 }

@@ -31,7 +31,8 @@ const required = new Set([
     'pyrion.mixins.json', 'data/curios/tags/item/belt.json', 'data/pyrion/curios/entities/player.json',
     'data/pyrion/curios/slots/belt.json',
     'data/curios/tags/item/necklace.json', 'data/pyrion/curios/slots/necklace.json',
-    'data/curios/tags/item/bracelet.json', 'data/pyrion/curios/slots/bracelet.json'
+    'data/curios/tags/item/bracelet.json', 'data/pyrion/curios/slots/bracelet.json',
+    'data/kaleidoscope_cookery/tags/block/heat_source_blocks_without_lit.json'
 ]);
 const resource = /^(?:assets\/(?:minecraft|pyrion)\/[\w./-]+\.(?:json|png|mcmeta|ogg|nbt)|assets\/pyrion_journal\/lang\/[a-z_]+\.json|data\/(?:minecraft|pyrion|c)\/[\w./-]+\.(?:json|nbt)|pack\.mcmeta|META-INF\/accesstransformer\.cfg)$/;
 const development = /GameTest|Survey|NaturalWorld|CreateSteelLine|DebugCommand|_test\.nbt$|world_preset\/flat\.json$|(?:^|\/)(?:\.|docs\/|downloads\/)/i;

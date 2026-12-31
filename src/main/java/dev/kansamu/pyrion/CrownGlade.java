@@ -47,6 +47,12 @@ final class CrownGlade extends Feature<NoneFeatureConfiguration> {
                 ForestSanctuary.clear(world,new BlockPos(x,y,z));
                 double patch = ForestFloor.drift(world.getSeed() ^ 9L, x, z);
                 var ground = patch > .35 ? moss : Blocks.GRASS_BLOCK.defaultBlockState();
+                // Shallow exposed soil and moss tongues merge into the surrounding forest.
+                // No extra collision or change of height on the fighting floor.
+                double soil = patch + .52 * rough + .16 * Math.sin(dx * .45 + dz * .21);
+                if (radius > 4 && soil < -.50) {
+                    ground = (soil < -.88 ? Blocks.COARSE_DIRT : Blocks.PODZOL).defaultBlockState();
+                } else if (soil > .20) ground = moss;
                 if (radius <= 1.65 + .65 * patch || edge > 16 && patch < -.82) ground = Pyrion.CREEKSTONE.get().defaultBlockState();
                 world.setBlock(cursor.set(x, y - 2, z), Blocks.DIRT.defaultBlockState(), Block.UPDATE_CLIENTS);
                 world.setBlock(cursor.set(x, y - 1, z), ground, Block.UPDATE_CLIENTS);
@@ -65,7 +71,17 @@ final class CrownGlade extends Feature<NoneFeatureConfiguration> {
                     world.setBlock(cursor.set(x,y+height+1,z), height >= 4 ? leaf : moss, Block.UPDATE_CLIENTS);
                     continue;
                 }
-                if (radius < 20 || ground.is(Pyrion.CREEKSTONE.get())) continue;
+                if (ground.is(Pyrion.CREEKSTONE.get())) continue;
+                if (radius < 20) {
+                    // Only species already removed by clearOvergrowth at fight start.
+                    double tuft = WoodlandAtlas.fade(radius + 3 * rough, 5, 19)
+                            * WoodlandAtlas.fade(soil, -.48, .65);
+                    if (radius > 18 && (key & 255) < 130 * tuft && world.isEmptyBlock(cursor.set(x,y,z))) {
+                        var plant = ((key & 512) == 0 ? Blocks.SHORT_GRASS : Blocks.FERN).defaultBlockState();
+                        if (plant.canSurvive(world, cursor)) world.setBlock(cursor, plant, Block.UPDATE_CLIENTS);
+                    }
+                    continue;
+                }
                 int rise = (int)Math.max(0, (edge - 17) * (.23 + .25 * patch));
                 for (int h=0; h<rise; h++) {
                     world.setBlock(cursor.set(x,y+h,z), h+1==rise ? moss : Blocks.DIRT.defaultBlockState(), Block.UPDATE_CLIENTS);

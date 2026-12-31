@@ -9,12 +9,11 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 
 abstract class WorkshopScreen<M extends AbstractContainerMenu> extends AbstractContainerScreen<M> {
-    static final int IVORY = 0xffffedc4;
-    static final int AMBER = 0xffffc56e;
-    static final int GARNET = 0xffff9083;
-    static final int INK = 0xff533221;
+    static final int IVORY = JournalStyle.TEXT;
+    static final int AMBER = JournalStyle.ACC;
+    static final int GARNET = 0xff972820;
+    static final int INK = 0xff542b18;
     private static final ResourceLocation DROP = Pyrion.id("textures/gui/pyrion_drop.png");
-    private final ResourceLocation panel;
     private final PyrionGauge glass = new PyrionGauge();
     private final int output;
 
@@ -24,7 +23,6 @@ abstract class WorkshopScreen<M extends AbstractContainerMenu> extends AbstractC
         boolean tank = menu.slots.isEmpty();
         imageWidth = 204;
         imageHeight = tank ? 124 : 218;
-        panel = Pyrion.id(tank ? "textures/gui/vessel.png" : "textures/gui/workshop.png");
     }
 
     @Override public void render(GuiGraphics graphics, int x, int y, float tick) {
@@ -33,24 +31,19 @@ abstract class WorkshopScreen<M extends AbstractContainerMenu> extends AbstractC
     }
 
     @Override protected void renderBg(GuiGraphics g, float tick, int x, int y) {
-        RenderSystem.enableBlend();
-        g.blit(panel, leftPos, topPos, 0, 0, imageWidth, imageHeight, imageWidth, imageHeight);
-        RenderSystem.disableBlend();
+        WorkshopFrameArt.bench(g, leftPos, topPos, menu.slots.isEmpty());
         for (var slot : menu.slots) {
-            if (!slot.isActive() || slot.container instanceof Inventory) continue;
+            if (!slot.isActive()) continue;
             int sx = leftPos + slot.x;
             int sy = topPos + slot.y;
-            boolean product = slot.index == output;
-            if (product) g.fill(sx - 3, sy - 3, sx + 19, sy + 19, 0xff783326);
-            g.fill(sx - 1, sy - 1, sx + 17, sy + 17, product ? AMBER : 0xffb48753);
-            g.fill(sx, sy, sx + 16, sy + 16, 0xff101719);
-            g.fill(sx + 1, sy + 1, sx + 16, sy + 16, product ? 0xff4b2828 : 0xff192424);
+            if (slot.container instanceof Inventory) WorkshopFrameArt.inventorySlot(g, sx, sy, slot.getContainerSlot() < 9);
+            else JournalStyle.pocket(g, sx, sy, slot.index == output);
         }
     }
 
     @Override protected void renderLabels(GuiGraphics g, int x, int y) {
-        centered(g, title, 102, 12, 121, IVORY);
-        if (!menu.slots.isEmpty()) centered(g, playerInventoryTitle, 52, 119, 68, INK);
+        centered(g, title, 102, 12, 151, IVORY);
+        if (!menu.slots.isEmpty()) centered(g, playerInventoryTitle, 21 + Math.min(font.width(playerInventoryTitle), 68) / 2, 119, 68, INK);
     }
 
     void centered(GuiGraphics g, Component text, int center, int y, int maxWidth, int color) {
@@ -78,7 +71,7 @@ abstract class WorkshopScreen<M extends AbstractContainerMenu> extends AbstractC
         int color = amount < cost ? GARNET : IVORY;
         g.fill(x - 2, 85, x + 3, 86, color);
         g.fill(x - 1, 86, x + 2, 87, color);
-        g.fill(x, 87, x + 1, 98, color);
+        g.fill(x, 87, x + 1, 98, 0xffffefc7);
     }
 
     void drop(GuiGraphics g, int x, int y) {
@@ -87,23 +80,38 @@ abstract class WorkshopScreen<M extends AbstractContainerMenu> extends AbstractC
         RenderSystem.disableBlend();
     }
 
-    void status(GuiGraphics g, Component text, boolean working) {
-        centered(g, text, 102, 102, 171, working ? IVORY : AMBER);
+    // Keep operating instructions off the panel. Inspect the arrow or gauge for details.
+    @Override protected void renderTooltip(GuiGraphics g, int x, int y) {
+        super.renderTooltip(g, x, y);
+        if (menu.slots.isEmpty() || hoveredSlot != null || !menu.getCarried().isEmpty()) return;
+        if (overProcess(x, y) || isHovering(22, 88, 77, 9, x, y)) {
+            Component status = processStatus();
+            if (status != null) g.renderTooltip(font, status, x, y);
+        }
+    }
+
+    @javax.annotation.Nullable Component processStatus() { return null; }
+
+    boolean overProcess(int x, int y) {
+        return isHovering(103, 56, 44, 11, x, y);
     }
 
     void progress(GuiGraphics g, int x, int width, int done, int duration) {
         int percent = Math.clamp(done * 100 / Math.max(1, duration), 0, 100);
         centered(g, Component.literal(percent + "%"), x + width / 2, 36, width, IVORY);
-        g.fill(x, 57, x + width, 65, 0xff15201e);
-        g.fill(x + 1, 58, x + width - 1, 64, 0xff665236);
-        int end = x + 1 + (width - 2) * percent / 100;
-        if (end > x + 1) {
-            g.fill(x + 1, 58, end, 64, 0xffce6c33);
-            g.fill(x + 1, 59, end, 62, AMBER);
-            g.fill(end - 1, 58, end, 64, IVORY);
+        g.fill(x, 59, x + width, 63, 0xffa7653e);
+        g.fill(x + 1, 60, x + width, 62, 0xffffd990);
+        int end = x + (width - 1) * percent / 100;
+        if (end > x) {
+            g.fill(x, 59, end, 63, 0xffbc6638);
+            g.fill(x, 60, end, 62, 0xffb54223);
+            Folio.lozenge(g, end - 1, 60, 3, JournalStyle.DEEP);
+            Folio.lozenge(g, end - 1, 60, 2, 0xffec626a);
+            Folio.lozenge(g, end - 1, 59, 1, 0xffffdf97);
         }
-        for (int i = 0; i < 6; i++) {
-            g.fill(x + width + i, 55 + i, x + width + i + 1, 67 - i, percent == 100 ? IVORY : 0xffcb9852);
+        for (int i = 0; i < 5; i++) {
+            g.fill(x + width + i, 56 + i, x + width + i + 2, 58 + i, AMBER);
+            g.fill(x + width + i, 64 - i, x + width + i + 2, 66 - i, AMBER);
         }
     }
 

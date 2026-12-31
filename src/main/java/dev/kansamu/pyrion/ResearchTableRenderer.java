@@ -9,11 +9,13 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.texture.TextureAtlas;
+import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.PipeBlock;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 
@@ -21,14 +23,29 @@ import static dev.kansamu.pyrion.ResearchPlan.Motion;
 
 /** All instruments share the table's surface origin and one animation clock, in sixteenths of a block. */
 final class ResearchTableRenderer implements BlockEntityRenderer<ResearchTable.Top> {
-    private static final ResourceLocation WOOD = Pyrion.id("block/forge/walnut");
-    private static final ResourceLocation DARK = Pyrion.id("block/forge/blued");
-    private static final ResourceLocation GOLD = Pyrion.id("block/forge/old_brass");
+    private static final ResourceLocation WOOD = Pyrion.id("block/forge/pear");
+    private static final ResourceLocation DARK = Pyrion.id("block/forge/inkblue");
+    private static final ResourceLocation GOLD = Pyrion.id("block/forge/foiled");
     private static final ResourceLocation STEEL = Pyrion.id("block/forge/pewter");
     private static final ResourceLocation EDGE = Pyrion.id("block/forge/steel_edge");
-    private static final ResourceLocation IVORY = Pyrion.id("block/forge/ivory_slip");
-    private static final ResourceLocation WRAP = Pyrion.id("block/forge/claret_wrap");
+    private static final ResourceLocation IVORY = Pyrion.id("block/forge/milk");
+    private static final ResourceLocation WRAP = Pyrion.id("block/forge/binding");
     private static final ResourceLocation EMBER = Pyrion.id("block/forge/ember");
+    private static final ResourceLocation THREAD = Pyrion.id("block/forge/gilt_edge");
+    private static final ResourceLocation FEATHER = Pyrion.id("block/forge/selvage");
+    private static final ResourceLocation PALE = Pyrion.id("block/forge/nib");
+    private static final ResourceLocation PEN_BASE = Pyrion.id("block/forge/penbase");
+    private static final ResourceLocation HERB = Pyrion.id("block/forge/fennel");
+    private static final ResourceLocation RAG = Pyrion.id("block/forge/rag");
+    private static final ResourceLocation RED = Pyrion.id("block/forge/rouge");
+    private static final ResourceLocation BASE = Pyrion.id("block/forge/joint");
+    private static final ResourceLocation BRONZE = Pyrion.id("block/forge/bronze");
+    private static final ResourceLocation POT = Pyrion.id("block/forge/porcelain");
+    private static final ResourceLocation BOTTLE = Pyrion.id("block/forge/flask");
+    private static final ResourceLocation LEATHER = Pyrion.id("block/forge/leather");
+    private static final ResourceLocation TRIM = Pyrion.id("block/forge/padedge");
+    private static final ResourceLocation SILVER = Pyrion.id("block/forge/silver");
+    private static final ResourceLocation IRON = Pyrion.id("block/forge/metal");
 
     private interface Instrument {
         void draw(Scene scene);
@@ -36,9 +53,9 @@ final class ResearchTableRenderer implements BlockEntityRenderer<ResearchTable.T
 
     private final Map<Item, Instrument> instruments = Map.of(
             Pyrion.CRUCIBLE.get(), ResearchTableRenderer::crucible,
-            Pyrion.CRYSTAL.get(), QuillDesk::write,
-            Pyrion.GROVE_PAGE.get(), QuillDesk::write,
-            Pyrion.MOTH_PAGE.get(), QuillDesk::write,
+            Pyrion.CRYSTAL.get(), ResearchTableRenderer::writingDesk,
+            Pyrion.GROVE_PAGE.get(), ResearchTableRenderer::writingDesk,
+            Pyrion.MOTH_PAGE.get(), ResearchTableRenderer::writingDesk,
             WorkshopTrees.JADEVEIN.sapling.get().asItem(), QuillDesk::cutting,
             Pyrion.REED_SPRING.get(), ResearchTableRenderer::reed,
             Pyrion.RING_BLOOM.get().asItem(), ResearchTableRenderer::flower,
@@ -73,32 +90,7 @@ final class ResearchTableRenderer implements BlockEntityRenderer<ResearchTable.T
         pose.pushPose();
         pose.translate(0, 1.001, 0);
         pose.scale(1f / 16, 1f / 16, 1f / 16);
-        boolean showQuill = true;
-        for (int i = 0; i < top.pieces.size(); i++) {
-            var piece = top.pieces.get(i);
-            if (piece.x > 9 && piece.z < 7) {
-                showQuill = false;
-                break;
-            }
-        }
-        if (showQuill) {
-            pose.pushPose();
-            pose.translate(10.8, .04, 3.2);
-            pose.scale(.68f, .68f, .68f);
-            var parts = new WorkshopRenderer.Parts(pose.last(),
-                    buffers.getBuffer(RenderType.entityCutoutNoCull(TextureAtlas.LOCATION_BLOCKS)), light, overlay);
-            parts.box(IVORY, 0, 0, -3, 6.5f, .09f, 3.6f);
-            parts.box(DARK, 4.8f, .09f, -3.4f, 6.9f, 1.55f, -1.3f);
-            parts.box(GOLD, 5.1f, 1.55f, -3.1f, 6.6f, 1.83f, -1.6f);
-            pose.translate(5.8, 1.8, -2.4);
-            pose.mulPose(Axis.ZP.rotationDegrees(26));
-            parts.box(GOLD, -.12f, -.2f, -.12f, .12f, 7.4f, .12f);
-            for (int i = 0; i < 6; i++) {
-                float width = Math.min(i + 1, 6 - i) * .37f;
-                parts.box(IVORY, -width, i + 1.6f, -.1f, width, i + 2.6f, .1f);
-            }
-            pose.popPose();
-        }
+        if (top.pieces.isEmpty()) desk(top, pose, buffers, light, overlay);
         for (var piece : top.pieces) {
             pose.pushPose();
             pose.translate(piece.x, 0, piece.z);
@@ -120,6 +112,126 @@ final class ResearchTableRenderer implements BlockEntityRenderer<ResearchTable.T
         pose.popPose();
     }
 
+    private static boolean hasBook(ResearchPiece piece) {
+        return piece.sample.is(Pyrion.CRYSTAL.get()) || piece.sample.getItem() instanceof SpellPage;
+    }
+
+    private static boolean besideBook(ResearchTable.Top top) {
+        if (top.getLevel() == null) return false;
+        var state = top.getBlockState();
+        for (var side : Direction.Plane.HORIZONTAL) {
+            if (!state.getValue(PipeBlock.PROPERTY_BY_DIRECTION.get(side))) continue;
+            var other = top.neighbor(side.getStepX(), side.getStepZ());
+            if (other == null) continue;
+            for (var piece : other.pieces) {
+                if (hasBook(piece)) return true;
+            }
+        }
+        return false;
+    }
+
+    private static void desk(ResearchTable.Top top, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
+        var state = top.getBlockState();
+        boolean north = state.getValue(PipeBlock.NORTH);
+        boolean east = state.getValue(PipeBlock.EAST);
+        boolean west = state.getValue(PipeBlock.WEST);
+        boolean solo = !north && !east && !west && !state.getValue(PipeBlock.SOUTH);
+        var buffer = buffers.getBuffer(RenderType.entityCutoutNoCull(TextureAtlas.LOCATION_BLOCKS));
+        var parts = new WorkshopRenderer.Parts(pose.last(), buffer, light, overlay);
+        if (solo) {
+            parts.box(BASE, 1.32f, .01f, 2.03f, 12.6f, .14f, 13.73f);
+            parts.box(WRAP, 1.52f, .14f, 2.19f, 12.4f, .23f, 13.54f);
+            for (int i = 0; i < 2; i++) {
+                float x = i == 0 ? 1.93f : 11.8f;
+                parts.box(TRIM, x, .23f, 2.72f, x + .18f, .262f, 13.1f);
+                for (int j = 0; j < 2; j++) {
+                    float z = j == 0 ? 2.69f : 12.62f;
+                    parts.box(THREAD, x - .13f, .265f, z, x + .34f, .29f, z + .47f);
+                }
+            }
+            pose.pushPose();
+            pose.translate(6.89, .24, 8.3);
+            pose.mulPose(Axis.YP.rotationDegrees(-10));
+            specimenPage(new WorkshopRenderer.Parts(pose.last(), buffer, light, overlay));
+            pose.popPose();
+        } else {
+            parts.box(WOOD, 7.09f, .01f, 7.9f, 8.91f, .034f, 8.1f);
+            parts.box(WOOD, 7.9f, .012f, 7.09f, 8.1f, .035f, 8.91f);
+            parts.box(THREAD, 7.75f, .035f, 7.75f, 8.25f, .05f, 8.25f);
+            // Keep seams free for the open book and its own moving quill.
+            if (north || (east && west) || besideBook(top)) return;
+        }
+        boolean left = !solo && !west;
+        pose.pushPose();
+        pose.translate(left ? 2.61 : 13.49, .04, left ? 4.88 : 3.01);
+        var ink = new WorkshopRenderer.Parts(pose.last(), buffer, light, overlay);
+        ink.box(DARK, -1.13f, 0, -1.13f, 1.13f, 1.35f, 1.13f);
+        ink.box(BOTTLE, -1.21f, .4f, -1.21f, 1.21f, 1.22f, 1.21f);
+        ink.box(GOLD, -.91f, 1.33f, -.91f, .91f, 1.68f, .91f);
+        ink.box(DARK, -.64f, 1.68f, -.64f, .64f, 1.79f, .64f);
+        pose.translate(0, 1.74, 0);
+        pose.mulPose(Axis.ZP.rotationDegrees(left ? -19 : 24));
+        pose.mulPose(Axis.YP.rotationDegrees(left ? 17 : -14));
+        pose.scale(.83f, .83f, .83f);
+        feather(new WorkshopRenderer.Parts(pose.last(), buffer, light, overlay));
+        pose.popPose();
+    }
+
+    private static void specimenPage(WorkshopRenderer.Parts page) {
+        page.box(RAG, -3.49f, 0, -3.87f, 3.42f, .1f, 3.78f);
+        page.box(IVORY, -3.24f, .1f, -4.43f, 3.68f, .21f, 3.47f);
+        page.box(WRAP, -2.5f, .21f, -3.5f, .8f, .26f, -3.12f);
+        page.box(GOLD, 1.14f, .21f, -3.49f, 2.91f, .26f, -3.1f);
+        page.box(HERB, -1.41f, .21f, -.77f, -1.18f, .27f, 2.61f);
+        page.box(HERB, -2.51f, .21f, -.73f, -1.36f, .29f, .51f);
+        page.box(HERB, -1.22f, .21f, -1.61f, -.25f, .29f, -.42f);
+        for (int i = 0; i < 3; i++) {
+            float z = i * 1.05f;
+            page.box(DARK, .47f, .21f, z - 1.43f, i == 2 ? 1.97f : 2.97f, .25f, z - 1.16f);
+        }
+        page.box(RED, 2, .21f, 1.83f, 3.07f, .39f, 2.8f);
+        page.box(THREAD, 2.36f, .39f, 2.11f, 2.72f, .41f, 2.52f);
+    }
+
+    private static void feather(WorkshopRenderer.Parts pen) {
+        pen.box(DARK, -.095f, 0, -.09f, .095f, .48f, .09f);
+        pen.box(GOLD, -.205f, .45f, -.19f, .205f, 2.42f, .19f);
+        pen.box(DARK, -.258f, 1.63f, -.238f, .258f, 2.08f, .238f);
+        pen.box(THREAD, -.254f, 2.11f, -.22f, .254f, 2.38f, .22f);
+        pen.box(GOLD, -.115f, 2.38f, -.2f, .115f, 9.2f, .2f);
+        for (int i = 0; i < 9; i++) {
+            float y = 2.62f + i * .78f;
+            float width = switch (i) {
+                case 0, 8 -> .46f;
+                case 1, 7 -> .78f;
+                case 2, 6 -> 1.07f;
+                default -> 1.27f;
+            };
+            var right = i == 8 ? IVORY : i >= 5 ? PALE : i == 0 ? PEN_BASE : FEATHER;
+            var left = i > 6 ? IVORY : i > 4 ? PALE : i > 1 ? FEATHER : PEN_BASE;
+            pen.box(right, .11f, y, -.135f, i == 4 ? width * .65f : width, y + .78f, .135f);
+            pen.box(left, i == 2 || i == 6 ? -width * .55f : -width, y + .27f, -.12f, -.11f, y + 1.05f, .12f);
+        }
+    }
+
+    private static void writingDesk(Scene scene) {
+        var parts = scene.parts(scene.light);
+        parts.box(LEATHER, -7.93f, 0, -7.57f, 7.93f, .12f, 6.55f);
+        parts.box(WRAP, -7.81f, .12f, -7.45f, 7.81f, .19f, 6.41f);
+        for (int i = 0; i < 2; i++) {
+            float x = i == 0 ? -7.57f : 7.43f;
+            parts.box(TRIM, x, .19f, -7.1f, x + .14f, .24f, 6.03f);
+            for (int j = 0; j < 2; j++) {
+                float z = j == 0 ? -7.15f : 5.6f;
+                parts.box(THREAD, x - .2f, .24f, z, x + .32f, .3f, z + .51f);
+            }
+        }
+        scene.pose.pushPose();
+        scene.pose.translate(0, .19, 0);
+        QuillDesk.write(scene);
+        scene.pose.popPose();
+    }
+
     private static void highlight(ResearchTable.Top top, PoseStack pose, MultiBufferSource buffers, int overlay) {
         var mc = Minecraft.getInstance();
         if (mc.options.hideGui || mc.player == null || !mc.player.mayBuild()
@@ -135,6 +247,10 @@ final class ResearchTableRenderer implements BlockEntityRenderer<ResearchTable.T
         int x = spot.x() + offset.getX() * 16, z = spot.z() + offset.getZ() * 16;
         float radius = (placing ? ResearchPiece.radius(hand) : target.radius) - .12f;
         var buffer = buffers.getBuffer(RenderType.entityCutoutNoCull(TextureAtlas.LOCATION_BLOCKS));
+        pose.pushPose();
+        // Lift the guide above the paper or binding without changing the hit surface.
+        if (spot.owner().pieces.isEmpty()) pose.translate(0, .68, 0);
+        else if (target != null && hasBook(target)) pose.translate(0, .27, 0);
         var corners = new WorkshopRenderer.Parts(pose.last(), buffer, LightTexture.FULL_BRIGHT, overlay);
         var color = target == null ? GOLD : IVORY;
         for (int i = -1; i <= 1; i += 2) {
@@ -144,6 +260,7 @@ final class ResearchTableRenderer implements BlockEntityRenderer<ResearchTable.T
                 corners.box(color, u + i * .6f - .15f, 0, v - .75f, u + i * .6f + .15f, .045f, v + .75f);
             }
         }
+        pose.popPose();
     }
 
     private static void sample(Scene scene) {
@@ -205,8 +322,8 @@ final class ResearchTableRenderer implements BlockEntityRenderer<ResearchTable.T
         var parts = scene.parts(scene.light);
         parts.box(WOOD, -3.5f, 0, -2, 3.5f, .8f, 2);
         parts.box(GOLD, -3, .8f, -1.5f, 3, 1.15f, 1.5f);
-        parts.box(WRAP, -1.75f, 1.15f, -.9f, 1.75f, 2.1f, .9f);
-        parts.box(DARK, -1.6f, 2.1f, -.55f, 1.6f, 2.8f, .55f);
+        parts.box(BRONZE, -1.75f, 1.15f, -.9f, 1.75f, 2.1f, .9f);
+        parts.box(IRON, -1.6f, 2.1f, -.55f, 1.6f, 2.8f, .55f);
         float t = scene.phase(Motion.PLUCK);
         float flex = Mth.sin(8 * Mth.PI * t) * (1 - t) * (1 - t);
         for (int side = -1; side <= 1; side += 2) {
@@ -215,8 +332,8 @@ final class ResearchTableRenderer implements BlockEntityRenderer<ResearchTable.T
             pose.translate(1.22f * side, 2.8, 0);
             pose.mulPose(Axis.ZP.rotationDegrees(side * flex * 11));
             var tine = scene.parts(scene.light);
-            tine.box(DARK, -.38f, 0, -.5f, .38f, 4.5f, .5f);
-            tine.box(EDGE, -.26f, .3f, -.59f, .26f, 4.5f, -.5f);
+            tine.box(IRON, -.38f, 0, -.5f, .38f, 4.5f, .5f);
+            tine.box(SILVER, -.26f, .3f, -.59f, .26f, 4.5f, -.5f);
             tine.box(GOLD, -.43f, 4.5f, -.55f, .43f, 4.95f, .55f);
             tine.box(IVORY, -.33f, 4.95f, -.45f, .33f, 5.25f, .45f);
             pose.popPose();
@@ -226,20 +343,41 @@ final class ResearchTableRenderer implements BlockEntityRenderer<ResearchTable.T
     private static void ingot(Scene scene) {
         boolean ringing = scene.piece.sample.is(Pyrion.RING_INGOT.get());
         var parts = scene.parts(scene.light);
-        parts.box(ringing ? DARK : EDGE, -4, 0, -2, 4, .5f, 2);
-        parts.box(ringing ? WRAP : STEEL, -3.85f, .5f, -1.9f, 3.85f, 1.65f, 1.9f);
-        parts.box(ringing ? GOLD : EDGE, -3.6f, 1.65f, -1.7f, 3.6f, 1.95f, 1.7f);
-        parts.box(ringing ? IVORY : STEEL, -3.35f, 1.95f, -1.5f, 3.35f, 2.2f, 1.5f);
+        parts.box(ringing ? IRON : EDGE, -4, 0, -2, 4, .5f, 2);
+        parts.box(ringing ? SILVER : STEEL, -3.85f, .5f, -1.9f, 3.85f, 1.65f, 1.9f);
+        parts.box(ringing ? IRON : EDGE, -3.6f, 1.65f, -1.7f, 3.6f, 1.95f, 1.7f);
+        parts.box(ringing ? SILVER : STEEL, -3.35f, 1.95f, -1.5f, 3.35f, 2.2f, 1.5f);
         if (ringing) {
-            parts.box(DARK, -1, 2.2f, -.5f, 1, 2.28f, .5f);
+            float wave = scene.phase(Motion.WAVE);
+            float flux = wave <= .23f || wave >= .82f ? 0 : Mth.sin((wave - .23f) * Mth.PI / .59f);
+            for (int sign = -1; sign <= 1; sign += 2) {
+                float x = sign * 2.34f;
+                parts.box(BRONZE, x - .18f, 2.2f, -1.47f, x + .18f, 2.25f, 1.49f);
+                parts.box(GOLD, x - .14f, .6f, 1.898f, x + .14f, 1.56f, 1.93f);
+                if (flux > 0) {
+                    float glow = Mth.clamp(1 - 6 * Math.abs(wave - (.5f + sign * .115f)), 0, 1);
+                    if (glow > 0) {
+                        var shine = scene.parts(LightTexture.FULL_BRIGHT);
+                        shine.box(THREAD, x - .17f, 2.255f, -1.4f * glow, x + .17f, 2.3f, 1.4f * glow);
+                    }
+                }
+            }
+            if (flux > 0) {
+                var wavelet = scene.parts(LightTexture.FULL_BRIGHT);
+                float h = 2.4f + flux * 2.8f;
+                float w = .27f * flux;
+                wavelet.box(THREAD, -w, h - w * 2.65f, -w, w, h + w * 2.65f, w);
+                wavelet.box(IVORY, -w * 2.2f, h - w, -w - .02f, w * 2.2f, h + w, w + .02f);
+            }
+            parts.box(THREAD, -1, 2.2f, -.5f, 1, 2.28f, .5f);
             parts.box(GOLD, -.5f, 2.28f, -.5f, .5f, 2.4f, .5f);
         }
     }
 
     private static void flower(Scene scene) {
         var parts = scene.parts(scene.light);
-        parts.box(DARK, -2.5f, 0, -2.5f, 2.5f, .5f, 2.5f);
-        parts.box(WRAP, -2.15f, .5f, -2.15f, 2.15f, 1.35f, 2.15f);
+        parts.box(BASE, -2.5f, 0, -2.5f, 2.5f, .5f, 2.5f);
+        parts.box(POT, -2.15f, .5f, -2.15f, 2.15f, 1.35f, 2.15f);
         parts.box(GOLD, -2.55f, 1.35f, -2.55f, 2.55f, 1.7f, 2.55f);
         parts.box(WOOD, -2.2f, 1.7f, -2.2f, 2.2f, 1.86f, 2.2f);
         float t = scene.phase(Motion.BLOOM);
@@ -260,7 +398,7 @@ final class ResearchTableRenderer implements BlockEntityRenderer<ResearchTable.T
             pose.mulPose(Axis.XP.rotationDegrees((outer ? 41 : 17) + (outer ? 22 : 13) * opening));
             float length = outer ? 3.15f : 3.8f;
             var petal = scene.parts(WorkshopGlow.light(scene.light, 9 + 6 * opening));
-            petal.box(WRAP, -.62f, 0, -.43f, .62f, length - 1, .43f);
+            petal.box(RED, -.62f, 0, -.43f, .62f, length - 1, .43f);
             petal.box(GOLD, -.66f, length - 1, -.48f, .66f, length - .35f, .48f);
             petal.box(IVORY, -.52f, length - .35f, -.38f, .52f, length + .58f, .38f);
             petal.box(IVORY, -.27f, length + .58f, -.3f, .27f, length + 1, .3f);

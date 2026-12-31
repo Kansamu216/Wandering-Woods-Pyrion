@@ -70,26 +70,28 @@ final class SoundtrackProbe {
             if (tracks.size() != 26) {
                 throw new IllegalStateException("Missing music events " + tracks);
             }
+            // Open small batches. Streaming channels stay occupied until a track stops.
+            var events = new java.util.ArrayList<>(effects);
+            events.addAll(tracks);
+            tracks = List.copyOf(events);
             queued = 0;
-            for (var track : tracks) {
-                play(mc, track);
-            }
-            for (var id : effects) {
-                play(mc, id);
-            }
         }
-        if (ticks < 15) {
+        if (ticks < 5 || ticks % 10 != 5) {
             return false;
         }
-        if (ticks % 10 == 5 && queued < tracks.size() && channels.containsAll(effects)) {
-            int end = Math.min(queued + 3, tracks.size());
+        if (!channels.containsAll(tracks.subList(0, queued))) {
+            if (ticks > 360) {
+                var missing = new java.util.ArrayList<>(tracks.subList(0, queued));
+                missing.removeAll(channels);
+                throw new IllegalStateException("Channels missing: " + missing);
+            }
+            return false;
+        }
+        if (queued < tracks.size()) {
+            audio.stop();
+            int end = Math.min(queued + 4, tracks.size());
             while (queued < end) {
                 play(mc, tracks.get(queued++));
-            }
-        }
-        if (!channels.containsAll(effects) || !channels.containsAll(tracks)) {
-            if (ticks > 260) {
-                throw new IllegalStateException("Channels missing: " + channels);
             }
             return false;
         }

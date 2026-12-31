@@ -1,9 +1,96 @@
 {
-  "parent": "pyrion:block/forest_spike",
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout",
+  "ambientocclusion": false,
   "textures": {
-    "leaf": "pyrion:block/blade_grass",
-    "petal": "pyrion:block/petal_chalk",
-    "stem": "pyrion:block/blade_grass",
-    "gill": "pyrion:block/fungus_gills"
-  }
+    "particle": "#main",
+    "main": "pyrion:block/folio/river_rush_face",
+    "side": "pyrion:block/folio/river_rush_spray"
+  },
+  "elements": [
+    {
+      "shade": false,
+      "from": [
+        0,
+        0,
+        8
+      ],
+      "to": [
+        16,
+        17.6,
+        8
+      ],
+      "rotation": {
+        "axis": "y",
+        "angle": 22.5,
+        "origin": [
+          8,
+          0,
+          8
+        ]
+      },
+      "faces": {
+        "south": {
+          "texture": "#main",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "north": {
+          "texture": "#main",
+          "uv": [
+            16,
+            0,
+            0,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "shade": false,
+      "from": [
+        8,
+        0,
+        0.5
+      ],
+      "to": [
+        8,
+        16.192000000000004,
+        15.5
+      ],
+      "rotation": {
+        "axis": "y",
+        "angle": 22.5,
+        "origin": [
+          8,
+          0,
+          8
+        ]
+      },
+      "faces": {
+        "west": {
+          "texture": "#side",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#side",
+          "uv": [
+            16,
+            0,
+            0,
+            16
+          ]
+        }
+      }
+    }
+  ]
 }

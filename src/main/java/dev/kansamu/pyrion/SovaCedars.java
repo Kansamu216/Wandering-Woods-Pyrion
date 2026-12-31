@@ -41,7 +41,12 @@ final class SovaCedars {
             if (grew) roots[planted++] = foot;
         }
 
-        if (height > 128 || random.nextInt(6) != 0) return;
+        if (height <= 128 && random.nextInt(6) == 0) orchid(world, chunk, pos, random);
+        // Dress only successful stands, after the original tree and orchid rolls.
+        for (int i = 0; i < planted; i++) understory(world, roots[i], seed);
+    }
+
+    private static void orchid(WorldGenLevel world, ChunkPos chunk, BlockPos.MutableBlockPos pos, RandomSource random) {
         for (int i = 0; i < 6; i++) {
             int x = chunk.getBlockX(random.nextInt(16)), z = chunk.getBlockZ(random.nextInt(16));
             int y = SovaUplands.ground(world, pos, x, z);
@@ -49,6 +54,38 @@ final class SovaCedars {
             if (!open(world.getBlockState(pos.set(x, y + 1, z)))) continue;
             Horizons.put(world, pos, x, y + 1, z, RegionalCraft.ORCHID.get());
             break;
+        }
+    }
+
+    private static void understory(WorldGenLevel world, BlockPos foot, long seed) {
+        int x = foot.getX(), z = foot.getZ();
+        double lee = SovaUplands.shelter(seed, x, foot.getY(), z);
+        if (lee < -.12 || Math.abs(x + 1976) < 32 && Math.abs(z - 2072) < 12) return;
+        // The smallest crown already reserves three cells on every side.
+        for (int dx = -2; dx <= 3; dx++) for (int dz = -2; dz <= 2; dz++) {
+            if (dx == 0 && dz == 0) continue;
+            double pocket = ForestFloor.noise(seed ^ 0x612bL, x + dx, z + dz, 3.2) + .46 * lee;
+            if (Math.hypot(.75 * (dx - .7), dz + .35 * dx) > 1.25 + pocket) continue;
+            for (int dy = 1; dy >= -1; dy--) {
+                var p = foot.offset(dx, dy, dz);
+                var floor = p.below();
+                var soil = world.getBlockState(floor);
+                if (!soil.is(Blocks.SNOW_BLOCK) && !soil.is(Blocks.MOSS_BLOCK) && !soil.is(Blocks.PODZOL)) continue;
+                var cover = world.getBlockState(p);
+                if (!cover.isAir() && cover != Blocks.SNOW.defaultBlockState()) break;
+                if (!world.isEmptyBlock(p.above()) || !world.ensureCanWrite(p) || !world.ensureCanWrite(floor)) break;
+                if (soil.is(Blocks.SNOW_BLOCK)) {
+                    if (!world.getBlockState(floor.below()).is(Pyrion.FROST_GNEISS.get())) break;
+                    var humus = pocket > .56 ? Blocks.MOSS_BLOCK : Blocks.PODZOL;
+                    world.setBlock(floor, humus.defaultBlockState(), Block.UPDATE_CLIENTS);
+                }
+                long key = RootWalk.siteKey(seed ^ 0xa6b3L, p.getX(), p.getZ());
+                if ((key & 7) < 5) {
+                    var plant = (pocket > .38 && (key & 8) == 0 ? Blocks.FERN : Blocks.MOSS_CARPET).defaultBlockState();
+                    if (plant.canSurvive(world, p)) world.setBlock(p, plant, Block.UPDATE_CLIENTS);
+                }
+                break;
+            }
         }
     }
 
@@ -78,10 +115,10 @@ final class SovaCedars {
         int skirt = 5 + random.nextInt(3);
         for (int h = height - 1; h >= skirt; h -= 2 + random.nextInt(2)) {
             int radius = Math.min(4, 1 + (height - h) / 3);
-            double wind = random.nextDouble() * .7;
+            double wind = .25 + random.nextDouble() * .55 + .38 * (h - skirt) / (height - skirt);
             for (int dx = -radius; dx <= radius; dx++) {
                 for (int dz = -radius; dz <= radius; dz++) {
-                    double distance = Math.hypot(dx - wind, dz);
+                    double distance = Math.hypot(dx - wind, dz + .38 * wind);
                     if (distance > radius + random.nextDouble() * .65) continue;
                     needles.add(foot.offset(dx, h, dz));
                     if (distance < radius - .85) needles.add(foot.offset(dx, h + 1, dz));

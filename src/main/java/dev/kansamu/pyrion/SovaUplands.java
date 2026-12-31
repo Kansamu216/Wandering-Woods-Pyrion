@@ -22,13 +22,18 @@ final class SovaUplands {
         int cx = chunk.getMiddleBlockX(), cz = chunk.getMiddleBlockZ();
         double interior = SovaGlacier.interior(cx, cz);
         double river = Horizons.iceDistance(cx, cz);
-        if (interior <= 0 || river < 48
-                || Math.abs(cx + 1224) <= 88 && cz >= 1344 && cz <= 1648) return false;
+        if (Math.abs(cx + 1224) <= 88 && cz >= 1344 && cz <= 1648) return false;
         var terrain = world.getChunk(chunk.x, chunk.z);
         if (!terrain.getBlockEntitiesPos().isEmpty()
                 || terrain.getAllReferences().values().stream().anyMatch(starts -> !starts.isEmpty())) return false;
 
         long seed = world.getSeed();
+        // Leave the iceway and outposts to their own passes. The outer snow belt
+        // and moraine still need the ordinary groves, even when we add scree.
+        if (interior <= 0 || river < 48) {
+            SovaDrifts.scatter(world, chunk, pos);
+            return false;
+        }
         var hollow = SovaHollow.site(world, chunk, pos);
         for (int i = 0; i < 256; i++) {
             int x = chunk.getBlockX(i & 15), z = chunk.getBlockZ(i >> 4);
@@ -42,9 +47,21 @@ final class SovaUplands {
             if (weight > 0) surface(world, pos, x, y, z, weight);
         }
         if (hollow != null) return true;
-        if (interior < .5 || river < 62) return false;
+        if (interior < .5 || river < 62) {
+            SovaDrifts.scatter(world, chunk, pos);
+            return false;
+        }
+        if (SovaCarvings.place(world, chunk, pos)) return true;
         var random = RandomSource.create(RootWalk.siteKey(seed ^ 0x65374L, chunk.x, chunk.z));
         SovaCedars.stand(world, chunk, pos, random);
+        SovaDrifts.scatter(world, chunk, pos);
+        boolean ice = river <= 165 && SovaWindIce.candidate(seed, chunk);
+        if (ice) {
+            SovaWindIce.place(world, chunk, pos);
+        } else {
+            SovaSnowCedar.place(world, chunk, pos);
+        }
+        SovaThickets.scatter(world, chunk, pos, ice);
         return true;
     }
 

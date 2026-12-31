@@ -70,7 +70,7 @@ final class TrailGrade {
             blocks.put(space, Blocks.AIR);
         }
         heights.put(key, pos.getY());
-        blocks.put(pos.below(), material);
+        blocks.put(pos.below(), TrailVerge.tread(world.getSeed(), pos, material == Blocks.ROOTED_DIRT));
         return true;
     }
 
@@ -124,34 +124,22 @@ final class TrailGrade {
         return blocks.putIfAbsent(pos, block) == null;
     }
 
-    /**
-     * The far arch is the loudest piece of the landmark, so only the sparse sites chosen by
-     * {@link RootWalk#completeArch} keep it. Every other fork stops at its banded posts and
-     * lets the hollow fig frame the glade instead.
-     */
-    boolean arch(boolean complete) {
-        return !complete || arch();
-    }
-
-    private boolean arch() {
-        var west = foot(-2, 10);
-        var east = foot(3, 10);
-        if (west == null || east == null || Math.abs(west.getY() - east.getY()) > 2) return false;
-        int top = Math.max(west.getY(), east.getY()) + 5;
-        if (top < center.getY() + 4) top = center.getY() + 4;
-        for (var base : new BlockPos[]{west, east}) {
-            for (int y = base.getY(); y < top; y++) {
-                if (!add(base.atY(y), y == base.getY() ? Blocks.MOSSY_STONE_BRICKS : Blocks.CALCITE)) return false;
+    // A shallow mossy bank follows the outside of the fork. No lintel or paired piers.
+    // Keep the stones optional so a sapling or a wet hollow cannot veto the entire landmark.
+    void bank(int side) {
+        for (int[] rib : new int[][]{{3,10,1},{4,10,2},{4,11,1},{5,11,2},{6,11,1},{5,12,1},{6,13,0},{3,9,0}}) {
+            int x = side < 0 ? -rib[0] : 1 + rib[0];
+            var p = foot(x, rib[1]);
+            if (p == null || !world.isEmptyBlock(p) || blocks.containsKey(p)) continue;
+            if (rib[2] == 0) {
+                if (Blocks.FERN.defaultBlockState().canSurvive(world, p)) add(p, Blocks.FERN);
+                continue;
             }
-            int inset = base == west ? -1 : 2;
-            if (!add(center.offset(inset, 0, 10).atY(top - 1), Blocks.CALCITE)) return false;
+            if (!add(p, rib[2] == 2 ? Blocks.TUFF : Blocks.MOSSY_COBBLESTONE)) continue;
+            if (!world.isEmptyBlock(p.above())) continue;
+            if (rib[2] == 2) add(p.above(), rib[0] == 4 ? Blocks.MOSS_BLOCK : Blocks.MOSSY_COBBLESTONE);
+            else if (rib[1] != 11) add(p.above(), Blocks.MOSS_CARPET);
         }
-        for (int x = -1; x <= 2; x++) {
-            var cap = center.offset(x, 0, 10).atY(top);
-            if (!add(cap, x == 1 ? Blocks.TERRACOTTA : Blocks.CALCITE)) return false;
-            if (x != -1 && !add(cap.above(), Blocks.RED_TERRACOTTA)) return false;
-        }
-        return true;
     }
 
     boolean conflicts(GroveFeature.Plan tree) {

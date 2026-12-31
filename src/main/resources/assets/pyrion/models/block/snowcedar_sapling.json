@@ -1,7 +1,96 @@
 {
-  "parent": "minecraft:block/cross",
+  "parent": "minecraft:block/block",
   "render_type": "minecraft:cutout",
+  "ambientocclusion": false,
   "textures": {
-    "cross": "pyrion:block/snowcedar_sapling"
-  }
+    "particle": "#main",
+    "main": "pyrion:block/folio/snowcedar_sapling_face",
+    "side": "pyrion:block/folio/snowcedar_sapling_spray"
+  },
+  "elements": [
+    {
+      "shade": false,
+      "from": [
+        0.5,
+        0,
+        8
+      ],
+      "to": [
+        15.5,
+        13.6,
+        8
+      ],
+      "rotation": {
+        "axis": "y",
+        "angle": 22.5,
+        "origin": [
+          8,
+          0,
+          8
+        ]
+      },
+      "faces": {
+        "south": {
+          "texture": "#main",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "north": {
+          "texture": "#main",
+          "uv": [
+            16,
+            0,
+            0,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "shade": false,
+      "from": [
+        8,
+        0,
+        1.5
+      ],
+      "to": [
+        8,
+        12.75,
+        14.5
+      ],
+      "rotation": {
+        "axis": "y",
+        "angle": 22.5,
+        "origin": [
+          8,
+          0,
+          8
+        ]
+      },
+      "faces": {
+        "west": {
+          "texture": "#side",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#side",
+          "uv": [
+            16,
+            0,
+            0,
+            16
+          ]
+        }
+      }
+    }
+  ]
 }

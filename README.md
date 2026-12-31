@@ -1,69 +1,22 @@
 # Wandering Woods: Pyrion
 
-An exploration, workshop, and boss-adventure mod for Minecraft 1.21.1.
+[Download Beta 1](https://github.com/Kansamu216/Wandering-Woods-Pyrion/releases/tag/v0.1.0-beta.1) · [简体中文](README.zh-CN.md)
 
-Build a workshop, research Pyrion Steel, explore five regions, defeat five
-bosses, and bring new materials back to expand your equipment and machines.
+Build a workshop, chart five regions and face five bosses. Bring what you find back to the forge to build machines, brew potions and upgrade your gear.
 
-## Download
+## Install
 
-First public playtest: **0.1.0-alpha.6**
+Use Minecraft Java 1.21.1, Java 21 and NeoForge 21.1.268 or later in the 21.1.x series. Install **pyrion-0.1.0-beta.1.jar** and **[Curios API](https://www.curseforge.com/minecraft/mc-mods/curios) 9.6.1 or later within 9.x** on clients and dedicated servers. Audio and the engine runtime are included.
 
-- [GitHub Release](https://github.com/Kansamu216/Wandering-Woods-Pyrion/releases/tag/v0.1.0-alpha.6)
-- One mod JAR with compressed audio included
-- A fresh world is recommended for new terrain and landmarks
+Back up existing saves. Start a new world for the updated terrain and landmarks.
 
-## Installation
+## Optional mods
 
-Required:
+- [Pyrion Combat](https://github.com/Kansamu216/Pyrion-Combat/releases/tag/v0.1.0-beta.1) adds rolls, underwater dodges, guards and counters. Match versions on clients and servers.
+- [Pyrion Kinetics](https://github.com/Kansamu216/Pyrion-Engine/releases/tag/kinetics-v0.3.0-beta.1) is a client-only rendering add-on for Flywheel and Iris. It bundles Flywheel 1.0.7. Create also supplies Flywheel. No separate Flywheel download is needed.
+- Create adds mechanical power and Ponder scenes. Use Create 6.0.11 with this Kinetics build.
+- Kaleidoscope Cookery adds regional recipes and teas. Combine it with Create to automate wok cooking. JEI provides recipe lookup.
 
-- Minecraft Java 1.21.1
-- Java 21 and NeoForge 21.1.268
-- Curios API 9.6.1 to 9.x for Minecraft 1.21.1
+## Development
 
-Optional:
-
-- **Create** for workshop integration and Ponder scenes
-- **JEI** for recipe lookup
-- **Iris + Sodium** for shaders and client performance testing
-- **Pyrion Combat** for rolls, dodges, precise guards, counters, and weapon arts
-
-Create supplies its own Flywheel integration. Do not install a second Flywheel
-copy when using Create. Pyrion Kinetics is a separate client-side compatibility
-mod for Flywheel and Iris shader setups.
-
-Pyrion Combat is optional and does not require Create, Flywheel, Kinetics,
-Curios, or JEI.
-
-## Content
-
-- Workshop progression, research, Pyrion Steel, driven equipment, and Crimson Steel upgrades
-- Five regions with distinct terrain, resources, and travel routes
-- Five boss encounters with readable attacks, shields, and mechanic breaks
-- Pixel-styled effects and Create-compatible workshop rendering
-
-## Build
-
-The alpha.6 playtest is a binary release. The public source here builds the
-alpha.5 baseline. Use the release JAR above to play alpha.6.
-
-Use Java 21 and the Gradle Wrapper. Install the matching [Pyrion Engine](https://github.com/Kansamu216/Pyrion-Engine) build first. See [build instructions](RELEASING.md).
-
-```powershell
-.\gradlew.bat clean build
-.\gradlew.bat runGameTestServer
-node tools/alpha-audit.cjs
-node tools/boss/verify.cjs
-node tools/worldgen/verify.cjs --create
-```
-
-The playable JAR is written to `build/libs`.
-
-## License
-
-- Code: [MIT](LICENSE)
-- Original game assets: [CC BY 4.0](LICENSE-ASSETS.md)
-- Asset credits: [ASSETS.md](ASSETS.md)
-- Third-party notices: [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt)
-
-[中文安装说明与试玩下载](https://github.com/Kansamu216/Wandering-Woods-Pyrion/releases/tag/v0.1.0-alpha.6)
+[Build and test](RELEASING.md) · [Beta checks](RELEASE_READINESS.md) · [Code · MIT](LICENSE) · [Original assets · CC BY 4.0](LICENSE-ASSETS.md) · [Credits](ASSETS.md) · [Third-party notices](THIRD_PARTY_NOTICES.txt)

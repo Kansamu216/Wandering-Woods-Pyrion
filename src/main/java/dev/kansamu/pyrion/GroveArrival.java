@@ -40,16 +40,21 @@ final class GroveArrival {
     private int wait;
     private int sites;
     private BlockPos focus;
+    private BlockPos failedAnchor;
     private BlockPos destination;
     private boolean onTrail;
     private boolean returning;
     private boolean checkingNeighbors;
 
     GroveArrival(ServerLevel woods, BlockPos sill, BlockPos ticket) {
+        this(woods, sill, ticket, GroveLanding.get(woods));
+    }
+
+    GroveArrival(ServerLevel woods, BlockPos sill, BlockPos ticket, GroveLanding landing) {
         this.woods = woods;
         this.sill = sill.immutable();
         this.ticket = ticket;
-        this.landing = GroveLanding.get(woods);
+        this.landing = landing;
     }
 
     static void begin(ServerPlayer player, ServerLevel woods, BlockPos sill) {
@@ -137,11 +142,14 @@ final class GroveArrival {
 
     boolean advance() {
         age++;
-        // If another player found the entrance first, retire this search and follow that anchor.
-        if (!returning && landing.anchor() != null) {
+        // Ignore only the failed legacy site. Another arrival may have completed or moved it.
+        var anchor = landing.anchor();
+        if (anchor != null && (landing.exit() != null || !anchor.equals(failedAnchor))
+                && (!returning || !anchor.equals(focus))) {
             release();
             returning = true;
-            focus = landing.anchor();
+            checkingNeighbors = false;
+            focus = anchor;
             if (!woods.getWorldBorder().isWithinBounds(focus) || woods.isOutsideBuildHeight(focus)) return true;
             pending.add(new ChunkPos(focus));
             if (landing.exit() != null && !new ChunkPos(focus).equals(new ChunkPos(landing.exit()))) {
@@ -166,7 +174,7 @@ final class GroveArrival {
         if (destination == null && loading && age < SEARCH_LIMIT) return false;
         if (destination == null) destination = GroveTravel.loadedSurface(woods, focus);
         if (destination != null && woods.isLoaded(destination) && woods.getBiome(destination).is(HIGHWOOD)
-                && GroveTravel.safe(woods, destination) && landing.establish(woods, destination)) {
+                && landing.establishCandidate(woods, destination, failedAnchor)) {
             return true;
         }
         destination = null;
@@ -187,15 +195,22 @@ final class GroveArrival {
             }
             if (!pending.isEmpty()) return false;
         }
-        destination = landing.establish(woods, focus) ? landing.nearby(woods) : null;
+        if (!landing.establish(woods, focus)) {
+            if (landing.exit() != null || age >= SEARCH_LIMIT) return true;
+            // Keep the saved anchor until the normal search finds both safe feet and a complete frame.
+            failedAnchor = focus;
+            returning = false;
+            release();
+            return false;
+        }
+        destination = landing.nearby(woods);
         onTrail = destination != null && paved(destination);
         return true;
     }
 
     private boolean paved(BlockPos feet) {
         var floor = woods.getBlockState(feet.below());
-        return floor.is(net.minecraft.world.level.block.Blocks.COARSE_DIRT)
-                || floor.is(net.minecraft.world.level.block.Blocks.ROOTED_DIRT);
+        return TrailVerge.isTread(floor);
     }
 
     BlockPos result() { return destination; }

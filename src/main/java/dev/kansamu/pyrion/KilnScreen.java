@@ -15,6 +15,9 @@ final class KilnScreen extends WorkshopScreen<KilnMenu> {
                 Component.translatable("fluid_type.pyrion.pyrion"), menu.progress(), Kiln.DURATION);
         drop(g, 159, 53);
         reservoir(g, menu.buffered(), Kiln.BATCH, Component.translatable("screen.pyrion.buffer", menu.buffered(), Kiln.BATCH));
-        status(g, Component.translatable("screen.pyrion.kiln." + menu.status()), menu.status() == 1);
+    }
+
+    @Override Component processStatus() {
+        return Component.translatable("screen.pyrion.kiln." + menu.status());
     }
 }

@@ -1,12 +1,15 @@
 {
+  "parent": "minecraft:block/block",
   "render_type": "minecraft:cutout",
   "ambientocclusion": false,
   "textures": {
-    "particle": "pyrion:block/bent_reed",
-    "t": "pyrion:block/bent_reed"
+    "particle": "#main",
+    "main": "pyrion:block/folio/bent_reed_face",
+    "side": "pyrion:block/folio/bent_reed_spray"
   },
   "elements": [
     {
+      "shade": false,
       "from": [
         0,
         0,
@@ -14,23 +17,21 @@
       ],
       "to": [
         16,
-        16,
+        15,
         8
       ],
       "rotation": {
         "axis": "y",
-        "angle": -45,
+        "angle": 22.5,
         "origin": [
           8,
-          8,
+          0,
           8
-        ],
-        "rescale": true
+        ]
       },
-      "shade": true,
       "faces": {
-        "north": {
-          "texture": "#t",
+        "south": {
+          "texture": "#main",
           "uv": [
             0,
             0,
@@ -38,8 +39,8 @@
             16
           ]
         },
-        "south": {
-          "texture": "#t",
+        "north": {
+          "texture": "#main",
           "uv": [
             16,
             0,
@@ -50,30 +51,29 @@
       }
     },
     {
+      "shade": false,
       "from": [
+        8,
         0,
-        0,
-        8
+        0.7999999999999998
       ],
       "to": [
-        16,
-        16,
-        8
+        8,
+        15,
+        15.2
       ],
       "rotation": {
         "axis": "y",
-        "angle": 45,
+        "angle": 22.5,
         "origin": [
           8,
-          8,
+          0,
           8
-        ],
-        "rescale": true
+        ]
       },
-      "shade": true,
       "faces": {
-        "north": {
-          "texture": "#t",
+        "west": {
+          "texture": "#side",
           "uv": [
             0,
             0,
@@ -81,8 +81,8 @@
             16
           ]
         },
-        "south": {
-          "texture": "#t",
+        "east": {
+          "texture": "#side",
           "uv": [
             16,
             0,
@@ -91,7 +91,6 @@
           ]
         }
       }
-    },
-    {"name":"pyrion_relief","from":[1,0,6.8],"to":[12,10,6.8],"rotation":{"origin":[8,0,8],"axis":"y","angle":22.5},"shade":true,"faces":{"north":{"texture":"#t","uv":[0,0,16,16]},"south":{"texture":"#t","uv":[16,0,0,16]}}}
+    }
   ]
 }

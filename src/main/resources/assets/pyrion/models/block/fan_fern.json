@@ -1,93 +1,96 @@
 {
+  "parent": "minecraft:block/block",
   "render_type": "minecraft:cutout",
   "ambientocclusion": false,
   "textures": {
-    "frond": "pyrion:block/fan_fern",
-    "particle": "#frond"
+    "particle": "#main",
+    "main": "pyrion:block/folio/fan_fern_face",
+    "side": "pyrion:block/folio/fan_fern_spray"
   },
   "elements": [
     {
+      "shade": false,
       "from": [
-        -4,
+        0,
         0,
         8
       ],
       "to": [
-        20,
-        19,
+        16,
+        15,
         8
       ],
       "rotation": {
+        "axis": "y",
+        "angle": 22.5,
         "origin": [
           8,
-          8,
+          0,
           8
-        ],
-        "axis": "y",
-        "angle": -45
+        ]
       },
       "faces": {
-        "north": {
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
-          "texture": "#frond"
-        },
         "south": {
+          "texture": "#main",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "north": {
+          "texture": "#main",
           "uv": [
             16,
             0,
             0,
             16
-          ],
-          "texture": "#frond"
+          ]
         }
       }
     },
     {
+      "shade": false,
       "from": [
-        -4,
+        8,
         0,
-        8
+        0.5
       ],
       "to": [
-        20,
-        19,
-        8
+        8,
+        12.15,
+        15.5
       ],
       "rotation": {
+        "axis": "y",
+        "angle": 22.5,
         "origin": [
           8,
-          8,
+          0,
           8
-        ],
-        "axis": "y",
-        "angle": 45
+        ]
       },
       "faces": {
-        "north": {
+        "west": {
+          "texture": "#side",
           "uv": [
             0,
             0,
             16,
             16
-          ],
-          "texture": "#frond"
+          ]
         },
-        "south": {
+        "east": {
+          "texture": "#side",
           "uv": [
             16,
             0,
             0,
             16
-          ],
-          "texture": "#frond"
+          ]
         }
       }
-    },
-    {"name":"pyrion_relief","from":[1,0,6.8],"to":[12,12,6.8],"rotation":{"origin":[8,0,8],"axis":"y","angle":22.5},"faces":{"north":{"uv":[0,0,16,16],"texture":"#frond"},"south":{"uv":[16,0,0,16],"texture":"#frond"}}}
+    }
   ]
 }

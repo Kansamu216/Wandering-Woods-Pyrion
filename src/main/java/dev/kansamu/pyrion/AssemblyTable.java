@@ -160,9 +160,8 @@ final class AssemblyTable extends WorkshopMachine {
                 case TRACE -> PyrionSounds.WORKSHOP_INLAY.get();
                 default -> PyrionSounds.WORKSHOP_FIT.get();
             };
-            float pitch = event == START ? .8f : event == FINISH ? 1f : .9f + .12f * pass;
             WorkshopAudio.play(level, worldPosition.getCenter(), sound, event == FIT || event == TRACE ? .38f : .55f,
-                    pitch, event == FINISH ? 32 : 8);
+                    1f, event == FINISH ? 32 : 8);
         }
         return true;
     }

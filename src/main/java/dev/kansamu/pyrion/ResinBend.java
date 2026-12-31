@@ -55,7 +55,9 @@ final class ResinBend {
             int right = Math.min(chunk.getMaxBlockX(), Math.max(here, next) + 1);
             for (int x = left; x <= right; x++) {
                 if (HighwoodPlan.onRoad(x, z, 1)) continue;
-                placed |= FerryTrail.pave(level, new BlockPos(x, HighwoodPlan.pathY(z), z), x - here);
+                var feet = new BlockPos(x, HighwoodPlan.pathY(z), z);
+                if (Math.abs(z - MID) > DEPTH + 1 && QuarryTrail.keepBank(level, feet, here, next)) continue;
+                placed |= FerryTrail.pave(level, feet, x - here);
             }
         }
         for (int z : new int[]{START - 2, END + 2}) {

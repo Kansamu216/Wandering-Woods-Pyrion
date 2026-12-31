@@ -1,0 +1,22 @@
+{
+  "neoforge:conditions": [
+    { "type": "neoforge:mod_loaded", "modid": "kaleidoscope_cookery" },
+    { "type": "neoforge:item_exists", "item": "kaleidoscope_cookery:pot" },
+    { "type": "neoforge:item_exists", "item": "kaleidoscope_cookery:seafood_miso_soup" }
+  ],
+  "type": "kaleidoscope_cookery:pot",
+  "carrier": { "item": "minecraft:bowl" },
+  "ingredients": [
+    { "item": "pyrion:tide_veil" },
+    { "item": "minecraft:cod" },
+    { "item": "minecraft:dried_kelp" }
+  ],
+  "result": {
+    "id": "kaleidoscope_cookery:seafood_miso_soup",
+    "count": 1,
+    "components": {
+      "minecraft:custom_data": { "pyrion_region": "lossa" },
+      "minecraft:item_name": "{\"translate\":\"block.pyrion.tide_veil\",\"extra\":[\" · \",{\"translate\":\"item.kaleidoscope_cookery.seafood_miso_soup\"}]}"
+    }
+  }
+}

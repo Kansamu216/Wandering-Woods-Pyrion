@@ -139,7 +139,7 @@ final class JournalRecipes {
             case "hammer" -> List.of("simple_anvil", "smithing_hammer", "copper_plate", "iron_plate", "crushed_raw_pyrion");
             case "stock" -> List.of("wooden_frame", "unfired_brick", "firebrick", "copper_band", "jadevein_planks", "redheart_planks");
             case "kiln" -> List.of("kiln_core", "crystal_smelting", "crystal_blasting");
-            case "ports", "supply" -> List.of("pyrion_pipe", "wrench");
+            case "ports", "supply" -> List.of("pyrion_pipe", "wrench", "stock_board");
             case "tank" -> List.of("pyrion_tank", "copper_band");
             case "steel" -> List.of("pyrion_blast_furnace", "steel_ingot", "hand_crank");
             case "gear" -> List.of("redheart_grip", "pyrion_steel_pickaxe", "pyrion_steel_axe", "pyrion_steel_sword",
@@ -167,9 +167,9 @@ final class JournalRecipes {
             case "cave_lamp" -> List.of("forging/ring_spring", "forging/cave_lamp");
             case "prepare" -> List.of("pyrion_totem", "pyrion_steel_shield", "resonant_fruit", "glowfruit", "glowfruit_from_pond_star");
             case "undergrove" -> List.of("glowfruit", "glowfruit_from_pond_star", "pyrion_steel_shield");
-            case "parts" -> List.of("forging/plate", "forging/focus");
+            case "parts" -> List.of("forging/plate", "forging/focus", "forging/tidal_focus");
             case "kettle" -> List.of("mechanical_brew_pot", "mix/glow", "pyrion_pipe", "drive_shaft");
-            case "drive" -> List.of("forging/core", "forging/plate", "forging/focus");
+            case "drive" -> List.of("forging/core", "forging/plate", "forging/focus", "forging/tidal_focus");
             case "upgrade" -> List.of("forging/upgrade", "forging/core", "sail_hub");
             case "tools" -> List.of("forging/driven_pickaxe", "forging/driven_axe", "forging/driven_shovel", "forging/driven_hoe",
                     "streak_powder", "crushing/streak_heart", "advanced/streak_flux", "streak_steel_ingot");
@@ -177,7 +177,8 @@ final class JournalRecipes {
             case "hunt" -> List.of("pyrion_steel_spear", "pyrion_steel_bow", "pyrion_steel_crossbow",
                     "forging/driven_spear", "forging/driven_bow", "forging/driven_crossbow");
             case "stag" -> List.of("resonant_fruit", "pyrion_totem", "glowfruit_from_pond_star", "glowfruit", "sail_hub");
-            case "lossa" -> List.of("pyrion_totem", "brew/tide", "mix/tide", "forging/tide_conch");
+            case "lossa" -> List.of("pyrion_totem", "brew/tide", "mix/tide", "forging/tide_conch",
+                    "forging/breath_garden", "stock_board");
             case "seal_guard", "seal_eel", "seal_duet" -> List.of("pyrion_totem", "brew/tide", "forging/tide_conch");
             case "bearing" -> List.of("sail_hub", "antler_pendant", "forging/upgrade",
                     "forging/woodland_glowfruit_batch", "forging/woodland_resonant_batch");
@@ -239,9 +240,13 @@ final class JournalRecipes {
                 result.addAll(making(new ItemStack(Pyrion.VIAL.get())));
             }
             addRegionalRecipes(result, region);
-            if (pages.containsKey("forging/horizon_" + study.key + "_batch")) {
-                var springs = pages.get("forging/horizon_springs");
-                if (springs != null) result.add(springs);
+            // Raw-material jobs do not depend on learning the region's draught.
+            var sample = new ItemStack(region.sample.get());
+            for (String key : List.of("forging/horizon_springs", "forging/tidal_focus")) {
+                var job = pages.get(key);
+                if (job != null && job.cells().stream().anyMatch(cell -> cell.ingredient().test(sample))) {
+                    result.add(job);
+                }
             }
             for (String key : List.of("crucible", "research_table")) {
                 if (pages.containsKey(key)) result.add(pages.get(key));

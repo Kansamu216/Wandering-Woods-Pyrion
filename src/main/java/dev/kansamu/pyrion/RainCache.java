@@ -16,8 +16,11 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemUtils;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.WorldGenLevel;
@@ -34,6 +37,7 @@ import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
@@ -149,6 +153,16 @@ class RainCache extends Block {
     @Override
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
                                               Player player, InteractionHand hand, BlockHitResult hit) {
+        if (state.getValue(STAGE) == 2 && stack.is(Items.MAP) && level.dimension() == GroveTravel.WOODS) {
+            var route = CacheCharts.route(pos, state);
+            if (route != null) {
+                if (level instanceof ServerLevel server && !player.isSpectator() && level.getBlockState(pos) == state
+                        && player.getItemInHand(hand) == stack && level.mayInteract(player, pos)) {
+                    copyChart(player, hand, CacheCharts.chart(server, route));
+                }
+                return ItemInteractionResult.sidedSuccess(level.isClientSide);
+            }
+        }
         if (state.getValue(STAGE) != 0) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         if (level.isClientSide) return ItemInteractionResult.SUCCESS;
         if (!stack.is(Pyrion.RING_RESIN.get())) {
@@ -159,6 +173,18 @@ class RainCache extends Block {
             return ItemInteractionResult.CONSUME;
         }
         return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+    }
+
+    static boolean copyChart(Player player, InteractionHand hand, ItemStack chart) {
+        ItemStack blank = player.getItemInHand(hand);
+        if (!blank.is(Items.MAP) || chart.isEmpty() || player.isSpectator()) return false;
+        // One blank can turn into the chart in place. A stack needs room for
+        // the result; otherwise vanilla throws the copy into the current.
+        var inventory = player.getInventory();
+        if ((blank.getCount() > 1 || player.hasInfiniteMaterials())
+                && inventory.getFreeSlot() < 0 && inventory.getSlotWithRemainingSpace(chart) < 0) return false;
+        player.setItemInHand(hand, ItemUtils.createFilledResult(blank, player, chart));
+        return true;
     }
 
     private static boolean unlock(ServerLevel level, BlockPos pos, Player player, ItemStack stack) {
@@ -184,7 +210,9 @@ class RainCache extends Block {
     String sealedHint() { return SEALED; }
 
     ResourceKey<LootTable> lootAt(BlockPos pos, boolean rich) {
-        return rich ? RICH_LOOT : NORMAL_LOOT;
+        if (rich) return RICH_LOOT;
+        for (var site : HorizonOutposts.Cache.values()) if (site.pos.equals(pos)) return site.loot;
+        return NORMAL_LOOT;
     }
 
     /** Package-private so a game test can exercise the real payout with a non-empty hand. */
@@ -194,6 +222,9 @@ class RainCache extends Block {
             if (!(current.getBlock() instanceof RainCache cache) || current.getValue(STAGE) != 1) return false;
             var loot = cache.lootAt(pos, current.getValue(RICH));
             if (loot == null) return false;
+            // A missing registry entry resolves to EMPTY. Leave the claim intact for a data reload.
+            var table = level.getServer().reloadableRegistries().getLootTable(loot);
+            if (table == LootTable.EMPTY) return false;
             // Flip the state before generating loot: the state is the single source of truth.
             if (!level.setBlockAndUpdate(pos, current.setValue(STAGE, 2))) return false;
 
@@ -201,14 +232,14 @@ class RainCache extends Block {
                     .withParameter(LootContextParams.ORIGIN, Vec3.atCenterOf(pos))
                     .withOptionalParameter(LootContextParams.THIS_ENTITY, player)
                     .create(LootContextParamSets.CHEST);
-            var table = level.getServer().reloadableRegistries()
-                    .getLootTable(loot);
             boolean overflow = false;
             for (ItemStack stack : table.getRandomItems(params)) {
                 if (stack.isEmpty()) continue;
                 if (give(player, stack)) overflow = true;
             }
 
+            var chart = CacheCharts.chart(level, CacheCharts.route(pos, current));
+            if (!chart.isEmpty() && matchingCount(player, chart) == 0 && give(player, chart)) overflow = true;
             level.playSound(null, pos, PyrionSounds.GROVE_CACHE.get(), SoundSource.BLOCKS, 0.55F, 1.0F);
             level.sendParticles(current.getFluidState().isEmpty() ? ParticleTypes.FLAME : ParticleTypes.BUBBLE,
                     pos.getX() + 0.5, pos.getY() + 0.6, pos.getZ() + 0.5,
@@ -229,14 +260,14 @@ class RainCache extends Block {
      *
      * @return {@code true} when something had to be dropped
      */
-    private static boolean give(Player player, ItemStack stack) {
+    static boolean give(Player player, ItemStack stack) {
         if (stack.isEmpty()) return false;
         boolean creative = player.hasInfiniteMaterials();
         ItemStack offered = creative ? stack.copy() : ItemStack.EMPTY;
         int before = creative ? matchingCount(player, offered) : 0;
         player.addItem(stack);
         if (!stack.isEmpty()) {
-            player.drop(stack, false);
+            dropFor(player, stack);
             return true;
         }
         if (!creative) return false;
@@ -244,8 +275,36 @@ class RainCache extends Block {
         if (missing <= 0) return false;
         ItemStack overflow = offered.copy();
         overflow.setCount(missing);
-        player.drop(overflow, false);
+        dropFor(player, overflow);
         return true;
+    }
+
+    static void dropFor(Player player, ItemStack stack) {
+        var feet = dropPosition(player);
+        var item = new ItemEntity(player.level(), feet.x, feet.y, feet.z, stack, 0, 0, 0);
+        item.setThrower(player);
+        item.setTarget(player.getUUID());
+        // This stack never entered the inventory. A veto on voluntary player tosses
+        // would delete it after the cache or personal reward has already settled.
+        item.setPickUpDelay(40);
+        player.level().addFreshEntity(item);
+    }
+
+    private static Vec3 dropPosition(Player player) {
+        // A player can stand farther over a ledge than the narrower item can.
+        var body = player.getBoundingBox();
+        var sole = new AABB(body.minX, body.minY - 1.0E-6, body.minZ, body.maxX, body.minY, body.maxZ);
+        var center = sole.getCenter();
+        var feet = player.position();
+        for (var shape : player.level().getBlockCollisions(player, sole)) {
+            for (var box : shape.toAabbs()) {
+                if (box.contains(center)) return player.position();
+                if (box.intersects(sole)) {
+                    feet = box.intersect(sole).getCenter().with(Direction.Axis.Y, player.getY());
+                }
+            }
+        }
+        return feet;
     }
 
     private static int matchingCount(Player player, ItemStack wanted) {

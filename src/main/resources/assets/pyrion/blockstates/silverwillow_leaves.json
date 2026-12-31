@@ -1,10 +1,32 @@
 {
   "variants": {
-    "flush=false": {
-      "model": "pyrion:block/silverwillow_leaves"
-    },
-    "flush=true": {
-      "model": "pyrion:block/silverwillow_leaves_flush"
-    }
+    "flush=false": [
+      {
+        "model": "pyrion:block/silverwillow_leaves"
+      },
+      {
+        "model": "pyrion:block/silverwillow_leaves_1"
+      },
+      {
+        "model": "pyrion:block/silverwillow_leaves_2"
+      },
+      {
+        "model": "pyrion:block/silverwillow_leaves_3"
+      }
+    ],
+    "flush=true": [
+      {
+        "model": "pyrion:block/silverwillow_leaves_flush"
+      },
+      {
+        "model": "pyrion:block/silverwillow_leaves_flush_1"
+      },
+      {
+        "model": "pyrion:block/silverwillow_leaves_flush_2"
+      },
+      {
+        "model": "pyrion:block/silverwillow_leaves_flush_3"
+      }
+    ]
   }
 }

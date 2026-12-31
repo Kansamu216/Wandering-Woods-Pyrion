@@ -15,6 +15,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -48,7 +49,8 @@ final class Tank extends BlockEntity {
     private long cachedVersion;
     private long cachedTick = Long.MIN_VALUE;
     private List<Tank> cachedMembers = List.of(this);
-    private final IFluidHandler port = new Port();
+    private final IFluidHandler port = new Port(false);
+    private boolean reserveFlask;
 
     Tank(BlockPos pos, BlockState state) {
         super(Pyrion.TANK_BE.get(), pos, state);
@@ -58,9 +60,28 @@ final class Tank extends BlockEntity {
         return port;
     }
 
-    /** 当前格自持的液体（只读，勿修改返回值）。 */
+    // Never expose the manual handler as a block capability, even during a player interaction.
+    IFluidHandler playerPort(Player player) {
+        return player.isFakePlayer() || player.isSpectator() ? port : new Port(true);
+    }
+
+    /** 当前格自持的液体快照。 */
     FluidStack stored() {
-        return fluid;
+        return fluid.copy();
+    }
+
+    // One flask per assembled tank. A newly connected face must respect it before the next settle.
+    static int reserve(List<Tank> group) {
+        for (Tank member : group) if (member.reserveFlask) return FieldFlask.CAPACITY;
+        return 0;
+    }
+
+    int toggleReserve() {
+        var group = members(this);
+        boolean enable = reserve(group) == 0;
+        for (Tank member : group) member.reserveFlask = enable;
+        for (Tank member : group) member.markChanged();
+        return enable ? FieldFlask.CAPACITY : 0;
     }
 
     /** A shared surface height based on all loaded members. */
@@ -81,15 +102,23 @@ final class Tank extends BlockEntity {
 
     // ---------------------------------------------------------------- 分组
 
+    // During ticket removal the chunk can become inaccessible before setRemoved runs.
+    private boolean available() {
+        return !isRemoved() && level != null && level.isLoaded(worldPosition)
+                && level.getBlockEntity(worldPosition) == this;
+    }
+
     /** 返回与 origin 处于同一方形储罐的成员（含自身），按 y、x、z 排序保证确定性。 */
     static List<Tank> members(Tank origin) {
         Level level = origin.level;
-        if (level == null) {
+        // A stale read must never publish a retired cell into a live neighbor's cache.
+        if (!origin.available()) {
             return List.of(origin);
         }
         long now = level.getGameTime();
         long version = LAYOUT_VERSION.get();
-        if (origin.cachedTick == now && origin.cachedVersion == version) {
+        if (origin.cachedTick == now && origin.cachedVersion == version
+                && cachedChunksLoaded(level, origin.cachedMembers)) {
             return origin.cachedMembers;
         }
         List<Tank> group = resolve(origin);
@@ -100,6 +129,20 @@ final class Tank extends BlockEntity {
             member.cachedMembers = group;
         }
         return group;
+    }
+
+    // A neighboring chunk can lose its ticket in this same tick. All layers
+    // share one square footprint, at most three blocks wide in either direction.
+    private static boolean cachedChunksLoaded(Level level, List<Tank> group) {
+        var first = group.getFirst().worldPosition;
+        var last = group.getLast().worldPosition;
+        boolean acrossX = (first.getX() >> 4) != (last.getX() >> 4);
+        boolean acrossZ = (first.getZ() >> 4) != (last.getZ() >> 4);
+        if (!acrossX && !acrossZ) return true;
+        if (!level.isLoaded(first) || !level.isLoaded(last)) return false;
+        if (!acrossX || !acrossZ) return true;
+        return level.isLoaded(new BlockPos(first.getX(), first.getY(), last.getZ()))
+                && level.isLoaded(new BlockPos(last.getX(), first.getY(), first.getZ()));
     }
 
     private static List<Tank> resolve(Tank origin) {
@@ -212,7 +255,7 @@ final class Tank extends BlockEntity {
 
     // ---------------------------------------------------------------- 库存变更
 
-    private static int totalAmount(List<Tank> group) {
+    static int totalAmount(List<Tank> group) {
         int amount = 0;
         for (Tank member : group) amount += member.fluid.getAmount();
         return amount;
@@ -234,6 +277,7 @@ final class Tank extends BlockEntity {
 
     private static void redistribute(List<Tank> group, int amount) {
         // Publish updates only after every cell has its final share. At most 27 cells.
+        boolean reserveFlask = reserve(group) > 0;
         int changed = 0;
         int from = 0;
         while (from < group.size()) {
@@ -244,6 +288,10 @@ final class Tank extends BlockEntity {
             int share = Math.min(amount, cells * UNIT);
             for (int i = from; i < end; i++) {
                 Tank part = group.get(i);
+                if (part.reserveFlask != reserveFlask) {
+                    part.reserveFlask = reserveFlask;
+                    changed |= 1 << i;
+                }
                 int target = share / cells + (i - from < share % cells ? 1 : 0);
                 if (target == part.fluid.getAmount()) continue;
                 if (target == 0) part.fluid = FluidStack.EMPTY;
@@ -265,6 +313,7 @@ final class Tank extends BlockEntity {
     @Override
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
+        if (reserveFlask) tag.putBoolean("ReserveFlask", true);
         if (!fluid.isEmpty()) {
             tag.put("Fluid", fluid.save(registries));
         }
@@ -273,6 +322,7 @@ final class Tank extends BlockEntity {
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
+        reserveFlask = tag.getBoolean("ReserveFlask");
         FluidStack loaded = FluidStack.parseOptional(registries, tag.getCompound("Fluid"));
         if (loaded.getAmount() > UNIT) {
             loaded.setAmount(UNIT);
@@ -286,6 +336,7 @@ final class Tank extends BlockEntity {
     @Override
     public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
         CompoundTag tag = new CompoundTag();
+        tag.putBoolean("ReserveFlask", reserveFlask);
         tag.put("Fluid", fluid.isEmpty() ? new CompoundTag() : fluid.save(registries));
         return tag;
     }
@@ -302,10 +353,10 @@ final class Tank extends BlockEntity {
      * 每一个方法都按当前形状重新取成员，因此放下/破坏相邻储罐后立即生效，无需失效缓存。
      */
     private final class Port implements IFluidHandler {
-        // During ticket removal the chunk may already be inaccessible before setRemoved runs.
-        private boolean available() {
-            return !isRemoved() && level != null && level.isLoaded(worldPosition)
-                    && level.getBlockEntity(worldPosition) == Tank.this;
+        private final boolean manual;
+
+        private Port(boolean manual) {
+            this.manual = manual;
         }
 
         @Override
@@ -362,7 +413,7 @@ final class Tank extends BlockEntity {
             }
             List<Tank> group = members(Tank.this);
             int total = totalAmount(group);
-            int taking = Math.min(maxDrain, total);
+            int taking = Math.min(maxDrain, manual ? total : total - reserve(group));
             if (taking <= 0) {
                 return FluidStack.EMPTY;
             }

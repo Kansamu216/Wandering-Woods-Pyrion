@@ -1,0 +1,34 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "kaleidoscope_cookery"
+    },
+    {
+      "type": "neoforge:item_exists",
+      "item": "kaleidoscope_cookery:teapot"
+    },
+    {
+      "type": "neoforge:item_exists",
+      "item": "pyrion:cloud_bloom_tea"
+    },
+    {
+      "type": "neoforge:item_exists",
+      "item": "pyrion:cloud_bloom_tea_blend"
+    }
+  ],
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "pyrion:dried_driftfruit"
+    },
+    {
+      "item": "pyrion:cloud_bloom"
+    }
+  ],
+  "result": {
+    "id": "pyrion:cloud_bloom_tea_blend",
+    "count": 1
+  }
+}

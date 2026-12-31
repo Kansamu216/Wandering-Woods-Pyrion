@@ -18,7 +18,7 @@ import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.fluids.capability.templates.FluidHandlerItemStack;
 
 final class FieldFlask extends Item {
-    private static final int CAPACITY = 1000;
+    static final int CAPACITY = 1000;
     private static final List<EquipmentSlot> PRIORITY = List.of(
             EquipmentSlot.CHEST, EquipmentSlot.HEAD, EquipmentSlot.FEET, EquipmentSlot.LEGS);
 
@@ -64,7 +64,7 @@ final class FieldFlask extends Item {
 
     static void drawOnTable(Player player, ResearchPiece piece, Tank tank) {
         var flask = new Reservoir(piece.sample.copy());
-        var moved = FluidUtil.tryFluidTransfer(flask, tank.port(), CAPACITY, true);
+        var moved = FluidUtil.tryFluidTransfer(flask, tank.playerPort(player), CAPACITY, true);
         if (moved.isEmpty()) return;
         piece.top.transmute(piece, flask.getContainer());
         sound(player);
@@ -72,6 +72,25 @@ final class FieldFlask extends Item {
 
     private static void sound(Player player) {
         player.level().playSound(null, player.blockPosition(), PyrionSounds.GEAR_REFILL.get(), SoundSource.PLAYERS, .65f, 1.15f);
+    }
+
+    // A deliberate tank refill can service the worn set without moving armour into inventory.
+    // Only the held item may withdraw from the manually reserved flask.
+    static boolean service(Player player, ItemStack held, Tank tank) {
+        if (player.isSpectator() || !GearCharge.accepts(held)) return false;
+        int before = GearCharge.stored(held);
+        GearCharge.refill(held, tank.playerPort(player));
+        boolean moved = GearCharge.stored(held) > before;
+        if (!player.isShiftKeyDown() || player.isFakePlayer()) return moved;
+        for (int i = 0; i < PRIORITY.size(); i++) {
+            var piece = refillTarget(player, ItemStack.EMPTY);
+            if (piece.isEmpty() || GearCharge.stored(piece) >= GearCharge.capacity(piece)) break;
+            int prior = GearCharge.stored(piece);
+            GearCharge.refill(piece, tank.port());
+            if (GearCharge.stored(piece) == prior) break;
+            moved = true;
+        }
+        return moved;
     }
 
     private static ItemStack refillTarget(Player player, ItemStack other) {
@@ -82,7 +101,7 @@ final class FieldFlask extends Item {
         int least = Integer.MAX_VALUE;
         for (var slot : PRIORITY) {
             var piece = player.getItemBySlot(slot);
-            if (!(piece.getItem() instanceof PyrionArmor)) continue;
+            if (!(piece.getItem() instanceof PyrionArmor armor) || armor.getEquipmentSlot() != slot) continue;
             int current = GearCharge.stored(piece);
             if (target.isEmpty()) target = piece;
             if (current < GearCharge.capacity(piece) && current < least) {

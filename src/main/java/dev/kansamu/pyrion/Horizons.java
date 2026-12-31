@@ -48,6 +48,7 @@ final class Horizons extends Feature<NoneFeatureConfiguration> {
             double river = iceDistance(x,z);
             double crest = 33 + 64 * ridge * ridge + 33 * fold + 13 * spur + 25 * rain + 14 * detail;
             double ice = 59 + 2 * detail + fade(river, 14 + 6 * rain, 105) * Math.max(18, crest);
+            ice = SovaDragon.ridge(x,z,ice,river,rain,detail);
             double mountain = Mth.lerp(fade(z - RegionMap.snowline(x), -64, 64), rock, ice);
             land = Mth.lerp(fade(inland, -36, 60), natural, mountain);
             double thermal = RegionMap.thermal(x,z);
@@ -71,7 +72,10 @@ final class Horizons extends Feature<NoneFeatureConfiguration> {
         var pos = new BlockPos.MutableBlockPos();
         if (RegionMap.at(cx,cz) == RegionMap.Region.VEYRA) {
             VeyraDrifts.decorate(world,chunk,pos);
-            if (RegionMap.interior(cx,cz) > 24) return true;
+            if (RegionMap.interior(cx,cz) > 24) {
+                HorizonFringe.decorate(world, chunk, pos);
+                return true;
+            }
         }
         var islands = SkyIslands.near(chunk.x, chunk.z);
         for (int i = 0; i < 256; i++) {
@@ -95,7 +99,11 @@ final class Horizons extends Feature<NoneFeatureConfiguration> {
         RegionTransition.decorate(world, chunk, pos);
         var center = RegionMap.at(cx,cz);
         if (HorizonOutposts.place(world, chunk, center)) return true;
-        if (center == RegionMap.Region.SOVA && SovaIceway.place(world, chunk, pos)) return true;
+        if (center == RegionMap.Region.SOVA) {
+            boolean decorated = SovaIceway.place(world, chunk, pos);
+            SovaRemains.place(world, chunk, pos);
+            if (decorated) return true;
+        }
         if (center == RegionMap.Region.LOSSA) LossaRuins.place(world, chunk, pos);
         switch (center) {
             case CANYON -> ThermalCanyon.decorate(world,chunk,pos);
@@ -104,6 +112,13 @@ final class Horizons extends Feature<NoneFeatureConfiguration> {
         if (center == RegionMap.Region.LOSSA) {
             LossaForest.decorate(world, chunk, pos);
             LossaArena.decorate(world, chunk, pos);
+        }
+        HorizonFringe.decorate(world, chunk, pos);
+        switch (center) {
+            case LOSSA -> LossaPearlCove.place(world, chunk, pos);
+            case ELAN -> ElanWindpass.place(world, chunk, pos);
+            case SOVA -> SovaBlueRift.place(world, chunk, pos);
+            case CANYON -> CanyonKilns.place(world, chunk, pos);
         }
         return true;
     }
@@ -125,6 +140,7 @@ final class Horizons extends Feature<NoneFeatureConfiguration> {
             }
             return;
         }
+        h = SovaDragon.rock(world,pos,x,z,h,river);
         boolean crag = h >= 77 && SovaGlacier.exposed(world, x, z, h, noise);
         put(world,pos,x,h-1,z,Pyrion.FROST_GNEISS.get());
         put(world,pos,x,h,z,crag ? Pyrion.FROST_GNEISS.get() : Blocks.SNOW_BLOCK);

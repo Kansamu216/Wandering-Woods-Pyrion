@@ -98,9 +98,32 @@ public final class WorkshopHints {
         var gui = event.getGuiGraphics();
         int x = gui.guiWidth() / 2;
         int y = gui.guiHeight() / 2 + 14;
-        int half = game.font.width(label) / 2 + 5;
-        gui.fill(x - half, y - 3, x + half, y + 11, 0xd0181416);
-        gui.drawCenteredString(game.font, label, x, y, 0xfff5dcaa);
+        int tint = switch (face) {
+            case POWER -> 0xffffcd7b;
+            case MIST_IN, MIST_OUT, WATER_IN -> 0xff9bdfec;
+            case FLUID_IN, FLUID_OUT -> 0xffffa883;
+            default -> 0xffbde5ac;
+        };
+        int width = Math.min(x * 2 - 12, game.font.width(label) + 28);
+        int left = x - width / 2;
+        Folio.cut(gui, left, y - 4, width, 17, 3, 0xf0193031);
+        Folio.cut(gui, left + 1, y - 3, 15, 15, 2, 0xff34524c);
+        int mid = left + 8;
+        if (face == WorkshopFace.MIST_OUT || face == WorkshopFace.MIST_IN) {
+            for (int i = -1; i <= 1; i++) {
+                int u = mid + 3 * i, v = y + (i == 0 ? 0 : 2);
+                gui.fill(u, v, u + 1, v + 3, tint);
+                gui.fill(u - 1, v + 3, u, v + 6, tint);
+            }
+        } else if (face == WorkshopFace.SAILS) {
+            gui.fill(mid - 3, y + 1, mid - 2, y + 10, tint);
+            for (int i = 0; i < 7; i++) gui.hLine(mid - 1, mid + 4 - i / 2, y + 1 + i, tint);
+        } else {
+            Folio.lozenge(gui, mid, y + 4, 5, tint);
+            Folio.lozenge(gui, mid, y + 4, 3, 0xff34524c);
+            Folio.lozenge(gui, mid, y + 4, 1, tint);
+        }
+        JournalButton.label(gui, game.font, label, left + 18, y, width - 22, tint);
     }
 
     private static Component hint(String key, Object... args) {
@@ -111,7 +134,7 @@ public final class WorkshopHints {
         var pending = pot.pendingResearch();
         if (pot.ready()) {
             var output = pot.items.get(Apothecary.RECEIVER);
-            label(event, output.getHoverName().copy().append(" ×" + output.getCount()), hint("ready"));
+            label(event, output.getHoverName().copy().append(" ×" + output.getCount()), hint("ready"), 0xffb8eda9, -1);
             return;
         }
         if (!pot.mechanical() && !pot.heated()) {
@@ -128,16 +151,24 @@ public final class WorkshopHints {
         var source = pot.items.get(Apothecary.SOURCE);
         var receiver = pot.items.get(Apothecary.RECEIVER);
         Component action;
-        if (!pot.mechanical() && pot.water < Apothecary.WATER) action = hint("dry");
-        else if (!pot.mechanical() && pot.items.get(Apothecary.CRYSTAL).isEmpty()) action = hint("crystal");
-        else if (source.isEmpty()) action = hint("source");
+        int percent = -1;
+        int tint = 0xfffae5b0;
+        if (!pot.mechanical() && pot.water < Apothecary.WATER) {
+            action = hint("dry");
+            tint = 0xfface2ff;
+        } else if (!pot.mechanical() && pot.items.get(Apothecary.CRYSTAL).isEmpty()) {
+            action = hint("crystal");
+            tint = 0xffffad8d;
+        } else if (source.isEmpty()) action = hint("source");
         else if (receiver.isEmpty() && pot.product() == null) {
             var batch = WorkshopMaterials.batches().stream().filter(b -> source.is(b.source())).findFirst();
             if (batch.isPresent()) action = hint("add", batch.get().receiver().getDescription());
             else if (Alchemy.recipes().extract(source, pot.tool()) != null) action = hint("add", Pyrion.VIAL.get().getDescription());
             else action = hint("receiver");
-        } else if (pot.mechanical() && pot.water < Apothecary.WATER) action = hint("dry");
-        else if (pot.mechanical() && pot.product() == null) action = hint("receiver");
+        } else if (pot.mechanical() && pot.water < Apothecary.WATER) {
+            action = hint("dry");
+            tint = 0xfface2ff;
+        } else if (pot.mechanical() && pot.product() == null) action = hint("receiver");
         else if (pot.mechanical() && pot.pyrion < pot.dose()) action = hint("liquid");
         else if (pot.mechanical() && !pot.working()) action = hint("power");
         else if (!pot.mechanical() && pot.due == 0) action = Component.translatable("pyrion.kettle.wait");
@@ -145,19 +176,31 @@ public final class WorkshopHints {
             long remaining = Math.max(0, pot.due - pot.getLevel().getGameTime());
             long end = pot.progress < Apothecary.STEEP_TIME ? Apothecary.STEEP_TIME : Apothecary.BREW_TIME;
             float fraction = pot.mechanical() ? pot.animationPhase(0) : (end - remaining) / (float) Apothecary.BREW_TIME;
-            action = hint("brewing", Math.clamp(Math.round(fraction * 100), 0, 99) + "%");
+            percent = Math.clamp(Math.round(fraction * 100), 0, 99);
+            action = hint("brewing", percent + "%");
+            tint = 0xffffce77;
         }
-        label(event, status, action);
+        label(event, status, action, tint, percent);
     }
 
     private static void label(RenderGuiEvent.Post event, Component title, Component action) {
+        label(event, title, action, 0xfffae5b0, -1);
+    }
+
+    private static void label(RenderGuiEvent.Post event, Component title, Component action, int tint, int percent) {
         var gui = event.getGuiGraphics();
         var font = Minecraft.getInstance().font;
         int x = gui.guiWidth() / 2, y = gui.guiHeight() / 2 + 16;
-        int half = Math.min(x - 3, Math.max(font.width(title), font.width(action)) / 2 + 6);
-        gui.fill(x - half, y - 4, x + half, y + 23, 0xdc211b19);
-        gui.fill(x - half, y - 4, x - half + 1, y + 23, 0xffd5a566);
-        JournalButton.label(gui, font, title, x - half + 4, y, half * 2 - 8, 0xfff5dcaa);
-        JournalButton.label(gui, font, action, x - half + 4, y + 11, half * 2 - 8, 0xffead9bd);
+        int width = Math.min(2 * x - 12, Math.max(92, Math.max(font.width(title), font.width(action)) + 18));
+        int left = x - width / 2;
+        Folio.cut(gui, left, y - 5, width, 29, 3, 0xf51b3131);
+        Folio.cut(gui, left + 1, y - 4, width - 2, 12, 2, 0xff34534a);
+        gui.hLine(left + 7, left + width - 8, y + 8, 0xff627566);
+        JournalButton.label(gui, font, title, left + 4, y - 2, width - 8, tint);
+        JournalButton.label(gui, font, action, left + 4, y + 11, width - 8, 0xfffff3d9);
+        if (percent >= 0) {
+            gui.fill(left + 4, y + 21, left + width - 4, y + 23, 0xff4a6661);
+            gui.fill(left + 4, y + 21, left + 4 + (width - 8) * percent / 100, y + 23, tint);
+        }
     }
 }

@@ -1,6 +1,7 @@
 {
   "type": "minecraft:chest",
   "pools": [
+    { "rolls": 1, "entries": [{ "type": "minecraft:item", "name": "pyrion:tide_veil" }] },
     {
       "rolls": 1,
       "entries": [

@@ -84,6 +84,7 @@ public final class PyrionArmor extends ArmorItem {
             PyrionSounds.depleted(wearer);
             return false;
         }
+        if (slot == EquipmentSlot.HEAD && !ExpeditionGear.supplyAir(wearer, stack)) return false;
         if (slot == EquipmentSlot.LEGS
                 && !wearer.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 40,
                         InlayCore.AMPLIFY.active(stack) ? 1 : 0, false, false))) return false;
@@ -204,11 +205,15 @@ public final class PyrionArmor extends ArmorItem {
         if (!InlayCore.FIRE.active(feet) || GearCharge.stored(feet) < 50 && !player.hasEffect(MobEffects.FIRE_RESISTANCE)) return;
         var pos = BlockPos.containing(player.getX(), player.getY() - .12, player.getZ());
         var level = player.level();
+        if (!level.hasChunkAt(pos)) return;
         var fluid = level.getFluidState(pos);
         if (!fluid.is(FluidTags.LAVA) || level.getFluidState(pos.above()).is(FluidTags.LAVA)) return;
         double surface = pos.getY() + fluid.getHeight(level, pos);
         double lift = surface - player.getY();
         if (lift < -.13 || lift > .5 || !level.noCollision(player, player.getBoundingBox().move(0, lift, 0))) return;
+        // A shallow step can avoid lava contact. Require the same paid interval as direct heat.
+        if (player instanceof ServerPlayer server && canUse(server)
+                && !server.hasEffect(MobEffects.FIRE_RESISTANCE) && !insulate(server)) return;
         player.setPos(player.getX(), surface, player.getZ());
         player.setDeltaMovement(player.getDeltaMovement().multiply(1, 0, 1));
         player.setOnGround(true);
@@ -218,12 +223,14 @@ public final class PyrionArmor extends ArmorItem {
     private static void protect(ServerPlayer player) {
         long time = player.level().getGameTime();
         var legs = player.getItemBySlot(EquipmentSlot.LEGS);
-        if (player.getTicksFrozen() >= 40 && InlayCore.WARMTH.active(legs) && GearCharge.spend(legs, 10, time)) {
+        if (player.getTicksFrozen() >= 40 && InlayCore.WARMTH.active(legs)
+                && player.canFreeze() && GearCharge.spend(legs, 10, time)) {
             player.setTicksFrozen(0);
             player.level().playSound(null, player.blockPosition(), PyrionSounds.GEAR_DASH.get(),
                     net.minecraft.sounds.SoundSource.PLAYERS, .32f, .72f);
         }
-        if (player.isOnFire() || player.isInLava() || player.level().getFluidState(player.blockPosition()).is(FluidTags.LAVA)) {
+        if (player.isOnFire() || player.isInLava() || (player.level().hasChunkAt(player.blockPosition())
+                && player.level().getFluidState(player.blockPosition()).is(FluidTags.LAVA))) {
             insulate(player);
         }
     }
@@ -249,20 +256,19 @@ public final class PyrionArmor extends ArmorItem {
         if (event.getEntity().isLocalPlayer() || event.getEntity() instanceof ServerPlayer) walkOnLava(event.getEntity());
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
         updateSetBonus(player);
+        boolean wasFlying = player.getAbilities().flying;
         updateFlight(player);
         if (!canUse(player)) return;
         protect(player);
         var helmet = player.getItemBySlot(EquipmentSlot.HEAD);
         boolean continuous = InlayCore.TIDE.active(helmet);
-        if (player.isUnderWater() && (continuous || player.getAirSupply() <= 60)
+        if (player.isUnderWater() && (continuous || player.getAirSupply() <= ExpeditionGear.EMERGENCY_AIR)
                 && player.getAirSupply() < player.getMaxAirSupply()
                 && !MobEffectUtil.hasWaterBreathing(player) && player.canDrownInFluidType(player.getEyeInFluidType())
+                && player.level().hasChunkAt(player.blockPosition())
                 && !player.level().getBlockState(BlockPos.containing(player.getEyePosition())).is(Blocks.BUBBLE_COLUMN)
                 && activate(player, EquipmentSlot.HEAD, 25)) {
             player.setAirSupply(player.getMaxAirSupply());
-            if (continuous || InlayCore.AMPLIFY.active(helmet)) {
-                player.addEffect(new MobEffectInstance(MobEffects.WATER_BREATHING, continuous ? 36 * 20 : 100, 0, false, false));
-            }
             player.serverLevel().sendParticles(ParticleTypes.BUBBLE, player.getX(), player.getEyeY()-.12,
                     player.getZ(), 5, .19, .04, .19, .015);
         }
@@ -278,7 +284,8 @@ public final class PyrionArmor extends ArmorItem {
         var chest = player.getItemBySlot(EquipmentSlot.CHEST);
         // Bridge consecutive thrusts with vanilla lift so clients and dedicated servers
         // agree on airborne motion. A pulse expires naturally if the chest is removed.
-        if (player.isShiftKeyDown() && player.tickCount % 4 == 0
+        // Descending on the shutdown tick isn't a thrust request for the replacement chest.
+        if (!wasFlying && player.isShiftKeyDown() && player.tickCount % 4 == 0
                 && !player.onClimbable() && activate(player, EquipmentSlot.CHEST, 10)) {
             var lift = player.getEffect(MobEffects.LEVITATION);
             if (lift == null || (lift.getAmplifier() == 0 && lift.endsWithin(1))) {

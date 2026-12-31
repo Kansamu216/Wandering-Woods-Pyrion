@@ -18,7 +18,7 @@ import net.minecraft.world.item.Items;
 
 /** Interactive illustrations on the paper page. All coordinates are in scaled GUI pixels. */
 final class JournalSheet {
-    private static final int INK = 0xff40291e, GREEN = 0xff245344, RUST = 0xff923e24;
+    private static final int INK = JournalStyle.INK, GREEN = JournalStyle.EMPH, RUST = 0xff9b4029;
     private final Font font;
     private final JournalRecipes recipes;
     private final java.util.Map<String, GuideRoute.Node> articles = new LinkedHashMap<>();
@@ -132,6 +132,7 @@ final class JournalSheet {
 
     // Count the whole batch, including repeated slots and interchangeable tag members.
     void prepare(Page recipe, Inventory inventory) {
+        small = recipe.cells().size() <= 2 && switch(recipe.layout()){case MIX,GRID,EQUIP,EXTRACT -> false; default -> true;};
         lines.clear();
         slots.clear();
         var groups = new LinkedHashMap<List<Item>, Line>();
@@ -149,9 +150,17 @@ final class JournalSheet {
         lines.addAll(groups.values());
     }
 
-    int height() { return 99 + lines.size() * 18; }
+    private boolean small;
 
-    void draw(GuiGraphics g, Page recipe, int left, int top, int right) {
+    private int roomHeight=203;
+    private boolean tight(){return !small&&lines.size()==3&&roomHeight>=147&&roomHeight<163;}
+    int bandY(){return small?62:tight()?85:92;}
+    private int labelH(){return tight()?14:17;}
+    private int pitch(){return tight()?16:18;}
+    private int perPage(){return Math.max(1,(roomHeight-bandY()-labelH())/pitch());}
+    int lastStockPage(int height){roomHeight=height;return Math.max(0,(lines.size()-1)/perPage());}
+
+    void draw(GuiGraphics g, Page recipe, int left, int top, int right, int stockPage) {
         var station = recipe.station();
         g.renderItem(station, left, top);
         item(station, left, top, 16, 16, 1);
@@ -166,7 +175,7 @@ final class JournalSheet {
         };
         int suffixWidth = Math.min(font.width(suffix), (right - left) / 2);
         int end = right - 6 - suffixWidth;
-        g.drawString(font, font.substrByWidth(station.getHoverName(), end - left - 21).getString(), left + 18, top + 4, GREEN, false);
+        g.drawString(font, font.substrByWidth(station.getHoverName(), end - left - 23).getString(), left + 20, top + 4, GREEN, false);
         if (!suffix.isEmpty()) JournalButton.label(g, font, Component.literal(suffix), end, top + 4, suffixWidth + 2, RUST);
         boolean equipment = recipe.layout() == Layout.EQUIP;
         boolean grid = equipment || recipe.layout() == Layout.GRID || recipe.layout() == Layout.MIX;
@@ -174,7 +183,7 @@ final class JournalSheet {
         boolean compact = right - left < width + 36;
         boolean stacked = compact && !grid && recipe.layout() != Layout.EXTRACT;
         int start = Math.max(left + 1, (left + right - width - (stacked ? 0 : 48)) / 2);
-        int middle = top + (stacked ? 32 : 47);
+        int middle = top + (stacked ? 32 : small ? 34 : tight()?45:48);
         int output = compact ? right - 21 : Math.min(right - 20, start + width + 25);
         if (recipe.layout() == Layout.EXTRACT) {
             var tool = new ItemStack(Alchemy.Essence.of(recipe.result()).tool.item.get());
@@ -209,32 +218,47 @@ final class JournalSheet {
             drawSlot(g, recipe.result(), output, middle - 8, true);
             links.add(new Link(output, middle - 8, 16, 16, recipe.result(), null, List.of(), 1));
         }
-        int y = top + 81;
-        g.hLine(left, right - 6, y, 0x88774827);
+        int y = top + (small?49:tight()?74:79);
+        var result = recipe.result();
+        var caption = result.getHoverName().copy().append(" ×" + result.getCount());
+        JournalButton.label(g,font,caption,left,y,right-left-4,JournalStyle.ACC);
+        y = top + bandY();
         var have = Component.translatable("journal.pyrion.counts");
+        if(lines.size()>perPage())have=Component.literal(have.getString().replace(" ",""));
         int room = right - left - 7;
-        int countWidth = Math.min(room / 2, font.width(have) + 2);
-        JournalButton.label(g, font, Component.translatable("journal.pyrion.batch"), left, y + 5, room - countWidth, GREEN);
-        JournalButton.label(g, font, have, left + room - countWidth, y + 5, countWidth, GREEN);
-        y += 17;
-        for (var line : lines) {
-            item(line.display, left, y, right - left - 5, 17, line.choices);
+        int countWidth = Math.max(4, Math.min(lines.size()>perPage()?room-74:room/2, font.width(have)+2));
+        JournalStyle.cut(g,left,y,room+2,14,2,0xfff6d59c);
+        var batch=Component.translatable("journal.pyrion.batch");
+        JournalButton.label(g, font, batch, left + 1, y + 3, lines.size() > perPage() ? 19 : room - countWidth - 4, JournalStyle.INK);
+        JournalButton.label(g, font, have, left + room - countWidth - 2, y + 3, countWidth, JournalStyle.INK);
+        if(lines.size()>perPage()){
+            String n=(stockPage+1)+"/"+Math.ceilDiv(lines.size(),perPage());
+            JournalButton.label(g,font,Component.literal(n),left+35,y+3,21,JournalStyle.ACC);
+        }
+        y += labelH();
+        for(int index=stockPage*perPage();index<Math.min(lines.size(),(stockPage+1)*perPage());index++){
+            var line=lines.get(index);
+            item(line.display, left, y, right - left - 5, Math.min(17,pitch()), line.choices);
             var link = links.getLast();
             String count = line.available + " / " + line.needed;
             int x = right - 7 - font.width(count);
-            if (line.available >= line.needed) g.fill(left, y, right - 5, y + 17, 0x16507449);
+            if (line.available >= line.needed) g.fill(left, y, right - 5, y + Math.min(17,pitch()), 0x16507449);
+            JournalImprint.draw(g,line.display,left,y);
             g.renderItem(line.display, left, y);
             String mark = link.active() ? " ›" : "";
-            var name = font.substrByWidth(line.display.getHoverName(), x - left - 21 - font.width(mark));
-            g.drawString(font, name.getString() + mark, left + 18, y + 4, link.active() ? GREEN : INK, false);
+            var name = font.substrByWidth(line.display.getHoverName(), x - left - 23 - font.width(mark));
+            g.drawString(font, name.getString() + mark, left + 20, y + 4, link.active() ? GREEN : INK, false);
             g.drawString(font, count, x, y + 4, line.available >= line.needed ? GREEN : RUST, false);
-            y += 18;
+            JournalPaper.ledger(g,left,right,y+pitch()-1);
+            y += pitch();
         }
     }
 
     private void drawSlot(GuiGraphics g, ItemStack stack, int x, int y, boolean accent) {
-        g.fill(x - 1, y - 1, x + 17, y + 17, accent ? 0x55577146 : 0x28734522);
-        g.renderOutline(x - 1, y - 1, 18, 18, accent ? GREEN : 0x95734c29);
+        if(!accent) {
+            JournalStyle.cut(g,x-1,y-1,18,18,1,stack.isEmpty()?0xffefd09b:0xffd69656);
+            g.fill(x,y,x+16,y+16,stack.isEmpty()?0xffffe3ac:0xffffd38b);
+        } else JournalStyle.pocket(g,x,y,true);
         if (stack.isEmpty()) return;
         g.renderItem(stack, x, y);
         g.renderItemDecorations(font, stack, x, y);
@@ -274,14 +298,14 @@ final class JournalSheet {
     void workshop(GuiGraphics g, int left, int top, int right) {
         int cell = workshopCell(left, right);
         int x = (left + right - 7 * cell) / 2;
-        machine(g, x, top, cell, 3, 2, 0xff8b4f32, Pyrion.CORE.get().asItem(), "kiln");
-        machine(g, x + 3 * cell, top + cell, cell, 3, 2, 0xff514655, Pyrion.STEEL_FURNACE.get().asItem(), "steel");
-        machine(g, x + 6 * cell, top + 2 * cell, cell, 1, 1, 0xff845b2c, Pyrion.CRANK.get().asItem(), "crank");
+        machine(g, x, top, cell, 3, 2, 0xffd4ae87, Pyrion.CORE.get().asItem(), "kiln");
+        machine(g, x + 3 * cell, top + cell, cell, 3, 2, 0xff94adad, Pyrion.STEEL_FURNACE.get().asItem(), "steel");
+        machine(g, x + 6 * cell, top + 2 * cell, cell, 1, 1, 0xffd4b992, Pyrion.CRANK.get().asItem(), "crank");
         int joint = x + 3 * cell;
         int y = top + cell + cell / 2;
         g.fill(joint - 5, y - 2, joint + 4, y + 2, 0xffb0e6c6);
         int drive = x + 6 * cell;
-        g.fill(drive - 3, y + cell - 2, drive + 2, y + cell + 2, 0xffffd384);
+        g.fill(drive - 3, y + cell - 2, drive + 2, y + cell + 2, JournalStyle.ACC);
     }
 
     private void machine(GuiGraphics g, int x, int y, int cell, int w, int h, int color, Item item, String article) {

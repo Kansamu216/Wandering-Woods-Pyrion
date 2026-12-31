@@ -1,7 +1,15 @@
 {
   "variants": {
-    "": {
-      "model": "pyrion:block/tide_stone"
-    }
+    "": [
+      {
+        "model": "pyrion:block/tide_stone"
+      },
+      {
+        "model": "pyrion:block/tide_stone_1"
+      },
+      {
+        "model": "pyrion:block/tide_stone_2"
+      }
+    ]
   }
 }

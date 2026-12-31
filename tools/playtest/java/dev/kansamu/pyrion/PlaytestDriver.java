@@ -49,7 +49,9 @@ public final class PlaytestDriver {
         String text=net.minecraft.client.resources.language.I18n.get("manual.pyrion.lossa.body");
         check(!text.isBlank() && !text.contains("fifteen seconds") && !text.contains("十五秒")
                 && text.contains("潮息露") && text.contains("禁卫") && text.contains("雷鳗") && text.contains("双锋")
-                && text.contains("门枕"), "Missing challenge order, gear or return instructions " + text);
+                && text.contains("首领箱"), "Missing challenge order, gear or chest instructions " + text);
+        check(net.minecraft.client.resources.language.I18n.get("manual.pyrion.trail_home.body").contains("门枕"),
+                "Missing return instructions");
         for (var id : java.util.List.of("trail_elan", "trail_sova", "trail_canyon", "trail_lossa",
                 "seal_guard", "seal_eel", "seal_duet", "stag", "golem")) {
             var k = "manual.pyrion." + id + ".body";
@@ -244,6 +246,9 @@ public final class PlaytestDriver {
             System.out.println("P0_UNLOAD stale=ignored refs=released");
         } catch(Exception ex) { System.out.println("P0_PROBE_FAILED "+ex); }
     }
+    @SubscribeEvent public static void journalHud(net.neoforged.neoforge.client.event.RenderGuiEvent.Post event) {
+        if (TRIP.equals("journal")) JournalProbe.hud(event.getGuiGraphics());
+    }
     @SubscribeEvent public static void tick(ClientTickEvent.Post event) {
         if(Boolean.getBoolean("pyrion.trail")) { TrailClient.tick(); return; }
         if(stage<0) return;
@@ -302,7 +307,7 @@ public final class PlaytestDriver {
             } else if(stage==2 && pending.isDone()) {
                 pending.join();
                 if (TRIP.equals("journal")) {
-                    if (ticks > 500) throw new IllegalStateException("journal screen did not open");
+                    if (ticks > 1200) throw new IllegalStateException("journal screen did not open");
                     if (mc.screen instanceof WorkshopGuideScreen guide && ticks > 16) {
                         JournalProbe.step(mc, guide, ROOT);
                     } else if (ticks > 16) JournalProbe.scene(mc, ROOT);

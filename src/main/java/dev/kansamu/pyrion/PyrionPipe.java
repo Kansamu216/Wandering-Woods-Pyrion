@@ -125,27 +125,34 @@ final class PyrionPipe implements IFluidHandler {
     }
 
     // An automatic pull competes only with real inlets that have a recipe ready.
-    // Resolve the winner now so tick order cannot strand a dose in storage.
-    private static SteelFurnace prefer(Level level, BlockPos pos, Direction face, SteelFurnace best) {
-        if (!level.isLoaded(pos)) return best;
+    // Keep everyone ahead of the requester, including the second and later inlets.
+    private static void queueAhead(Level level, BlockPos pos, Direction face, SteelFurnace requester,
+            List<SteelFurnace> queue) {
+        if (!level.isLoaded(pos)) return;
         var state = level.getBlockState(pos);
-        if (!state.is(Pyrion.STEEL_FURNACE.get())) return best;
+        if (!state.is(Pyrion.STEEL_FURNACE.get())) return;
         var root = SteelFurnaceBlock.controller(pos, state);
         if (!level.isLoaded(root) || !(level.getBlockEntity(root) instanceof SteelFurnace candidate)
-                || candidate == best || !candidate.needsSupplyBefore(best) || candidate.requestedDose() == 0) return best;
+                || !candidate.needsSupplyBefore(requester) || candidate.requestedDose() == 0) return;
         var inlet = level.getCapability(Capabilities.FluidHandler.BLOCK, pos, face);
-        return inlet != null && inlet.isFluidValid(0, new FluidStack(Pyrion.SOURCE.get(), 1)) ? candidate : best;
+        if (inlet != null && inlet.isFluidValid(0, new FluidStack(Pyrion.SOURCE.get(), 1))) queue.add(candidate);
+    }
+
+    private static int priority(SteelFurnace a, SteelFurnace b) {
+        if (a.needsSupplyBefore(b)) return -1;
+        return b.needsSupplyBefore(a) ? 1 : 0;
     }
 
     static void supplyFromTank(Level level, Tank tank, SteelFurnace requester) {
-        supplyFromTank(level, tank, requester, Set.of());
+        supplyFromTank(level, tank, requester, Set.of(), List.of(requester));
     }
 
     // Every outlet of a merged tank draws from one inventory. Check the attached
     // pipe networks once each, stopping at other tanks, even for a direct pull.
-    private static void supplyFromTank(Level level, Tank tank, SteelFurnace requester, Set<BlockPos> inletNetwork) {
-        if (tank.port().getFluidInTank(0).isEmpty()) return;
-        SteelFurnace best = requester;
+    private static void supplyFromTank(Level level, Tank tank, SteelFurnace requester,
+            Set<BlockPos> inletNetwork, List<SteelFurnace> inlets) {
+        if (tank.port().drain(1, FluidAction.SIMULATE).isEmpty()) return;
+        var queue = new ArrayList<>(inlets);
         var scanned = new HashSet<BlockPos>(inletNetwork);
         for (Tank member : Tank.members(tank)) {
             for (Direction direction : DIRECTIONS) {
@@ -155,17 +162,20 @@ final class PyrionPipe implements IFluidHandler {
                 if (level.getBlockState(neighbor).is(Pyrion.PIPE.get())) {
                     var pipe = new PyrionPipe(level, neighbor, face);
                     for (Endpoint port : pipe.endpoints(scanned)) {
-                        best = prefer(level, port.pos(), port.face(), best);
+                        queueAhead(level, port.pos(), port.face(), requester, queue);
                     }
                 } else {
-                    best = prefer(level, neighbor, face, best);
+                    queueAhead(level, neighbor, face, requester, queue);
                 }
             }
         }
-        if (best.pullDose(tank.port())) traceTank(tank, best);
-        // A recipient that fills before its tick will skip its own pull. Give the
-        // initiating furnace the remaining dose in this cycle if the tank can cover it.
-        if (best != requester && requester.pullDose(tank.port())) traceTank(tank, requester);
+        // Each recipient will skip its own pull once funded. Stop at the requester
+        // or the first short dose, without advancing past a higher-priority inlet.
+        queue.sort(PyrionPipe::priority);
+        for (var receiver : queue) {
+            if (receiver.pullDose(tank.port())) traceTank(tank, receiver);
+            if (receiver == requester || receiver.requestedDose() > 0) break;
+        }
     }
 
     void supplyFurnace(SteelFurnace requester) {
@@ -174,24 +184,30 @@ final class PyrionPipe implements IFluidHandler {
         try {
             var network = new HashSet<BlockPos>();
             var ports = endpoints(network);
-            SteelFurnace best = requester;
+            var inlets = new ArrayList<SteelFurnace>();
+            inlets.add(requester);
             for (Endpoint port : ports) {
-                best = prefer(level, port.pos(), port.face(), best);
+                queueAhead(level, port.pos(), port.face(), requester, inlets);
             }
+            inlets.sort(PyrionPipe::priority);
             var visitedTanks = new HashSet<Tank>();
             for (Endpoint port : ports) {
                 if (level.getBlockState(port.pos()).is(Pyrion.TANK.get())
                         && level.getBlockEntity(port.pos()) instanceof Tank tank) {
                     if (visitedTanks.contains(tank)) continue;
                     visitedTanks.addAll(Tank.members(tank));
-                    supplyFromTank(level, tank, best, network);
+                    supplyFromTank(level, tank, requester, network, inlets);
                 } else {
                     var source = level.getCapability(Capabilities.FluidHandler.BLOCK, port.pos(), port.face());
-                    if (source != null && best.pullDose(source)) {
-                        trace(level, port.pos(), port.pos().relative(port.face()), Set.of(inletOf(best)));
+                    if (source == null) continue;
+                    for (var receiver : inlets) {
+                        if (receiver.requestedDose() == 0) continue;
+                        if (!receiver.pullDose(source)) break;
+                        trace(level, port.pos(), port.pos().relative(port.face()), Set.of(inletOf(receiver)));
+                        if (receiver.requestedDose() > 0) break;
                     }
                 }
-                if (best.requestedDose() == 0) break;
+                if (requester.requestedDose() == 0) break;
             }
         } finally {
             ROUTING.remove();
@@ -211,6 +227,7 @@ final class PyrionPipe implements IFluidHandler {
             IFluidHandler selected = null;
             Endpoint destination = null;
             SteelFurnace furnace = null;
+            boolean sawFurnaceDemand = false;
             boolean storage = false;
             int capacity = 0;
             for (Endpoint endpoint : endpoints(null)) {
@@ -219,14 +236,27 @@ final class PyrionPipe implements IFluidHandler {
                 var target = level.getCapability(Capabilities.FluidHandler.BLOCK, endpoint.pos(), endpoint.face());
                 if (target == null) continue;
                 int accepted = target.fill(resource.copy(), FluidAction.SIMULATE);
-                if (accepted <= 0 || accepted < capacity) continue;
+                if (accepted <= 0) continue;
                 var state = level.getBlockState(endpoint.pos());
                 SteelFurnace candidate = null;
                 if (state.is(Pyrion.STEEL_FURNACE.get())) {
                     var root = SteelFurnaceBlock.controller(endpoint.pos(), state);
                     if (level.isLoaded(root) && level.getBlockEntity(root) instanceof SteelFurnace steel) candidate = steel;
                 }
-                if (accepted > capacity || (candidate != null && furnace != null && candidate.needsSupplyBefore(furnace))) {
+                boolean prefer = accepted > capacity;
+                if (candidate != null) {
+                    // Once any furnace needs fuel, keep prefill out of contention even
+                    // if another type of machine subsequently becomes the best receiver.
+                    boolean demand = candidate.hasUnfundedBatch();
+                    if (sawFurnaceDemand && !demand) continue;
+                    if (furnace != null) {
+                        if (demand && !sawFurnaceDemand) prefer = true;
+                        else if (accepted == capacity) prefer = demand
+                                ? candidate.needsPushBefore(furnace, accepted) : candidate.needsSupplyBefore(furnace);
+                    }
+                    sawFurnaceDemand |= demand;
+                }
+                if (prefer) {
                     furnace = candidate;
                     storage = state.is(Pyrion.TANK.get());
                     selected = target;

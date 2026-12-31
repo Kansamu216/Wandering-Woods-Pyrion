@@ -147,6 +147,9 @@ final class Kiln extends WorkshopMachine implements net.minecraft.world.WorldlyC
     }
 
     private boolean ready() {
+        var core = getBlockState();
+        if (!SteelFurnaceBlock.joined(level, worldPosition, core, 3)
+                || !SteelFurnaceBlock.joined(level, worldPosition, core, 5)) return false;
         for (var side : outputSides()) {
             var part = worldPosition.relative(side);
             if (!level.isLoaded(part)) return false;

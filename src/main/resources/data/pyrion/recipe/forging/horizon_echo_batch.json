@@ -1,0 +1,13 @@
+{
+  "type": "pyrion:forging",
+  "operation": "inlay",
+  "inputs": [
+    { "ingredient": { "item": "pyrion:echo_plate" } },
+    { "ingredient": { "item": "pyrion:essence_echo" } },
+    { "ingredient": { "item": "pyrion:glow_amber" } },
+    { "ingredient": { "item": "pyrion:sealed_vial" }, "count": 3 }
+  ],
+  "pyrion": 250,
+  "ticks": 120,
+  "result": { "id": "pyrion:echo_vial", "count": 4 }
+}

@@ -492,7 +492,7 @@ final class LossaGuardian extends Monster {
         if (!(source.getEntity() instanceof Player player)) {
             return source.is(DamageTypeTags.BYPASSES_INVULNERABILITY) && super.hurt(source, damage);
         }
-        if (!participant(player) || !inside(position())) return false;
+        if (!(damage > 0) || !participant(player) || !inside(position())) return false;
         var other = duo() ? LossaTrials.companion(world, this) : null;
         if (duo() && (other == null || LossaTrials.resetIfExpired(this, other) || duoLocked())) return false;
         if (sharedLife() && other != null) reconcileLife(other);
@@ -519,13 +519,16 @@ final class LossaGuardian extends Monster {
         var strike = team == null ? null : team.melee(player);
         if (team != null && counterOpen() && MinecraftCombat.inReach(this,player)) damage *= 2.1f;
         boolean switching = sharedLife() && ward() > 0 && marked() == 1 - duoSlot();
+        float healthBefore = getHealth();
+        float absorptionBefore = getAbsorptionAmount();
         boolean landed = false;
         try {
             landed = super.hurt(source, strike == null ? damage : strike.damage(damage));
         } finally {
             if (strike != null) strike.finish(landed);
         }
-        if (landed) credit(player);
+        // Vanilla can accept a hit without damage. Core and ward hits have their own credit paths.
+        if (landed && (getHealth() < healthBefore || getAbsorptionAmount() < absorptionBefore)) credit(player);
         if (switching && ward() == 0 && isAlive() && other != null && other.isAlive()) {
             // Pay once to the shared pool and leave the last hit to an ordinary credited attack.
             float hp = Math.max(1, Math.min(getHealth(), other.getHealth()) - .20f * getMaxHealth());
@@ -540,7 +543,8 @@ final class LossaGuardian extends Monster {
         }
         if (landed && isAlive() && behavior instanceof LossaEel eel) {
             boolean stopped = ground && groundCircuit(eel);
-            if (!stopped && move() == Move.CHARGE && LossaEel.node(link)) {
+            if (stopped) credit(player);
+            else if (move() == Move.CHARGE && LossaEel.node(link)) {
                 audio.contact(eel.links[link].getBoundingBox().getCenter(),
                         weak ? AudioBank.get("boss.eel.hit") : AudioBank.get("boss.eel.dark"));
             }

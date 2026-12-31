@@ -99,16 +99,7 @@ abstract class WorkshopFrame extends MachineBlock {
     }
 
     @Override public BlockState getStateForPlacement(BlockPlaceContext context) {
-        Direction front = context.getHorizontalDirection().getOpposite();
-        Level level = context.getLevel();
-        BlockState core = defaultBlockState().setValue(FACING, front);
-        for (int i = 0; i < count(); i++) {
-            BlockPos part = location(context.getClickedPos(), front, i);
-            if (!level.isLoaded(part) || level.isOutsideBuildHeight(part) || !level.getWorldBorder().isWithinBounds(part)
-                    || !level.getBlockState(part).canBeReplaced(context)
-                    || !level.isUnobstructed(core.setValue(cellProperty(), i), part, CollisionContext.empty())) return null;
-        }
-        return core;
+        return WorkshopPlacement.state(context, this);
     }
 
     @Override public void setPlacedBy(Level level, BlockPos pos, BlockState state, LivingEntity placer, ItemStack stack) {

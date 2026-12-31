@@ -186,7 +186,7 @@ final class QuarrySurvey {
                 var p = new BlockPos(x, QuarryTrail.y(z), z);
                 walk(test, world, p, prior);
                 var floor = world.getBlockState(p.below());
-                test.assertTrue(floor.is(Blocks.COARSE_DIRT) || floor.is(Blocks.ROOTED_DIRT)
+                test.assertTrue(TrailVerge.isTread(floor)
                         || floor.is(WorkshopTrees.BANNERFIG.planks.get()), "Unmarked quarry path " + p + floor);
                 prior = p;
                 sample.add(p.toShortString() + " " + floor);

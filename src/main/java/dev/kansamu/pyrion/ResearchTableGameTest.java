@@ -70,6 +70,54 @@ public final class ResearchTableGameTest {
     }
 
     @GameTest(template = "kiln_test")
+    public static void researchFullPackVialExchange(GameTestHelper test) {
+        var level = test.getLevel();
+        var player = test.makeMockPlayer(GameType.SURVIVAL);
+        var pos = test.absolutePos(new BlockPos(2, 2, 2));
+        var desk = table(level, player, pos);
+        put(player, pos, new ItemStack(Pyrion.VIAL.get()));
+        var empty = desk.pieces.getFirst();
+        var inventory = player.getInventory();
+        for (int i = 0; i < inventory.items.size(); i++) inventory.setItem(i, new ItemStack(Items.DIRT, 64));
+        var doses = new ItemStack(Infusion.TIDE.vial.get(), 2);
+        put(player, pos, doses);
+        test.assertTrue(desk.pieces.getFirst() == empty && doses.getCount() == 2, "Full pack spent a dose");
+        player.setShiftKeyDown(true);
+        var event = new PlayerInteractEvent.RightClickBlock(player, HAND, pos, hit(pos));
+        ResearchTable.takeSample(event);
+        test.assertTrue(event.isCanceled() && desk.pieces.getFirst() == empty, "Full pack ejected the vial");
+        player.setShiftKeyDown(false);
+        inventory.setItem(9, new ItemStack(Pyrion.VIAL.get(), 63));
+        put(player, pos, doses);
+        test.assertTrue(inventory.getItem(9).getCount() == 64 && doses.getCount() == 1
+                && ItemStack.matches(desk.pieces.getFirst().sample, doses), "Vial did not merge exactly once");
+        put(player, pos, doses);
+        test.assertTrue(doses.getCount() == 1, "Repeated tap spent another dose");
+        put(player, pos, new ItemStack(Pyrion.VIAL.get()));
+        test.assertTrue(ItemStack.matches(player.getMainHandItem(), doses)
+                && desk.pieces.getFirst().sample.is(Pyrion.VIAL.get()), "Last item did not exchange in hand");
+        test.succeed();
+    }
+
+    @GameTest(template = "kiln_test")
+    public static void researchLiftEmptyVialOnlyOnDirectTap(GameTestHelper test) {
+        var level = test.getLevel();
+        var player = test.makeMockPlayer(GameType.SURVIVAL);
+        var pos = test.absolutePos(new BlockPos(2, 2, 2));
+        var desk = table(level, player, pos);
+        var vial = new ItemStack(Pyrion.VIAL.get());
+        vial.set(DataComponents.CUSTOM_NAME, Component.literal("Tide"));
+        var expected = vial.copy();
+        put(player, pos, vial);
+        desk.getBlockState().useWithoutItem(level, player, at(pos, 1, 1));
+        test.assertTrue(desk.pieces.size() == 1 && player.getMainHandItem().isEmpty(), "Near miss took vial");
+        desk.getBlockState().useWithoutItem(level, player, hit(pos));
+        test.assertTrue(desk.pieces.isEmpty() && ItemStack.matches(player.getMainHandItem(), expected),
+                "Direct tap lost the empty vial or its components");
+        test.succeed();
+    }
+
+    @GameTest(template = "kiln_test")
     public static void tabletopFourCornersAndJoint(GameTestHelper test) {
         var level = test.getLevel();
         var player = test.makeMockPlayer(GameType.SURVIVAL);
@@ -548,6 +596,12 @@ public final class ResearchTableGameTest {
         put(player, lamp, new ItemStack(guide));
         test.assertTrue(level.getBlockState(lamp).getValue(PyrionLantern.MEMORY) == PyrionLantern.GUIDE
                 && player.getMainHandItem().is(Pyrion.VIAL.get()), "Lantern did not accept guide sample");
+        var visitor = test.makeMockPlayer(GameType.SURVIVAL);
+        var bag = visitor.getInventory();
+        for (int i = 0; i < bag.items.size(); i++) bag.items.set(i, new ItemStack(Items.STONE, 64));
+        put(visitor, lamp, new ItemStack(Pyrion.VIAL.get(), 2));
+        test.assertTrue(level.getBlockState(lamp).getValue(PyrionLantern.MEMORY) == PyrionLantern.GUIDE
+                && visitor.getMainHandItem().getCount() == 2, "Full inventory ejected a stored guide sample");
         pluck(player, start);
         var lit = net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT;
         test.runAfterDelay(8, () -> test.assertTrue(level.getBlockState(start).getValue(lit)
@@ -667,15 +721,13 @@ public final class ResearchTableGameTest {
         for (var signature : Infusion.values()) {
             var plates = book.making(new ItemStack(signature.plate.get()));
             var drinks = book.making(new ItemStack(signature.vial.get()));
-            int expectedDrinks = switch (signature) {
-                case DRIFT, RIME, CINDER -> 3;
-                case ECHO, TIDE -> 2;
-            };
             test.assertTrue(plates.size() == 2 && plates.stream().allMatch(page -> page.station().is(Pyrion.RESEARCH_TABLE.get().asItem()))
                     && plates.stream().anyMatch(page -> page.cells().size() == 4 && page.fluid() == 250)
                     && plates.stream().anyMatch(page -> page.cells().size() == 3 && page.fluid() == 0),
                     "Missing bottled or loose specimen route for " + signature);
-            test.assertTrue(drinks.size() == expectedDrinks
+            test.assertTrue(drinks.size() == 3
+                    && drinks.stream().anyMatch(page -> page.station().is(Pyrion.FORGING_TABLE.get().asItem())
+                            && page.layout() == JournalRecipes.Layout.FORGE)
                     && drinks.stream().anyMatch(page -> page.station().is(Pyrion.BREW_POT.get().asItem()))
                     && drinks.stream().anyMatch(page -> page.station().is(Pyrion.MECHANICAL_POT.get().asItem())),
                     "Wrong drink sources for " + signature);

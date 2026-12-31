@@ -1,7 +1,30 @@
 {
   "variants": {
-    "": {
-      "model": "pyrion:block/emberthorn_leaves"
-    }
+    "": [
+      {
+        "model": "pyrion:block/emberthorn_leaves"
+      },
+      {
+        "model": "pyrion:block/emberthorn_leaves_spur"
+      },
+      {
+        "model": "pyrion:block/emberthorn_leaves_fuse"
+      },
+      {
+        "model": "pyrion:block/emberthorn_leaves_fork"
+      },
+      {
+        "model": "pyrion:block/emberthorn_leaves_taper"
+      },
+      {
+        "model": "pyrion:block/emberthorn_leaves_flare"
+      },
+      {
+        "model": "pyrion:block/emberthorn_leaves_crown"
+      },
+      {
+        "model": "pyrion:block/emberthorn_leaves_hook"
+      }
+    ]
   }
 }

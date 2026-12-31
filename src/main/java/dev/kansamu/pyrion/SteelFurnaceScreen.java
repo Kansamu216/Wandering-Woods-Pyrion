@@ -21,6 +21,10 @@ final class SteelFurnaceScreen extends WorkshopScreen<SteelFurnaceMenu> {
                 refining ? red.product().getDescription() : Component.translatable("screen.pyrion.steel.output"),
                 menu.progress(), SteelFurnace.TICKS);
         reservoir(g, menu.fluid(), SteelFurnace.CAPACITY, Component.literal(menu.fluid() + " / " + SteelFurnace.CAPACITY + " mB"));
-        status(g, Component.translatable("screen.pyrion.steel.status." + menu.status()), menu.status() == 3);
+    }
+
+    @Override Component processStatus() {
+        if (menu.status() == 4) return null;
+        return Component.translatable("screen.pyrion.steel.status." + menu.status());
     }
 }

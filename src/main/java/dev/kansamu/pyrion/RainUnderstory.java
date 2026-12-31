@@ -47,6 +47,7 @@ final class RainUnderstory extends Feature<NoneFeatureConfiguration> {
         figFringe(level, sites);
         orchardFringe(level, sites);
         shoreline(level, sites);
+        rootFringe(level, sites);
         moss(level, sites, random);
         ferns(level, sites, random);
         // A clipped patch or a second pass through an existing thicket may have
@@ -80,17 +81,23 @@ final class RainUnderstory extends Feature<NoneFeatureConfiguration> {
                         ? level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.OCEAN_FLOOR_WG, x, z)
                         : origin.getY();
                 int bottom = Math.max(minY, top - 48);
+                int lowestLeaf = Integer.MAX_VALUE;
                 for (int y = Math.min(maxY, top); y >= bottom; y--) {
                     var pos = column.atY(y);
                     var state = level.getBlockState(pos);
                     if (!state.getFluidState().isEmpty()) break;
-                    if (state.is(BlockTags.LEAVES)) continue;
+                    if (state.is(BlockTags.LEAVES)) {
+                        lowestLeaf = y;
+                        continue;
+                    }
                     if (!open(state)) break;
                     var ground = level.getBlockState(pos.below());
                     if (!soil(ground)) continue;
                     if (level.ensureCanWrite(pos) && level.ensureCanWrite(pos.below()) && clear(level, pos)
                             && !resinAccess(level, pos)) {
-                        sites.add(new Site(pos, shade(level, pos)));
+                        // Reuse leaves seen on the way down. An origin below the canopy still needs the upward check.
+                        boolean shaded = lowestLeaf <= y + SHADE_HEIGHT || shade(level, pos);
+                        sites.add(new Site(pos, shaded, ForestFloor.bed(level.getSeed(), x, z)));
                     }
                     break;
                 }
@@ -109,6 +116,10 @@ final class RainUnderstory extends Feature<NoneFeatureConfiguration> {
                 var neighbor = pos.relative(side);
                 if ((neighbor.getX() >> 4) != (pos.getX() >> 4) || (neighbor.getZ() >> 4) != (pos.getZ() >> 4)) continue;
                 var trunk = level.getBlockState(neighbor);
+                if (site.shade && trunk.is(BlockTags.LOGS) && !trunk.is(plum)
+                        && !trunk.is(WorkshopTrees.BANNERFIG.log.get()) && level.getBlockState(neighbor.above()).is(trunk.getBlock())) {
+                    site.root = true;
+                }
                 if (trunk.is(willow) && openWaterBeside(level, pos)) {
                     site.used = carpet(level, site);
                     break;
@@ -122,6 +133,28 @@ final class RainUnderstory extends Feature<NoneFeatureConfiguration> {
                     }
                 }
             }
+        }
+    }
+
+    // One sheltered trunk per patch. The cap can be collected and studied, the two
+    // lower companions leave the other sides open. Never place on the trunk itself.
+    private static void rootFringe(WorldGenLevel level, List<Site> sites) {
+        Site root = null;
+        for (Site site : sites) {
+            if (site.used || !site.root) continue;
+            if (root == null || site.bed > root.bed) root = site;
+        }
+        if (root == null) return;
+        boolean wet = root.bed > .12;
+        Block accent = wet ? ForestFlora.HONEY_CAP.block.get() : root.bed < -.22
+                ? ForestFlora.RUST_FROND.block.get() : WorkshopTrees.FAN_FERN.get();
+        if (!plant(level, root, accent)) return;
+        int placed = 0;
+        for (Site site : sites) {
+            if (site.used || !site.shade || site.root || site.pos.distManhattan(root.pos) != 1) continue;
+            if (wet && placed == 0) site.used = carpet(level, site);
+            else plant(level, site, wet ? WorkshopTrees.FAN_FERN.get() : Blocks.FERN);
+            if (site.used && ++placed == 2) break;
         }
     }
 
@@ -238,7 +271,8 @@ final class RainUnderstory extends Feature<NoneFeatureConfiguration> {
             boolean first = true;
             for (Site site : sites) {
                 if (site.used || distance(site, center) > 1) continue;
-                if (random.nextFloat() > (site.shade ? 0.65F : 0.45F)) continue;
+                if (Math.abs(site.pos.getY() - center.pos.getY()) > 1) continue;
+                if (random.nextFloat() > (site.shade ? .67 : .34) + .26 * site.bed) continue;
                 if (!mossGround(level, site)) continue;
                 site.used = true;
                 if (first || random.nextFloat() < 0.5F) carpet(level, site);
@@ -268,16 +302,19 @@ final class RainUnderstory extends Feature<NoneFeatureConfiguration> {
             plant(level, center, Blocks.FERN);
             for (Site site : sites) {
                 if (site.used || distance(site, center) > 1) continue;
-                if (random.nextFloat() <= (site.shade ? 0.55F : 0.25F)) plant(level, site, Blocks.FERN);
+                if (Math.abs(site.pos.getY() - center.pos.getY()) > 1) continue;
+                if (random.nextFloat() <= (site.shade ? .58 : .23) + .21 * site.bed) {
+                    plant(level, site, site.shade && site.bed > .48 ? WorkshopTrees.FAN_FERN.get() : Blocks.FERN);
+                }
             }
         }
     }
 
     private static void largeFern(WorldGenLevel level, List<Site> sites, RandomSource random) {
-        Site site = unused(sites, random, false);
-        if (site == null || !open(level.getBlockState(site.pos))) return;
+        Site site = unused(sites, random, true);
+        if (site == null || (!site.shade && site.bed < -.18) || !open(level.getBlockState(site.pos))) return;
         var upper = site.pos.above();
-        if (!level.getBlockState(upper).isAir()) return;
+        if (!level.ensureCanWrite(upper) || !level.getBlockState(upper).isAir()) return;
         var lower = Blocks.LARGE_FERN.defaultBlockState();
         if (!lower.canSurvive(level, site.pos)) return;
         level.setBlock(site.pos, lower, 2);
@@ -286,23 +323,24 @@ final class RainUnderstory extends Feature<NoneFeatureConfiguration> {
     }
 
     private static void azaleas(WorldGenLevel level, List<Site> sites, RandomSource random) {
-        Site center = unused(sites, random, true);
-        if (center == null) return;
-        plant(level, center, Blocks.AZALEA);
-        for (Site site : sites) {
-            if (site.used || distance(site, center) > 1) continue;
-            if (random.nextFloat() <= (site.shade ? 0.6F : 0.25F)) plant(level, site, Blocks.AZALEA);
+        // Keep the solid shrubs in short pairs. Prefer the transition from shade to light.
+        // Sites are in x/z order. Consecutive entries can form a pair without a second terrain scan.
+        int start = random.nextInt(sites.size() - 1);
+        Site center = null, flower = null;
+        for (int i = 0; i < sites.size() - 1; i++) {
+            int j = (start + i) % (sites.size() - 1);
+            Site a = sites.get(j), b = sites.get(j + 1);
+            if (a.used || b.used || !a.shade && !b.shade || a.pos.distManhattan(b.pos) != 1) continue;
+            center = a.shade ? a : b;
+            flower = center == a ? b : a;
+            if (!flower.shade) break;
         }
-        for (Site site : sites) {
-            if (!site.used && distance(site, center) <= 1 && plant(level, site, Blocks.FLOWERING_AZALEA)) return;
-        }
-        Site flower = unused(sites, random, false);
-        if (flower != null) plant(level, flower, Blocks.FLOWERING_AZALEA);
+        if (center != null && plant(level, center, Blocks.AZALEA)) plant(level, flower, Blocks.FLOWERING_AZALEA);
     }
 
     private static void scatter(WorldGenLevel level, List<Site> sites, RandomSource random) {
         for (Site site : sites) {
-            if (site.used || random.nextFloat() > (site.shade ? 0.18F : 0.05F)) continue;
+            if (site.used || random.nextFloat() > (site.shade ? .20 : .04) + .08 * site.bed) continue;
             if (random.nextBoolean()) plant(level, site, Blocks.FERN);
             else if (carpet(level, site)) site.used = true;
         }
@@ -423,11 +461,13 @@ final class RainUnderstory extends Feature<NoneFeatureConfiguration> {
     private static final class Site {
         private final BlockPos pos;
         private final boolean shade;
-        private boolean used;
+        private final double bed;
+        private boolean root, used;
 
-        private Site(BlockPos pos, boolean shade) {
+        private Site(BlockPos pos, boolean shade, double bed) {
             this.pos = pos;
             this.shade = shade;
+            this.bed = bed;
         }
     }
 }

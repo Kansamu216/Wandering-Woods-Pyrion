@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "conditions": [{ "condition": "minecraft:survives_explosion" }],
+      "entries": [{ "type": "minecraft:item", "name": "pyrion:breath_garden" }]
+    },
+    {
+      "rolls": 1,
+      "conditions": [
+        { "condition": "minecraft:survives_explosion" },
+        { "condition": "minecraft:block_state_property", "block": "pyrion:breath_garden", "properties": { "lift": "true" } }
+      ],
+      "entries": [{ "type": "minecraft:item", "name": "pyrion:drift_plate" }]
+    }
+  ]
+}

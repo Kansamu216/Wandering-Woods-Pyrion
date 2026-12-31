@@ -1,7 +1,18 @@
 {
   "variants": {
-    "": {
-      "model": "pyrion:block/brinewood_leaves"
-    }
+    "": [
+      {
+        "model": "pyrion:block/brinewood_leaves"
+      },
+      {
+        "model": "pyrion:block/brinewood_leaves_1"
+      },
+      {
+        "model": "pyrion:block/brinewood_leaves_2"
+      },
+      {
+        "model": "pyrion:block/brinewood_leaves_3"
+      }
+    ]
   }
 }

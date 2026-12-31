@@ -13,6 +13,10 @@ import org.lwjgl.glfw.GLFW;
 final class JournalProbe {
     private static int age, sceneTicks;
     static void scene(Minecraft mc, Path output) {
+        if (age >= 95 && (mc.screen == null || mc.screen instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen)) {
+            tour(mc, null, output, age++ - 95);
+            return;
+        }
         if (age != 72 || mc.screen == null) return;
         if (++sceneTicks == 45) {
             shot(mc, output, "ponder");
@@ -38,9 +42,100 @@ final class JournalProbe {
         guide.mouseClicked(b.getX()+5, b.getY()+5, 0);
         guide.mouseReleased(b.getX()+5, b.getY()+5, 0);
     }
+    private static final List<String> LOCALES = List.of("zh_cn", "en_us", "fr_fr", "ja_jp", "zh_tw");
+    private static void show(Minecraft mc, String page) {
+        mc.setScreen(new WorkshopGuideScreen(new WorkshopGuide.Progress(0, 0, page, "12, 70, 18", true,
+                List.of("woods","lossa","forest_wood","seal_guard","assembly_table","study","frame","jade","gate","glue","steel"))));
+    }
+    private static Component cue;
+    static void hud(net.minecraft.client.gui.GuiGraphics gui) {
+        if (cue != null) new BossRibbon(gui, 12).hint(cue, 1f, 48);
+    }
+    private static void tour(Minecraft mc, WorkshopGuideScreen screen, Path out, int tick) {
+        int i = tick / 104;
+        if (i >= LOCALES.size()) {
+            System.out.println("JOURNAL_CONTROLS_OK");
+            mc.setScreen(null);
+            PlaytestDriver.finish(mc);
+            return;
+        }
+        String lang = LOCALES.get(i);
+        String prefix = lang+"-";
+        switch (tick % 104) {
+            case 0 -> {
+                if(i!=0) {
+                    mc.getLanguageManager().setSelected(lang);
+                    mc.options.languageCode = lang;
+                    mc.reloadResourcePacks();
+                }
+            }
+            case 4 -> {
+                require(mc.getLanguageManager().getSelected().equals(lang), "language "+lang);
+                System.out.println("JOURNAL_LOCALE " + lang + " " + Component.translatable("manual.pyrion.seal_eel").getString());
+                show(mc, "gate");
+            }
+            case 12 -> {shot(mc,out,prefix+"gate");show(mc,"lossa");}
+            case 20 -> {shot(mc,out,prefix+"lossa");show(mc,"outfitting");}
+            case 28 -> {
+                shot(mc,out,prefix+"gear");
+                screen.mouseScrolled(screen.width*.35,screen.height*.5,0,-1);
+            }
+            case 37 -> {shot(mc,out,prefix+"gear2");show(mc, "seal_eel");}
+            case 45 -> {
+                shot(mc,out,prefix+"eel");
+                mc.setScreen(new WorkshopGuideScreen(new WorkshopGuide.Progress(0,0,"","",true,List.of("lossa","woods","seal_guard"))));
+            }
+            case 52 -> {
+                shot(mc,out,prefix+"leads");
+                var search=field(screen);
+                require(search.visible, "search input "+lang);
+                search.setValue("zztest-missing");
+            }
+            case 59 -> {shot(mc,out,prefix+"empty");show(mc,"trail_elan");}
+            case 69 -> {
+                shot(mc,out,prefix+"elan");
+                mc.setScreen(null);
+                cue = Component.translatable("pyrion.stag.channel",
+                    Component.translatable(Pyrion.RESONANT_FRUIT.get().getDescriptionId()).withColor(0xffac75));
+            }
+            case 76 -> {
+                shot(mc,out,prefix+"stag");
+                cue = Component.translatable("pyrion.lossa_guard.tide").withColor(0x9af2ff);
+            }
+            case 83 -> {
+                shot(mc,out,prefix+"guard");
+                cue = Component.translatable("pyrion.lossa_eel.charge").withColor(0xd7c2ff);
+            }
+            case 90 -> {
+                shot(mc,out,prefix+"charge");
+                cue = null;
+                var tip = Component.translatable("pyrion.rain_cache.overflow");
+                var book = Pyrion.JOURNAL.get().getDefaultInstance();
+                WorkshopHints.accept(new WorkshopReading(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(book.getItem()),
+                        mc.level.dimension().location(), mc.player.blockPosition(), tip));
+                mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player) {
+                    @Override public void render(net.minecraft.client.gui.GuiGraphics gui, int x, int y, float partial) {
+                        super.render(gui, 0, 0, partial);
+                        gui.renderTooltip(font, book, leftPos + 16, topPos + 148);
+                    }
+                });
+            }
+            case 97 -> {
+                shot(mc,out,prefix+"overflow");
+                WorkshopHints.clear();
+                show(mc,"gate");
+            }
+        }
+    }
     static void step(Minecraft mc, WorkshopGuideScreen guide, Path output) {
         var input = field(guide);
+        if (age >= 95) {
+            tour(mc,guide,output,age++ - 95);
+            return;
+        }
         switch (++age) {
+            // The cover runs on wall time and may still be opening during catch-up ticks.
+            case 1 -> { guide.mouseClicked(1, 1, 0); guide.mouseReleased(1, 1, 0); }
             case 6 -> {
                 require(input.visible, "fresh opening");
                 shot(mc, output, "start");
@@ -58,8 +153,8 @@ final class JournalProbe {
                 require(input.visible, "progress change");
                 shot(mc, output, "coast");
                 guide.mouseClicked(input.getX()+3,input.getY()+3,0);
-                for (char c : "回雷".toCharArray()) guide.charTyped(c, 0);
-                require(input.getValue().equals("回雷"), "typing");
+                for (char c : Component.translatable("manual.pyrion.seal_eel").getString().toCharArray()) guide.charTyped(c, 0);
+                require(input.getValue().equals(Component.translatable("manual.pyrion.seal_eel").getString()), "typing");
             }
             case 24 -> {
                 shot(mc, output, "search");
@@ -69,7 +164,7 @@ final class JournalProbe {
             case 32 -> {
                 shot(mc, output, "eel");
                 guide.mouseClicked(1,1,1);
-                require(input.visible && input.getValue().equals("回雷"), "keep search");
+                require(input.visible && input.getValue().equals(Component.translatable("manual.pyrion.seal_eel").getString()), "keep search");
                 guide.mouseClicked(1,1,1);
                 require(input.getValue().isEmpty(), "clear search");
                 button(guide,"journal.pyrion.bookmark.exploration");
@@ -129,11 +224,7 @@ final class JournalProbe {
                 require(!input.visible, "explicit research page");
                 shot(mc, output, "research");
             }
-            case 96 -> {
-                System.out.println("JOURNAL_CONTROLS_OK");
-                mc.setScreen(null);
-                PlaytestDriver.finish(mc);
-            }
+
         }
     }
 }

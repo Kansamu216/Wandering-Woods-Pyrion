@@ -11,6 +11,7 @@ final class WoodlandClearance {
 
     static boolean reserved(WorldGenLevel world, BlockPos pos) {
         if (!(world instanceof WorldGenRegion)) return false;
+        if (WoodlandBrook.corridor(pos.getX(), pos.getZ())) return true;
         if (ForestSanctuary.near(pos.getX(),pos.getZ(),0)) return true;
         if (CrownStone.within(pos.getX(), pos.getZ(), 26)) return true;
         if (QuarryTrail.near(pos.getX(), pos.getZ(), 7)) return true;

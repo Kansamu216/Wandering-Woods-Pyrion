@@ -78,6 +78,16 @@ public final class HorizonMaintenanceGameTest {
                         && pages.stream().distinct().count() == pages.size(), "Missing or duplicate source for " + entry.key());
             }
         }
+        for (var study : List.of(FieldStudy.TIDE, FieldStudy.DRIFT, FieldStudy.RIME, FieldStudy.CINDER)) {
+            var topic = nodes.stream().filter(node -> node.study() == study).findFirst().orElseThrow();
+            var recipes = locked.pagesFor(topic);
+            test.assertTrue(recipes.stream().filter(page -> page.result().is(Pyrion.FOCUS.get())
+                    && page.result().getCount() == 2 && page.fluid() == 500).count() == 1,
+                    "Missing four-region focus before brewing research " + study);
+            test.assertTrue(recipes.stream().anyMatch(page -> page.result().is(Pyrion.REED_SPRING.get())
+                    && page.result().getCount() == 4) == (study != FieldStudy.TIDE),
+                    "Regional spring inputs do not match " + study);
+        }
         var springs = locked.making(new ItemStack(Pyrion.REED_SPRING.get()));
         test.assertTrue(springs.stream().map(page -> page.result().getCount()).sorted().toList().equals(List.of(2, 4, 8))
                 && locked.chapter("outfitting").containsAll(springs)

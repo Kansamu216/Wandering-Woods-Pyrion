@@ -143,7 +143,10 @@ final class Apothecary extends BaseEntityBlock {
             int water = stack.is(Items.WATER_BUCKET) ? (contents.mechanical() ? CAPACITY : BUCKET_WATER) :
                     stack.is(Items.POTION) && potion != null && potion.is(Potions.WATER) ? WATER : 0;
             if (water > 0) {
-                if (contents.water + water > (contents.mechanical() ? CAPACITY : BUCKET_WATER)) return ItemInteractionResult.FAIL;
+                if (contents.water + water > (contents.mechanical() ? CAPACITY : BUCKET_WATER)) {
+                    // FAIL still lets vanilla pour the rejected bucket or drink the water bottle.
+                    return contents.mechanical() ? ItemInteractionResult.FAIL : ItemInteractionResult.CONSUME_PARTIAL;
+                }
                 if (!level.isClientSide) {
                     var container = stack.is(Items.WATER_BUCKET) ? Items.BUCKET : Items.GLASS_BOTTLE;
                     player.setItemInHand(hand, ItemUtils.createFilledResult(stack, player, new ItemStack(container)));

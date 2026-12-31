@@ -18,17 +18,24 @@ public final class RootWalkGameTest {
         var chunk = new net.minecraft.world.level.ChunkPos(foot);
         var neighbor = new net.minecraft.world.level.ChunkPos(chunk.x + 1, chunk.z);
         for (int i = -6; i <= 2; i++) world.setBlockAndUpdate(foot.above(i), Blocks.AIR.defaultBlockState());
-        test.assertTrue(!FerryTrail.placeBeacon(world, chunk, foot), "Floating trail marker");
-        world.setBlockAndUpdate(foot.below(3), Blocks.STONE.defaultBlockState());
-        test.assertTrue(!FerryTrail.placeBeacon(world, neighbor, foot), "Neighbor wrote across chunk border");
-        world.setBlockAndUpdate(foot.above(2), Blocks.CHEST.defaultBlockState());
-        test.assertTrue(!FerryTrail.placeBeacon(world, chunk, foot) && world.isEmptyBlock(foot.below())
-                && world.getBlockState(foot.above(2)).is(Blocks.CHEST), "Partial post at protected block");
-        world.removeBlock(foot.above(2), false);
-        test.assertTrue(FerryTrail.placeBeacon(world, chunk, foot) && world.getBlockState(foot.below(2)).is(Blocks.TUFF)
-                && world.getBlockState(foot.above()).is(Pyrion.TRAIL_POST.get())
-                && world.getBlockState(foot.above(2)).is(Blocks.LANTERN), "Missing trail light");
-        test.assertTrue(!FerryTrail.placeBeacon(world, chunk, foot), "Duplicate pass rewrote marker");
+        test.assertTrue(!FerryTrail.placeBeacon(world, chunk, foot, true), "Floating trail marker");
+        world.setBlockAndUpdate(foot.below(), Blocks.STONE.defaultBlockState());
+        test.assertTrue(!FerryTrail.placeBeacon(world, neighbor, foot, true), "Neighbor wrote across chunk border");
+        world.setBlockAndUpdate(foot.above(), Blocks.CHEST.defaultBlockState());
+        test.assertTrue(!FerryTrail.placeBeacon(world, chunk, foot, true) && world.isEmptyBlock(foot)
+                && world.getBlockState(foot.above()).is(Blocks.CHEST), "Partial post at protected block");
+        world.removeBlock(foot.above(), false);
+        test.assertTrue(FerryTrail.placeBeacon(world, chunk, foot, false)
+                && world.getBlockState(foot).is(Blocks.MOSSY_COBBLESTONE)
+                && world.isEmptyBlock(foot.above()), "Fork should have one unlit stone");
+        test.assertTrue(!FerryTrail.placeBeacon(world, chunk, foot, true), "Replaced fork stone");
+        world.removeBlock(foot, false);
+        test.assertTrue(FerryTrail.placeBeacon(world, chunk, foot, true)
+                && world.getBlockState(foot.below()).is(Blocks.STONE)
+                && world.getBlockState(foot).is(WorkshopTrees.BANNERFIG.log.get())
+                && world.getBlockState(foot.above()).is(Blocks.LANTERN)
+                && world.isEmptyBlock(foot.above(2)), "Missing low ferry light");
+        test.assertTrue(!FerryTrail.placeBeacon(world, chunk, foot, true), "Duplicate pass rewrote marker");
         test.succeed();
     }
 
@@ -53,7 +60,17 @@ public final class RootWalkGameTest {
             }
         }
         test.assertTrue(world.getBlockState(center.above(6)).is(WorkshopTrees.BANNERFIG.log.get()), "Root arch");
-        test.assertTrue(world.getBlockState(center.offset(0, 5, 10)).is(Blocks.CALCITE), "Pale arch keystone");
+        for (var p : BlockPos.betweenClosed(center.offset(-2,0,10), center.offset(3,6,10))) {
+            var state = world.getBlockState(p);
+            test.assertTrue(!state.is(Blocks.CALCITE) && !state.is(Blocks.MOSSY_STONE_BRICKS)
+                    && !state.is(Blocks.TERRACOTTA) && !state.is(Blocks.RED_TERRACOTTA), "Freestanding gate at " + p);
+        }
+        int banks = 0;
+        for (int x : new int[]{-4, 5}) {
+            var p = center.offset(x, 0, 10);
+            if (world.getBlockState(p).is(Blocks.TUFF) && world.getBlockState(p.above()).is(Blocks.MOSS_BLOCK)) banks++;
+        }
+        test.assertTrue(banks == 1, "One grounded moss bank at the fork");
         test.assertTrue(world.getBlockState(center.offset(-2, 0, -10)).is(Pyrion.TRAIL_POST.get()), "Entrance marker");
         int seams = 0;
         for (int side : new int[]{-1, 1}) {

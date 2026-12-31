@@ -110,6 +110,12 @@ public final class Pyrion {
     static final Supplier<SimpleParticleType> ASCENT = PARTICLES.register("fruit_ascent", () -> new SimpleParticleType(false));
     static final Supplier<SimpleParticleType> RISING_FRUIT = PARTICLES.register("rising_fruit", () -> new SimpleParticleType(false));
     static final DeferredBlock<Driftfruit> DRIFTFRUIT = BLOCKS.register("driftfruit", Driftfruit::new);
+    static final DeferredBlock<FruitRack> FRUIT_RACK = BLOCKS.register("fruit_rack", FruitRack::new);
+    static final Supplier<BlockEntityType<FruitRack.Batch>> RACK_BATCH = ENTITIES.register("fruit_rack",
+            () -> BlockEntityType.Builder.of(FruitRack.Batch::new, FRUIT_RACK.get()).build(null));
+    static final Supplier<Item> DRIED_DRIFTFRUIT = ITEMS.registerSimpleItem("dried_driftfruit",
+            new Item.Properties().food(new net.minecraft.world.food.FoodProperties.Builder()
+                    .nutrition(3).saturationModifier(.5f).fast().build()));
     static final DeferredBlock<ShoreFruit> STRANDED_FRUIT = BLOCKS.register("stranded_fruit", ShoreFruit::new);
     static final DeferredBlock<ShoreFruit> FRUIT_HUSK = BLOCKS.register("fruit_husk", ShoreFruit::new);
     static final DeferredBlock<HuskLamp> HUSK_LAMP = BLOCKS.register("husk_lamp", HuskLamp::new);
@@ -121,8 +127,20 @@ public final class Pyrion {
     static final DeferredBlock<Block> RING_ORE = BLOCKS.registerSimpleBlock("ring_iron_ore", BlockBehaviour.Properties.ofFullCopy(Blocks.IRON_ORE).sound(PyrionSounds.ORE));
     static final DeferredBlock<Block> CREEKSTONE = BLOCKS.registerSimpleBlock("creekstone",
             BlockBehaviour.Properties.ofFullCopy(Blocks.TUFF).mapColor(MapColor.COLOR_CYAN));
+    static final DeferredBlock<Block> WORN_PAVERS = BLOCKS.registerSimpleBlock("worn_pavers",
+            BlockBehaviour.Properties.ofFullCopy(Blocks.STONE_BRICKS).mapColor(MapColor.TERRACOTTA_LIGHT_GRAY));
     static final DeferredBlock<Block> DUSK_SLATE = BLOCKS.registerSimpleBlock("dusk_slate",
             BlockBehaviour.Properties.ofFullCopy(Blocks.COBBLED_DEEPSLATE).mapColor(MapColor.TERRACOTTA_PURPLE));
+    static final DeferredBlock<Block> LEAF_MOULD = BLOCKS.registerSimpleBlock("leaf_mould",
+            BlockBehaviour.Properties.ofFullCopy(Blocks.ROOTED_DIRT).mapColor(MapColor.DIRT));
+    static final DeferredBlock<Block> SHELL_LIMESTONE = BLOCKS.registerSimpleBlock("shell_limestone",
+            BlockBehaviour.Properties.ofFullCopy(Blocks.CALCITE).mapColor(MapColor.SAND));
+    static final DeferredBlock<Block> LICHEN_TUFF = BLOCKS.registerSimpleBlock("lichen_tuff",
+            BlockBehaviour.Properties.ofFullCopy(Blocks.TUFF).mapColor(MapColor.TERRACOTTA_YELLOW));
+    static final DeferredBlock<Block> FROST_SCREE = BLOCKS.registerSimpleBlock("frost_scree",
+            BlockBehaviour.Properties.ofFullCopy(Blocks.ANDESITE).mapColor(MapColor.TERRACOTTA_LIGHT_BLUE));
+    static final DeferredBlock<Block> CINDER_BRECCIA = BLOCKS.registerSimpleBlock("cinder_breccia",
+            BlockBehaviour.Properties.ofFullCopy(Blocks.TUFF).mapColor(MapColor.TERRACOTTA_RED));
     static final DeferredBlock<Block> WIND_TUFF = BLOCKS.registerSimpleBlock("wind_tuff",
             BlockBehaviour.Properties.ofFullCopy(Blocks.TUFF).mapColor(MapColor.SAND));
     static final DeferredBlock<Block> GOLDEN_SOD = BLOCKS.registerSimpleBlock("golden_sod",
@@ -134,6 +152,10 @@ public final class Pyrion {
             BlockBehaviour.Properties.ofFullCopy(Blocks.ANDESITE).mapColor(MapColor.TERRACOTTA_LIGHT_BLUE));
     static final DeferredBlock<Block> BANDED_ICE = BLOCKS.registerSimpleBlock("banded_ice",
             BlockBehaviour.Properties.ofFullCopy(Blocks.PACKED_ICE));
+    static final DeferredBlock<Block> SCALE_ICE = BLOCKS.registerSimpleBlock("scale_ice",
+            BlockBehaviour.Properties.ofFullCopy(Blocks.PACKED_ICE).strength(1.3F));
+    static final DeferredBlock<Block> VEIN_ICE = BLOCKS.registerSimpleBlock("vein_ice",
+            BlockBehaviour.Properties.ofFullCopy(Blocks.PACKED_ICE));
     static final DeferredBlock<Block> RESIN_ICE = BLOCKS.registerSimpleBlock("resin_ice",
             BlockBehaviour.Properties.ofFullCopy(Blocks.PACKED_ICE).strength(.9F));
     static final Supplier<Item> FROST_RESIN = ITEMS.registerSimpleItem("frost_resin");
@@ -141,7 +163,7 @@ public final class Pyrion {
             BlockBehaviour.Properties.ofFullCopy(Blocks.CALCITE));
     static final DeferredBlock<Block> TIDE_STONE = BLOCKS.registerSimpleBlock("tide_stone",
             BlockBehaviour.Properties.ofFullCopy(Blocks.PRISMARINE));
-    static final DeferredBlock<Block> PEARL_REEF = BLOCKS.registerSimpleBlock("pearl_reef",
+    static final DeferredBlock<Block> PEARL_REEF = BLOCKS.registerBlock("pearl_reef", PearlReefBlock::new,
             BlockBehaviour.Properties.ofFullCopy(Blocks.PRISMARINE).lightLevel(state -> 6));
     static final Supplier<Item> TIDE_PEARL = ITEMS.registerSimpleItem("tide_pearl");
     static final Supplier<Item> TWIN_CREST = ITEMS.registerSimpleItem("twin_crest");
@@ -212,6 +234,8 @@ public final class Pyrion {
             () -> BlockEntityType.Builder.of(DriveUnit::new, WHEEL.get(), SHAFT.get(), GEARBOX.get(), CRANK.get()).build(null));
     static final DeferredBlock<PyrionPipeBlock> PIPE = BLOCKS.register("pyrion_pipe", PyrionPipeBlock::new);
     static final DeferredBlock<TankBlock> TANK = BLOCKS.register("pyrion_tank", TankBlock::new);
+    static final DeferredBlock<StockBoard> STOCK_BOARD = BLOCKS.register("stock_board", StockBoard::new);
+    static final DeferredBlock<BreathGarden> BREATH_GARDEN = BLOCKS.register("breath_garden", BreathGarden::new);
     static final DeferredRegister<net.minecraft.world.inventory.MenuType<?>> MENUS = DeferredRegister.create(Registries.MENU, ID);
     static final Supplier<net.minecraft.world.inventory.MenuType<ResearchNoteMenu>> RESEARCH_NOTE_MENU =
             MENUS.register("research_note", () -> net.neoforged.neoforge.common.extensions.IMenuTypeExtension.create(ResearchNoteMenu::new));
@@ -244,6 +268,7 @@ public final class Pyrion {
                 output.accept(RING_RESIN.get());
                 output.accept(RING_ORE.get());
                 output.accept(CREEKSTONE.get());
+                output.accept(WORN_PAVERS.get());
                 output.accept(DUSK_SLATE.get());
                 output.accept(CHIME_STONE.get());
                 output.accept(ROOT_BLOOM.get());
@@ -270,6 +295,9 @@ public final class Pyrion {
                 for (var plant : ForestFlora.values()) output.accept(plant.block.get());
                 for (var block : FungalBlocks.ALL) output.accept(block.get());
                 output.accept(DRIFTFRUIT.get());
+                output.accept(FRUIT_RACK.get());
+                output.accept(DRIED_DRIFTFRUIT.get());
+                RegionalTea.display(output);
                 output.accept(STRANDED_FRUIT.get());
                 output.accept(FRUIT_HUSK.get());
                 output.accept(HUSK_LAMP.get());
@@ -349,14 +377,23 @@ public final class Pyrion {
                 output.accept(PRECISION_TRANSMISSION.get());
                 InlayCore.addToTab(output);
                 output.accept(FORGING_TABLE.get());
+                output.accept(STOCK_BOARD.get());
+                output.accept(BREATH_GARDEN.get());
                 output.accept(ASSEMBLY_TABLE.get());
                 output.accept(BUCKET.get());
+                output.accept(LEAF_MOULD.get());
+                output.accept(SHELL_LIMESTONE.get());
+                output.accept(LICHEN_TUFF.get());
+                output.accept(FROST_SCREE.get());
+                output.accept(CINDER_BRECCIA.get());
                 output.accept(WIND_TUFF.get());
                 output.accept(GOLDEN_SOD.get());
                 output.accept(WIND_FLAX.get());
                 output.accept(WIND_FLOSS.get());
                 output.accept(FROST_GNEISS.get());
                 output.accept(BANDED_ICE.get());
+                output.accept(SCALE_ICE.get());
+                output.accept(VEIN_ICE.get());
                 output.accept(RESIN_ICE.get());
                 output.accept(FROST_RESIN.get());
                 output.accept(SHELLSTONE.get());
@@ -392,6 +429,7 @@ public final class Pyrion {
         ITEMS.registerSimpleBlockItem(WorkshopTrees.FAN_FERN);
         for (var block : FungalBlocks.ALL) ITEMS.registerSimpleBlockItem(block);
         ITEMS.registerSimpleBlockItem(DRIFTFRUIT);
+        ITEMS.registerSimpleBlockItem(FRUIT_RACK);
         ITEMS.register("stranded_fruit", () -> new PlaceOnWaterBlockItem(STRANDED_FRUIT.get(), new Item.Properties()));
         ITEMS.register("fruit_husk", () -> new PlaceOnWaterBlockItem(FRUIT_HUSK.get(), new Item.Properties()));
         ITEMS.registerSimpleBlockItem(HUSK_LAMP);
@@ -425,12 +463,20 @@ public final class Pyrion {
         ITEMS.registerSimpleBlockItem(SPUR_POST);
         ITEMS.registerSimpleBlockItem(RING_ORE);
         ITEMS.registerSimpleBlockItem(CREEKSTONE);
+        ITEMS.registerSimpleBlockItem(WORN_PAVERS);
         ITEMS.registerSimpleBlockItem(DUSK_SLATE);
+        ITEMS.registerSimpleBlockItem(LEAF_MOULD);
+        ITEMS.registerSimpleBlockItem(SHELL_LIMESTONE);
+        ITEMS.registerSimpleBlockItem(LICHEN_TUFF);
+        ITEMS.registerSimpleBlockItem(FROST_SCREE);
+        ITEMS.registerSimpleBlockItem(CINDER_BRECCIA);
         ITEMS.registerSimpleBlockItem(WIND_TUFF);
         ITEMS.registerSimpleBlockItem(GOLDEN_SOD);
         ITEMS.registerSimpleBlockItem(WIND_FLAX);
         ITEMS.registerSimpleBlockItem(FROST_GNEISS);
         ITEMS.registerSimpleBlockItem(BANDED_ICE);
+        ITEMS.registerSimpleBlockItem(SCALE_ICE);
+        ITEMS.registerSimpleBlockItem(VEIN_ICE);
         ITEMS.registerSimpleBlockItem(RESIN_ICE);
         ITEMS.registerSimpleBlockItem(SHELLSTONE);
         ITEMS.registerSimpleBlockItem(TIDE_STONE);
@@ -459,6 +505,8 @@ public final class Pyrion {
         ITEMS.registerSimpleBlockItem(GEARBOX);
         ITEMS.registerSimpleBlockItem(WHEEL);
         ITEMS.registerSimpleBlockItem(FORGING_TABLE);
+        ITEMS.registerSimpleBlockItem(STOCK_BOARD);
+        ITEMS.registerSimpleBlockItem(BREATH_GARDEN);
         ITEMS.registerSimpleBlockItem(ASSEMBLY_TABLE);
     }
 
@@ -478,6 +526,8 @@ public final class Pyrion {
         RootPit.register(bus);
         WoodlandStructures.register(bus);
         ForgingPlan.register(bus);
+        CulinarySeasoning.SERIALIZERS.register(bus);
+        RegionalTea.register();
         ResearchPlan.register(bus);
         RainCache.register(bus);
         LossaTrials.register(bus);
@@ -563,6 +613,7 @@ public final class Pyrion {
         event.registerBlock(Capabilities.ItemHandler.BLOCK, (level, pos, state, entity, side) ->
                 FurnacePorts.items(level, pos, state, side), CORE.get(), STEEL_FURNACE.get());
         event.registerBlock(Capabilities.ItemHandler.BLOCK, MechanicalBrewPot::items, MECHANICAL_POT.get());
+        event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, RACK_BATCH.get(), (rack, side) -> rack);
         event.registerBlock(Capabilities.FluidHandler.BLOCK, MechanicalBrewPot::fluids, MECHANICAL_POT.get());
         event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, TANK_BE.get(), (tank, side) -> tank.port());
         event.registerBlock(Capabilities.FluidHandler.BLOCK, (level, pos, state, entity, side) -> {

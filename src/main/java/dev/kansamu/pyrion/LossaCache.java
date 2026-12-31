@@ -72,6 +72,9 @@ final class LossaCache extends RainCache {
     @Override protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
                                                         Player player, InteractionHand hand, BlockHitResult hit) {
         if (!level.isClientSide && !player.isSpectator()) FieldJournal.remember(player, "lossa");
+        if (!state.getValue(RICH) && state.getValue(STAGE) == 2) {
+            return super.useItemOn(stack, state, level, pos, player, hand, hit);
+        }
         if (!state.getValue(RICH) || state.getValue(STAGE) == 1) {
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }

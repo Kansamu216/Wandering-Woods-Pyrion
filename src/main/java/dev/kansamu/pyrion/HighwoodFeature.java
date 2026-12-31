@@ -31,8 +31,11 @@ final class HighwoodFeature extends Feature<NoneFeatureConfiguration> {
         if (ancient && world instanceof net.minecraft.server.level.WorldGenRegion) {
             return FigSite.place(world, origin, false);
         }
-        if (world instanceof WorldGenRegion && world.getLevel().dimension() == GroveTravel.WOODS
-                && !ForestFloor.grows(world.getSeed(), origin.getX(), origin.getZ(), tree)) return false;
+        var stand = HighwoodStand.ORIGINAL;
+        if (world instanceof WorldGenRegion && world.getLevel().dimension() == GroveTravel.WOODS) {
+            stand = HighwoodStand.at(world.getSeed(), origin.getX(), origin.getZ());
+            if (!stand.grows(world.getSeed(), origin.getX(), origin.getZ(), tree)) return false;
+        }
         if (tree == WorkshopTrees.BANNERFIG && world instanceof net.minecraft.server.level.WorldGenRegion) {
             origin = FigSite.forestFloor(world, origin.getX(), origin.getZ());
             if (!world.getBlockState(origin.below()).is(BlockTags.DIRT) || !TrailGrade.clear(world, origin)) return false;
@@ -45,7 +48,7 @@ final class HighwoodFeature extends Feature<NoneFeatureConfiguration> {
             int along = across.getAxis() == Direction.Axis.X ? x : z;
             if (along < 4 || along > 11) across = across.getClockWise();
             var fig = new GroveFeature.Plan(tree, origin, across);
-            fig(fig, shape, across);
+            fig(fig, shape, across, stand);
             if (!fig.place(world)) return false;
             ApricotBracket.decorate(world, fig, false, across);
             fig.hangRoots(world, false);
@@ -70,13 +73,13 @@ final class HighwoodFeature extends Feature<NoneFeatureConfiguration> {
         var across = Direction.Plane.HORIZONTAL.getRandomDirection(random);
         var plan = new GroveFeature.Plan(tree, origin, across);
         if (tree == WorkshopTrees.CLOUDCROWN) return cloudcrown(plan, world, random, across);
-        if (tree == WorkshopTrees.COPPERPINE) pine(plan, random, across);
+        if (tree == WorkshopTrees.COPPERPINE) pine(plan, random, across, stand);
         else if (tree == WorkshopTrees.SILVERWILLOW) willow(plan, random, across);
-        else if (tree == WorkshopTrees.INKPLUME) inkplume(plan, random, across);
+        else if (tree == WorkshopTrees.INKPLUME) inkplume(plan, random, across, stand);
         else if (tree == WorkshopTrees.HONEYPLUM) plum(plan, random, across);
         else if (ancient) {
             if (!oldFig(plan, world, random, across)) return false;
-        } else fig(plan, random, across);
+        } else fig(plan, random, across, stand);
         return plan.place(world);
     }
 
@@ -92,6 +95,11 @@ final class HighwoodFeature extends Feature<NoneFeatureConfiguration> {
         if (weight <= 0 && bank <= 0) return false;
         var random = RandomSource.create(world.getSeed() ^ Mth.getSeed(x, 0, z));
         boolean grown = random.nextFloat() < (.62 + .3 * ridge) * weight && canopy(world, x, z, random);
+        // Keep the original emergents. Vary only the younger trees underneath them.
+        var cohort = world.getLevel().dimension() == GroveTravel.WOODS
+                ? HighwoodStand.at(world.getSeed(), x, z) : HighwoodStand.ORIGINAL;
+        weight = Math.min(1, weight * cohort.cover());
+        bank = Math.min(1, bank * cohort.cover());
         int remaining = grown ? 1 : 2;
         for (int i = 0; weight > 0 && i < 7 && remaining > 0; i++) {
             int bx = x - 3 + random.nextInt(10), bz = z - 3 + random.nextInt(10);
@@ -148,6 +156,10 @@ final class HighwoodFeature extends Feature<NoneFeatureConfiguration> {
         }
         int height = bank ? 8 + random.nextInt(10) : 10 + random.nextInt(13);
         var tree = bank && height < 12 ? WorkshopTrees.BANNERFIG : WorkshopTrees.CLOUDCROWN;
+        if (world.getLevel().dimension() == GroveTravel.WOODS) {
+            var stand = HighwoodStand.at(world.getSeed(), foot.getX(), foot.getZ());
+            height = stand.height(height, 8, bank ? 2 : 4);
+        }
         var plan = new GroveFeature.Plan(tree, foot, across);
         upright(plan, 0, 0, 0, height);
         int fork = Math.max(4, height - 3 - random.nextInt(4));
@@ -317,8 +329,8 @@ final class HighwoodFeature extends Feature<NoneFeatureConfiguration> {
         }
     }
 
-    private static void inkplume(GroveFeature.Plan plan, RandomSource random, Direction across) {
-        int top = 8 + random.nextInt(2);
+    private static void inkplume(GroveFeature.Plan plan, RandomSource random, Direction across, HighwoodStand stand) {
+        int top = stand.height(8 + random.nextInt(2), 8, 2);
         upright(plan, 0, 0, 0, top);
         for (int tier = 0; tier < 5; tier++) {
             int y = top - 5 + tier;
@@ -337,8 +349,8 @@ final class HighwoodFeature extends Feature<NoneFeatureConfiguration> {
         plan.leaf(0, top + 2, 0);
     }
 
-    private static void pine(GroveFeature.Plan plan, RandomSource random, Direction across) {
-        int top = 9 + random.nextInt(4);
+    private static void pine(GroveFeature.Plan plan, RandomSource random, Direction across, HighwoodStand stand) {
+        int top = stand.height(9 + random.nextInt(4), 8, 3);
         upright(plan, 0, 0, 0, top);
         for (int tier = 0; tier < 3; tier++) {
             int y = top - 5 + tier * 2;
@@ -364,8 +376,8 @@ final class HighwoodFeature extends Feature<NoneFeatureConfiguration> {
         plan.spray(0, fork + 1, 1, 2, 2);
     }
 
-    private static void fig(GroveFeature.Plan plan, RandomSource random, Direction across) {
-        int top = 6 + random.nextInt(7);
+    private static void fig(GroveFeature.Plan plan, RandomSource random, Direction across, HighwoodStand stand) {
+        int top = stand.height(6 + random.nextInt(7), 6, 3);
         upright(plan, 0, 0, 0, top);
         int lowSide = random.nextBoolean() ? 1 : -1;
         for (int side : new int[]{-1, 1}) {

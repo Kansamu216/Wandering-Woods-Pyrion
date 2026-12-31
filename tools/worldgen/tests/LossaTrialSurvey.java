@@ -40,8 +40,8 @@ final class LossaTrialSurvey {
         traveler.baseTick();
         test.assertTrue(LossaSeals.count(FieldJournal.discoveries(traveler)) == 0, "Late arrival inherited another diver's kills");
         for (var site : LossaTrials.SITES) {
-            LossaSeals.reward(traveler, site, true, true);
-            LossaSeals.reward(traveler, site, true, true);
+            LossaSeals.reward(traveler, site, true);
+            LossaSeals.reward(traveler, site, true);
             test.assertTrue(traveler.getInventory().countItem(LossaSeals.relic(site)) == 2, "Rematch failed " + site);
         }
         test.assertTrue(LossaSeals.count(FieldJournal.discoveries(traveler)) == 3, "Rematch counted twice");

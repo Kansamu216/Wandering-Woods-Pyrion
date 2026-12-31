@@ -42,6 +42,20 @@ final class ElanTrail {
         return prior;
     }
 
+    // The second landing sits inside the west tooth in some seeds. Recess its
+    // underside towards the spring, keeping the pool and spring roof intact.
+    static int gallery(ServerLevel world, int x, int z, int bottom, int top, double drift, double noise) {
+        if (x < -590 || x > -556 || z < 24 || z > 50) return bottom;
+        double axis = 38 - 2 * fade(x, -583, -574) + 1.2 * drift;
+        double bank = 1 - fade(Math.abs(z - axis), 3.4, 9 + noise);
+        double depth = bank * fade(x, -590, -582) * (1 - fade(x, -570, -556));
+        if (depth <= 0) return bottom;
+        int foot = floor(world, ElanRootway.X);
+        int deck = foot + 2 * (151 - foot) / 3;
+        int arch = Math.min(top - 8, deck + 12 + (int)(3 * noise + 2 * drift));
+        return Math.max(bottom, (int)Math.round(Mth.lerp(depth, bottom, arch)));
+    }
+
     // Follow the underside of each tooth rather than hanging a level curtain.
     // Leave the fall itself and the old windplum's pendant roots in open air.
     static void overhang(WorldGenLevel world, BlockPos.MutableBlockPos pos, int x, int z, int bottom,

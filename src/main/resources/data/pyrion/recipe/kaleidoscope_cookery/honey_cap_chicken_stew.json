@@ -1,6 +1,7 @@
 {
   "neoforge:conditions": [
     { "type": "neoforge:mod_loaded", "modid": "kaleidoscope_cookery" },
+    { "type": "neoforge:item_exists", "item": "kaleidoscope_cookery:stockpot" },
     { "type": "neoforge:item_exists", "item": "kaleidoscope_cookery:chicken_and_mushroom_stew" }
   ],
   "type": "kaleidoscope_cookery:stockpot",

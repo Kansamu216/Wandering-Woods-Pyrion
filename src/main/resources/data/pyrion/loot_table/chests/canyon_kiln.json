@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:chest",
+  "pools": [
+    { "rolls": 1, "entries": [{ "type": "minecraft:item", "name": "pyrion:ash_rosette" }] },
+    { "rolls": 1, "entries": [{ "type": "minecraft:item", "name": "pyrion:streak_heart" }] },
+    { "rolls": 1, "entries": [{ "type": "minecraft:item", "name": "minecraft:bone_meal" }],
+      "functions": [{ "function": "minecraft:set_count", "count": 3 }] }
+  ]
+}

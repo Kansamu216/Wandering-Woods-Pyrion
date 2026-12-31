@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.Map;
 import java.util.WeakHashMap;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -30,7 +31,7 @@ final class PyrionCompass extends Item {
     static final int RICH = 120;
     private static final String[] HEADINGS = {"n", "ne", "e", "se", "s", "sw", "w", "nw"};
     private static final Set<ServerPlayer> AIR = Collections.newSetFromMap(new WeakHashMap<>());
-    private static final Map<ServerPlayer, Fix> HELD = new WeakHashMap<>();
+    private static final Map<ServerPlayer, Reading> HELD = new WeakHashMap<>();
 
     PyrionCompass() { super(new Properties().stacksTo(1)); }
 
@@ -93,45 +94,67 @@ final class PyrionCompass extends Item {
     }
 
     // A palette can still contain an ore after the last block has been mined.
-    private static boolean hasOre(LevelChunk chunk) {
-        for (var section : chunk.getSections()) {
+    private static BlockPos findSample(LevelChunk chunk) {
+        var sections = chunk.getSections();
+        for (int index = 0; index < sections.length; index++) {
+            var section = sections[index];
             if (!section.maybeHas(state -> state.is(Pyrion.ORE.get()) || state.is(Pyrion.RICH.get()))) continue;
             for (int y = 0; y < 16; y++) {
                 for (int z = 0; z < 16; z++) {
                     for (int x = 0; x < 16; x++) {
                         var state = section.getBlockState(x, y, z);
-                        if (state.is(Pyrion.ORE.get()) || state.is(Pyrion.RICH.get())) return true;
+                        if (state.is(Pyrion.ORE.get()) || state.is(Pyrion.RICH.get())) {
+                            return chunk.getPos().getBlockAt(x, chunk.getMinBuildHeight() + index * 16 + y, z);
+                        }
                     }
                 }
             }
         }
-        return false;
+        return null;
+    }
+
+    // Keep a server-only witness so a companion mining the last ore changes the needle
+    // without another click. A normal check reads just one block in an already loaded chunk.
+    record Reading(Fix fix, BlockPos sample, long retryAt) {
+        boolean current(ServerLevel level) {
+            if (!fix.ore()) return true;
+            if (sample == null) return level.getGameTime() < retryAt;
+            var chunk = level.getChunkSource().getChunkNow(fix.target().x, fix.target().z);
+            if (chunk == null) return false;
+            var state = chunk.getBlockState(sample);
+            return state.is(Pyrion.ORE.get()) || state.is(Pyrion.RICH.get());
+        }
+    }
+
+    private static final List<ChunkPos> OFFSETS = ChunkPos.rangeClosed(new ChunkPos(0, 0), 2)
+            .sorted(java.util.Comparator.comparingInt(p -> p.x * p.x + p.z * p.z)).toList();
+
+    static Reading readOre(ServerLevel level, ChunkPos origin) {
+        for (var offset : OFFSETS) {
+            var chunk = level.getChunkSource().getChunkNow(origin.x + offset.x, origin.z + offset.z);
+            if (chunk == null) continue;
+            var pos = findSample(chunk);
+            if (pos != null && level.getWorldBorder().isWithinBounds(pos)) {
+                return new Reading(new Fix(level.dimension().location(), origin, chunk.getPos(), true, true), pos, 0);
+            }
+        }
+        return new Reading(new Fix(level.dimension().location(), origin, origin, false, true),
+                null, level.getGameTime() + 100);
     }
 
     static Fix findOre(ServerLevel level, ChunkPos origin) {
-        for (int radius = 0; radius <= 2; radius++) {
-            for (int x = -radius; x <= radius; x++) {
-                for (int z = -radius; z <= radius; z++) {
-                    if (Math.max(Math.abs(x), Math.abs(z)) != radius) continue;
-                    var chunk = level.getChunkSource().getChunkNow(origin.x + x, origin.z + z);
-                    if (chunk != null && hasOre(chunk)) {
-                        return new Fix(level.dimension().location(), origin, chunk.getPos(), true, true);
-                    }
-                }
-            }
-        }
-        return new Fix(level.dimension().location(), origin, origin, false, true);
+        return readOre(level, origin).fix();
     }
 
     private static Fix update(ServerPlayer player) {
-        var fix = HELD.get(player);
-        if (fix == null || !fix.applies(player)) {
-            fix = AIR.contains(player) ? survey(player.serverLevel(), player.chunkPosition())
-                    : findOre(player.serverLevel(), player.chunkPosition());
-            HELD.put(player, fix);
-            PacketDistributor.sendToPlayer(player, fix);
-        }
-        return fix;
+        var last = HELD.get(player);
+        var level = player.serverLevel();
+        if (last != null && last.fix().applies(player) && last.current(level)) return last.fix();
+        var reading = AIR.contains(player) ? new Reading(survey(level, player.chunkPosition()), null, 0)
+                : readOre(level, player.chunkPosition());
+        HELD.put(player, reading);
+        if (last == null || !last.fix().equals(reading.fix())) PacketDistributor.sendToPlayer(player, reading.fix());
+        return reading.fix();
     }
 
     static void tick(PlayerTickEvent.Post event) {

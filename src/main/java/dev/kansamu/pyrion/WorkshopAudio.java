@@ -30,6 +30,16 @@ public final class WorkshopAudio {
     private static ClientLevel world;
     private static long nextSwitch;
     private static long lastTick = -1;
+    private static boolean pendingStart;
+
+    // A six-tick polling interval can miss most of a fast lift. Coalesce nearby starts
+    // into one scan at the end of the tick, even when several machines start together.
+    static void started(BlockEntity part) {
+        var mc = Minecraft.getInstance();
+        if (part.getLevel() == mc.level && WorkshopLoop.kind(part) != null
+                && part.getBlockPos().distToCenterSqr(mc.gameRenderer.getMainCamera().getPosition()) < 144)
+            pendingStart = true;
+    }
 
     private static boolean audible(Level level, Vec3 pos, SoundEvent sound) {
         return level.isClientSide && level == Minecraft.getInstance().level && level.getGameTime() >= ready.getOrDefault(sound, -1L)
@@ -57,6 +67,7 @@ public final class WorkshopAudio {
         previous.clear();
         ready.clear();
         lastTick = -1;
+        pendingStart = false;
         nextSwitch = 0;
         world = level;
     }
@@ -86,7 +97,8 @@ public final class WorkshopAudio {
             manager.stop(loop);
             return true;
         });
-        if (lastTick >= 0 && now - lastTick < 6) return;
+        if (!pendingStart && lastTick >= 0 && now - lastTick < 6) return;
+        pendingStart = false;
         lastTick = now;
         var selected = nearest(level, ear, now);
         loops.entrySet().removeIf(entry -> {

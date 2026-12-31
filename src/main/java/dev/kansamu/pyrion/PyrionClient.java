@@ -4,8 +4,12 @@ import dev.kansamu.fx.minecraft.FxFieldShader;
 import net.neoforged.neoforge.client.event.RegisterShadersEvent;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.item.ItemProperties;
+import net.minecraft.client.renderer.texture.MissingTextureAtlasSprite;
+import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.BlockAndTintGetter;
+import net.minecraft.world.level.material.FluidState;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.api.distmarker.Dist;
@@ -19,6 +23,7 @@ import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
 import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
 import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
 import net.neoforged.neoforge.client.event.RenderFrameEvent;
+import net.neoforged.neoforge.client.textures.FluidSpriteCache;
 
 @EventBusSubscriber(modid = Pyrion.ID, value = Dist.CLIENT)
 public final class PyrionClient {
@@ -173,11 +178,32 @@ public final class PyrionClient {
     @SubscribeEvent
     public static void registerFluid(RegisterClientExtensionsEvent event) {
         event.registerFluidType(new IClientFluidTypeExtensions() {
+            private final ResourceLocation[] rills = java.util.stream.IntStream.range(0, 8)
+                    .mapToObj(i -> Pyrion.id("block/pyrion_rill_" + i)).toArray(ResourceLocation[]::new);
+
             @Override public ResourceLocation getStillTexture() {
                 return STILL_TEXTURE;
             }
+
             @Override public ResourceLocation getFlowingTexture() {
                 return FLOWING_TEXTURE;
+            }
+
+            @Override public ResourceLocation getFlowingTexture(FluidState state, BlockAndTintGetter level, BlockPos pos) {
+                if (state == null || level == null || pos == null) return FLOWING_TEXTURE;
+                var flow = state.getFlow(level, pos);
+                boolean eastWest = Math.abs(flow.x) > Math.abs(flow.z);
+                if (Math.abs(flow.x) + Math.abs(flow.z) < 0.001) {
+                    eastWest = level.getFluidState(pos.north()).getType().isSame(state.getType())
+                            && level.getFluidState(pos.south()).getType().isSame(state.getType());
+                }
+
+                // Keep each lane continuous downstream and shift the pattern every 32 lanes.
+                int lane = eastWest ? pos.getZ() : pos.getX();
+                var rill = rills[Math.floorMod(lane + Math.floorDiv(lane, 32), rills.length)];
+                var sprite = FluidSpriteCache.getSprite(rill);
+                return sprite == null || MissingTextureAtlasSprite.getLocation().equals(sprite.contents().name())
+                        ? FLOWING_TEXTURE : rill;
             }
         }, Pyrion.TYPE.get());
     }

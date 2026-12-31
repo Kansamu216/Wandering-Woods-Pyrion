@@ -1,7 +1,95 @@
 {
-  "parent": "minecraft:block/cross",
+  "parent": "minecraft:block/block",
   "render_type": "minecraft:cutout",
+  "ambientocclusion": false,
   "textures": {
-    "cross": "pyrion:block/windplum_sapling"
-  }
+    "particle": "#main",
+    "main": "pyrion:block/folio/windplum_sapling_face"
+  },
+  "elements": [
+    {
+      "shade": false,
+      "from": [
+        -0.4800000000000004,
+        0,
+        9.5
+      ],
+      "to": [
+        6,
+        16,
+        9.5
+      ],
+      "rotation": {
+        "axis": "y",
+        "angle": -22.5,
+        "origin": [
+          6,
+          0,
+          9.5
+        ]
+      },
+      "faces": {
+        "south": {
+          "texture": "#main",
+          "uv": [
+            0,
+            0,
+            6,
+            16
+          ]
+        },
+        "north": {
+          "texture": "#main",
+          "uv": [
+            6,
+            0,
+            0,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "shade": false,
+      "from": [
+        6,
+        0,
+        9.5
+      ],
+      "to": [
+        16.8,
+        16,
+        9.5
+      ],
+      "rotation": {
+        "axis": "y",
+        "angle": 22.5,
+        "origin": [
+          6,
+          0,
+          9.5
+        ]
+      },
+      "faces": {
+        "south": {
+          "texture": "#main",
+          "uv": [
+            6,
+            0,
+            16,
+            16
+          ]
+        },
+        "north": {
+          "texture": "#main",
+          "uv": [
+            16,
+            0,
+            6,
+            16
+          ]
+        }
+      }
+    }
+  ]
 }

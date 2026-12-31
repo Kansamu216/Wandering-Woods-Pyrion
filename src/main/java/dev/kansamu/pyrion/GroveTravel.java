@@ -6,18 +6,25 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.FallingBlock;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 
-final class GroveTravel {
+@EventBusSubscriber(modid = Pyrion.ID)
+public final class GroveTravel {
     static final ResourceKey<Level> WOODS = ResourceKey.create(Registries.DIMENSION, Pyrion.id("wandering_woods"));
     private static final String ORIGIN = "pyrion:grove_sill";
     private static final int[] STEPS = {0, 2, -2, 5, -5, 10, -10, 18, -18};
@@ -58,10 +65,22 @@ final class GroveTravel {
         data.remove(ORIGIN);
     }
 
+    // Alpha.1 stored the sill outside PlayerPersisted, which is all restoreFrom copies.
+    @SubscribeEvent
+    public static void restoreLegacyOrigin(PlayerEvent.Clone event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        var old = event.getOriginal().getPersistentData();
+        if (!old.contains(ORIGIN, Tag.TAG_LONG)) return;
+        var data = player.getPersistentData();
+        if (!data.getCompound(Player.PERSISTED_NBT_TAG).contains(ORIGIN, Tag.TAG_LONG)) {
+            rememberOrigin(data, BlockPos.of(old.getLong(ORIGIN)));
+        }
+    }
+
     static BlockPos origin(CompoundTag data, ServerLevel level) {
         var persisted = data.getCompound(Player.PERSISTED_NBT_TAG);
-        if (persisted.contains(ORIGIN)) return BlockPos.of(persisted.getLong(ORIGIN));
-        return data.contains(ORIGIN) ? BlockPos.of(data.getLong(ORIGIN)) : level.getSharedSpawnPos();
+        if (persisted.contains(ORIGIN, Tag.TAG_LONG)) return BlockPos.of(persisted.getLong(ORIGIN));
+        return data.contains(ORIGIN, Tag.TAG_LONG) ? BlockPos.of(data.getLong(ORIGIN)) : level.getSharedSpawnPos();
     }
 
     static BlockPos missingSill(ServerLevel woods, BlockPos exit, BlockPos clicked, Direction face) {
@@ -135,7 +154,7 @@ final class GroveTravel {
             var feet = marker.offset(2, dy, -3);
             if (!level.isLoaded(feet)) continue;
             var ground = level.getBlockState(feet.below());
-            if ((ground.is(Blocks.COARSE_DIRT) || ground.is(Blocks.ROOTED_DIRT)) && safe(level, feet)) return feet;
+            if (TrailVerge.isTread(ground) && safe(level, feet)) return feet;
         }
         return null;
     }
@@ -194,15 +213,28 @@ final class GroveTravel {
     static boolean safe(ServerLevel level, BlockPos feet) {
         if (feet.getY() <= level.getMinBuildHeight() || level.isOutsideBuildHeight(feet.above())) return false;
         var ground = level.getBlockState(feet.below());
-        if (!(ground.is(BlockTags.DIRT) || ground.is(BlockTags.BASE_STONE_OVERWORLD)
+        if (!(ground.is(BlockTags.DIRT) || ground.is(BlockTags.BASE_STONE_OVERWORLD) || ground.is(Pyrion.WORN_PAVERS.get())
                 || ground.is(BlockTags.PLANKS) || ground.is(Blocks.COBBLESTONE) || ground.is(Blocks.SAND) || ground.is(Blocks.GRAVEL) || ground.is(Pyrion.GROVE_SILL.get()))) return false;
         if (!ground.isCollisionShapeFullBlock(level, feet.below()) || !ground.getFluidState().isEmpty()) return false;
+        // A whole stack of sand or gravel can still be present before its first falling tick.
+        var support = feet.below();
+        while (ground.getBlock() instanceof FallingBlock) {
+            support = support.below();
+            ground = level.getBlockState(support);
+            if (FallingBlock.isFree(ground)) return false;
+        }
         for (var pos : BlockPos.betweenClosed(feet, feet.above())) {
             var state = level.getBlockState(pos);
             if (!(state.isAir() || state.is(Blocks.SHORT_GRASS) || state.is(Blocks.TALL_GRASS) || state.is(Blocks.FERN) || state.is(Blocks.LARGE_FERN))) return false;
         }
         var box = new AABB(feet).expandTowards(0, 1, 0).deflate(0.01);
-        return level.getWorldBorder().isWithinBounds(box) && level.noCollision(box);
+        if (!level.getWorldBorder().isWithinBounds(box) || !level.noCollision(box)) return false;
+        // Players can push each other even when they don't count as solid collisions.
+        var standing = EntityType.PLAYER.getDimensions().makeBoundingBox(Vec3.atBottomCenterOf(feet));
+        for (var player : level.players()) {
+            if (player.isAlive() && !player.isSpectator() && player.getBoundingBox().intersects(standing)) return false;
+        }
+        return true;
     }
 
     private static boolean ready(ServerPlayer player) {

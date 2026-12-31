@@ -49,6 +49,7 @@ final class LossaEel extends LossaBehavior {
     static final int MAX_EXTENSION = 2 * RETRY_TICKS;
     private int retryTarget = -1, extension;
     private final LossaFootwork diver = new LossaFootwork();
+    private final DashExit dashExit = new DashExit();
     private long nextFollow;
     private int closeTicks;
 
@@ -176,6 +177,15 @@ final class LossaEel extends LossaBehavior {
 
     @Override Move nextMove(Player target) {
         long now = boss.level().getGameTime();
+        // A reef can stop the head well short of its marked endpoint. A nearby
+        // swimmer still gets the full fan tell. Cover and a clean exit stay safe.
+        if (boss.move() == Move.DASH && boss.reach() == 0 && now >= nextFollow
+                && target.getBoundingBox().getCenter().distanceToSqr(boss.getBoundingBox().getCenter()) <= FAN_REACH * FAN_REACH
+                && boss.hasLineOfSight(target)) {
+            nextFollow = now + 480;
+            BossPressure.note(boss, target.getId(), "eel-bank", Move.FAN);
+            return Move.FAN;
+        }
         if (boss.move() == Move.HUNT && boss.cycle > 0 && closeTicks >= 12 && now >= nextFollow
                 && diver.watching(target.getId()) && boss.hasLineOfSight(target)) {
             nextFollow = now + 480;
@@ -200,12 +210,46 @@ final class LossaEel extends LossaBehavior {
         };
     }
 
+    // Cover during the dive clears live tracking, but cannot undo a dodge
+    // already seen in full. Keep only its signed distance relative to the lane.
+    static final class DashExit {
+        private int swimmer = -1;
+        private long sampleAt = -1, expires;
+        private double side;
+
+        void lock(long now, int id, LossaFootwork read, Vec3 lane) {
+            side = 0;
+            swimmer = id;
+            sampleAt = read.watching(id) ? now + Move.AIM.ticks - 1 - LOCK : -1;
+            read.warnDash(lane);
+        }
+
+        void observe(Move move, long now, int id, LossaFootwork read, Vec3 axis) {
+            if (move == Move.SWIM || id != swimmer || now >= expires) side = 0;
+            if (move != Move.AIM || !read.watching(swimmer)) sampleAt = -1;
+            if (sampleAt < 0 || now != sampleAt) return;
+            expires = now + 540;
+            double shift = read.intercept(axis, 2.25).dot(LossaDuet.across(axis));
+            // A small lateral component of current swim velocity is not an exit.
+            side = Math.abs(shift) >= .75 ? shift : 0;
+        }
+
+        Vec3 lead(Vec3 offset, int id, LossaFootwork read) {
+            double limit = Math.min(2.65, offset.length() * .22);
+            if (side != 0 && swimmer == id && read.watching(id))
+                return LossaDuet.across(offset).scale(Math.clamp(side, -limit, limit));
+            return read.intercept(offset, limit);
+        }
+    }
+
     @Override void engage(ServerLevel world, Player target, int age, Vec3 offset) {
         var move = boss.move();
         var now = world.getGameTime();
         if (retryTarget != -1 && retryTarget != target.getId()) resetRetries();
+        if (move == Move.SWIM && age == 0) diver.reset();
         if (boss.hasLineOfSight(target)) diver.observe(now, target.getId(), target.position(), offset.y);
         else diver.reset();
+        dashExit.observe(move, now, target.getId(), diver, boss.heading);
         if (move == Move.HUNT) {
             // A diver camping the return landing gets one fully telegraphed sweep.
             // Never branch out of the electrode tell or the punish window.
@@ -240,12 +284,12 @@ final class LossaEel extends LossaBehavior {
             case ABYSS -> dive(age, offset);
             case AIM -> {
                 if (age > LOCK) break;
-                var lead = diver.intercept(offset, Math.min(2.65, offset.length() * .22));
+                var lead = dashExit.lead(offset, target.getId(), diver);
                 var lane = offset.add(lead);
                 if (lane.lengthSqr() > .01) boss.heading = lane.normalize();
                 if (age == LOCK) {
                     if (lead.lengthSqr() > .01) BossPressure.note(boss, target.getId(), "eel-intercept", Move.AIM);
-                    diver.warnDash(lane);
+                    dashExit.lock(now, target.getId(), diver, lane);
                     boss.bladePoint(0, boss.heading);
                     boss.bladePoint(1, boss.getBoundingBox().getCenter().add(lane));
                     boss.reach((float) Math.clamp(lane.length() + 3.6, 0, 36));

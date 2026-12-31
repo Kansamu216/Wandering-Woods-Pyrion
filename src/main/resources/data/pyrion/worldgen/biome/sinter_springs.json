@@ -10,7 +10,12 @@
     "grass_color": 9545316,
     "foliage_color": 8821329
   },
-  "spawners": {},
+  "spawners": {
+    "creature": [
+      { "type": "pyrion:garden_tortoise", "weight": 8, "minCount": 1, "maxCount": 2 },
+      { "type": "pyrion:sap_beetle", "weight": 3, "minCount": 2, "maxCount": 3 }
+    ]
+  },
   "spawn_costs": {},
   "carvers": {},
   "features": [

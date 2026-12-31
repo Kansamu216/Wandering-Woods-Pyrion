@@ -194,6 +194,7 @@ final class GroveFeature extends Feature<NoneFeatureConfiguration> {
                 if (world.isOutsideBuildHeight(pos) || !world.ensureCanWrite(pos)) return false;
                 if (checkForestLandmarks && world instanceof net.minecraft.server.level.WorldGenRegion) {
                     int x = pos.getX(), z = pos.getZ();
+                    if (pos.getY() < 91 && WoodlandBrook.corridor(x, z)) return false;
                     if (ForestSanctuary.blocksTree(pos)) return false;
                     if (CrownStone.within(x, z, 26)) return false;
                     // Only optional leaf tips extend beyond an ordinary cloudcrown's owned skeleton.

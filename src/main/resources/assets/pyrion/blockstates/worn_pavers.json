@@ -1,0 +1,22 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "pyrion:block/worn_pavers",
+        "weight": 5
+      },
+      {
+        "model": "pyrion:block/worn_pavers_1",
+        "weight": 4
+      },
+      {
+        "model": "pyrion:block/worn_pavers_2",
+        "weight": 3
+      },
+      {
+        "model": "pyrion:block/worn_pavers_3",
+        "weight": 2
+      }
+    ]
+  }
+}

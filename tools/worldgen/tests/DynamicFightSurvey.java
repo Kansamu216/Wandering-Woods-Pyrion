@@ -88,7 +88,7 @@ public final class DynamicFightSurvey {
         final Fight encounter;
         int wounds, shockHits, reboundHits;
         float bossLoss;
-        float taken, blockingLoss, missedShockLoss, missedReboundLoss;
+        float taken, blockingLoss, floodLoss, missedShockLoss, missedReboundLoss;
         int blockingWounds;
         boolean trackingMiss;
         float lowest = 20;
@@ -172,6 +172,7 @@ public final class DynamicFightSurvey {
             if (loss > 0) {
                 wounds++;
                 if (fromBoss) bossLoss += loss;
+                if (fromBoss && strike == Move.FLOOD) floodLoss += loss;
                 if (blocking) {
                     blockingWounds++;
                     blockingLoss += loss;
@@ -193,7 +194,7 @@ public final class DynamicFightSurvey {
                 System.out.println("DYNAMIC hurt " + getScoreboardName() + " playerTick=" + tickCount
                         + " source=" + source.getMsgId() + " move=" + strikeName(source.getEntity())
                         + " loss=" + loss + " hp=" + getHealth() + (encounter.brace ? " blocking=" + blocking + " fromBoss=" + fromBoss : "")
-                        + (trackingMiss ? " missedCycle=true" : "") + (HABIT ? " repeating=" + repeating : ""));
+                        + (trackingMiss ? " missedCycle=true" : "") + (encounter.habit ? " repeating=" + repeating : ""));
             }
             return landed;
         }
@@ -243,7 +244,16 @@ public final class DynamicFightSurvey {
         };
     }
 
+    enum Strategy { NORMAL, CIRCLE, BRACE, MISS, CHASE }
+
+    static void control(GameTestHelper test, LossaTrials site, Strategy strategy) {
+        new Fight(test, site.cache, strategy).prepare();
+    }
+
     private static final class Fight {
+        final boolean habit, rigid;
+        final Strategy strategy;
+        private LossaSeals originalRoute;
         final GameTestHelper test;
         final ServerLevel level;
         final BlockPos seal;
@@ -277,16 +287,23 @@ public final class DynamicFightSurvey {
         double travel;
 
         Fight(GameTestHelper test, BlockPos seal) {
+            this(test, seal, Strategy.NORMAL);
+        }
+
+        Fight(GameTestHelper test, BlockPos seal, Strategy strategy) {
+            this.strategy = strategy;
+            habit = HABIT || strategy == Strategy.CIRCLE;
+            rigid = RIGID || strategy == Strategy.CIRCLE;
             NaturalWorld.enable(test);
             this.test = test;
             level = test.getLevel().getServer().getLevel(GroveTravel.WOODS);
             this.seal = seal;
             site = LossaTrials.at(seal);
-            brace = BRACE && (seal.equals(CrownStone.SITE) || site == LossaTrials.GUARD);
-            missEel = MISS_EEL && site == LossaTrials.EEL;
-            missGuard = MISS_GUARD && site == LossaTrials.GUARD;
+            brace = (BRACE || strategy == Strategy.BRACE) && (seal.equals(CrownStone.SITE) || site == LossaTrials.GUARD);
+            missEel = (MISS_EEL || strategy == Strategy.MISS) && site == LossaTrials.EEL;
+            missGuard = (MISS_GUARD || strategy == Strategy.MISS) && site == LossaTrials.GUARD;
             boolean control = missEel || missGuard;
-            chase = CHASE && !control;
+            chase = (CHASE || strategy == Strategy.CHASE) && !control;
             enchanted = ENCHANTED && !control;
             driven = FULL || (site != null && DRIVEN && !control && !enchanted);
             center = new ChunkPos(site != null ? site.center : CrownStone.SITE);
@@ -298,6 +315,13 @@ public final class DynamicFightSurvey {
         void prepare() {
             level.getChunkSource().addRegionTicket(TicketType.FORCED, center, 4, new ChunkPos(seal));
             original = level.getBlockState(seal);
+            // Dynamic trials share a dimension with the first-clear survey. Restore
+            // the route alongside the cache so batch ordering cannot unlock the finale.
+            if (site != null) {
+                var registry = level.registryAccess();
+                var snapshot = LossaSeals.visit(level).save(new net.minecraft.nbt.CompoundTag(), registry);
+                originalRoute = LossaSeals.load(snapshot, registry);
+            }
             var profile = new GameProfile(UUID.randomUUID(), "Trial" + name);
             player = new Fighter(level, CommonListenerCookie.createInitial(profile, false), this);
             player.setPos(site == null ? seal.north(2).getBottomCenter() : seal.above().getCenter());
@@ -376,7 +400,7 @@ public final class DynamicFightSurvey {
                     test.succeed();
                     return;
                 }
-                if (HABIT && (!player.isAlive() || boss.isDeadOrDying() || ticks >= TIMEOUT - 100)) {
+                if (habit && (!player.isAlive() || boss.isDeadOrDying() || ticks >= TIMEOUT - 100)) {
                     boolean killed = boss.isDeadOrDying() && (partner == null || partner.isDeadOrDying());
                     String result = killed ? "kill" : !player.isAlive() ? "death" : "timeout";
                     System.out.println("DYNAMIC habit " + summary() + " result=" + result
@@ -387,7 +411,7 @@ public final class DynamicFightSurvey {
                             + " period=" + HABIT_PERIOD + " habitTicks=" + habitTicks + " strafeTicks=" + habitStrafes
                             + " habitSwings=" + habitSwings + " habitHits=" + habitHits
                             + " habitWounds=" + player.habitWounds + " habitTaken=" + player.habitTaken
-                            + " rigid=" + RIGID + " pressure=" + Boolean.getBoolean("pyrion.pressure"));
+                            + " rigid=" + rigid + " pressure=" + Boolean.getBoolean("pyrion.pressure"));
                     test.assertTrue(habitTicks > 0 && (killed || !boss.isRemoved() && !boss.isDeadOrDying()),
                             "Incomplete habit encounter " + summary());
                     test.succeed();
@@ -520,7 +544,7 @@ public final class DynamicFightSurvey {
         // Swim out of the plane after the tell locks, then turn back for melee.
         // Keep normal swim acceleration, drag, collisions and knockback during the escape.
         Vec3 escape() {
-            if (brace || chase || RIGID || !(boss instanceof LossaGuardian guardian)) return null;
+            if (brace || chase || rigid || !(boss instanceof LossaGuardian guardian)) return null;
             int age = (int)guardian.elapsed(0);
             if (partner != null) {
                 var cue = LossaDance.beat(guardian.move(), age);
@@ -549,7 +573,7 @@ public final class DynamicFightSurvey {
                     || guardian.move() == Move.WAVE && age >= LAG && age < (guardian.doubleWave() ? 26 : 8))) {
                 return guardian.getBoundingBox().getCenter().add(0, -4.2, 0);
             }
-            if (!HABIT && site == LossaTrials.EEL && guardian.move() == Move.FAN
+            if (!habit && site == LossaTrials.EEL && guardian.move() == Move.FAN
                     && age >= 5 + LAG && age < LossaEel.FAN.end()) {
                 var here = player.getBoundingBox().getCenter();
                 var head = guardian.getBoundingBox().getCenter();
@@ -729,7 +753,7 @@ public final class DynamicFightSurvey {
             }
             // Same left orbit and attack beat for all five fights. Keep the shield down
             // for the first ten ticks, then brace until the next beat even if a swing missed.
-            if (HABIT && attack && routineMelee() && player.distanceToSqr(target) < 25) {
+            if (habit && attack && routineMelee() && player.distanceToSqr(target) < 25) {
                 player.repeating = true;
                 habitTicks++;
                 int beat = ticks % HABIT_PERIOD;
@@ -839,7 +863,7 @@ public final class DynamicFightSurvey {
                             + " missedReboundLoss=" + player.missedReboundLoss : "")
                     + (site == LossaTrials.GUARD ? " coreBreaks=" + coreBreaks + " coreDamage=" + coreDamage
                             + " skippedCore=" + skippedCore + " skippedFlood=" + skippedFlood : "")
-                    + " floods=" + floods + " rupture=" + ruptureTicks + " vials=" + doses + " minAir=" + minAir + " moves=" + moves;
+                    + " strategy=" + strategy + " floodLoss=" + player.floodLoss + " floods=" + floods + " rupture=" + ruptureTicks + " vials=" + doses + " minAir=" + minAir + " moves=" + moves;
         }
 
         void verify() {
@@ -873,6 +897,7 @@ public final class DynamicFightSurvey {
                 boss.discard();
                 if (partner != null) partner.discard();
                 level.setBlockAndUpdate(seal, original);
+                if (originalRoute != null) level.getDataStorage().set("pyrion_lossa_seals", originalRoute);
                 level.getEntitiesOfClass(ItemEntity.class, area, item -> !existingItems.contains(item.getUUID()))
                         .forEach(Entity::discard);
             }

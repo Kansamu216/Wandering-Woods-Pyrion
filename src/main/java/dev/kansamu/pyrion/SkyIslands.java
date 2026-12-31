@@ -107,6 +107,11 @@ final class SkyIslands {
         }
 
         void place(WorldGenLevel world, BlockPos.MutableBlockPos pos, int px, int pz, int h, double noise, long hash) {
+            // Horizons visits columns in row order. All sites inside the one-block
+            // border are finished before this corner, even if the corner misses the island.
+            if (this != LOW && (px & 15) == 15 && (pz & 15) == 15) {
+                ElanGale.decorate(world, this, px - 15, pz - 15);
+            }
             if (this == LOW) {
                 h = ElanTrail.grade(world, pos, px, pz, h, noise, hash);
                 // Horizons visits rows north to south. The last column lies east of both root toes.
@@ -129,32 +134,49 @@ final class SkyIslands {
                 double path = 1 - WoodlandAtlas.fade(Math.abs(pz - ElanTrail.z(px)), 1, 6);
                 double clearance = WoodlandAtlas.fade(px, -593, -584) * (18 * arch + 7 * path);
                 bottom = Math.max(bottom, h + (int)Math.ceil(clearance));
+                bottom = ElanTrail.gallery(world.getLevel(), px, pz, bottom, top, drift, noise);
             }
             double exposure = 1 - inset + .32 * drift - .17 * noise;
             boolean bare = weight > 0 && exposure > .93 && weight + .22 * noise > .47;
+            double distance = falls ? Math.hypot(px - fallX(), pz - z) : 1000;
+            // Only bare rims carry fins. Leave the orchard, spring and all sod columns
+            // (including the rock probed by AncientTimber) in their original positions.
+            double rim = bare && distance > 14 ? weight * WoodlandAtlas.fade(exposure, .93, 1.09) : 0;
+            double seam = rim > 0 ? ForestFloor.noise(world.getSeed() ^ 0x84e7L,
+                    px * .55, pz - .19 * px + 3 * drift, 5.2) : 0;
+            double stain = rim * (.54 - .42 * seam + .23 * u - .19 * noise);
             int band = (int)Math.floor(4 * drift + 2 * noise + .07 * (px - x));
             for (int level = Math.max(h + 1,bottom); level < top; level++) {
                 Block rock = (level + (int)(noise * 6)) % 11 == 0 ? Blocks.TUFF : Pyrion.WIND_TUFF.get();
                 if (bare && (level + band) % 13 < 2) rock = Blocks.ANDESITE;
+                if (stain > .45 && level - bottom < 1 + 5 * (stain - .45)) rock = Pyrion.LICHEN_TUFF.get();
                 put(world,pos,px,level,pz,!bare && level >= top - 2 ? Blocks.DIRT : rock);
             }
             if (this == LOW && bottom > h + 10) ElanTrail.overhang(world, pos, px, pz, bottom, noise, hash);
             if (weight > 0 && bottom > Math.max(63, h) + 18) {
                 // Discontinuous gardens follow the lee of the rock teeth. Keep the shaft clear.
-                double distance = falls ? Math.hypot(px - fallX(), pz - z) : 1000;
                 double spray = 1 - WoodlandAtlas.fade(distance, 4, 24);
                 double lee = WoodlandAtlas.fade(u, -.47, .42) * WoodlandAtlas.fade(inset, .04, .31);
                 if (distance > 2) ElanEcology.pendant(world, pos, px, pz, bottom,
                         weight * Math.max(1.45 * spray, lee * (1.12 - .37 * spurs)), drift, noise, hash);
+                if (stain > .58) ElanEcology.fringe(world, pos, px, pz, bottom, stain, hash);
             }
             boolean lookout = this == LOW && px >= -584 && Math.abs(pz - 34) <= 1.7 * (1 + noise);
             boolean landmark = this == LOW && px == -568 && pz == 40;
             if (lookout || (exposure > .93 && !landmark)) {
                 Block cap = noise < -.28 ? Blocks.TUFF : Pyrion.WIND_TUFF.get();
                 if (lookout && drift + noise > .35) cap = Blocks.GRASS_BLOCK;
+                boolean bloom = !lookout && noise > .12 && (hash & 15) == 0;
+                if (!bloom && stain > .64) cap = Pyrion.LICHEN_TUFF.get();
                 put(world,pos,px,top,pz,cap);
-                if (!lookout && noise > .12 && (hash & 15) == 0) {
+                if (bloom) {
                     put(world,pos,px,top+1,pz,HorizonMaterials.CLOUD_BLOOM.get());
+                } else if (rim > 0) {
+                    double blade = WoodlandAtlas.fade(seam + .24 * noise - .17 * u, .24, .93);
+                    int rise = (int)(rim * blade * (4 + 3 * spurs + 2 * drift));
+                    for (int i = 1; i <= rise && world.isEmptyBlock(pos.set(px, top + i, pz)); i++) {
+                        put(world, pos, px, top + i, pz, i == rise ? Blocks.TUFF : Pyrion.WIND_TUFF.get());
+                    }
                 }
             } else {
                 put(world,pos,px,top,pz,Pyrion.GOLDEN_SOD.get());
@@ -164,7 +186,10 @@ final class SkyIslands {
                     put(world,pos,px,top+1,pz,Pyrion.WIND_FLAX.get());
                 } else {
                     boolean planted = weight > 0 && ElanEcology.shoulder(world, pos, px, pz, top,
-                            drift, noise, u, v, weight, hash);
+                            drift, noise, u, v, weight, distance, hash);
+                    if (!planted && weight > .35 && distance > 14) {
+                        planted = ElanGale.turf(world, pos, px, top, pz, u, drift, noise, weight, hash);
+                    }
                     if (!planted && roll < .52 * WoodlandAtlas.fade(cover, -.5, .4)) {
                         put(world,pos,px,top+1,pz,Blocks.SHORT_GRASS);
                     }

@@ -23,18 +23,32 @@ abstract class WorkshopMachine extends BlockEntity {
     private float lastShaftDegrees;
     private float phaseError;
     private boolean sampled, detached;
+    private WorkshopCadence cadence;
+
+    final float trackExternal(double time, float seed, float rpm) {
+        if (!Float.isFinite(seed) || !Float.isFinite(rpm) || rpm == 0) return holdInput();
+        if (cadence == null) {
+            cadence = new WorkshopCadence(time, sampled ? inputDegrees : seed, rpm);
+            sampled = true;
+            detached = false;
+        }
+        inputDegrees = cadence.sample(time, rpm);
+        return inputDegrees;
+    }
 
     final boolean inputConnected() {
         return sampled && !detached;
     }
 
     final float holdInput() {
+        cadence = null;
         detached = sampled;
         return inputDegrees;
     }
 
     final float trackInput(float degrees) {
         if (!Float.isFinite(degrees)) return holdInput();
+        if (cadence != null) holdInput();
         if (detached) {
             phaseError = net.minecraft.util.Mth.wrapDegrees(inputDegrees - degrees);
             detached = false;
@@ -104,8 +118,10 @@ abstract class WorkshopMachine extends BlockEntity {
 
     @Override public final void onDataPacket(net.minecraft.network.Connection connection,
             ClientboundBlockEntityDataPacket packet, HolderLookup.Provider registries) {
+        boolean wasWorking = working();
         long previousBatch = view.batch();
         handleUpdateTag(packet.getTag(), registries);
+        if (level != null && level.isClientSide && !wasWorking && working()) WorkshopAudio.started(this);
         if (level != null && level.isClientSide && view.batch() > previousBatch) {
             if (this instanceof Kiln) WorkshopAudio.accent(level, worldPosition, PyrionSounds.WORKSHOP_POUR.get(), .47f, 12);
             if (this instanceof SteelFurnace) WorkshopAudio.accent(level, worldPosition, PyrionSounds.WORKSHOP_TEMPER.get(), .52f, 14);

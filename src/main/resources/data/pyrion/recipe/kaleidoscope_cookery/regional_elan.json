@@ -1,0 +1,23 @@
+{
+  "neoforge:conditions": [
+    { "type": "neoforge:mod_loaded", "modid": "kaleidoscope_cookery" },
+    { "type": "neoforge:item_exists", "item": "kaleidoscope_cookery:pot" },
+    { "type": "neoforge:item_exists", "item": "kaleidoscope_cookery:cooked_rice" },
+    { "type": "neoforge:item_exists", "item": "kaleidoscope_cookery:egg_fried_rice" }
+  ],
+  "type": "kaleidoscope_cookery:pot",
+  "carrier": { "item": "minecraft:bowl" },
+  "ingredients": [
+    { "item": "pyrion:cloud_bloom" },
+    { "item": "minecraft:egg" },
+    { "item": "kaleidoscope_cookery:cooked_rice" }
+  ],
+  "result": {
+    "id": "kaleidoscope_cookery:egg_fried_rice",
+    "count": 1,
+    "components": {
+      "minecraft:custom_data": { "pyrion_region": "elan" },
+      "minecraft:item_name": "{\"translate\":\"block.pyrion.cloud_bloom\",\"extra\":[\" · \",{\"translate\":\"item.kaleidoscope_cookery.egg_fried_rice\"}]}"
+    }
+  }
+}

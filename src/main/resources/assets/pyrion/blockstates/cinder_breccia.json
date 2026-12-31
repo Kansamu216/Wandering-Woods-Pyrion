@@ -1,0 +1,15 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "pyrion:block/cinder_breccia"
+      },
+      {
+        "model": "pyrion:block/cinder_breccia_1"
+      },
+      {
+        "model": "pyrion:block/cinder_breccia_2"
+      }
+    ]
+  }
+}

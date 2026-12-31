@@ -1,7 +1,15 @@
 {
   "variants": {
-    "": {
-      "model": "pyrion:block/shellstone"
-    }
+    "": [
+      {
+        "model": "pyrion:block/shellstone"
+      },
+      {
+        "model": "pyrion:block/shellstone_1"
+      },
+      {
+        "model": "pyrion:block/shellstone_2"
+      }
+    ]
   }
 }

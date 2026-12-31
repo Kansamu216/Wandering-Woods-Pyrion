@@ -6,8 +6,10 @@ import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.StringRepresentable;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
@@ -25,7 +27,12 @@ import net.minecraft.world.level.material.PushReaction;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.common.util.TriState;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 
+@EventBusSubscriber(modid = Pyrion.ID)
 class DriveBlock extends BaseEntityBlock {
     enum Kind implements StringRepresentable {
         SHAFT, CRANK, WHEEL, GEARBOX;
@@ -113,11 +120,28 @@ class DriveBlock extends BaseEntityBlock {
         PyrionSounds.gauge(player, line.running() ? 1.15f : line.overloaded() ? .75f : .94f);
     }
 
+    private static boolean crankMaterial(ItemStack held) {
+        return held.is(Items.IRON_INGOT) || held.is(Items.COAL)
+                || held.is(Pyrion.CRYSTAL.get()) || held.is(SteelGear.INGOT.get());
+    }
+
+    // Sneaking normally skips block use if either hand holds an item, letting the offhand place it.
+    @SubscribeEvent
+    static void reverseCrank(PlayerInteractEvent.RightClickBlock event) {
+        var player = event.getEntity();
+        if (event.getHand() != InteractionHand.MAIN_HAND || !event.getUseBlock().isDefault()
+                || !player.isSecondaryUseActive() || player.isSpectator()) return;
+        var held = player.getMainHandItem();
+        var offhand = player.getOffhandItem();
+        if (held.isEmpty() && offhand.isEmpty()) return;
+        if (!held.isEmpty() && !crankMaterial(held)) return;
+        if (!offhand.isEmpty() && !offhand.is(WorkshopTrees.TASSEL.get().asItem())) return;
+        if (event.getLevel().getBlockState(event.getPos()).is(Pyrion.CRANK.get())) event.setUseBlock(TriState.TRUE);
+    }
+
     @Override protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         var held = player.getMainHandItem();
-        boolean crankingWithMaterials = kind == Kind.CRANK && (held.is(Items.IRON_INGOT) || held.is(Items.COAL)
-                || held.is(Pyrion.CRYSTAL.get()) || held.is(SteelGear.INGOT.get()));
-        if (!held.isEmpty() && !crankingWithMaterials) return InteractionResult.PASS;
+        if (!held.isEmpty() && (kind != Kind.CRANK || !crankMaterial(held))) return InteractionResult.PASS;
         if (!level.isClientSide) {
             if (kind == Kind.CRANK && !player.isSpectator() && level.getBlockEntity(pos) instanceof DriveUnit unit) {
                 unit.turn(player.isShiftKeyDown());

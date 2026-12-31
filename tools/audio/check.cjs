@@ -25,8 +25,8 @@ for(const [key,event] of Object.entries(events)) {
         if(data.toString('ascii',0,4)!=='OggS'||vorbis<0) throw Error(file+' is not Vorbis');
         if(file.startsWith('album/')) {
             const music=/^album\/(music|beds|phrase)\//.test(file);
-            if(!!item.stream!==music || data[vorbis+11] !== (music?2:1))
-                throw Error(file+' channels='+data[vorbis+11]+' stream='+!!item.stream);
+            if(!!item.stream!==music || data[vorbis+11] !== 1 || data.readUInt32LE(vorbis+12) !== 6000)
+                throw Error(file+' channels='+data[vorbis+11]+' rate='+data.readUInt32LE(vorbis+12)+' stream='+!!item.stream);
         }
         files.add(file);
     }

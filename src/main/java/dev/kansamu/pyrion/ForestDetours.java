@@ -70,7 +70,8 @@ enum ForestDetours {
             int dx = x - site.center.getX(), dz = z - site.center.getZ();
             if (Math.abs(dx) > 35 || Math.abs(dz) > 35) continue;
             double edge = site.edge(dx, dz);
-            double slope = site == BACKWATER ? springSlope(dx, dz) : 0;
+            double slope = site == BACKWATER ? springSlope(dx, dz)
+                    : site == ORCHARD ? orchardBank(dx, dz, edge) : 0;
             return Mth.lerp(WoodlandAtlas.fade(edge, -1, 15), site.center.getY() - .5 + slope, natural);
         }
         return natural;
@@ -97,7 +98,15 @@ enum ForestDetours {
                 put(world,foot,-1,noise < -.1 ? Blocks.MOSS_BLOCK : Blocks.GRASS_BLOCK);
                 boolean occupied = site == ORCHARD ? orchard(world,foot,u,v,noise,key)
                         : ridge(world,foot,u,v,noise,key,edge);
-                if (!occupied) ForestFloor.cover(world,foot,ForestFlora.MOTH_LILY.block.get(),1.15);
+                if (!occupied) {
+                    // The foundation pass above replaces the density surface. Restore its low banks.
+                    if (site == ORCHARD && orchardBank(u, v, edge) > .5) {
+                        put(world, foot, -1, Blocks.DIRT);
+                        put(world, foot, 0, noise < -.1 ? Blocks.MOSS_BLOCK : Blocks.GRASS_BLOCK);
+                        foot = foot.above();
+                    }
+                    ForestFloor.cover(world,foot,ForestFlora.MOTH_LILY.block.get(),1.15);
+                }
             }
         }
     }
@@ -173,6 +182,14 @@ enum ForestDetours {
             }
             if (!wet && (key & 3) == 0) put(world, pos, 0, ForestFlora.HONEY_CAP.block.get());
         }
+    }
+
+    private static double orchardBank(int x, int z, double edge) {
+        if (edge >= 8 || Math.abs(z) <= 2) return 0;
+        double ramp = Math.hypot(x + 2 - z * .5, Math.max(0, Math.abs(z - 5) - 5));
+        double flank = WoodlandAtlas.fade(ramp, 2.5, 5) * WoodlandAtlas.fade(Math.abs(z), 2, 5);
+        return flank * (1 - WoodlandAtlas.fade(edge, 1, 8))
+                * (.54 + .45 * ForestFloor.noise(0x3521L, x, z, 5));
     }
 
     private static boolean orchard(WorldGenLevel world, BlockPos pos, int x, int z, double noise, long key) {

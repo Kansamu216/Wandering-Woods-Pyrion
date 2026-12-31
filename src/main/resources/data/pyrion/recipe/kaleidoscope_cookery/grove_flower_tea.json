@@ -1,6 +1,7 @@
 {
   "neoforge:conditions": [
     { "type": "neoforge:mod_loaded", "modid": "kaleidoscope_cookery" },
+    { "type": "neoforge:item_exists", "item": "kaleidoscope_cookery:teapot" },
     { "type": "neoforge:item_exists", "item": "kaleidoscope_cookery:flower_tea" }
   ],
   "type": "kaleidoscope_cookery:teapot",

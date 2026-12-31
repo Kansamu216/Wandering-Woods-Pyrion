@@ -31,12 +31,11 @@ import net.minecraft.world.level.block.Blocks;
 import org.lwjgl.glfw.GLFW;
 
 final class WorkshopGuideScreen extends Screen {
-    private static final ResourceLocation BOOK = Pyrion.id("textures/gui/field_journal.png");
-    private static final int GOLD = 0xffffd384, INK = 0xff40291e, MINT = 0xffa9e6bb, RUSSET = 0xff82492a;
+    private boolean hasNotes;
+    private static final int INK = JournalStyle.INK, MINT = 0xffa9e6bb, RUSSET = JournalStyle.EMPH;
 
     // Store identifiers and offsets, never recipe objects or references to a previous world.
     private static final String[] CHAPTERS = {"basics", "exploration", "alchemy", "mechanics"};
-    private static final int[] RIBBONS = {0xff894431, 0xff486044, 0xff73475d, 0xff694937};
     private static final ResourceLocation SKETCHES = Pyrion.id("textures/gui/journal_sketches.png");
     private static final List<String> DRAWINGS = List.of("tank", "gate", "ore", "study", "jade", "trail_home", "steel", "totem", "frame", "material/glue", "kiln", "ingot");
     private final JournalChapters chapters;
@@ -45,6 +44,8 @@ final class WorkshopGuideScreen extends Screen {
     private int chapter, cursor;
     private Button back, leadLink, contents;
     private JournalFront front;
+    private long coverStart=-5000;
+    private boolean unveiling;
     private JournalExplorer explorer;
     private int ponderTicks;
     private boolean ponderReady;
@@ -79,7 +80,6 @@ final class WorkshopGuideScreen extends Screen {
     private Item ingredient;
 
     private record Note(Component label, ItemStack icon, List<FormattedCharSequence> lines, int color, ResearchSketch sketch) {
-        int height() { return 25 + lines.size() * 12 + (sketch == null ? 0 : sketch.height()); }
     }
 
     WorkshopGuideScreen(WorkshopGuide.Progress achievements) {
@@ -98,6 +98,7 @@ final class WorkshopGuideScreen extends Screen {
     private boolean notebook() { return section().notebook(); }
 
     @Override protected void init() {
+        hasNotes = art.loadNotes(minecraft);
         boolean first = catalog == null;
         Session resume = first ? SESSIONS.get(minecraft.getConnection()) : session();
         if (resume != null) seen.addAll(resume.seen());
@@ -141,23 +142,27 @@ final class WorkshopGuideScreen extends Screen {
             button.setHeight(stride - 4);
             addRenderableWidget(button);
         }
-        addRenderableWidget(new PaperButton(bookX + bookWidth - 30, bookY + 10, 18, -1,
+        addRenderableWidget(new PaperButton(bookX + bookWidth - 30, bookY + 4, 18, -1,
                 Component.translatable("gui.close"), b -> onClose()));
-        back = addRenderableWidget(new PaperButton(bookX + 20, bookY + 10, Math.min(110, bookWidth / 3), -2,
+        back = addRenderableWidget(new PaperButton(bookX + 20, bookY + 4, Math.min(110, bookWidth / 3), -2,
                 Component.empty(), b -> goBack()));
         leadLink = addRenderableWidget(new PaperButton(center - 50, mapBottom(), 100, -3,
                 Component.empty(), b -> openArticle(chapters.id(lead))));
-        mark = addRenderableWidget(new JournalButton(left, pageEnd + 2, 50, Component.empty(), b -> toggleMark()));
-        ponder = addRenderableWidget(new JournalButton(left, pageEnd + 2, 50,
+        mark = addRenderableWidget(new JournalControl(left, pageEnd + 2, 50, Component.empty(), b -> toggleMark()));
+        ponder = addRenderableWidget(new JournalControl(left, pageEnd + 2, 50,
                 Component.translatable("guide.pyrion.ponder"), b -> WorkshopPonder.open(this, current())));
-        reference = addRenderableWidget(new JournalButton(left, pageEnd + 2, 50,
+        reference = addRenderableWidget(new JournalControl(left, pageEnd + 2, 50,
                 Component.empty(), b -> openArticle(referenceKey)));
-        previous = addRenderableWidget(JournalButton.page(page, pageEnd + 2, false, false, b -> flip(-1)));
-        next = addRenderableWidget(JournalButton.page(right - 17, pageEnd + 2, true, false, b -> flip(1)));
+        previous = addRenderableWidget(JournalControl.page(page, pageEnd + 2, false, false, b -> flip(-1)));
+        next = addRenderableWidget(JournalControl.page(right - 17, pageEnd + 2, true, false, b -> flip(1)));
 
-        contents = addRenderableWidget(new PaperButton(right - 69, bookY + 10, 53, -2,
+        leafBack=addRenderableWidget(JournalControl.page(0,0,false,false,b->advance(false,-1)));
+        leafNext=addRenderableWidget(JournalControl.page(0,0,true,false,b->advance(false,1)));
+        stockBack=addRenderableWidget(JournalControl.page(0,0,false,false,b->advance(true,-1)));
+        stockNext=addRenderableWidget(JournalControl.page(0,0,true,false,b->advance(true,1)));
+        contents = addRenderableWidget(new PaperButton(right - 69, bookY + 4, 53, -2,
                 JournalFront.label("index"), b -> { showFront(); sound(true); }));
-        front = new JournalFront(font, chapters, index, this::fromIndex, left, divider, page, right, top, bottom);
+        front = new JournalFront(font, chapters, index, this::fromIndex, left, divider, page, right, top, bottom, hasNotes);
         for (var widget : front.controls) addRenderableWidget(widget);
         explorer = new JournalExplorer(font, chapters, i -> { cursor = i; focusEntry(); }, this::select,
                 left, divider, page, right, top, bottom);
@@ -172,6 +177,7 @@ final class WorkshopGuideScreen extends Screen {
         } else if (resume == null || first && (!resume.progress().sameRoute(openingGuide)
                 || !resume.leads().equals(index.leads()))) {
             showFront();
+            if (first && resume == null && hasNotes && JournalMotion.enabled()) coverStart=JournalMotion.now();
         } else {
             front.query.setValue(resume.query());
             if (resume.atFront()) showFront();
@@ -245,6 +251,7 @@ final class WorkshopGuideScreen extends Screen {
         prepare();
         scroll = Math.min(point.scroll(), maxScroll());
         recipeScroll = Math.min(point.recipeScroll(), maxRecipeScroll());
+        refreshLeaves();
     }
 
     private void showFront() {
@@ -257,6 +264,7 @@ final class WorkshopGuideScreen extends Screen {
         setFocused(null);
         contents.visible = back.visible = leadLink.visible = reference.visible = mark.visible = false;
         ponder.visible = previous.visible = next.visible = false;
+        refreshLeaves();
         explorer.hide();
         front.show(true);
     }
@@ -373,6 +381,7 @@ final class WorkshopGuideScreen extends Screen {
         recipe = target;
         recipeScroll = 0;
         showRecipe();
+        refreshLeaves();
         sound(delta < 0);
     }
 
@@ -380,21 +389,36 @@ final class WorkshopGuideScreen extends Screen {
         return reading && pages.size() > 1 && pages.size() * 19 <= right - page - 4;
     }
 
-    private int firstTab() { return (page + right - pages.size() * 19) / 2; }
+    private Component option(int i) {
+        return pages.get(i).station().getHoverName();
+    }
+
+    private int tabStep(){
+        int widest=0;
+        Set<String> labels=new HashSet<>();
+        for(int i=0;i<pages.size();i++){
+            var name=option(i);
+            if(!labels.add(name.getString()))return 19;
+            widest=Math.max(widest,font.width(name));
+        }
+        return Math.max(27,widest+9)*pages.size()<=right-page-4?Math.max(27,widest+9):19;
+    }
+    private int firstTab(int step) { return (page + right - pages.size() * step) / 2; }
 
     private int recipeAt(double x, double y) {
         if (!recipeTabs() || y < pageEnd + 1 || y >= pageEnd + 20) return -1;
-        int index = (int) Math.floor((x - firstTab()) / 19);
+        int step = tabStep();
+        int index = (int) Math.floor((x - firstTab(step)) / step);
         return index >= 0 && index < pages.size() ? index : -1;
     }
 
     private void drawRecipeTabs(GuiGraphics g) {
+        int y = pageEnd + 2, step = tabStep();
         for (int i = 0; i < pages.size(); i++) {
-            int x = firstTab() + i * 19;
-            int y = pageEnd + 2;
-            g.fill(x, y, x + 18, y + 17, i == recipe ? 0x53496b46 : 0x29754b27);
-            if (i == recipe) g.hLine(x, x + 17, y + 17, 0xff285447);
-            g.renderItem(pages.get(i).result(), x + 1, y);
+            int x = firstTab(step) + i * step;
+            boolean on=i==recipe;
+            if(on)JournalStyle.cut(g,x+1,y,step-2,17,2,JournalStyle.SEL);
+            centered(g,step==19?Component.literal(Integer.toString(i+1)):option(i),x+1,y+4,step-2,on?JournalStyle.SELINK:JournalStyle.ACC);
         }
     }
 
@@ -470,7 +494,7 @@ final class WorkshopGuideScreen extends Screen {
             back.setMessage(Component.translatable("journal.pyrion.back_to", label));
         }
         mark.visible = ponder.visible = reference.visible = previous.visible = next.visible = false;
-        if (!reading) return;
+        if (!reading) {refreshLeaves();return;}
         pages = oreHint() || jadeHint()
                 ? List.of() : ingredient != null ? catalog.making(new ItemStack(ingredient))
                 : opening() ? catalog.opening(current().key()) : catalog.pagesFor(current());
@@ -501,7 +525,7 @@ final class WorkshopGuideScreen extends Screen {
             if (!opening() && current().key().equals("ore") && !oreHint() && Pyrion.withCreate()) {
                 body = body.copy().append("\n\n").append(Component.translatable("journal.pyrion.ore.washing"));
             }
-            paragraph = font.split(body, divider - left - 8);
+            paragraph = wrap(font,body, divider - left - 8);
         }
         referenceKey = ingredient == null ? relatedPage() : null;
         Entry target = chapters.article(referenceKey);
@@ -524,11 +548,13 @@ final class WorkshopGuideScreen extends Screen {
             int slots = actions.size() - i;
             int width = remaining / slots;
             if (button == reference) width = Mth.clamp(font.width(button.getMessage()) + 8, width, remaining - 26 * (slots - 1));
+            if(slots==1 && actions.size()==1)width=Math.min(width,Math.max(64,font.width(button.getMessage())+19));
             button.setX(x);
-            button.setWidth(width - 2);
+            button.setWidth(width - 3);
             x += width;
             remaining -= width;
         }
+        makeLeaves(actions);
     }
 
     private boolean oreHint() {
@@ -634,25 +660,25 @@ final class WorkshopGuideScreen extends Screen {
             var body = Component.translatable("journal.pyrion." + study.key + (known ? ".entry" : ".hint") + stage);
             var icon = known ? study.illustration(stage) : new ItemStack(Items.FEATHER);
             var sketch = known ? ResearchSketch.forEntry(minecraft.level, study, stage, divider - left - 9) : null;
-            entries.add(new Note(caption, icon, font.split(body, divider - left - 9), known ? 0xff22564a : RUSSET, sketch));
+            entries.add(new Note(caption, icon, wrap(font,body, divider - left - 9), known ? JournalStyle.ACC : RUSSET, sketch));
             if (!known) break;
         }
         if (study.tabletop() && evidence == (FieldStudy.OBSERVATION | FieldStudy.APPLICATION)) {
             entries.add(new Note(Component.translatable("journal.pyrion.hint_label"), new ItemStack(Items.FEATHER),
-                    font.split(Component.translatable("journal.pyrion." + study.key + ".hint1"), divider - left - 9), RUSSET, null));
+                    wrap(font,Component.translatable("journal.pyrion." + study.key + ".hint1"), divider - left - 9), RUSSET, null));
         }
         if (study == FieldStudy.APPARITION) deskNote("note", new ItemStack(Pyrion.RESEARCH_NOTE.get()));
     }
 
     private void deskNote(String key, ItemStack icon) {
         var body = Component.translatable("journal.pyrion.desk." + key);
-        entries.add(new Note(icon.getHoverName(), icon, font.split(body, divider - left - 9), INK, null));
+        entries.add(new Note(icon.getHoverName(), icon, wrap(font,body, divider - left - 9), INK, null));
     }
 
     private void instruction(ItemStack icon, String key, List<ItemStack> row, Object... args) {
         int width = divider - left - 9;
-        var lines = font.split(Component.translatable("journal.pyrion.desk." + key, args), width);
-        entries.add(new Note(icon.getHoverName(), icon, lines, 0xff22564a, ResearchSketch.row(width, row)));
+        var lines = wrap(font,Component.translatable("journal.pyrion.desk." + key, args), width);
+        entries.add(new Note(icon.getHoverName(), icon, lines, JournalStyle.EMPH, ResearchSketch.row(width, row)));
     }
 
     private void brewNote(ItemStack source, ItemStack receiver, Alchemy.Tool tool) {
@@ -680,7 +706,7 @@ final class WorkshopGuideScreen extends Screen {
             brewNote(new ItemStack(batch.source()), new ItemStack(batch.receiver()), null);
             var text = Component.translatable("journal.pyrion.desk.collect", WorkshopMaterials.yieldCount(result),
                     result.getDescription(), Apothecary.BUCKET_WATER / Apothecary.WATER);
-            entries.add(new Note(result.getDescription(), new ItemStack(result), font.split(text, divider - left - 9), INK, null));
+            entries.add(new Note(result.getDescription(), new ItemStack(result), wrap(font,text, divider - left - 9), INK, null));
         }
         var specimen = switch (key) {
             case "glue" -> new ItemStack(WorkshopTrees.JADEVEIN.log.get());
@@ -710,7 +736,7 @@ final class WorkshopGuideScreen extends Screen {
         var label = recorded ? vial.getHoverName() : Component.translatable("journal.pyrion.hint_label");
         var text = Component.translatable((recorded ? "pyrion.essence." : "journal.pyrion.clue.") + property.key());
         entries.add(new Note(label, recorded ? vial : new ItemStack(Items.FEATHER),
-                font.split(text, divider - left - 9), recorded ? 0xff22564a : RUSSET, null));
+                wrap(font,text, divider - left - 9), recorded ? JournalStyle.ACC : RUSSET, null));
         if (property.first != null) {
             if (!recorded) {
                 var first = new ItemStack(property.first.vial.get());
@@ -729,7 +755,7 @@ final class WorkshopGuideScreen extends Screen {
                     property.first.vial.get().getDescription(), property.second.vial.get().getDescription());
             pair.append("\n").append(Component.translatable("pyrion.essence.use." + property.key()));
             entries.add(new Note(Component.translatable("journal.pyrion.blend"), new ItemStack(Pyrion.BREW_POT.get()),
-                    font.split(pair, divider - left - 9), INK, null));
+                    wrap(font,pair, divider - left - 9), INK, null));
             return;
         }
         var tool = new ItemStack(property.tool.item.get());
@@ -748,14 +774,14 @@ final class WorkshopGuideScreen extends Screen {
             materials.append(source.item().getDescription());
         }
         if (recorded || materials.getString().contains("\n")) {
-            entries.add(new Note(tool.getHoverName(), tool, font.split(materials, divider - left - 9), INK, null));
+            entries.add(new Note(tool.getHoverName(), tool, wrap(font,materials, divider - left - 9), INK, null));
         }
         if (!recorded) return;
         for (var receiver : WorkshopMaterials.CARRIERS) {
             var result = Alchemy.recipes().product(vial, new ItemStack(receiver), null);
             if (result == null) continue;
             entries.add(new Note(result.getDescription(), new ItemStack(result),
-                    font.split(Component.translatable("journal.pyrion.dipped", receiver.getDescription()),
+                    wrap(font,Component.translatable("journal.pyrion.dipped", receiver.getDescription()),
                             divider - left - 9), INK, null));
         }
     }
@@ -802,7 +828,7 @@ final class WorkshopGuideScreen extends Screen {
         int room = bookWidth - 44;
         int visible = Math.min(columns, Math.max(1, room / (chapter == JournalChapters.BASICS ? 54 : 62)));
         gap = Math.min(room / visible, firstPair() ? 148 : 110);
-        rowHeight = Mth.clamp((mapBottom() - mapTop) / rows, 53, 84);
+        rowHeight = Mth.clamp((mapBottom() - mapTop) / rows, rows == 3 ? 49 : 53, 84);
         move(0, 0);
     }
 
@@ -842,7 +868,7 @@ final class WorkshopGuideScreen extends Screen {
     }
 
     @Override public void renderBackground(GuiGraphics g, int mx, int my, float time) {
-        super.renderBackground(g, mx, my, time);
+        if(!unveiling)super.renderBackground(g, mx, my, time);
         art.frame(minecraft.options.screenEffectScale().get().floatValue());
         g.pose().pushPose();
         g.pose().translate(0, 0, -300);
@@ -850,53 +876,29 @@ final class WorkshopGuideScreen extends Screen {
         if (!reading && !atFront) drawAtlas(g, mx, my);
         g.pose().popPose();
         if (atFront) {
-            centered(g, getTitle(), left, bookY + 14, right - left, INK);
+            centered(g, getTitle(), left, bookY + 12, right - left, JournalStyle.PALE);
             front.draw(g);
-            if (front.freshPair()) {
-                int size = Math.min(62, Math.min((right - page) / 2, bottom - top - 90));
-                if (size > 18) {
-                    RenderSystem.enableBlend();
-                    for (int i = 0; i < 2; i++) {
-                        int sketch = DRAWINGS.indexOf(i == 0 ? "ore" : "jade");
-                        g.blit(SKETCHES, (right + page) / 2 + (i - 1) * size, bottom - size - 21,
-                                size, size * 44 / 48, sketch * 48f, 0f, 48, 44, DRAWINGS.size() * 48, 44);
-                    }
-                }
+            if (hasNotes && front.freshPair()) {
+                if(front.plateWidth()>56)art.panel(g,font,22,(page+right)/2,front.plateY(),front.plateWidth());
             }
         } else if (reading) drawSpread(g);
         RenderSystem.disableBlend();
     }
 
     private void binding(GuiGraphics g) {
-        int end = bookX + bookWidth;
-        int base = bookY + bookHeight;
-        g.fill(bookX, bookY, end, base, 0xff643928);
-        g.renderOutline(bookX, bookY, bookWidth, bookHeight, 0xff2d191a);
-        g.renderOutline(bookX + 1, bookY + 1, bookWidth - 2, bookHeight - 2, 0xff956042);
-        for (int i = bookX + 5; i < end - 7; i += 6) {
-            g.hLine(i, i + 3, bookY + 4, 0xffcf9c66);
-            g.hLine(i, i + 3, base - 5, 0xffcf9c66);
+        JournalStyle.page(g,bookX,bookY,bookWidth,bookHeight,exploring());
+        if(atFront){
+            g.fill(center+2,top-3,bookX+bookWidth-12,bottom+2,0x40fff6df);
+            JournalPaper.binding(g,bookX+9,top-3,center,bookX+bookWidth-12,bottom+2);
         }
-        for (int i = bookY + 7; i < base - 10; i += 6) {
-            g.fill(end - 5, i, end - 4, i + 4, 0xffcf9c66);
-        }
-        for (int i = 4; i > 0; i -= 2) {
-            g.fill(bookX + 10, bookY + 9, end - 12 + i, base - 12 + i, 0xffd4b383);
-            g.renderOutline(bookX + 10, bookY + 9, bookWidth - 22 + i, bookHeight - 21 + i, 0xff845336);
-        }
-        g.fill(bookX + 10, bookY + 8, end - 12, base - 12, 0xfff2deb6);
-        RenderSystem.enableBlend();
-        g.blit(BOOK, bookX + 10, bookY + 8, bookWidth - 22, bookHeight - 20, 171f, 20f, 126, 139, 320, 180);
-        g.fill(bookX + 10, bookY + 8, bookX + 18, base - 12, 0x3480441e);
-        for (int i = bookY + 22; i < base - 22; i += 22) {
-            g.fill(bookX + 13, i, bookX + 16, i + 3, 0xff5a301e);
-            g.fill(bookX + 3, i + 1, bookX + 15, i + 3, 0xff895732);
-            g.fill(bookX + 3, i, bookX + 15, i + 2, 0xffecc48f);
+        if(reading) {
+            int room=Math.max(44,Math.min(132,bookWidth-2*(20+back.getWidth())));
+            centered(g,current().title(),center-room/2,bookY+12,room,JournalStyle.GOLD);
         }
     }
 
     private void drawAtlas(GuiGraphics g, int mx, int my) {
-        centered(g, chapterTitle(chapter), bookX + 30, bookY + 16, bookWidth - 60, INK);
+        centered(g, chapterTitle(chapter), bookX + 30, bookY + 12, bookWidth - 60, JournalStyle.PALE);
         if (exploring()) {
             explorer.draw(g, achievements.exit());
             return;
@@ -934,7 +936,37 @@ final class WorkshopGuideScreen extends Screen {
         }
     }
 
+    private boolean openingCover(){
+        return atFront&&JournalMotion.enabled()&&coverStart>=0&&JournalMotion.now()-coverStart<790;
+    }
+    private void reveal(GuiGraphics g, int mx, int my, float time) {
+        float t=JournalMotion.curve((JournalMotion.now()-coverStart-315)/475f);
+        int half=bookWidth/2, slide=Math.round((width/2f-center-half/2f)*(1-t));
+        int flap=Math.round(half*(float)Math.cos(t*Math.PI));
+        super.renderBackground(g,mx,my,time);
+        if(flap<half){
+            g.pose().pushPose();g.pose().translate(slide,0,0);
+            int tabs=Math.round(40*JournalMotion.curve((t-.92f)/.08f));
+            int leftEdge=center+Math.min(0,flap)-tabs;
+            g.enableScissor(leftEdge+slide,bookY,bookX+bookWidth+slide,bookY+bookHeight);
+            unveiling=true;
+            try{super.render(g,-100,-100,time);}
+            finally{unveiling=false;g.disableScissor();g.pose().popPose();}
+        }
+        if(flap>0)JournalCover.draw(g,font,getTitle(),center+slide,bookY,half,bookHeight,flap);
+        else if(t<1){
+            int edge=center+slide+flap;
+            int span=Math.round(8*(float)Math.sin(t*Math.PI));
+            if(span>0){
+                g.pose().pushPose();g.pose().translate(0,0,420);
+                g.fill(edge,bookY+4,edge+span,bookY+bookHeight-5,0xffebbc7c);
+                g.fill(edge,bookY+4,edge+1,bookY+bookHeight-5,0xffaa6438);
+                g.pose().popPose();
+            }
+        }
+    }
     @Override public void render(GuiGraphics g, int mx, int my, float time) {
+        if(openingCover()){reveal(g,mx,my,time);return;}
         super.render(g, mx, my, time);
         if (atFront) return;
         if (ponder.visible && ponderTicks > 0) {
@@ -943,7 +975,8 @@ final class WorkshopGuideScreen extends Screen {
         }
         int tabIndex = recipeAt(mx, my);
         if (tabIndex >= 0) {
-            g.renderTooltip(font, pages.get(tabIndex).result().getHoverName(), mx, my);
+            var p=pages.get(tabIndex);
+            g.renderTooltip(font, p.station().getHoverName().copy().append("  ›  ").append(p.result().getHoverName()), mx, my);
             return;
         }
         int hover = hovered(mx, my);
@@ -955,7 +988,7 @@ final class WorkshopGuideScreen extends Screen {
             g.renderTooltip(font, label, mx, my);
         }
         if (exploring() && !achievements.exit().isEmpty() && mx >= left && mx < divider
-                && my >= bottom - 17 && my < bottom) {
+                && my >= bottom - (font.width(Component.translatable("journal.pyrion.exit","").getString().strip())+font.width(achievements.exit())+20>divider-left?29:17) && my < bottom) {
             var exit = Component.translatable("journal.pyrion.exit", achievements.exit());
             if (!achievements.structures()) exit.append("\n").append(Component.translatable("pyrion.gate.no_structures"));
             g.renderTooltip(font, font.split(exit, Math.min(240, width - 24)), mx, my);
@@ -963,7 +996,7 @@ final class WorkshopGuideScreen extends Screen {
         var link = pageLink(mx, my);
         if (link == null) return;
         if (link.active()) {
-            g.enableScissor(left, top + 28, right, pageEnd);
+            g.enableScissor(left, top + 7, right, pageEnd);
             g.renderOutline(link.x() - 1, link.y() - 1, link.width() + 2, link.height() + 2, 0xff956736);
             g.disableScissor();
         }
@@ -971,7 +1004,8 @@ final class WorkshopGuideScreen extends Screen {
     }
 
     private JournalSheet.Link pageLink(double x, double y) {
-        return reading && x >= left && x < right && y >= top + 28 && y < pageEnd ? sheet.hover(x, y) : null;
+        if(x<divider && (paperTime()<1 || y>=paperEnd))return null;
+        return reading && x >= left && x < right && y >= top + 7 && y < pageEnd ? sheet.hover(x, y) : null;
     }
 
     private void drawBlend(GuiGraphics g, int index, Alchemy.Essence ingredient) {
@@ -999,7 +1033,13 @@ final class WorkshopGuideScreen extends Screen {
         if (parent < 0) return;
         Entry source = atlas().get(parent);
         int ax = x(source), ay = y(source), dx = x(target) - ax, dy = y(target) - ay;
-        int ink = 0xff80502e;
+        int ink=0xffb4804b;
+        if(dx>0 && x(target)-17>bookX+bookWidth-14 && ax+16<bookX+bookWidth-22){int u=Math.min(ax+28,bookX+bookWidth-23);g.hLine(ax,u,ay,ink);for(int i=0;i<4;i++)g.fill(u+i,ay-3+i,u+i+1,ay+4-i,ink);return;}
+        if (dx==0 && Math.abs(dy)>35){
+            int lo=Math.min(ay,ay+dy),hi=Math.max(ay,ay+dy);
+            if(hi-lo>45)g.vLine(ax,lo+30,hi-14,ink);
+            return;
+        }
         if ((chapter == JournalChapters.BASICS || chapter == JournalChapters.MECHANICS) && dx > 0) {
             int join = ax + dx / 2;
             int end = x(target) - 17;
@@ -1011,6 +1051,7 @@ final class WorkshopGuideScreen extends Screen {
             }
             return;
         }
+
         int length = Math.max(Math.abs(dx), Math.abs(dy));
         for (int n = 0; n < length; n++) {
             if (n % 5 == 4) continue;
@@ -1044,7 +1085,8 @@ final class WorkshopGuideScreen extends Screen {
             if (openingGuide.crystal()) icon = Pyrion.CRYSTAL.get();
             else if (!openingGuide.smelting()) icon = Pyrion.ORE.get().asItem();
         }
-        g.renderItem(icon.getDefaultInstance(), x - 8, y - 8);
+        if(!JournalTrails.mark(g,chapters.id(entry),icon.getDefaultInstance(),x-8,y-8))
+            g.renderItem(icon.getDefaultInstance(), x - 8, y - 8);
         if (bits == 7) art.marked(g, x + 11, y + 10, chosen);
         else if (routes.get(entry.route()).opening() && node.key().equals("study") && !achievements.discoveries().contains("glue")) {
             g.pose().pushPose();
@@ -1056,6 +1098,8 @@ final class WorkshopGuideScreen extends Screen {
         var label = nodeLabel(index);
         float scale = Math.min(1, (gap - 2f) / Math.max(1, font.width(label)));
         g.pose().pushPose();
+        int half=(int)Math.ceil(font.width(label)*scale/2.0);
+        g.fill(x-half-1,y+18,x+half+1,y+29,0xffffe9b8);
         g.pose().translate(x, y + 19, 0);
         g.pose().scale(scale, scale, 1);
         g.drawString(font, label, -font.width(label) / 2, 0, hover ? RUSSET : bits == 7 ? 0xff34553b : INK, false);
@@ -1126,102 +1170,220 @@ final class WorkshopGuideScreen extends Screen {
         };
     }
 
-    private int contentHeight() {
-        if (notebook()) return entries.stream().mapToInt(Note::height).sum();
-        if (workshopPlan()) return paragraph.size() * 12 + sheet.workshopHeight(left, divider);
-        int sketch = diagram != null || current().key().equals("gate") || current().key().equals("kettle")
-                ? 74 : opening() && current().key().equals("study") ? 26 : 0;
-        return paragraph.size() * 12 + sketch;
+    // The opening sketches occupy cells 0–11. The ore study has its own illustration.
+    private int subject() {
+        if (!reading || !hasNotes || ingredient != null) return -1;
+        String key = current().key();
+        if (current().study() != null && key.equals("ore")) return 15;
+        return switch (key) {
+            case "apparition" -> 12;
+            case "driftfruit" -> 13;
+            case "drift_shore" -> 14;
+            case "alchemy" -> 16;
+            case "resonance" -> 17;
+            case "canopy" -> 18;
+            case "stag" -> 19;
+            case "drive" -> 20;
+            case "wildlife" -> 21;
+            default -> DRAWINGS.indexOf(key);
+        };
     }
 
-    private int maxScroll() { return Math.max(0, contentHeight() - (pageEnd - top - 28)); }
-    private int maxRecipeScroll() { return pages.isEmpty() ? 0 : Math.max(0, sheet.height() - (pageEnd - top - 28)); }
+    private int illustrationWidth(){
+        return Math.min("gate".equals(current().key())&&divider-left<140?98:160,divider-left-7);
+    }
+    private int pictureRoom(){
+        return reading && !pages.isEmpty() && subject()>=0 ? illustrationWidth()*72/160+9 : 0;
+    }
 
-    private void heading(GuiGraphics g, int x, int end, ItemStack icon, Component name) {
-        g.renderItem(icon, x, top + 1);
-        centered(g, name, x + 18, top + 5, end - x - 21, INK);
-        int mid = (x + end) / 2;
-        g.hLine(x, mid - 6, top + 22, 0xffa77a47);
-        g.hLine(mid + 6, end - 2, top + 22, 0xffa77a47);
-        JournalArt.star(g, mid, top + 22, 3, RUSSET);
+    // Keep quantities and units on one line in mixed CJK text.
+    private static final java.util.regex.Pattern QUANTITY = java.util.regex.Pattern.compile(
+            "[0-9]+(?:[.,][0-9]+)?(?: *(?:mB|RPM|%|％|秒|分|格|回|次|个|個))?");
+    static List<FormattedCharSequence> wrap(net.minecraft.client.gui.Font font, Component text, int cap) {
+        String str=text.getString();
+        if (str.codePoints().noneMatch(c -> Character.UnicodeScript.of(c) == Character.UnicodeScript.HAN))
+            return font.split(text,cap);
+        var out=new ArrayList<FormattedCharSequence>();
+        for (String rest:str.split("\n",-1)){
+            if (rest.isEmpty()){out.add(Component.empty().getVisualOrderText()); continue;}
+            while (!rest.isEmpty()) {
+                int n=font.plainSubstrByWidth(rest,cap).length();
+                if (n==0) n=Character.charCount(rest.codePointAt(0));
+                while (n<rest.length() && rest.codePointCount(0,n)>1 && ("。！？；：、，）】》”’」』〉".indexOf(rest.charAt(n))!=-1
+                        || "（【《“‘「『〈".indexOf(rest.charAt(n-1))!=-1)) n=rest.offsetByCodePoints(n,-1);
+                if (n < rest.length()) {
+                    // Avoid leaving a single ideograph and a full stop on a short final line.
+                    if (n > 3 && rest.length() == n + 2 && "。！？".indexOf(rest.charAt(n + 1)) >= 0
+                            && Character.UnicodeScript.of(rest.charAt(n)) == Character.UnicodeScript.HAN) {
+                        int start = n - 1;
+                        while (start > 0 && start > n - 6 && "，、。；".indexOf(rest.charAt(start - 1)) < 0) start--;
+                        if (start == 0 || "，、。；".indexOf(rest.charAt(start - 1)) < 0) start = n - 1;
+                        if (Character.UnicodeScript.of(rest.charAt(start)) == Character.UnicodeScript.HAN
+                                && font.width(rest.substring(start)) <= cap) n = start;
+                    }
+                    var quantity = QUANTITY.matcher(rest);
+                    while (quantity.find() && quantity.start() < n) {
+                        if (quantity.start() > 0 && quantity.end() > n && font.width(quantity.group()) <= cap) {
+                            n = quantity.start();
+                            while (n > 1 && "（【《“‘「『〈".indexOf(rest.charAt(n - 1)) != -1) n--;
+                            break;
+                        }
+                    }
+                }
+                out.add(Component.literal(rest.substring(0,n).stripTrailing()).getVisualOrderText());
+                rest=rest.substring(n).stripLeading();
+            }
+        }
+        return out;
+    }
+    private JournalLayout leaves=new JournalLayout();
+    private Button leafBack,leafNext,stockBack,stockNext;
+    private int paperEnd,turnFrom,folioX,folioY;
+    private long turnedAt=-10000;
+    private static final int PACE=300;
+
+    private void makeLeaves(List<Button> actions) {
+        turnedAt=-10000;
+        leaves=new JournalLayout();
+        int cap=pageEnd-top-7;
+        if(pictureRoom()>0)leaves.add(pictureRoom(),0,0,"plate",
+            (g,y)->art.panel(g,font,subject(),(left+divider-4)/2,y+4,illustrationWidth()));
+        if(notebook()) {
+            for(var e:entries){
+                leaves.add(19,7,0,"title",(g,y)->{
+                    JournalImprint.draw(g,e.icon(),left,y);
+                    g.renderItem(e.icon(),left,y);
+                    if(!e.icon().is(Items.FEATHER))sheet.item(e.icon(),left,y,16,16,1);
+                    int w=Math.min(font.width(e.label())+2,divider-left-27);
+                    centered(g,e.label(),left+21,y+4,w,e.color());
+                });
+                leaves.continuation((g,y)->{
+                    var label = e.label().copy().append(" …");
+                    int w=Math.min(font.width(label)+3,divider-left-4);
+                    centered(g,label,left+1,y,w,JournalStyle.ACC);
+                });
+                for(int at=0;at<e.lines().size();at++){
+                    var line=e.lines().get(at);
+                    int penalty=at==0?20000:at==1||at==e.lines().size()-1?450:230;
+                    leaves.add(12,0,penalty,"line",(g,y)->g.drawString(font,line,left+2,y,art.ink(y,top+7,paperEnd),false));
+                }
+                if(e.sketch()!=null)leaves.add(e.sketch().height(),1,12000,"sketch",(g,y)->e.sketch().draw(g,sheet,left,y,e.color()));
+            }
+        } else {
+            if(workshopPlan())leaves.add(sheet.workshopHeight(left,divider),0,0,"plan",(g,y)->sheet.workshop(g,left,y,divider));
+            else if(diagram!=null)leaves.add(74,0,0,"diagram",(g,y)->drawDiagram(g,(left+divider)/2-55,y));
+            else if(current().key().equals("gate"))leaves.add(74,0,0,"gate",(g,y)->drawGate(g,y));
+            else if(current().key().equals("kettle"))leaves.add(74,0,0,"kettle",(g,y)->sheet.kettle(g,left,y,divider));
+            else if(opening()&&current().key().equals("study"))leaves.add(26,0,0,"tools",(g,y)->{
+                int x=(left+divider)/2-19;
+                for(var item:List.of(WorkshopTrees.JADEVEIN.log.get().asItem(),Items.FEATHER)){
+                    g.renderItem(item.getDefaultInstance(),x,y+3);sheet.item(item.getDefaultInstance(),x,y+3,16,16,1);x+=22;
+                }
+            });
+            boolean para=true;
+            for(int i=0;i<paragraph.size();i++){
+                var line=paragraph.get(i);
+                if(font.width(line)==0){para=true;continue;}
+                boolean last=i+1==paragraph.size() || font.width(paragraph.get(i+1))==0;
+                leaves.add(12,para&&i>0?7:0,para?0:last?260:66,"text",
+                   (g,y)->g.drawString(font,line,left+1,y,art.ink(y,top+7,paperEnd),false));
+                para=false;
+            }
+        }
+        paperEnd=pageEnd;
+        leaves.fit(cap);
+        folioY=pageEnd+2;
+        folioX=actions.isEmpty()?(left+divider-62)/2:divider-62;
+        if(maxScroll()>0&&!actions.isEmpty()){
+            int room=folioX-left-4;
+            if(actions.size()==1&&room>=font.width(actions.getFirst().getMessage())+5)
+                actions.getFirst().setWidth(Math.min(room,actions.getFirst().getWidth()));
+            else{
+                paperEnd-=19;folioY=paperEnd+1;folioX=(left+divider-62)/2;
+                leaves.fit(cap-19);
+            }
+        }
+        refreshLeaves();
+    }
+    private int maxScroll(){return Math.max(0,leaves.count()-1);}
+    private int maxRecipeScroll(){return pages.isEmpty()?0:sheet.lastStockPage(pageEnd-top-7);}
+    private void refreshLeaves(){
+        boolean open=reading&&!atFront;
+        leafBack.visible=open&&scroll>0;
+        leafNext.visible=open&&scroll<maxScroll();
+        stockBack.visible=open&&recipeScroll>0;
+        stockNext.visible=open&&recipeScroll<maxRecipeScroll();
+        leafBack.setX(folioX);leafBack.setY(folioY);
+        leafNext.setX(folioX+46);leafNext.setY(folioY);
+        int sx=page+20, sy=top+7+sheet.bandY()-2;
+        stockBack.setX(sx);stockBack.setY(sy);
+        stockNext.setX(sx+35);stockNext.setY(sy);
+    }
+    private void advance(boolean stock,int direction){
+        int prev=stock?recipeScroll:scroll;
+        int next=Mth.clamp(prev+direction,0,stock?maxRecipeScroll():maxScroll());
+        if(next==prev||!reading)return;
+        if(stock)recipeScroll=next;
+        else {turnFrom=prev;scroll=next;turnedAt=JournalMotion.now();}
+        sheet.clearLinks();
+        refreshLeaves();
+        minecraft.getSoundManager().play(SimpleSoundInstance.forUI(direction<0?AudioBank.get("book.back"):PyrionSounds.GUIDE_PAGE.get(),stock?1.16f:1f));
+    }
+    private float paperTime(){
+        double scale=minecraft.options.screenEffectScale().get();
+        return scale<.01?1f:JournalMotion.curve((float)((JournalMotion.now()-turnedAt)/(PACE*scale)));
+    }
+    private void renderLeaf(GuiGraphics g,int index,int lo,int hi){
+        if(hi<=lo)return;
+        g.enableScissor(lo,top+7,hi,paperEnd);
+        leaves.draw(g,index,top+7,left,divider);
+        g.disableScissor();
+    }
+    private void readLeaves(GuiGraphics g){
+        float t=paperTime();
+        if(t>=1||turnFrom==scroll)renderLeaf(g,scroll,left,divider);
+        else{
+            boolean forward=scroll>turnFrom;
+            int edge=left+Math.round((divider-left)*(forward?t:1-t));
+            renderLeaf(g,turnFrom,forward?edge:left,forward?divider:edge);
+            sheet.clearLinks();
+            renderLeaf(g,scroll,forward?left:edge,forward?edge:divider);
+            int wide=Math.round(15*Mth.sin(t*Mth.PI));
+            if(wide>0){
+                g.enableScissor(left,top+4,divider,paperEnd);
+                g.pose().pushPose();g.pose().translate(0,0,335);
+                for(int i=0;i<wide;i++){
+                    int u=forward?edge+i:edge-i-1;
+                    int d=i*i*6/(wide*wide);
+                    int c=i==0?0xffbf864b:i*5<wide?0xffedbf7e:i*4<3*wide?0xffffedbe:0xfff9d798;
+                    g.fill(u,top+4+d,u+1,paperEnd-d,c);
+                }
+                g.pose().popPose();g.disableScissor();
+            }
+        }
+        if(maxScroll()>0)centered(g,Component.literal((scroll+1)+" / "+leaves.count()),folioX+15,folioY+4,32,JournalStyle.ACC);
     }
 
     private void drawSpread(GuiGraphics g) {
         int mid = center;
-        int size = mid - left + 4;
-        int high = bottom - top + 15;
+        if(!pages.isEmpty())g.fill(mid+2,top-3,bookX+bookWidth-12,bottom+2,0x40fff6df);
 
-        g.fill(mid - size, top, mid + size, bottom + 3, 0xffb78e5b);
-        for (int x : new int[]{mid - size, mid}) {
-            g.blit(BOOK, x, top, size, high - 10, 171f, 20f, 126, 139, 320, 180);
-        }
-        for (int i = 0; i < 8; i++) {
-            int shade = (8 - i) * 11 << 24 | 0x754121;
-            g.fill(mid - i - 1, top, mid - i, bottom + 3, shade);
-            g.fill(mid + i, top, mid + i + 1, bottom + 3, shade);
-        }
+        JournalPaper.binding(g,bookX+9,top-3,mid,bookX+bookWidth-12,bottom+2);
         sheet.clearLinks();
-        int start = top + 28;
-        heading(g, left, divider, new ItemStack(current().icon()), current().title());
-        g.enableScissor(left, start, divider, pageEnd);
-        int y = start - scroll;
-        if (notebook()) {
-            int spacing = Mth.clamp((pageEnd - start - contentHeight() - 68) / Math.max(1, entries.size()), 0, 7);
-            for (var entry : entries) {
-                g.renderItem(entry.icon(), left, y);
-                if (!entry.icon().is(Items.FEATHER)) sheet.item(entry.icon(), left, y, 16, 16, 1);
-                int captionWidth = Math.min(font.width(entry.label()) + 2, divider - left - 27);
-                centered(g, entry.label(), left + 21, y + 4, captionWidth, entry.color());
-                if (left + captionWidth + 44 < divider) {
-                    g.hLine(left + 25 + captionWidth, divider - 10, y + 8, 0x527a512c);
-                    JournalArt.star(g, divider - 10, y + 8, 1, 0xff986b38);
-                }
-                y += 19;
-                for (var line : entry.lines()) {
-                    g.drawString(font, line, left + 2, y, art.ink(y, start, pageEnd), false);
-                    y += 12;
-                }
-                if (entry.sketch() != null) {
-                    entry.sketch().draw(g, sheet, left, y, entry.color());
-                    y += entry.sketch().height();
-                }
-                y += 6 + spacing;
-            }
-        } else {
-            if (workshopPlan()) {
-                sheet.workshop(g, left, y, divider);
-                y += sheet.workshopHeight(left, divider);
-            } else if (diagram != null) {
-                drawDiagram(g, (left + divider) / 2 - 55, y);
-                y += 74;
-            } else if (current().key().equals("gate")) {
-                drawGate(g, y);
-                y += 74;
-            } else if (current().key().equals("kettle")) {
-                sheet.kettle(g, left, y, divider);
-                y += 74;
-            } else if (opening() && current().key().equals("study")) {
-                int x = (left + divider) / 2 - 19;
-                for (var item : List.of(WorkshopTrees.JADEVEIN.log.get().asItem(), Items.FEATHER)) {
-                    g.renderItem(item.getDefaultInstance(), x, y + 3);
-                    sheet.item(item.getDefaultInstance(), x, y + 3, 16, 16, 1);
-                    x += 22;
-                }
-                y += 26;
-            }
-            for (var line : paragraph) {
-                if (y + font.lineHeight > pageEnd) break;
-                g.drawString(font, line, left + 1, y, art.ink(y, start, pageEnd), false);
-                y += 12;
-            }
-        }
-        g.disableScissor();
-        scrollBar(g, divider, scroll, maxScroll());
+        int start = top + 7;
+
+        readLeaves(g);
         if (pages.isEmpty()) {
             var plate = current().key().equals("begin") ? JournalArt.Plate.TREE : JournalArt.Plate.forTopic(current().key());
             int center = (page + right) / 2;
             int middle = (top + pageEnd) / 2;
-            if (opening() && DRAWINGS.contains(current().key())) {
+            String articleKey = current().study() == null ? current().key() : current().study().article();
+            if (JournalTrails.plate(g,font,articleKey,new ItemStack(current().icon()),center,middle,right-page,pageEnd-top)) {
+                // The page footer and navigation are shared with the other illustrations.
+            } else if (subject()>=0) {
+                int pw=Math.min(160,right-page-10);
+                art.panel(g,font,subject(),center,middle-pw*36/160,pw);
+            } else if (opening() && DRAWINGS.contains(current().key())) {
                 int sizeX = Math.min(88, Math.min(pageEnd - top - 26, right - page - 12));
                 int sizeY = sizeX * 44 / 48;
                 g.blit(SKETCHES, center - sizeX / 2, middle - sizeY / 2, sizeX, sizeY,
@@ -1230,6 +1392,7 @@ final class WorkshopGuideScreen extends Screen {
                 art.illustration(g, plate, center, middle, Math.min(pageEnd - top - 26, right - page - 28));
             } else {
                 g.pose().pushPose();
+                JournalGround.loose(g,current().key(),center-24,middle-24);
                 g.pose().translate(center, middle, 0);
                 g.pose().scale(3, 3, 1);
                 g.renderItem(new ItemStack(current().icon()), -8, -8);
@@ -1238,14 +1401,10 @@ final class WorkshopGuideScreen extends Screen {
             centered(g, Component.translatable("journal.pyrion.start.back"), page, pageEnd + 6, right - page, RUSSET);
         } else {
             var shown = pages.get(recipe);
-            var result = shown.result();
-            var name = result.getHoverName();
-            if (result.getCount() > 1) name = name.copy().append(" ×" + result.getCount());
-            heading(g, page, right, result, name);
             g.enableScissor(page, start, right, pageEnd);
-            sheet.draw(g, shown, page, start - recipeScroll, right);
+            sheet.draw(g, shown, page, start, right,recipeScroll);
             g.disableScissor();
-            scrollBar(g, right, recipeScroll, maxRecipeScroll());
+
             if (recipeTabs()) drawRecipeTabs(g);
             else {
                 var footer = pages.size() > 1 ? Component.literal((recipe + 1) + " / " + pages.size())
@@ -1256,17 +1415,11 @@ final class WorkshopGuideScreen extends Screen {
         art.turnEdge(g, page - 2, top - 3, right + 3, pageEnd);
     }
 
-    private void scrollBar(GuiGraphics g, int x, int offset, int limit) {
-        if (limit <= 0) return;
-        int start = top + 28;
-        int track = pageEnd - start;
-        int thumb = Math.max(6, track * track / (track + limit));
-        int y = start + offset * (track - thumb) / limit;
-        g.fill(x - 3, start, x - 2, pageEnd, 0x55734325);
-        g.fill(x - 4, y, x - 1, y + thumb, RUSSET);
-    }
-
     @Override public boolean mouseClicked(double mx, double my, int button) {
+        if (openingCover()) {
+            coverStart = -5000;
+            return true;
+        }
         if (atFront && button == 1) {
             front.query.setValue("");
             return true;
@@ -1315,6 +1468,7 @@ final class WorkshopGuideScreen extends Screen {
         return super.mouseReleased(mx, my, button);
     }
     @Override public boolean mouseScrolled(double mx, double my, double horizontal, double vertical) {
+        coverStart=-5000;
         if (atFront) {
             front.scroll(-(int) Math.signum(vertical));
             return true;
@@ -1322,15 +1476,13 @@ final class WorkshopGuideScreen extends Screen {
         if (exploring()) explorer.scroll(-(int) Math.signum(vertical));
         else if (inMap(mx, my)) move((int) (vertical * 22), 0);
         if (reading) {
-            int delta = (int) Math.signum(vertical) * 24;
-            if (mx >= page) recipeScroll = Mth.clamp(recipeScroll - delta, 0, maxRecipeScroll());
-            else scroll = Mth.clamp(scroll - delta, 0, maxScroll());
-            sheet.clearLinks();
+            if(mx>=left&&mx<=right&&my>=top&&my<=bottom)advance(mx>=page,-(int)Math.signum(vertical));
         }
         return true;
     }
 
     @Override public boolean keyPressed(int key, int scan, int mods) {
+        coverStart=-5000;
         if (key == GLFW.GLFW_KEY_ESCAPE) {
             onClose();
             return true;
@@ -1364,9 +1516,8 @@ final class WorkshopGuideScreen extends Screen {
             select(cursor);
             return true;
         }
-        if (reading && (key == GLFW.GLFW_KEY_UP || key == GLFW.GLFW_KEY_DOWN)) {
-            scroll = Mth.clamp(scroll + (key == GLFW.GLFW_KEY_UP ? -12 : 12), 0, maxScroll());
-            sheet.clearLinks();
+        if(reading && (key==GLFW.GLFW_KEY_UP||key==GLFW.GLFW_KEY_DOWN||key==GLFW.GLFW_KEY_PAGE_UP||key==GLFW.GLFW_KEY_PAGE_DOWN)){
+            advance(false,key==GLFW.GLFW_KEY_PAGE_UP||key==GLFW.GLFW_KEY_UP?-1:1);
             return true;
         }
         return super.keyPressed(key, scan, mods);
@@ -1377,6 +1528,7 @@ final class WorkshopGuideScreen extends Screen {
     }
 
     private final class PaperButton extends Button {
+        private final JournalMotion touch=new JournalMotion();
         private final int index;
         PaperButton(int x, int y, int width, int index, Component label, OnPress onPress) {
             super(x, y, width, 17, label, onPress, DEFAULT_NARRATION);
@@ -1385,39 +1537,33 @@ final class WorkshopGuideScreen extends Screen {
         @Override protected void renderWidget(GuiGraphics g, int mx, int my, float partial) {
             int x = getX(), y = getY();
             if (index == -3) {
-                int ink = isHoveredOrFocused() ? 0xffa14a26 : 0xff365948;
+                int ink = isHoveredOrFocused() ? 0xffa14a26 : JournalStyle.EMPH;
                 centered(g, getMessage(), x + 5, y + 4, width - 10, ink);
-                g.hLine(x + 6, x + width - 7, y + 14, ink);
+                if(isHoveredOrFocused())g.hLine(x + 6, x + width - 7, y + 14, ink);
                 return;
             }
             if (index == -2) {
-                centered(g, getMessage(), x, y + 4, width, isHoveredOrFocused() ? 0xffa14a26 : INK);
+                centered(g, getMessage(), x, y + 8, width, isHoveredOrFocused() ? 0xff9d3013 : JournalStyle.PALE);
                 return;
             }
             if (index < 0) {
-                int color = isHoveredOrFocused() ? 0xffb05323 : INK;
-                for (int i = -4; i <= 4; i += 2) {
-                    g.fill(x + 8 + i, y + 7 + i, x + 10 + i, y + 9 + i, color);
-                    g.fill(x + 8 - i, y + 7 + i, x + 10 - i, y + 9 + i, color);
+                int color = isHoveredOrFocused() ? 0xff9d3013 : JournalStyle.PALE;
+                for (int i = -4; i <= 4; i++) {
+                    g.fill(x + 8 + i, y + 11 + i, x + 10 + i, y + 13 + i, color);
+                    g.fill(x + 8 - i, y + 11 + i, x + 10 - i, y + 13 + i, color);
                 }
                 return;
             }
             boolean active = !atFront && index == chapter;
-            int start = x + (active ? 0 : 4);
-            g.fill(start, y, x + width, y + height, 0xff37221e);
-            g.fill(start + 2, y + 2, x + width, y + height - 2, RIBBONS[index]);
-            if (active) g.fill(start + 2, y + 2, start + 4, y + height - 2, GOLD);
-            for (int i = start + 5; i < x + width - 3; i += 5) {
-                g.hLine(i, i + 2, y + 4, 0xffc89a69);
-                g.hLine(i, i + 2, y + height - 5, 0xffc89a69);
-            }
-            centered(g, getMessage(), start + 4, y + (height - 9) / 2, x + width - start - 5,
-                    active || isHoveredOrFocused() ? GOLD : 0xffffeaca);
-            if (newPages[index] != null) {
-                JournalArt.star(g, start + 5, y + 5, 5, 0xff633424);
-                JournalArt.star(g, start + 5, y + 5, 4, 0xffffd66a);
-                JournalArt.star(g, start + 5, y + 5, 1, 0xfffff8c0);
-            }
+            float extent=touch.hover(isHoveredOrFocused());
+            int start=x+3+(active?0:4-Math.round(4*extent));
+            int w=x+width-start;
+            JournalStyle.tab(g,start,y,w,height,active,extent,newPages[index]!=null);
+            String name=getMessage().getString();
+            int ink=active?JournalStyle.SELINK:JournalStyle.TEXT;
+            if(height>=32 && name.length()==2 && name.codePoints().allMatch(c->Character.UnicodeScript.of(c)==Character.UnicodeScript.HAN)){
+                for(int i=0;i<2;i++)centered(g,Component.literal(name.substring(i,i+1)),start+1,y+height/2-11+i*12,w-2,ink);
+            }else centered(g,getMessage(),start+1,y+(height-9)/2,w-2,ink);
         }
     }
 }

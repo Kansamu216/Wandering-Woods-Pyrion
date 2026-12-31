@@ -49,6 +49,11 @@ public final class RegionTransitionSurvey {
                 if (edge.a == VEYRA && edge.b == ELAN) {
                     test.assertTrue(result.tufts >= 6 && result.tufts < 160, "Windward ground cover " + report);
                 }
+                if (edge.a == SOVA && edge.b == CANYON) {
+                    // The old 32-square window had 70 direct red/white contacts.
+                    test.assertTrue(result.contacts <= 28 && result.ribs >= 12,
+                            "Missing broken rock between snow and shale " + report);
+                }
             }
             mixed += result.onA + result.onB;
             plants += result.plants;
@@ -67,7 +72,8 @@ public final class RegionTransitionSurvey {
     }
 
     private record Result(int onA, int onB, int joins, int plants, int faces, int submerged, int steps, int reach,
-                          BlockPos view, int bare, int snow, int remnants, int snowJoins, int tufts) {}
+                          BlockPos view, int bare, int snow, int remnants, int snowJoins, int tufts,
+                          int contacts, int ribs, int accents) {}
 
     private static Result inspect(ServerLevel level, Window edge) {
         for (int x = edge.x - 16; x < edge.x + 16; x += 16) {
@@ -76,6 +82,8 @@ public final class RegionTransitionSurvey {
         int onA = 0, onB = 0, joins = 0, plants = 0, faces = 0, submerged = 0, steps = 0;
         int bare = 0, snow = 0, remnants = 0, snowJoins = 0, tufts = 0;
         var outsideSnow = new boolean[1024];
+        int contacts = 0, ribs = 0, accents = 0;
+        var palette = new int[1024];
         int[] parent = new int[1024];
         var heights = new int[1024];
         var mixed = new boolean[1024];
@@ -90,6 +98,15 @@ public final class RegionTransitionSurvey {
             if (level.getBlockState(pos.set(x, y, z)).is(Blocks.SNOW)) y--;
             var floor = level.getBlockState(pos.set(x, y, z));
             var cover = level.getBlockState(pos.set(x, y + 1, z));
+            boolean accent = floor.is(Pyrion.FROST_SCREE.get()) || floor.is(Pyrion.CINDER_BRECCIA.get())
+                    || floor.is(Pyrion.SHELL_LIMESTONE.get()) || floor.is(Pyrion.LEAF_MOULD.get())
+                    || floor.is(Pyrion.LICHEN_TUFF.get());
+            if (accent) accents++;
+            if (floor.is(Blocks.SNOW_BLOCK)) palette[i] = 1;
+            else if (floor.is(HorizonMaterials.RED_SHALE.get()) || floor.is(Blocks.RED_TERRACOTTA)
+                    || floor.is(Blocks.ORANGE_TERRACOTTA)) palette[i] = -1;
+            else if (accent || floor.is(Pyrion.FROST_GNEISS.get()) || floor.is(Blocks.TUFF)
+                    || floor.is(Blocks.LIGHT_GRAY_TERRACOTTA) || floor.is(Blocks.TERRACOTTA)) palette[i] = 2;
             // Measure visible gneiss and full snow separately from the mixed palette.
             // A dusting over a swapped rock should never pass as a break in the snow.
             if (home == SOVA) {
@@ -117,6 +134,8 @@ public final class RegionTransitionSurvey {
             for (int d : PREVIOUS) {
                 if (i < d || (d == 1 && (i & 31) == 0)) continue;
                 int j = i - d;
+                if (palette[i] * palette[j] == -1) contacts++;
+                if (palette[i] == 2 && palette[j] == 2 && Math.abs(RegionMap.thermal(x, z)) < 10) ribs++;
                 if (sides[j] == home && mixed[i] && mixed[j]) joins++;
                 if (outsideSnow[i] && outsideSnow[j]) snowJoins++;
                 if (heights[i] == 0 || heights[j] == 0 || Math.abs(heights[i] - heights[j]) > 1) continue;
@@ -147,7 +166,7 @@ public final class RegionTransitionSurvey {
             view = new BlockPos(edge.x + dx, heights[i] + 1, edge.z + dz);
         }
         return new Result(onA, onB, joins, plants, faces, submerged, steps, reach, view,
-                bare, snow, remnants, snowJoins, tufts);
+                bare, snow, remnants, snowJoins, tufts, contacts, ribs, accents);
     }
 
     private static int root(int[] parent, int i) {

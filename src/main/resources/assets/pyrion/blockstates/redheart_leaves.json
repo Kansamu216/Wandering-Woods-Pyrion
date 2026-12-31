@@ -1,7 +1,18 @@
 {
   "variants": {
-    "": {
-      "model": "pyrion:block/redheart_leaves"
-    }
+    "": [
+      {
+        "model": "pyrion:block/redheart_leaves"
+      },
+      {
+        "model": "pyrion:block/redheart_leaves_1"
+      },
+      {
+        "model": "pyrion:block/redheart_leaves_2"
+      },
+      {
+        "model": "pyrion:block/redheart_leaves_3"
+      }
+    ]
   }
 }

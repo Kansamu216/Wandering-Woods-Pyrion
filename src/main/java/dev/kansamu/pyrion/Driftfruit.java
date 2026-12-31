@@ -74,15 +74,25 @@ final class Driftfruit extends Block {
     }
 
     @Override protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState old, boolean moving) {
-        if (!level.isClientSide && state.getValue(STAGE) != STEM) level.scheduleTick(pos, this, 20 + level.random.nextInt(30));
+        // Weather transitions also call onPlace. updateCluster owns their retry after checking the barrel.
+        if (!level.isClientSide && state.getValue(STAGE) != STEM && (!old.is(this) || old.getValue(STAGE) == STEM)) {
+            level.scheduleTick(pos, this, 20 + level.random.nextInt(30));
+        }
     }
 
     @Override protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+        updateCluster(state, level, pos, random, level.isRaining(), ElanOrchard.inElan(level.dimension(), pos));
+    }
+
+    void updateCluster(BlockState state, ServerLevel level, BlockPos pos, RandomSource random,
+                       boolean raining, boolean inElan) {
         if (state.getValue(STAGE) == STEM) return;
-        int next = level.isRaining() ? FOLDED : OPEN;
-        if (next != state.getValue(STAGE)) {
-            level.setBlockAndUpdate(pos, state.setValue(STAGE, next));
-            if (next == OPEN) {
+        int next = raining ? FOLDED : OPEN;
+        boolean changed = next != state.getValue(STAGE);
+        if (changed) level.setBlockAndUpdate(pos, state.setValue(STAGE, next));
+        if (next == OPEN) {
+            if (inElan && ElanOrchard.collect(level, pos)) return;
+            if (changed) {
                 release(level, pos);
                 tryAscent(level, pos);
             }
@@ -136,12 +146,20 @@ final class Driftfruit extends Block {
             Player player, InteractionHand hand, BlockHitResult hit) {
         if (!stack.is(Items.SHEARS) || state.getValue(STAGE) == STEM || !player.mayBuild())
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
-        if (level instanceof ServerLevel server && level.getBlockState(pos) == state) {
+        if (level instanceof ServerLevel server) {
+            if (level.getBlockState(pos) != state) return ItemInteractionResult.FAIL;
             boolean attached = host(level.getBlockState(pos.above()));
             if (!level.setBlockAndUpdate(pos, attached ? state.setValue(STAGE, STEM) : Blocks.AIR.defaultBlockState()))
                 return ItemInteractionResult.FAIL;
-            player.getInventory().placeItemBackInInventory(new ItemStack(this));
+            // The last cut can free the only inventory slot for the cluster.
             stack.hurtAndBreak(1, player, net.minecraft.world.entity.LivingEntity.getSlotForHand(hand));
+            var inventory = player.getInventory();
+            var fruit = new ItemStack(this);
+            if (inventory.getFreeSlot() < 0 && inventory.getSlotWithRemainingSpace(fruit) < 0) {
+                RainCache.dropFor(player, fruit);
+            } else {
+                inventory.placeItemBackInInventory(fruit);
+            }
             release(server, pos);
             var sound = level.dimension() == GroveTravel.WOODS ? AudioBank.get("grow.fruit") : PyrionSounds.GROVE_FRUIT.get();
             level.playSound(null, pos, sound, SoundSource.BLOCKS, .65f, 1.25f);

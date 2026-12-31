@@ -1,0 +1,15 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "pyrion:block/lichen_tuff"
+      },
+      {
+        "model": "pyrion:block/lichen_tuff_1"
+      },
+      {
+        "model": "pyrion:block/lichen_tuff_2"
+      }
+    ]
+  }
+}

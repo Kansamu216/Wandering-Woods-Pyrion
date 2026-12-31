@@ -15,9 +15,7 @@ final class TankScreen extends WorkshopScreen<TankMenu> {
         int amount = menu.amount();
         int percent = amount * 100 / Math.max(1, capacity);
         tank(g, amount, capacity);
-        drop(g, 125, 32);
-        centered(g, Component.translatable("screen.pyrion.tank.fill", percent), 133, 52, 106, AMBER);
-        centered(g, Component.literal(amount + " / " + capacity + " mB"), 133, 67, 106, IVORY);
-        centered(g, Component.translatable("screen.pyrion.tank.transfer"), 133, 90, 106, IVORY);
+        centered(g, Component.translatable("screen.pyrion.tank.fill", percent), 133, 56, 106, AMBER);
+        centered(g, Component.literal(amount + " / " + capacity + " mB"), 133, 73, 106, IVORY);
     }
 }

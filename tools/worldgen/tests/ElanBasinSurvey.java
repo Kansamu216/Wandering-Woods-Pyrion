@@ -29,7 +29,7 @@ public final class ElanBasinSurvey {
             }
         }
         test.assertTrue(falls.size() == 10, "Unexpected spring count " + falls.size());
-        int seams = 0;
+        int seams = 0, stained = 0;
         for (var island : falls) {
             int x = island.x() + island.width() / 3, z = island.z();
             double noise = ForestFloor.noise(level.getSeed() ^ 0x7f4eL, x, z, 8);
@@ -60,9 +60,21 @@ public final class ElanBasinSurvey {
             }
             test.assertTrue(floating, "Pool fused to valley floor " + impact);
             if (pool(test, level, impact)) seams++;
+            for (int dx = -8; dx <= 8; dx++) {
+                for (int dz = -8; dz <= 8; dz++) {
+                    var lip = impact.offset(dx, 0, dz);
+                    if (!level.getBlockState(lip).is(Pyrion.LICHEN_TUFF.get())) continue;
+                    solid(test, level, lip);
+                    solid(test, level, lip.below());
+                    solid(test, level, lip.above());
+                    stained++;
+                }
+            }
         }
         test.assertTrue(seams >= 5, "Too few cross-chunk pools " + seams);
-        System.out.println("ELAN basins seed=" + level.getSeed() + " falls=" + falls.size() + " seams=" + seams);
+        test.assertTrue(stained > 0, "No lichen tuff on plunge pool walls");
+        System.out.println("ELAN basins seed=" + level.getSeed() + " falls=" + falls.size() + " seams=" + seams
+                + " stained=" + stained);
         test.succeed();
     }
 

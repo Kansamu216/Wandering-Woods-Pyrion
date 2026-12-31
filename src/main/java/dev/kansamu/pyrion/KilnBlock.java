@@ -47,16 +47,7 @@ final class KilnBlock extends MachineBlock {
     }
     @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) { builder.add(FACING, LIT, CELL); }
     @Override public BlockState getStateForPlacement(BlockPlaceContext context) {
-        var front = context.getHorizontalDirection().getOpposite();
-        var level = context.getLevel();
-        var core = defaultBlockState().setValue(FACING, front).setValue(CELL, CORE);
-        for (int i = 0; i < SteelFurnaceBlock.CELLS; i++) {
-            var pos = SteelFurnaceBlock.location(context.getClickedPos(), front, i);
-            if (!level.isLoaded(pos) || level.isOutsideBuildHeight(pos) || !level.getWorldBorder().isWithinBounds(pos)
-                    || !level.getBlockState(pos).canBeReplaced(context)
-                    || !level.isUnobstructed(core.setValue(CELL, i), pos, net.minecraft.world.phys.shapes.CollisionContext.empty())) return null;
-        }
-        return core;
+        return WorkshopPlacement.state(context, this);
     }
     @Override public void setPlacedBy(Level level, BlockPos pos, BlockState state, net.minecraft.world.entity.LivingEntity placer, ItemStack stack) {
         if (!level.isClientSide && state.getValue(CELL) == CORE) {

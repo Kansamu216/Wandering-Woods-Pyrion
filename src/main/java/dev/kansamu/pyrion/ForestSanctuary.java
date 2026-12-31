@@ -63,7 +63,39 @@ final class ForestSanctuary {
         double distance = edge(site, x, z);
         double back = WoodlandAtlas.fade(site.getZ() - z, 4, 19);
         double slope = site.getY() - .5 + back * WoodlandAtlas.fade(distance, -2, 9) * 7;
-        return Mth.lerp(WoodlandAtlas.fade(distance, 0, 18), slope, natural);
+        double surface = Mth.lerp(WoodlandAtlas.fade(distance, 0, 18), slope, natural);
+        if (site == POOL) return springGrade(x - site.getX(), z - site.getZ(), distance, natural, surface);
+        if (distance <= 3 || distance >= 18) return surface;
+        double shoulder = WoodlandAtlas.fade(distance, 3, 9) * (1 - WoodlandAtlas.fade(distance, 9, 18));
+        return surface + shoulder * (.35 + 1.4 * ForestFloor.noise(0x855dL, x, z, 5.7));
+    }
+
+    private static double springRib(int u, int v) {
+        return ForestFloor.noise(0x2891L, u + .45 * v, .56 * v, 6.5);
+    }
+
+    private static double springGrade(int u, int v, double distance, double natural, double original) {
+        double level = POOL.getY() - .5;
+        if (distance <= 0) return level;
+        // A ledge across the long west fall line exposes a low rib above the water.
+        // Its two lobes die at the old bank seam. Hold the pool and the cache shelf fixed.
+        if (u < -6 && u > -30 && Math.abs(v) < 15 && distance > 1) {
+            double across = u + 15 + 2.7 * Math.sin(v * .34);
+            double rib = 1.55 * (1 - WoodlandAtlas.fade(Math.abs(across), 0, 5))
+                    - 1.25 * (1 - WoodlandAtlas.fade(Math.abs(across + 6), 0, 5));
+            double envelope = WoodlandAtlas.fade(distance, 1, 6) * WoodlandAtlas.fade(u, -30, -23)
+                    * (1 - WoodlandAtlas.fade(Math.abs(v), 7, 15))
+                    * WoodlandAtlas.fade(Math.abs(v - 2), 0, 4);
+            original += envelope * rib;
+        }
+        // Ease the southern approach independently of the west rib.
+        if (v <= 3 || v >= 30 || Math.abs(u) >= 20) return original;
+        double approach = WoodlandAtlas.fade(v, 3, 14) * (1 - WoodlandAtlas.fade(v, 20, 30))
+                * (1 - WoodlandAtlas.fade(Math.abs(u + .32 * v - 4), 4, 18))
+                * (1 - WoodlandAtlas.fade(Math.abs(u), 12, 20));
+        double climb = WoodlandAtlas.fade(Math.hypot(.92 * u, v), 6, 32) * WoodlandAtlas.fade(distance, 0, 7);
+        double change = Mth.lerp(climb, level, natural) - original;
+        return original + approach * Mth.clamp(change, -1.7, 1.7);
     }
 
     static void place(WorldGenLevel world, ChunkPos chunk) {
@@ -71,11 +103,16 @@ final class ForestSanctuary {
         ForestDetours.place(world,chunk);
         FallenCloudcrown.place(world, chunk);
         var site=cz>100 ? POOL : BRIDGE;
-        if (Math.abs(cx - site.getX()) > 28 || Math.abs(cz - site.getZ()) > 24) return;
+        if (Math.abs(cx - site.getX()) > (site == POOL ? 34 : 28)
+                || Math.abs(cz - site.getZ()) > (site == POOL ? 34 : 24)) return;
         for (int i=0;i<256;i++) {
             int x=chunk.getBlockX(i&15),z=chunk.getBlockZ(i>>4);
             int u=x-site.getX(),v=z-site.getZ();
-            if (edge(site, x, z) > 0) continue;
+            double inset = -edge(site, x, z);
+            if (inset < 0) {
+                if (site == POOL && u*u + v*v < 26*26) springSlope(world, x, z, u, v);
+                continue;
+            }
             var base=new BlockPos(x,site.getY(),z);
             long key=RootWalk.siteKey(world.getSeed(),x,z);
             clear(world, base, CLEARANCE);
@@ -83,7 +120,7 @@ final class ForestSanctuary {
             Block surface = soil < -.58 ? Blocks.ROOTED_DIRT : soil < .12 ? Blocks.GRASS_BLOCK : Blocks.MOSS_BLOCK;
             for (int h=-4;h<0;h++) put(world,base,h,h==-1 ? surface : Blocks.DIRT);
             if (site==POOL) spring(world,base,u,v,key);
-            else crossing(world,base,u,v,key);
+            else crossing(world,base,u,v,key,inset);
         }
     }
 
@@ -102,6 +139,45 @@ final class ForestSanctuary {
 
     private static void put(WorldGenLevel world,BlockPos base,int height,Block block) {
         world.setBlock(base.above(height),block.defaultBlockState(),Block.UPDATE_CLIENTS);
+    }
+
+    private static void springSlope(WorldGenLevel world, int x, int z, int u, int v) {
+        int y = world.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, x, z);
+        if (y < POOL.getY()) return;
+        var pos = new BlockPos(x, y, z);
+        var ground = world.getBlockState(pos.below());
+        if (!(ground.is(Blocks.GRASS_BLOCK) || ground.is(Blocks.DIRT) || ground.is(Blocks.MOSS_BLOCK))
+                || !world.isEmptyBlock(pos) || WoodlandClearance.reserved(world, pos)) return;
+        double bed = ForestFloor.bed(world.getSeed(), x, z);
+        double rib = springRib(u, v) + .3 * bed;
+        // Diagonal seeps cut across the long west-facing grass steps. Keep the old height
+        // and a full block over every foundation, including the seam through the ridge.
+        if (u < -10 && Math.abs(v) < 17 && y > POOL.getY() + 1 && rib <= .59
+                && world.getBlockState(pos.below(2)).is(Blocks.DIRT)
+                && !FigSite.protectedColumn(world, x, z) && !RainUnderstory.resinAccess(world, pos)) {
+            double seep = ForestFloor.noise(world.getSeed() ^ 0xac27L, u + .72 * v, .55 * v, 4.8)
+                    + .32 * bed - .45 * WoodlandAtlas.fade(Math.abs(v), 10, 17);
+            if (seep > .08) {
+                put(world, pos, -2, seep > .42 ? Pyrion.CREEKSTONE.get() : Pyrion.LEAF_MOULD.get());
+                if (seep > .56) {
+                    put(world, pos, -1, Pyrion.LEAF_MOULD.get());
+                    return;
+                }
+                put(world, pos, -1, Blocks.MOSS_BLOCK);
+                ForestFloor.cover(world, pos, WorkshopTrees.FAN_FERN.get(), 3.3 + seep);
+                return;
+            }
+        }
+        if (rib > .24) {
+            // Face the dirt wall in place without raising the crest or filling cavities.
+            for (int i = 2; i <= 3 && world.getBlockState(pos.below(i)).is(Blocks.DIRT); i++) {
+                put(world, pos, -i, Pyrion.CREEKSTONE.get());
+            }
+            put(world, pos, -1, rib > .59 ? Blocks.MOSSY_COBBLESTONE : Blocks.MOSS_BLOCK);
+        }
+        if (rib <= .59 && bed > -.32) {
+            ForestFloor.cover(world, pos, Blocks.FERN, 2.3 + 1.5 * bed);
+        }
     }
 
     private static void spring(WorldGenLevel world,BlockPos base,int u,int v,long key) {
@@ -144,8 +220,12 @@ final class ForestSanctuary {
             }
         }
         double bank = Math.min(Math.hypot(u+8, (v-2)*.65), Math.hypot(u-7, v-5));
-        int rise = (int)Math.max(0, 4.3 - bank + shore);
+        int rise = (int)Math.max(0, (3.6 - bank + shore) * WoodlandAtlas.fade(pool, 0, 1.6));
         for (int i=0; i<rise; i++) put(world, base, i, i+1 == rise ? Blocks.MOSS_BLOCK : Pyrion.CREEKSTONE.get());
+        if (rise == 0 && pool >= 0 && pool < 1.4 && shore < -.16) {
+            put(world, base, -1, shore < -.5 ? Pyrion.CREEKSTONE.get() : Blocks.MOSS_BLOCK);
+            if (shore < -.5) return;
+        }
         if (rise > 0 || pool > .5 && shore > -.4) {
             ForestFloor.cover(world, base.above(rise), WorkshopTrees.FAN_FERN.get(), 2.6);
             return;
@@ -155,7 +235,7 @@ final class ForestSanctuary {
         ForestFloor.cover(world, base.above(rise), plant, pool < 1.6 ? 1.6 : 1.15);
     }
 
-    private static void crossing(WorldGenLevel world,BlockPos base,int u,int v,long key) {
+    private static void crossing(WorldGenLevel world,BlockPos base,int u,int v,long key,double inset) {
         int a = Math.abs(u), b = Math.abs(v);
         double erosion = ForestFloor.noise(world.getSeed() ^ 0x286L, u, v, 3.6);
         if (b <= 2 && a <= 16) {
@@ -187,6 +267,8 @@ final class ForestSanctuary {
             return;
         }
         int hill = (int)Math.max(0, (a-7) * (.23+.36*erosion));
+        // Feather only the exposed apron. Leave the deck, abutments and ascent intact.
+        if (b > 2) hill = Math.max(hill - 2, Math.min(hill, 1 + (int)inset));
         for (int i=0; i<hill; i++) put(world,base,i,i+1==hill ? Blocks.MOSS_BLOCK : Blocks.DIRT);
         if (b > 2) {
             Block bloom = erosion > .25 ? ForestFlora.GOLD_POPPY.block.get() : ForestFlora.CREAM_STAR.block.get();

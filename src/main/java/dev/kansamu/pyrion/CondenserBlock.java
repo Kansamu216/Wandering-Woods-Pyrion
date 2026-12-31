@@ -1,8 +1,12 @@
 package dev.kansamu.pyrion;
 
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.Level;
@@ -12,6 +16,9 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
+import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.level.storage.loot.LootParams;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.shapes.CollisionContext;
 
 /** Cell 0 is the old two-block column. New machines start at the front right foot. */
@@ -54,18 +61,7 @@ final class CondenserBlock extends SailHub {
     }
 
     @Override public BlockState getStateForPlacement(BlockPlaceContext context) {
-        var level = context.getLevel();
-        var root = context.getClickedPos();
-        var front = context.getHorizontalDirection().getOpposite();
-        var base = defaultBlockState().setValue(FRONT, front).setValue(CELL, 1);
-        for (int i = 1; i <= 12; i++) {
-            var pos = location(root, front, i);
-            if (!level.isLoaded(pos) || !level.isInWorldBounds(pos) || !level.getWorldBorder().isWithinBounds(pos)
-                    || !level.getBlockState(pos).canBeReplaced(context)
-                    || context.getPlayer() != null && !level.mayInteract(context.getPlayer(), pos)
-                    || !level.isUnobstructed(base.setValue(CELL, i), pos, CollisionContext.empty())) return null;
-        }
-        return base;
+        return WorkshopPlacement.state(context, this);
     }
 
     @Override public void setPlacedBy(Level level, BlockPos root, BlockState state, LivingEntity placer, ItemStack stack) {
@@ -88,6 +84,62 @@ final class CondenserBlock extends SailHub {
         if (state.getValue(CELL) != 0) return state;
         if (adjacent.is(this) && adjacent.getValue(CELL) != 0) adjacent = net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
         return super.updateShape(state, side, adjacent, level, pos, neighbor);
+    }
+
+    // Like MachineBlock, keep the controller alive until survival loot has been evaluated.
+    // The legacy column's top still lets the bottom drop through its shape update.
+    @Override public boolean onDestroyedByPlayer(BlockState state, Level level, BlockPos pos, Player player,
+                                                  boolean harvest, FluidState fluid) {
+        if (harvest && !level.isClientSide && !state.getValue(TOP)) return level.getBlockState(pos) == state;
+        return super.onDestroyedByPlayer(state, level, pos, player, harvest, fluid);
+    }
+
+    @Override public void playerDestroy(Level level, Player player, BlockPos pos, BlockState state,
+                                        BlockEntity entity, ItemStack tool) {
+        if (state.getValue(TOP)) {
+            super.playerDestroy(level, player, pos, state, entity, tool);
+            return;
+        }
+        if (level.getBlockState(pos) != state || entity != level.getBlockEntity(pos)) return;
+        var origin = root(pos, state);
+        if (!(level.getBlockEntity(origin) instanceof SailRotor controller)) {
+            level.removeBlock(pos, false);
+            return;
+        }
+        if (controller.harvesting) return;
+        controller.harvesting = true;
+        try {
+            super.playerDestroy(level, player, pos, state, entity, tool);
+            if (level.getBlockState(pos) == state && level.getBlockEntity(origin) == controller) {
+                level.removeBlock(pos, false);
+            }
+        } finally {
+            controller.harvesting = false;
+        }
+    }
+
+    @Override protected List<ItemStack> getDrops(BlockState state, LootParams.Builder params) {
+        var center = params.getOptionalParameter(LootContextParams.ORIGIN);
+        if (center == null || state.getValue(TOP)) return List.of();
+        var level = params.getLevel();
+        var pos = BlockPos.containing(center);
+        var origin = root(pos, state);
+        var expected = state.getValue(CELL) == 0 ? state : state.setValue(CELL, 1);
+        if (level.getBlockState(pos) != state || level.getBlockState(origin) != expected
+                || !(level.getBlockEntity(origin) instanceof SailRotor rotor) || rotor.isRemoved()) return List.of();
+        var source = params.getOptionalParameter(LootContextParams.BLOCK_ENTITY);
+        if (source != null && source != rotor) return List.of();
+
+        var drops = super.getDrops(state, params);
+        if (rotor.output.isEmpty()) return drops;
+        for (var item : drops) {
+            if (!item.is(asItem()) || item.getCount() != 1) continue;
+            var tag = new CompoundTag();
+            tag.putInt("Stored", rotor.output.getFluidAmount());
+            BlockItem.setBlockEntityData(item, rotor.getType(), tag);
+            break;
+        }
+        return drops;
     }
 
     @Override protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState next, boolean moving) {

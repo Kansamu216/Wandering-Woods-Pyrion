@@ -1,7 +1,7 @@
 {
   "textures": {
-    "particle": "pyrion:block/husk_skin",
-    "skin": "pyrion:block/husk_skin"
+    "particle": "pyrion:block/lab_shell",
+    "skin": "pyrion:block/lab_shell"
   },
   "elements": [
     {

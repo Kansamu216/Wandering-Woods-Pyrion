@@ -114,7 +114,8 @@ final class Lossa {
 
     static void reef(WorldGenLevel world, BlockPos.MutableBlockPos pos, int x, int z, int h,
                      double noise, long hash) {
-        if (RegionMap.shore(x, z) < 2) return;
+        double shore = RegionMap.shore(x, z);
+        if (shore < 2) return;
         int u = x - X, v = z - Z;
         if (h >= SEA - 1) {
             if (h <= SEA + 1) {
@@ -131,6 +132,8 @@ final class Lossa {
             return;
         }
         boolean deep = h < 7;
+        double shelf = LossaShelf.weight(x, z, shore);
+        if (shelf > 0 && !LossaShelf.natural(world, pos, x, h, z)) return;
         Block rock = Pyrion.TIDE_STONE.get();
         Block pale = Pyrion.SHELLSTONE.get();
         // Mask dirt seams where the shelf breaks. A thin sand skin needs a solid bed.
@@ -150,6 +153,8 @@ final class Lossa {
             put(world, pos, x, h, z, Pyrion.PEARL_REEF.get());
             return;
         }
+        // Preserve the original pearl rolls and their collection height before shaping the outer shelf.
+        if (shelf > 0 && LossaShelf.place(world, pos, x, h, z, noise, hash, shelf)) return;
         if (h > 60 || Math.hypot(u, v - 54) < 13) return;
         if (noise > .22) {
             int height = Math.min(60 - h, (int)((noise - .22) * (deep ? 8 : 6)));

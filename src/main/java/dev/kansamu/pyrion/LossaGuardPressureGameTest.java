@@ -134,6 +134,73 @@ public final class LossaGuardPressureGameTest {
     }
 
     @GameTest(template = "kiln_test")
+    public static void guardWarnsAgainWhenADiverSettlesBelowTheFirstRing(GameTestHelper test) {
+        var diver = test.makeMockPlayer(GameType.SURVIVAL);
+        var other = test.makeMockPlayer(GameType.SURVIVAL);
+        var boss = guard(test);
+        var combat = (LossaGuardCombat) boss.behavior;
+        boss.setHealth(boss.getMaxHealth() / 2);
+        boss.cycle = 1;
+        boss.begin(Move.TIDECALL);
+        boss.cycle++;
+        boss.begin(Move.PRESS);
+        read(test, boss, diver, Move.PRESS.ticks, i -> CLOSE);
+        boss.begin(combat.nextMove(diver));
+        test.assertTrue(boss.move() == Move.SHELL && !combat.levelWave(), "Skipped the shield tell after a break");
+        read(test, boss, diver, Move.SHELL.ticks, i -> CLOSE);
+        test.assertTrue(combat.levelWave() && combat.nextMove(diver) == Move.WAVE, "Lost close pressure during windup");
+        boss.begin(Move.WAVE);
+        int second = LossaGuardian.RING_TICKS;
+        int lock = LossaGuardCombat.SECOND_LOCK;
+        var below = CLOSE.add(0, -3, 0);
+        for (int i = 0; i < lock; i++) combat.engage(test.getLevel(), diver, i, CLOSE);
+        test.assertTrue(second - lock >= 15 && boss.bladePoint(3).x == 1, "Early or short return warning");
+        combat.engage(test.getLevel(), diver, lock, below);
+        combat.engage(test.getLevel(), other, lock + 1, CLOSE);
+        var first = LossaGuardCombat.waveAt(lock, true);
+        var outer = new Vec3(0, 0, 4);
+        test.assertTrue(combat.levelHits(first, lock, outer) && !combat.levelHits(first, lock, outer.add(0, -3, 0)),
+                "Return tell moved the outgoing ring");
+        int hit = second + 1;
+        var ring = LossaGuardCombat.waveAt(hit, true);
+        test.assertTrue(boss.bladePoint(3).x == 2 && combat.levelHits(ring, hit, below)
+                && !combat.levelHits(ring, hit, below.add(0, 1.25, 0))
+                && !combat.levelHits(ring, hit, below.add(0, -1.25, 0))
+                && !combat.levelHits(ring, hit, below.add(0, 0, 3)), "Return tracked a dodge or hit outside its ring");
+        test.assertTrue(combat.nextMove(other) == Move.RESET, "Chained a thrust after the counter");
+        test.succeed();
+    }
+
+    @GameTest(template = "kiln_test")
+    public static void guardChecksShieldAndOrbitBeforeLeavingPress(GameTestHelper test) {
+        for (int mode = 0; mode < 3; mode++) {
+            var diver = test.makeMockPlayer(GameType.SURVIVAL);
+            var boss = guard(test);
+            boss.cycle = 1;
+            boss.begin(Move.TIDECALL);
+            boss.begin(Move.PRESS);
+            if (mode == 1) {
+                var shield = new ItemStack(Items.SHIELD);
+                diver.setItemInHand(InteractionHand.OFF_HAND, shield);
+                shield.use(test.getLevel(), diver, InteractionHand.OFF_HAND);
+                for (int i = 0; i < 6; i++) diver.tick();
+            }
+            var spot = new Vec3(0, 0, 3.2);
+            boolean orbit = mode == 2;
+            read(test, boss, diver, Move.PRESS.ticks, i -> orbit ? spot.yRot(i * .05f) : spot.add(0, 0, i * .08));
+            var move = boss.behavior.nextMove(diver);
+            test.assertTrue(move == (mode == 0 ? Move.SWEEP : Move.SHELL), "Incorrect approach response " + mode);
+            if (move == Move.SHELL) {
+                boss.begin(move);
+                var other = test.makeMockPlayer(GameType.SURVIVAL);
+                read(test, boss, other, LossaGuardCombat.TIDE_LOCK + 1, i -> spot);
+                test.assertTrue(!((LossaGuardCombat) boss.behavior).levelWave(), "Transferred pressure to a new target");
+            }
+        }
+        test.succeed();
+    }
+
+    @GameTest(template = "kiln_test")
     public static void guardLocksOnceAndYieldsToBothTides(GameTestHelper test) {
         var diver = test.makeMockPlayer(GameType.SURVIVAL);
         var boss = guard(test);

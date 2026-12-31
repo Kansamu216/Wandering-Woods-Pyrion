@@ -147,7 +147,30 @@ final class SteelFurnace extends WorkshopMachine {
 
     IFluidHandler inlet() { return inlet; }
 
-    // Finish a partial batch first. When both furnaces run dry, take turns even on a slow feed.
+    // Called after the port accepted a simulated push. Reserve priority only for
+    // batches backed by both ingredients and free output space, even before power starts.
+    boolean hasUnfundedBatch() {
+        var recipe = recipe();
+        if (recipe == null || outputBlocked(recipe)) return false;
+        int funded = fuel.getFluidAmount() / FLUID_COST;
+        var output = inventory.getItem(OUTPUT);
+        return inventory.getItem(IRON).getCount() > funded && inventory.getItem(COAL).getCount() > funded
+                && (output.isEmpty() || output.getMaxStackSize() - output.getCount() > funded);
+    }
+
+    // A push can leave the same remainder after every smelt. If both waiting
+    // furnaces can start (or neither can), that remainder must not buy every turn.
+    boolean needsPushBefore(SteelFurnace other, int offered) {
+        int here = fuel.getFluidAmount();
+        int there = other.fuel.getFluidAmount();
+        if (here < FLUID_COST && there < FLUID_COST && lastBatchReceived != other.lastBatchReceived
+                && (here + offered >= FLUID_COST) == (there + offered >= FLUID_COST)) {
+            return lastBatchReceived < other.lastBatchReceived;
+        }
+        return needsSupplyBefore(other);
+    }
+
+    // Pulls stop at the next full dose, so finishing a partial batch leaves no remainder.
     boolean needsSupplyBefore(SteelFurnace other) {
         int here = fuel.getFluidAmount();
         int there = other.fuel.getFluidAmount();
@@ -175,14 +198,10 @@ final class SteelFurnace extends WorkshopMachine {
     // The four footprint corners cover all chunks touched by a 3 x 2 furnace.
     // The inlet must still belong to this controller after a rotation or chunk reload.
     private static boolean frameReady(Level level, BlockPos root, BlockState state) {
-        Direction front = state.getValue(SteelFurnaceBlock.FACING);
-        var port = SteelFurnaceBlock.location(root, front, SteelFurnaceBlock.PORT);
-        if (!level.isLoaded(port) || !level.isLoaded(SteelFurnaceBlock.location(root, front, 0))
-                || !level.isLoaded(SteelFurnaceBlock.location(root, front, 2))
-                || !level.isLoaded(SteelFurnaceBlock.location(root, front, 3))) return false;
-        var inlet = level.getBlockState(port);
-        return inlet.is(state.getBlock()) && inlet.getValue(SteelFurnaceBlock.CELL) == SteelFurnaceBlock.PORT
-                && inlet.getValue(SteelFurnaceBlock.FACING) == front;
+        return SteelFurnaceBlock.joined(level, root, state, SteelFurnaceBlock.PORT)
+                && SteelFurnaceBlock.joined(level, root, state, 0)
+                && SteelFurnaceBlock.joined(level, root, state, 2)
+                && SteelFurnaceBlock.joined(level, root, state, 3);
     }
 
     static void tick(Level level, BlockPos pos, BlockState state, SteelFurnace furnace) {

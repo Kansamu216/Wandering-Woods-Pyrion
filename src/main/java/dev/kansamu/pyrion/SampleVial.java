@@ -24,6 +24,8 @@ import net.minecraft.world.level.block.Blocks;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 final class SampleVial extends Item {
+    private static final String ECHO_UNTIL = "pyrion:echo_until";
+    private static final int ECHO_SECONDS = 60;
     private static final int SALVAGE_TICKS = 15 * 20;
     private static final int SALVAGE_RADIUS = 5;
     final int tint;
@@ -72,6 +74,7 @@ final class SampleVial extends Item {
         String hint = essence == null ? getDescriptionId() + ".effect" : "pyrion.essence.use";
         if (essence != null && essence.tool == null) hint = "pyrion.essence.use." + essence.key();
         text.add(Component.translatable(hint));
+        if (this == Infusion.ECHO.vial.get()) text.add(Component.translatable("pyrion.echo.trail", ECHO_SECONDS));
         text.add(Component.translatable("pyrion.vial.study"));
     }
 
@@ -101,9 +104,16 @@ final class SampleVial extends Item {
             var thawed = level.dimensionType().ultraWarm() ? Blocks.AIR : Blocks.WATER;
             if (!level.setBlockAndUpdate(pos, thawed.defaultBlockState())) return InteractionResult.FAIL;
             level.sendParticles(ParticleTypes.CLOUD, pos.getX() + .5, pos.getY() + 1, pos.getZ() + .5, 4, .21, .12, .21, .01);
-        } else if (!SpellPage.seek(level, context, true)) return InteractionResult.FAIL;
+        } else {
+            if (!SpellPage.seek(level, context, true)) return InteractionResult.FAIL;
+            player.getPersistentData().putLong(ECHO_UNTIL, level.getGameTime() + 20L * ECHO_SECONDS);
+        }
         open(player, context.getHand());
         return InteractionResult.CONSUME;
+    }
+
+    static boolean echoActive(Player player, long tick) {
+        return tick < player.getPersistentData().getLong(ECHO_UNTIL);
     }
 
     // The vial cooldown is the whole salvage window. Normal contact still handles pickup and inventory limits.
