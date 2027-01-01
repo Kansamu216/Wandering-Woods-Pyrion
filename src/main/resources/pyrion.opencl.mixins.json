@@ -1,0 +1,7 @@
+{
+  "required": false,
+  "minVersion": "0.8.7",
+  "package": "dev.kansamu.pyrion.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": ["GroveOpenClMixin"]
+}

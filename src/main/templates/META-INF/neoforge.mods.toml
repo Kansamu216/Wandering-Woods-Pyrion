@@ -93,6 +93,10 @@ Refine Pyrion crystals, forge Pyrion steel and explore the giant trees of the Wa
 [[mixins]]
     config="pyrion.mixins.json"
 
+[[mixins]]
+    config="pyrion.opencl.mixins.json"
+    requiredMods=["c2me_opts_accel_opencl"]
+
 [[dependencies.${mod_id}]]
     modId="curios"
     type="required"

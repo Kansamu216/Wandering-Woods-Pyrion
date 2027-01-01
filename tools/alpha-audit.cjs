@@ -28,7 +28,7 @@ const required = new Set([
     'assets/pyrion/fx_motion/battle/duet.json',
     'dev/kansamu/fx/FxClip.class', 'dev/kansamu/fx/FxBudget.class',
     'dev/kansamu/fx/minecraft/FxLibrary.class', 'dev/kansamu/fx/minecraft/FxCanvas.class',
-    'pyrion.mixins.json', 'data/curios/tags/item/belt.json', 'data/pyrion/curios/entities/player.json',
+    'pyrion.mixins.json', 'pyrion.opencl.mixins.json', 'data/curios/tags/item/belt.json', 'data/pyrion/curios/entities/player.json',
     'data/pyrion/curios/slots/belt.json',
     'data/curios/tags/item/necklace.json', 'data/pyrion/curios/slots/necklace.json',
     'data/curios/tags/item/bracelet.json', 'data/pyrion/curios/slots/bracelet.json',

@@ -51,7 +51,7 @@ sourceSets.main.resources {
 
     // Paths are relative to each resource root, including generated metadata.
     include 'META-INF/pyrion-audio/*/*.txt', 'META-INF/pyrion-audio/*/index.csv'
-    include 'META-INF/neoforge.mods.toml', 'META-INF/accesstransformer.cfg', 'pack.mcmeta', 'pyrion.mixins.json'
+    include 'META-INF/neoforge.mods.toml', 'META-INF/accesstransformer.cfg', 'pack.mcmeta', 'pyrion.mixins.json', 'pyrion.opencl.mixins.json'
     include 'assets/**/*.json', 'assets/**/*.png', 'assets/**/*.mcmeta', 'assets/**/*.ogg', 'assets/**/*.nbt'
     include 'assets/pyrion/models/**/*.obj', 'assets/pyrion/models/**/*.mtl'
     include 'data/**/*.json', 'data/**/*.nbt'
@@ -59,6 +59,10 @@ sourceSets.main.resources {
 }
 
 repositories {
+    maven {
+        url = 'https://maven.bawnorton.com/releases'
+        content { includeGroup 'com.github.bawnorton.mixinsquared' }
+    }
     // The local Maven mirror also permits offline development with the bundled Create version.
     maven {
         url = uri('.gradle/pyrion-api/maven')
@@ -212,6 +216,8 @@ def unpackCreateApi = tasks.register('unpackCreateApi', Sync) {
 tasks.named('compileJava') { dependsOn unpackCreateApi }
 
 dependencies {
+    // Provided at runtime by C2ME. Loaded only with its optional OpenCL module.
+    compileOnly 'com.github.bawnorton.mixinsquared:mixinsquared-common:0.3.7-beta.1'
     implementation('top.theillusivec4.curios:curios-neoforge:9.6.1+1.21.1') { transitive = false }
     // Compile against Flywheel without packaging it. Create provides its own copy.
     def flywheel = 'dev.engine-room.flywheel:flywheel-neoforge-1.21.1'
